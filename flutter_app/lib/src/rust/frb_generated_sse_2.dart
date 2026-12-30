@@ -13,8 +13,131 @@ abstract class RustLibApiImplSse2 extends RustLibApiImplSse
   });
 
   @protected
+  DecodedRgbBmpFrame sse_decode_decoded_rgb_bmp_frame(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_rgbBytes = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_width = sse_decode_u_32(deserializer);
+    var var_height = sse_decode_u_32(deserializer);
+    return DecodedRgbBmpFrame(
+      rgbBytes: var_rgbBytes,
+      width: var_width,
+      height: var_height,
+    );
+  }
+
+  @protected
+  DehazeMode sse_decode_dehaze_mode(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return DehazeMode.values[inner];
+  }
+
+  @protected
+  DeliveredCaptureFile sse_decode_delivered_capture_file(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_developed = sse_decode_developed_capture_file(deserializer);
+    var var_deliveryFormat = sse_decode_photo_delivery_format(deserializer);
+    var var_captureTimestamp = sse_decode_opt_box_autoadd_capture_timestamp(
+      deserializer,
+    );
+    var var_sourceDngArchival = sse_decode_opt_box_autoadd_archival_dng_report(
+      deserializer,
+    );
+    return DeliveredCaptureFile(
+      developed: var_developed,
+      deliveryFormat: var_deliveryFormat,
+      captureTimestamp: var_captureTimestamp,
+      sourceDngArchival: var_sourceDngArchival,
+    );
+  }
+
+  @protected
+  DepthOfFieldZone sse_decode_depth_of_field_zone(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_nearLimitM = sse_decode_f_32(deserializer);
+    var var_farLimitM = sse_decode_f_32(deserializer);
+    var var_hyperfocalDistanceM = sse_decode_f_32(deserializer);
+    return DepthOfFieldZone(
+      nearLimitM: var_nearLimitM,
+      farLimitM: var_farLimitM,
+      hyperfocalDistanceM: var_hyperfocalDistanceM,
+    );
+  }
+
+  @protected
+  DevelopedCaptureFile sse_decode_developed_capture_file(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_outputJpegPath = sse_decode_String(deserializer);
+    var var_outputDngPath = sse_decode_opt_String(deserializer);
+    var var_previewJpegBytes = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_ungradedPreviewJpegBytes = sse_decode_list_prim_u_8_strict(
+      deserializer,
+    );
+    var var_tier = sse_decode_capture_tier(deserializer);
+    var var_plan = sse_decode_finishing_plan(deserializer);
+    var var_manifest = sse_decode_developed_frame_manifest(deserializer);
+    var var_exposureMatchEv = sse_decode_f_32(deserializer);
+    var var_contrastMatchDelta = sse_decode_f_32(deserializer);
+    return DevelopedCaptureFile(
+      outputJpegPath: var_outputJpegPath,
+      outputDngPath: var_outputDngPath,
+      previewJpegBytes: var_previewJpegBytes,
+      ungradedPreviewJpegBytes: var_ungradedPreviewJpegBytes,
+      tier: var_tier,
+      plan: var_plan,
+      manifest: var_manifest,
+      exposureMatchEv: var_exposureMatchEv,
+      contrastMatchDelta: var_contrastMatchDelta,
+    );
+  }
+
+  @protected
+  DevelopedFrameManifest sse_decode_developed_frame_manifest(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_formatVersion = sse_decode_u_32(deserializer);
+    var var_width = sse_decode_u_32(deserializer);
+    var var_height = sse_decode_u_32(deserializer);
+    var var_executionBackend = sse_decode_String(deserializer);
+    var var_processingTimeMs = sse_decode_f_32(deserializer);
+    var var_scopes = sse_decode_frame_scopes(deserializer);
+    var var_rawMetadata = sse_decode_opt_box_autoadd_raw_metadata_info(
+      deserializer,
+    );
+    var var_gps = sse_decode_opt_box_autoadd_gps_coordinates(deserializer);
+    var var_stackId = sse_decode_opt_String(deserializer);
+    var var_rawOwnerId = sse_decode_opt_String(deserializer);
+    var var_renderOrdinal = sse_decode_u_32(deserializer);
+    var var_isRawOnly = sse_decode_bool(deserializer);
+    return DevelopedFrameManifest(
+      formatVersion: var_formatVersion,
+      width: var_width,
+      height: var_height,
+      executionBackend: var_executionBackend,
+      processingTimeMs: var_processingTimeMs,
+      scopes: var_scopes,
+      rawMetadata: var_rawMetadata,
+      gps: var_gps,
+      stackId: var_stackId,
+      rawOwnerId: var_rawOwnerId,
+      renderOrdinal: var_renderOrdinal,
+      isRawOnly: var_isRawOnly,
+    );
+  }
+
+  @protected
   DevelopedPhotoResult sse_decode_developed_photo_result(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_width = sse_decode_u_32(deserializer);
     var var_height = sse_decode_u_32(deserializer);
@@ -26,15 +149,16 @@ abstract class RustLibApiImplSse2 extends RustLibApiImplSse
     var var_executionBackend = sse_decode_String(deserializer);
     var var_processingTimeMs = sse_decode_f_32(deserializer);
     return DevelopedPhotoResult(
-        width: var_width,
-        height: var_height,
-        jpegBytes: var_jpegBytes,
-        previewBmpBytes: var_previewBmpBytes,
-        ungradedBmpBytes: var_ungradedBmpBytes,
-        dngBytes: var_dngBytes,
-        scopes: var_scopes,
-        executionBackend: var_executionBackend,
-        processingTimeMs: var_processingTimeMs);
+      width: var_width,
+      height: var_height,
+      jpegBytes: var_jpegBytes,
+      previewBmpBytes: var_previewBmpBytes,
+      ungradedBmpBytes: var_ungradedBmpBytes,
+      dngBytes: var_dngBytes,
+      scopes: var_scopes,
+      executionBackend: var_executionBackend,
+      processingTimeMs: var_processingTimeMs,
+    );
   }
 
   @protected
@@ -46,22 +170,25 @@ abstract class RustLibApiImplSse2 extends RustLibApiImplSse
 
   @protected
   DngPreviewSessionInfo sse_decode_dng_preview_session_info(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_sessionId = sse_decode_u_64(deserializer);
     var var_width = sse_decode_u_32(deserializer);
     var var_height = sse_decode_u_32(deserializer);
     var var_orientationDegrees = sse_decode_u_32(deserializer);
     return DngPreviewSessionInfo(
-        sessionId: var_sessionId,
-        width: var_width,
-        height: var_height,
-        orientationDegrees: var_orientationDegrees);
+      sessionId: var_sessionId,
+      width: var_width,
+      height: var_height,
+      orientationDegrees: var_orientationDegrees,
+    );
   }
 
   @protected
   EncodedImageHeaderInfo sse_decode_encoded_image_header_info(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_ext = sse_decode_String(deserializer);
     var var_originalSuffix = sse_decode_String(deserializer);
@@ -70,12 +197,13 @@ abstract class RustLibApiImplSse2 extends RustLibApiImplSse
     var var_height = sse_decode_u_32(deserializer);
     var var_isJpeg = sse_decode_bool(deserializer);
     return EncodedImageHeaderInfo(
-        ext: var_ext,
-        originalSuffix: var_originalSuffix,
-        mimeType: var_mimeType,
-        width: var_width,
-        height: var_height,
-        isJpeg: var_isJpeg);
+      ext: var_ext,
+      originalSuffix: var_originalSuffix,
+      mimeType: var_mimeType,
+      width: var_width,
+      height: var_height,
+      isJpeg: var_isJpeg,
+    );
   }
 
   @protected
@@ -88,17 +216,19 @@ abstract class RustLibApiImplSse2 extends RustLibApiImplSse
     var var_filmStockCount = sse_decode_u_32(deserializer);
     var var_embeddedLutCount = sse_decode_u_32(deserializer);
     return EngineStatusInfo(
-        engineVersion: var_engineVersion,
-        activeBackend: var_activeBackend,
-        gpuAccelerated: var_gpuAccelerated,
-        compiledKernelCount: var_compiledKernelCount,
-        filmStockCount: var_filmStockCount,
-        embeddedLutCount: var_embeddedLutCount);
+      engineVersion: var_engineVersion,
+      activeBackend: var_activeBackend,
+      gpuAccelerated: var_gpuAccelerated,
+      compiledKernelCount: var_compiledKernelCount,
+      filmStockCount: var_filmStockCount,
+      embeddedLutCount: var_embeddedLutCount,
+    );
   }
 
   @protected
   ExposureControlMode sse_decode_exposure_control_mode(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return ExposureControlMode.values[inner];
@@ -106,7 +236,8 @@ abstract class RustLibApiImplSse2 extends RustLibApiImplSse
 
   @protected
   ExtractedPhotoLook sse_decode_extracted_photo_look(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_recipe = sse_decode_film_recipe(deserializer);
     var var_cubeLutText = sse_decode_String(deserializer);
@@ -119,16 +250,17 @@ abstract class RustLibApiImplSse2 extends RustLibApiImplSse
     var var_estimatedSaturation = sse_decode_f_32(deserializer);
     var var_estimatedGrain = sse_decode_f_32(deserializer);
     return ExtractedPhotoLook(
-        recipe: var_recipe,
-        cubeLutText: var_cubeLutText,
-        shadowSwatchHex: var_shadowSwatchHex,
-        midtoneSwatchHex: var_midtoneSwatchHex,
-        highlightSwatchHex: var_highlightSwatchHex,
-        paletteHexes: var_paletteHexes,
-        summary: var_summary,
-        estimatedContrast: var_estimatedContrast,
-        estimatedSaturation: var_estimatedSaturation,
-        estimatedGrain: var_estimatedGrain);
+      recipe: var_recipe,
+      cubeLutText: var_cubeLutText,
+      shadowSwatchHex: var_shadowSwatchHex,
+      midtoneSwatchHex: var_midtoneSwatchHex,
+      highlightSwatchHex: var_highlightSwatchHex,
+      paletteHexes: var_paletteHexes,
+      summary: var_summary,
+      estimatedContrast: var_estimatedContrast,
+      estimatedSaturation: var_estimatedSaturation,
+      estimatedGrain: var_estimatedGrain,
+    );
   }
 
   @protected
@@ -303,8 +435,9 @@ abstract class RustLibApiImplSse2 extends RustLibApiImplSse
     var var_hdrHeadroom = sse_decode_f_32(deserializer);
     var var_lensCorrection = sse_decode_lens_correction_mode(deserializer);
     var var_stockIntensity = sse_decode_f_32(deserializer);
-    var var_colorBalanceThreeWay =
-        sse_decode_color_balance_three_way(deserializer);
+    var var_colorBalanceThreeWay = sse_decode_color_balance_three_way(
+      deserializer,
+    );
     var var_colorSlices = sse_decode_list_targeted_color_slice(deserializer);
     var var_spotHeals = sse_decode_list_spot_heal_stroke(deserializer);
     var var_localLayers = sse_decode_list_local_adjustment_layer(deserializer);
@@ -312,186 +445,194 @@ abstract class RustLibApiImplSse2 extends RustLibApiImplSse
     var var_opticalMistStrength = sse_decode_f_32(deserializer);
     var var_opticalMistScale = sse_decode_f_32(deserializer);
     var var_opticalMistWarmth = sse_decode_f_32(deserializer);
-    var var_spectralGlassFilter =
-        sse_decode_spectral_glass_filter(deserializer);
+    var var_spectralGlassFilter = sse_decode_spectral_glass_filter(
+      deserializer,
+    );
     var var_spectralCustomFilter =
         sse_decode_opt_box_autoadd_spectral_custom_filter(deserializer);
     var var_negativeScanConfig =
         sse_decode_opt_box_autoadd_negative_scan_config(deserializer);
     var var_dirCouplerMode = sse_decode_dir_coupler_mode(deserializer);
-    var var_spectralEmulsionMode =
-        sse_decode_spectral_emulsion_mode(deserializer);
+    var var_spectralEmulsionMode = sse_decode_spectral_emulsion_mode(
+      deserializer,
+    );
     var var_spectralEnlargerConfig =
         sse_decode_opt_box_autoadd_spectral_enlarger_config(deserializer);
     var var_halationBounces = sse_decode_u_32(deserializer);
-    var var_halationEnergyConserving =
-        sse_decode_halation_response_mode(deserializer);
+    var var_halationEnergyConserving = sse_decode_halation_response_mode(
+      deserializer,
+    );
     var var_halationHighlightBoost = sse_decode_f_32(deserializer);
-    var var_colorCurves =
-        sse_decode_opt_box_autoadd_color_curves_config(deserializer);
+    var var_colorCurves = sse_decode_opt_box_autoadd_color_curves_config(
+      deserializer,
+    );
     var var_gamutWarningSpace = sse_decode_gamut_warning_space(deserializer);
-    var var_channelIsolationMode =
-        sse_decode_channel_isolation_mode(deserializer);
+    var var_channelIsolationMode = sse_decode_channel_isolation_mode(
+      deserializer,
+    );
     var var_dehazeMode = sse_decode_dehaze_mode(deserializer);
-    var var_graduatedNd =
-        sse_decode_opt_box_autoadd_graduated_nd_recipe(deserializer);
+    var var_graduatedNd = sse_decode_opt_box_autoadd_graduated_nd_recipe(
+      deserializer,
+    );
     var var_localContrastMode = sse_decode_local_contrast_mode(deserializer);
     var var_localLaplacianConfig =
         sse_decode_opt_box_autoadd_local_laplacian_config(deserializer);
-    var var_highlightReconstruct =
-        sse_decode_highlight_reconstruct_config(deserializer);
+    var var_highlightReconstruct = sse_decode_highlight_reconstruct_config(
+      deserializer,
+    );
     var var_vignetteMidpoint = sse_decode_f_32(deserializer);
     var var_vignetteFeather = sse_decode_f_32(deserializer);
     return FilmRecipe(
-        smartAwb: var_smartAwb,
-        temperature: var_temperature,
-        tint: var_tint,
-        smartExposure: var_smartExposure,
-        shadowLift: var_shadowLift,
-        highlightRolloff: var_highlightRolloff,
-        saturation: var_saturation,
-        contrast: var_contrast,
-        clarity: var_clarity,
-        sharpening: var_sharpening,
-        denoiseChroma: var_denoiseChroma,
-        denoiseLuma: var_denoiseLuma,
-        facePriorityWeight: var_facePriorityWeight,
-        vignetteAmount: var_vignetteAmount,
-        hdrIntensity: var_hdrIntensity,
-        curvesMidpoint: var_curvesMidpoint,
-        lightLeakIntensity: var_lightLeakIntensity,
-        halationAmount: var_halationAmount,
-        grainAmount: var_grainAmount,
-        grainRoughness: var_grainRoughness,
-        grainColorCorrelation: var_grainColorCorrelation,
-        chromaticAberrationAmount: var_chromaticAberrationAmount,
-        lensDistortionAmount: var_lensDistortionAmount,
-        iso: var_iso,
-        exposureTimeNs: var_exposureTimeNs,
-        exposureCompensation: var_exposureCompensation,
-        filmStock: var_filmStock,
-        colorMatrix: var_colorMatrix,
-        name: var_name,
-        author: var_author,
-        description: var_description,
-        peakingSensitivity: var_peakingSensitivity,
-        peakingColor: var_peakingColor,
-        overlays: var_overlays,
-        curvesToeR: var_curvesToeR,
-        curvesToeG: var_curvesToeG,
-        curvesToeB: var_curvesToeB,
-        curvesShoulderR: var_curvesShoulderR,
-        curvesShoulderG: var_curvesShoulderG,
-        curvesShoulderB: var_curvesShoulderB,
-        hslSatReds: var_hslSatReds,
-        hslSatOranges: var_hslSatOranges,
-        hslSatYellows: var_hslSatYellows,
-        hslSatGreens: var_hslSatGreens,
-        hslSatCyans: var_hslSatCyans,
-        hslSatBlues: var_hslSatBlues,
-        hslSatPurples: var_hslSatPurples,
-        hslSatMagentas: var_hslSatMagentas,
-        hslLumReds: var_hslLumReds,
-        hslLumOranges: var_hslLumOranges,
-        hslLumYellows: var_hslLumYellows,
-        hslLumGreens: var_hslLumGreens,
-        hslLumCyans: var_hslLumCyans,
-        hslLumBlues: var_hslLumBlues,
-        hslLumPurples: var_hslLumPurples,
-        hslLumMagentas: var_hslLumMagentas,
-        splitShadowHue: var_splitShadowHue,
-        splitShadowSaturation: var_splitShadowSaturation,
-        splitHighlightHue: var_splitHighlightHue,
-        splitHighlightSaturation: var_splitHighlightSaturation,
-        splitBalance: var_splitBalance,
-        time: var_time,
-        logMode: var_logMode,
-        tonemapMode: var_tonemapMode,
-        blackLevel: var_blackLevel,
-        isRaw: var_isRaw,
-        colorSpace: var_colorSpace,
-        dpcThreshold: var_dpcThreshold,
-        gicThreshold: var_gicThreshold,
-        lensShadingR: var_lensShadingR,
-        lensShadingG: var_lensShadingG,
-        lensShadingB: var_lensShadingB,
-        localTonemapStrength: var_localTonemapStrength,
-        monoContrastFilter: var_monoContrastFilter,
-        flareAnamorphicStreak: var_flareAnamorphicStreak,
-        flareStreakTint: var_flareStreakTint,
-        flareGhostIntensity: var_flareGhostIntensity,
-        spectralDispersionAmount: var_spectralDispersionAmount,
-        apertureBlades: var_apertureBlades,
-        lensDistortionK2: var_lensDistortionK2,
-        desqueezeRatio: var_desqueezeRatio,
-        framingMask: var_framingMask,
-        framingMaskMode: var_framingMaskMode,
-        darkroomToner: var_darkroomToner,
-        tonerIntensity: var_tonerIntensity,
-        tonerBalance: var_tonerBalance,
-        hdGamma: var_hdGamma,
-        hdToe: var_hdToe,
-        hdShoulder: var_hdShoulder,
-        crossProcessMode: var_crossProcessMode,
-        solarizationMode: var_solarizationMode,
-        solarizationIntensity: var_solarizationIntensity,
-        solarizationThreshold: var_solarizationThreshold,
-        bleachBypassMode: var_bleachBypassMode,
-        bleachBypassIntensity: var_bleachBypassIntensity,
-        infraredMode: var_infraredMode,
-        infraredIntensity: var_infraredIntensity,
-        hslHueRed: var_hslHueRed,
-        hslHueOrange: var_hslHueOrange,
-        hslHueYellow: var_hslHueYellow,
-        hslHueGreen: var_hslHueGreen,
-        hslHueAqua: var_hslHueAqua,
-        hslHueBlue: var_hslHueBlue,
-        hslHuePurple: var_hslHuePurple,
-        hslHueMagenta: var_hslHueMagenta,
-        filmFormatGauge: var_filmFormatGauge,
-        captureSharpening: var_captureSharpening,
-        dirCouplerStrength: var_dirCouplerStrength,
-        negativeScanInversion: var_negativeScanInversion,
-        horizonRollDeg: var_horizonRollDeg,
-        keystonePitch: var_keystonePitch,
-        keystoneYaw: var_keystoneYaw,
-        defaultExposureEv: var_defaultExposureEv,
-        awbShiftKelvin: var_awbShiftKelvin,
-        awbShiftTint: var_awbShiftTint,
-        defringeAmount: var_defringeAmount,
-        moireSuppression: var_moireSuppression,
-        diffusionAmount: var_diffusionAmount,
-        dehazeAmount: var_dehazeAmount,
-        hdrHeadroom: var_hdrHeadroom,
-        lensCorrection: var_lensCorrection,
-        stockIntensity: var_stockIntensity,
-        colorBalanceThreeWay: var_colorBalanceThreeWay,
-        colorSlices: var_colorSlices,
-        spotHeals: var_spotHeals,
-        localLayers: var_localLayers,
-        opticalMistProfile: var_opticalMistProfile,
-        opticalMistStrength: var_opticalMistStrength,
-        opticalMistScale: var_opticalMistScale,
-        opticalMistWarmth: var_opticalMistWarmth,
-        spectralGlassFilter: var_spectralGlassFilter,
-        spectralCustomFilter: var_spectralCustomFilter,
-        negativeScanConfig: var_negativeScanConfig,
-        dirCouplerMode: var_dirCouplerMode,
-        spectralEmulsionMode: var_spectralEmulsionMode,
-        spectralEnlargerConfig: var_spectralEnlargerConfig,
-        halationBounces: var_halationBounces,
-        halationEnergyConserving: var_halationEnergyConserving,
-        halationHighlightBoost: var_halationHighlightBoost,
-        colorCurves: var_colorCurves,
-        gamutWarningSpace: var_gamutWarningSpace,
-        channelIsolationMode: var_channelIsolationMode,
-        dehazeMode: var_dehazeMode,
-        graduatedNd: var_graduatedNd,
-        localContrastMode: var_localContrastMode,
-        localLaplacianConfig: var_localLaplacianConfig,
-        highlightReconstruct: var_highlightReconstruct,
-        vignetteMidpoint: var_vignetteMidpoint,
-        vignetteFeather: var_vignetteFeather);
+      smartAwb: var_smartAwb,
+      temperature: var_temperature,
+      tint: var_tint,
+      smartExposure: var_smartExposure,
+      shadowLift: var_shadowLift,
+      highlightRolloff: var_highlightRolloff,
+      saturation: var_saturation,
+      contrast: var_contrast,
+      clarity: var_clarity,
+      sharpening: var_sharpening,
+      denoiseChroma: var_denoiseChroma,
+      denoiseLuma: var_denoiseLuma,
+      facePriorityWeight: var_facePriorityWeight,
+      vignetteAmount: var_vignetteAmount,
+      hdrIntensity: var_hdrIntensity,
+      curvesMidpoint: var_curvesMidpoint,
+      lightLeakIntensity: var_lightLeakIntensity,
+      halationAmount: var_halationAmount,
+      grainAmount: var_grainAmount,
+      grainRoughness: var_grainRoughness,
+      grainColorCorrelation: var_grainColorCorrelation,
+      chromaticAberrationAmount: var_chromaticAberrationAmount,
+      lensDistortionAmount: var_lensDistortionAmount,
+      iso: var_iso,
+      exposureTimeNs: var_exposureTimeNs,
+      exposureCompensation: var_exposureCompensation,
+      filmStock: var_filmStock,
+      colorMatrix: var_colorMatrix,
+      name: var_name,
+      author: var_author,
+      description: var_description,
+      peakingSensitivity: var_peakingSensitivity,
+      peakingColor: var_peakingColor,
+      overlays: var_overlays,
+      curvesToeR: var_curvesToeR,
+      curvesToeG: var_curvesToeG,
+      curvesToeB: var_curvesToeB,
+      curvesShoulderR: var_curvesShoulderR,
+      curvesShoulderG: var_curvesShoulderG,
+      curvesShoulderB: var_curvesShoulderB,
+      hslSatReds: var_hslSatReds,
+      hslSatOranges: var_hslSatOranges,
+      hslSatYellows: var_hslSatYellows,
+      hslSatGreens: var_hslSatGreens,
+      hslSatCyans: var_hslSatCyans,
+      hslSatBlues: var_hslSatBlues,
+      hslSatPurples: var_hslSatPurples,
+      hslSatMagentas: var_hslSatMagentas,
+      hslLumReds: var_hslLumReds,
+      hslLumOranges: var_hslLumOranges,
+      hslLumYellows: var_hslLumYellows,
+      hslLumGreens: var_hslLumGreens,
+      hslLumCyans: var_hslLumCyans,
+      hslLumBlues: var_hslLumBlues,
+      hslLumPurples: var_hslLumPurples,
+      hslLumMagentas: var_hslLumMagentas,
+      splitShadowHue: var_splitShadowHue,
+      splitShadowSaturation: var_splitShadowSaturation,
+      splitHighlightHue: var_splitHighlightHue,
+      splitHighlightSaturation: var_splitHighlightSaturation,
+      splitBalance: var_splitBalance,
+      time: var_time,
+      logMode: var_logMode,
+      tonemapMode: var_tonemapMode,
+      blackLevel: var_blackLevel,
+      isRaw: var_isRaw,
+      colorSpace: var_colorSpace,
+      dpcThreshold: var_dpcThreshold,
+      gicThreshold: var_gicThreshold,
+      lensShadingR: var_lensShadingR,
+      lensShadingG: var_lensShadingG,
+      lensShadingB: var_lensShadingB,
+      localTonemapStrength: var_localTonemapStrength,
+      monoContrastFilter: var_monoContrastFilter,
+      flareAnamorphicStreak: var_flareAnamorphicStreak,
+      flareStreakTint: var_flareStreakTint,
+      flareGhostIntensity: var_flareGhostIntensity,
+      spectralDispersionAmount: var_spectralDispersionAmount,
+      apertureBlades: var_apertureBlades,
+      lensDistortionK2: var_lensDistortionK2,
+      desqueezeRatio: var_desqueezeRatio,
+      framingMask: var_framingMask,
+      framingMaskMode: var_framingMaskMode,
+      darkroomToner: var_darkroomToner,
+      tonerIntensity: var_tonerIntensity,
+      tonerBalance: var_tonerBalance,
+      hdGamma: var_hdGamma,
+      hdToe: var_hdToe,
+      hdShoulder: var_hdShoulder,
+      crossProcessMode: var_crossProcessMode,
+      solarizationMode: var_solarizationMode,
+      solarizationIntensity: var_solarizationIntensity,
+      solarizationThreshold: var_solarizationThreshold,
+      bleachBypassMode: var_bleachBypassMode,
+      bleachBypassIntensity: var_bleachBypassIntensity,
+      infraredMode: var_infraredMode,
+      infraredIntensity: var_infraredIntensity,
+      hslHueRed: var_hslHueRed,
+      hslHueOrange: var_hslHueOrange,
+      hslHueYellow: var_hslHueYellow,
+      hslHueGreen: var_hslHueGreen,
+      hslHueAqua: var_hslHueAqua,
+      hslHueBlue: var_hslHueBlue,
+      hslHuePurple: var_hslHuePurple,
+      hslHueMagenta: var_hslHueMagenta,
+      filmFormatGauge: var_filmFormatGauge,
+      captureSharpening: var_captureSharpening,
+      dirCouplerStrength: var_dirCouplerStrength,
+      negativeScanInversion: var_negativeScanInversion,
+      horizonRollDeg: var_horizonRollDeg,
+      keystonePitch: var_keystonePitch,
+      keystoneYaw: var_keystoneYaw,
+      defaultExposureEv: var_defaultExposureEv,
+      awbShiftKelvin: var_awbShiftKelvin,
+      awbShiftTint: var_awbShiftTint,
+      defringeAmount: var_defringeAmount,
+      moireSuppression: var_moireSuppression,
+      diffusionAmount: var_diffusionAmount,
+      dehazeAmount: var_dehazeAmount,
+      hdrHeadroom: var_hdrHeadroom,
+      lensCorrection: var_lensCorrection,
+      stockIntensity: var_stockIntensity,
+      colorBalanceThreeWay: var_colorBalanceThreeWay,
+      colorSlices: var_colorSlices,
+      spotHeals: var_spotHeals,
+      localLayers: var_localLayers,
+      opticalMistProfile: var_opticalMistProfile,
+      opticalMistStrength: var_opticalMistStrength,
+      opticalMistScale: var_opticalMistScale,
+      opticalMistWarmth: var_opticalMistWarmth,
+      spectralGlassFilter: var_spectralGlassFilter,
+      spectralCustomFilter: var_spectralCustomFilter,
+      negativeScanConfig: var_negativeScanConfig,
+      dirCouplerMode: var_dirCouplerMode,
+      spectralEmulsionMode: var_spectralEmulsionMode,
+      spectralEnlargerConfig: var_spectralEnlargerConfig,
+      halationBounces: var_halationBounces,
+      halationEnergyConserving: var_halationEnergyConserving,
+      halationHighlightBoost: var_halationHighlightBoost,
+      colorCurves: var_colorCurves,
+      gamutWarningSpace: var_gamutWarningSpace,
+      channelIsolationMode: var_channelIsolationMode,
+      dehazeMode: var_dehazeMode,
+      graduatedNd: var_graduatedNd,
+      localContrastMode: var_localContrastMode,
+      localLaplacianConfig: var_localLaplacianConfig,
+      highlightReconstruct: var_highlightReconstruct,
+      vignetteMidpoint: var_vignetteMidpoint,
+      vignetteFeather: var_vignetteFeather,
+    );
   }
 
   @protected
@@ -507,8 +648,9 @@ abstract class RustLibApiImplSse2 extends RustLibApiImplSse
     var var_hdrHeadroom = sse_decode_f_32(deserializer);
     var var_dirCouplerStrength = sse_decode_f_32(deserializer);
     var var_dirCouplerMode = sse_decode_dir_coupler_mode(deserializer);
-    var var_spectralEmulsionMode =
-        sse_decode_spectral_emulsion_mode(deserializer);
+    var var_spectralEmulsionMode = sse_decode_spectral_emulsion_mode(
+      deserializer,
+    );
     var var_spectralEnlargerConfig =
         sse_decode_opt_box_autoadd_spectral_enlarger_config(deserializer);
     var var_spectralCustomFilter =
@@ -557,27 +699,32 @@ abstract class RustLibApiImplSse2 extends RustLibApiImplSse
     var var_splitHighlightHue = sse_decode_f_32(deserializer);
     var var_splitHighlightSaturation = sse_decode_f_32(deserializer);
     var var_splitBalance = sse_decode_f_32(deserializer);
-    var var_colorBalanceThreeWay =
-        sse_decode_color_balance_three_way(deserializer);
+    var var_colorBalanceThreeWay = sse_decode_color_balance_three_way(
+      deserializer,
+    );
     var var_baseFilmFormatGauge = sse_decode_film_format_gauge(deserializer);
     var var_baseGrainAmount = sse_decode_f_32(deserializer);
     var var_baseGrainRoughness = sse_decode_f_32(deserializer);
     var var_baseGrainColorCorrelation = sse_decode_f_32(deserializer);
     var var_baseHalationAmount = sse_decode_f_32(deserializer);
     var var_baseHalationBounces = sse_decode_u_32(deserializer);
-    var var_baseHalationEnergyConserving =
-        sse_decode_halation_response_mode(deserializer);
+    var var_baseHalationEnergyConserving = sse_decode_halation_response_mode(
+      deserializer,
+    );
     var var_baseHalationHighlightBoost = sse_decode_f_32(deserializer);
-    var var_baseOpticalMistProfile =
-        sse_decode_optical_mist_profile(deserializer);
+    var var_baseOpticalMistProfile = sse_decode_optical_mist_profile(
+      deserializer,
+    );
     var var_baseOpticalMistStrength = sse_decode_f_32(deserializer);
     var var_baseOpticalMistScale = sse_decode_f_32(deserializer);
     var var_baseOpticalMistWarmth = sse_decode_f_32(deserializer);
     var var_baseDiffusionAmount = sse_decode_f_32(deserializer);
-    var var_baseSpectralGlassFilter =
-        sse_decode_spectral_glass_filter(deserializer);
-    var var_baseMonoContrastFilter =
-        sse_decode_mono_contrast_filter(deserializer);
+    var var_baseSpectralGlassFilter = sse_decode_spectral_glass_filter(
+      deserializer,
+    );
+    var var_baseMonoContrastFilter = sse_decode_mono_contrast_filter(
+      deserializer,
+    );
     var var_baseInfraredMode = sse_decode_infrared_mode(deserializer);
     var var_baseInfraredIntensity = sse_decode_f_32(deserializer);
     var var_baseLightLeakIntensity = sse_decode_f_32(deserializer);
@@ -601,106 +748,108 @@ abstract class RustLibApiImplSse2 extends RustLibApiImplSse
     var var_baseSolarizationIntensity = sse_decode_f_32(deserializer);
     var var_baseSolarizationThreshold = sse_decode_f_32(deserializer);
     return FilmSimLook(
-        name: var_name,
-        author: var_author,
-        description: var_description,
-        filmStock: var_filmStock,
-        stockIntensity: var_stockIntensity,
-        colorMatrix: var_colorMatrix,
-        tonemapMode: var_tonemapMode,
-        hdrHeadroom: var_hdrHeadroom,
-        dirCouplerStrength: var_dirCouplerStrength,
-        dirCouplerMode: var_dirCouplerMode,
-        spectralEmulsionMode: var_spectralEmulsionMode,
-        spectralEnlargerConfig: var_spectralEnlargerConfig,
-        spectralCustomFilter: var_spectralCustomFilter,
-        defaultExposureEv: var_defaultExposureEv,
-        awbShiftKelvin: var_awbShiftKelvin,
-        awbShiftTint: var_awbShiftTint,
-        contrast: var_contrast,
-        curvesMidpoint: var_curvesMidpoint,
-        hdGamma: var_hdGamma,
-        hdToe: var_hdToe,
-        hdShoulder: var_hdShoulder,
-        curvesToeR: var_curvesToeR,
-        curvesToeG: var_curvesToeG,
-        curvesToeB: var_curvesToeB,
-        curvesShoulderR: var_curvesShoulderR,
-        curvesShoulderG: var_curvesShoulderG,
-        curvesShoulderB: var_curvesShoulderB,
-        saturation: var_saturation,
-        hslSatReds: var_hslSatReds,
-        hslSatOranges: var_hslSatOranges,
-        hslSatYellows: var_hslSatYellows,
-        hslSatGreens: var_hslSatGreens,
-        hslSatCyans: var_hslSatCyans,
-        hslSatBlues: var_hslSatBlues,
-        hslSatPurples: var_hslSatPurples,
-        hslSatMagentas: var_hslSatMagentas,
-        hslLumReds: var_hslLumReds,
-        hslLumOranges: var_hslLumOranges,
-        hslLumYellows: var_hslLumYellows,
-        hslLumGreens: var_hslLumGreens,
-        hslLumCyans: var_hslLumCyans,
-        hslLumBlues: var_hslLumBlues,
-        hslLumPurples: var_hslLumPurples,
-        hslLumMagentas: var_hslLumMagentas,
-        hslHueRed: var_hslHueRed,
-        hslHueOrange: var_hslHueOrange,
-        hslHueYellow: var_hslHueYellow,
-        hslHueGreen: var_hslHueGreen,
-        hslHueAqua: var_hslHueAqua,
-        hslHueBlue: var_hslHueBlue,
-        hslHuePurple: var_hslHuePurple,
-        hslHueMagenta: var_hslHueMagenta,
-        splitShadowHue: var_splitShadowHue,
-        splitShadowSaturation: var_splitShadowSaturation,
-        splitHighlightHue: var_splitHighlightHue,
-        splitHighlightSaturation: var_splitHighlightSaturation,
-        splitBalance: var_splitBalance,
-        colorBalanceThreeWay: var_colorBalanceThreeWay,
-        baseFilmFormatGauge: var_baseFilmFormatGauge,
-        baseGrainAmount: var_baseGrainAmount,
-        baseGrainRoughness: var_baseGrainRoughness,
-        baseGrainColorCorrelation: var_baseGrainColorCorrelation,
-        baseHalationAmount: var_baseHalationAmount,
-        baseHalationBounces: var_baseHalationBounces,
-        baseHalationEnergyConserving: var_baseHalationEnergyConserving,
-        baseHalationHighlightBoost: var_baseHalationHighlightBoost,
-        baseOpticalMistProfile: var_baseOpticalMistProfile,
-        baseOpticalMistStrength: var_baseOpticalMistStrength,
-        baseOpticalMistScale: var_baseOpticalMistScale,
-        baseOpticalMistWarmth: var_baseOpticalMistWarmth,
-        baseDiffusionAmount: var_baseDiffusionAmount,
-        baseSpectralGlassFilter: var_baseSpectralGlassFilter,
-        baseMonoContrastFilter: var_baseMonoContrastFilter,
-        baseInfraredMode: var_baseInfraredMode,
-        baseInfraredIntensity: var_baseInfraredIntensity,
-        baseLightLeakIntensity: var_baseLightLeakIntensity,
-        baseVignetteAmount: var_baseVignetteAmount,
-        baseVignetteMidpoint: var_baseVignetteMidpoint,
-        baseVignetteFeather: var_baseVignetteFeather,
-        baseFlareAnamorphicStreak: var_baseFlareAnamorphicStreak,
-        baseFlareStreakTint: var_baseFlareStreakTint,
-        baseFlareGhostIntensity: var_baseFlareGhostIntensity,
-        baseSpectralDispersionAmount: var_baseSpectralDispersionAmount,
-        baseApertureBlades: var_baseApertureBlades,
-        baseClarity: var_baseClarity,
-        baseDehazeAmount: var_baseDehazeAmount,
-        baseCrossProcessMode: var_baseCrossProcessMode,
-        baseBleachBypassMode: var_baseBleachBypassMode,
-        baseBleachBypassIntensity: var_baseBleachBypassIntensity,
-        baseDarkroomToner: var_baseDarkroomToner,
-        baseTonerIntensity: var_baseTonerIntensity,
-        baseTonerBalance: var_baseTonerBalance,
-        baseSolarizationMode: var_baseSolarizationMode,
-        baseSolarizationIntensity: var_baseSolarizationIntensity,
-        baseSolarizationThreshold: var_baseSolarizationThreshold);
+      name: var_name,
+      author: var_author,
+      description: var_description,
+      filmStock: var_filmStock,
+      stockIntensity: var_stockIntensity,
+      colorMatrix: var_colorMatrix,
+      tonemapMode: var_tonemapMode,
+      hdrHeadroom: var_hdrHeadroom,
+      dirCouplerStrength: var_dirCouplerStrength,
+      dirCouplerMode: var_dirCouplerMode,
+      spectralEmulsionMode: var_spectralEmulsionMode,
+      spectralEnlargerConfig: var_spectralEnlargerConfig,
+      spectralCustomFilter: var_spectralCustomFilter,
+      defaultExposureEv: var_defaultExposureEv,
+      awbShiftKelvin: var_awbShiftKelvin,
+      awbShiftTint: var_awbShiftTint,
+      contrast: var_contrast,
+      curvesMidpoint: var_curvesMidpoint,
+      hdGamma: var_hdGamma,
+      hdToe: var_hdToe,
+      hdShoulder: var_hdShoulder,
+      curvesToeR: var_curvesToeR,
+      curvesToeG: var_curvesToeG,
+      curvesToeB: var_curvesToeB,
+      curvesShoulderR: var_curvesShoulderR,
+      curvesShoulderG: var_curvesShoulderG,
+      curvesShoulderB: var_curvesShoulderB,
+      saturation: var_saturation,
+      hslSatReds: var_hslSatReds,
+      hslSatOranges: var_hslSatOranges,
+      hslSatYellows: var_hslSatYellows,
+      hslSatGreens: var_hslSatGreens,
+      hslSatCyans: var_hslSatCyans,
+      hslSatBlues: var_hslSatBlues,
+      hslSatPurples: var_hslSatPurples,
+      hslSatMagentas: var_hslSatMagentas,
+      hslLumReds: var_hslLumReds,
+      hslLumOranges: var_hslLumOranges,
+      hslLumYellows: var_hslLumYellows,
+      hslLumGreens: var_hslLumGreens,
+      hslLumCyans: var_hslLumCyans,
+      hslLumBlues: var_hslLumBlues,
+      hslLumPurples: var_hslLumPurples,
+      hslLumMagentas: var_hslLumMagentas,
+      hslHueRed: var_hslHueRed,
+      hslHueOrange: var_hslHueOrange,
+      hslHueYellow: var_hslHueYellow,
+      hslHueGreen: var_hslHueGreen,
+      hslHueAqua: var_hslHueAqua,
+      hslHueBlue: var_hslHueBlue,
+      hslHuePurple: var_hslHuePurple,
+      hslHueMagenta: var_hslHueMagenta,
+      splitShadowHue: var_splitShadowHue,
+      splitShadowSaturation: var_splitShadowSaturation,
+      splitHighlightHue: var_splitHighlightHue,
+      splitHighlightSaturation: var_splitHighlightSaturation,
+      splitBalance: var_splitBalance,
+      colorBalanceThreeWay: var_colorBalanceThreeWay,
+      baseFilmFormatGauge: var_baseFilmFormatGauge,
+      baseGrainAmount: var_baseGrainAmount,
+      baseGrainRoughness: var_baseGrainRoughness,
+      baseGrainColorCorrelation: var_baseGrainColorCorrelation,
+      baseHalationAmount: var_baseHalationAmount,
+      baseHalationBounces: var_baseHalationBounces,
+      baseHalationEnergyConserving: var_baseHalationEnergyConserving,
+      baseHalationHighlightBoost: var_baseHalationHighlightBoost,
+      baseOpticalMistProfile: var_baseOpticalMistProfile,
+      baseOpticalMistStrength: var_baseOpticalMistStrength,
+      baseOpticalMistScale: var_baseOpticalMistScale,
+      baseOpticalMistWarmth: var_baseOpticalMistWarmth,
+      baseDiffusionAmount: var_baseDiffusionAmount,
+      baseSpectralGlassFilter: var_baseSpectralGlassFilter,
+      baseMonoContrastFilter: var_baseMonoContrastFilter,
+      baseInfraredMode: var_baseInfraredMode,
+      baseInfraredIntensity: var_baseInfraredIntensity,
+      baseLightLeakIntensity: var_baseLightLeakIntensity,
+      baseVignetteAmount: var_baseVignetteAmount,
+      baseVignetteMidpoint: var_baseVignetteMidpoint,
+      baseVignetteFeather: var_baseVignetteFeather,
+      baseFlareAnamorphicStreak: var_baseFlareAnamorphicStreak,
+      baseFlareStreakTint: var_baseFlareStreakTint,
+      baseFlareGhostIntensity: var_baseFlareGhostIntensity,
+      baseSpectralDispersionAmount: var_baseSpectralDispersionAmount,
+      baseApertureBlades: var_baseApertureBlades,
+      baseClarity: var_baseClarity,
+      baseDehazeAmount: var_baseDehazeAmount,
+      baseCrossProcessMode: var_baseCrossProcessMode,
+      baseBleachBypassMode: var_baseBleachBypassMode,
+      baseBleachBypassIntensity: var_baseBleachBypassIntensity,
+      baseDarkroomToner: var_baseDarkroomToner,
+      baseTonerIntensity: var_baseTonerIntensity,
+      baseTonerBalance: var_baseTonerBalance,
+      baseSolarizationMode: var_baseSolarizationMode,
+      baseSolarizationIntensity: var_baseSolarizationIntensity,
+      baseSolarizationThreshold: var_baseSolarizationThreshold,
+    );
   }
 
   @protected
   FilmStockCategory sse_decode_film_stock_category(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return FilmStockCategory.values[inner];
@@ -728,22 +877,24 @@ abstract class RustLibApiImplSse2 extends RustLibApiImplSse
     var var_lutAssetName = sse_decode_opt_String(deserializer);
     var var_recipe = sse_decode_film_recipe(deserializer);
     return FilmStockPreset(
-        id: var_id,
-        slug: var_slug,
-        name: var_name,
-        code: var_code,
-        tagline: var_tagline,
-        category: var_category,
-        isoNative: var_isoNative,
-        characteristicSummary: var_characteristicSummary,
-        accentHex: var_accentHex,
-        lutAssetName: var_lutAssetName,
-        recipe: var_recipe);
+      id: var_id,
+      slug: var_slug,
+      name: var_name,
+      code: var_code,
+      tagline: var_tagline,
+      category: var_category,
+      isoNative: var_isoNative,
+      characteristicSummary: var_characteristicSummary,
+      accentHex: var_accentHex,
+      lutAssetName: var_lutAssetName,
+      recipe: var_recipe,
+    );
   }
 
   @protected
   FilmicDocumentFormat sse_decode_filmic_document_format(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return FilmicDocumentFormat.values[inner];
@@ -759,17 +910,19 @@ abstract class RustLibApiImplSse2 extends RustLibApiImplSse
     var var_outputSize = sse_decode_pixel_size(deserializer);
     var var_previewSize = sse_decode_pixel_size(deserializer);
     return FinishingPlan(
-        storedSize: var_storedSize,
-        displayCrop: var_displayCrop,
-        sensorCrop: var_sensorCrop,
-        orientation: var_orientation,
-        outputSize: var_outputSize,
-        previewSize: var_previewSize);
+      storedSize: var_storedSize,
+      displayCrop: var_displayCrop,
+      sensorCrop: var_sensorCrop,
+      orientation: var_orientation,
+      outputSize: var_outputSize,
+      previewSize: var_previewSize,
+    );
   }
 
   @protected
   FocusPeakingColor sse_decode_focus_peaking_color(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return FocusPeakingColor.values[inner];
@@ -793,25 +946,27 @@ abstract class RustLibApiImplSse2 extends RustLibApiImplSse
     var var_vectorscopeBins = sse_decode_list_prim_f_32_strict(deserializer);
     var var_rgbParadeBins = sse_decode_list_prim_f_32_strict(deserializer);
     return FrameScopes(
-        lumaHistogram: var_lumaHistogram,
-        redHistogram: var_redHistogram,
-        greenHistogram: var_greenHistogram,
-        blueHistogram: var_blueHistogram,
-        waveformColumns: var_waveformColumns,
-        shadowClippingRatio: var_shadowClippingRatio,
-        highlightClippingRatio: var_highlightClippingRatio,
-        meanLumaIre: var_meanLumaIre,
-        dynamicRangeStops: var_dynamicRangeStops,
-        focusSharpnessScore: var_focusSharpnessScore,
-        estimatedTemperatureK: var_estimatedTemperatureK,
-        estimatedTint: var_estimatedTint,
-        vectorscopeBins: var_vectorscopeBins,
-        rgbParadeBins: var_rgbParadeBins);
+      lumaHistogram: var_lumaHistogram,
+      redHistogram: var_redHistogram,
+      greenHistogram: var_greenHistogram,
+      blueHistogram: var_blueHistogram,
+      waveformColumns: var_waveformColumns,
+      shadowClippingRatio: var_shadowClippingRatio,
+      highlightClippingRatio: var_highlightClippingRatio,
+      meanLumaIre: var_meanLumaIre,
+      dynamicRangeStops: var_dynamicRangeStops,
+      focusSharpnessScore: var_focusSharpnessScore,
+      estimatedTemperatureK: var_estimatedTemperatureK,
+      estimatedTint: var_estimatedTint,
+      vectorscopeBins: var_vectorscopeBins,
+      rgbParadeBins: var_rgbParadeBins,
+    );
   }
 
   @protected
   FramingAspectRatio sse_decode_framing_aspect_ratio(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return FramingAspectRatio.values[inner];
@@ -819,7 +974,8 @@ abstract class RustLibApiImplSse2 extends RustLibApiImplSse
 
   @protected
   FramingMaskOpacity sse_decode_framing_mask_opacity(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return FramingMaskOpacity.values[inner];
@@ -835,7 +991,8 @@ abstract class RustLibApiImplSse2 extends RustLibApiImplSse
 
   @protected
   FrbInteractiveLodKind sse_decode_frb_interactive_lod_kind(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return FrbInteractiveLodKind.values[inner];
@@ -843,145 +1000,14 @@ abstract class RustLibApiImplSse2 extends RustLibApiImplSse
 
   @protected
   FrbInteractiveLodMode sse_decode_frb_interactive_lod_mode(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_kind = sse_decode_frb_interactive_lod_kind(deserializer);
     var var_scrubbingDivisor = sse_decode_u_32(deserializer);
     return FrbInteractiveLodMode(
-        kind: var_kind, scrubbingDivisor: var_scrubbingDivisor);
-  }
-
-  @protected
-  FrbLutExportArtifact sse_decode_frb_lut_export_artifact(
-      SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_relativePath = sse_decode_String(deserializer);
-    var var_bytes = sse_decode_list_prim_u_8_strict(deserializer);
-    return FrbLutExportArtifact(
-        relativePath: var_relativePath, bytes: var_bytes);
-  }
-
-  @protected
-  FrbLutExportFormat sse_decode_frb_lut_export_format(
-      SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return FrbLutExportFormat.values[inner];
-  }
-
-  @protected
-  FrbLutExportQaSummary sse_decode_frb_lut_export_qa_summary(
-      SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_dimension = sse_decode_u_32(deserializer);
-    var var_negativeJacobianCells = sse_decode_u_32(deserializer);
-    var var_neutralReversals = sse_decode_u_32(deserializer);
-    var var_maxSecondDiff = sse_decode_f_32(deserializer);
-    var var_meanDeltaE00 = sse_decode_f_32(deserializer);
-    var var_p99DeltaE00 = sse_decode_f_32(deserializer);
-    var var_maxDeltaE00 = sse_decode_f_32(deserializer);
-    var var_lowSplitDimensionWarning = sse_decode_bool(deserializer);
-    return FrbLutExportQaSummary(
-        dimension: var_dimension,
-        negativeJacobianCells: var_negativeJacobianCells,
-        neutralReversals: var_neutralReversals,
-        maxSecondDiff: var_maxSecondDiff,
-        meanDeltaE00: var_meanDeltaE00,
-        p99DeltaE00: var_p99DeltaE00,
-        maxDeltaE00: var_maxDeltaE00,
-        lowSplitDimensionWarning: var_lowSplitDimensionWarning);
-  }
-
-  @protected
-  FrbLutExportRequest sse_decode_frb_lut_export_request(
-      SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_recipe = sse_decode_film_recipe(deserializer);
-    var var_stockId = sse_decode_opt_box_autoadd_film_stock_id(deserializer);
-    var var_title = sse_decode_String(deserializer);
-    var var_fileStem = sse_decode_String(deserializer);
-    var var_format = sse_decode_frb_lut_export_format(deserializer);
-    var var_inputSpace = sse_decode_lut_input_space(deserializer);
-    var var_outputSpace = sse_decode_output_color_space(deserializer);
-    var var_dimension = sse_decode_u_32(deserializer);
-    var var_haldLevel = sse_decode_u_8(deserializer);
-    var var_headerProfile = sse_decode_lut_header_profile(deserializer);
-    var var_sdrHeadroomStops = sse_decode_opt_box_autoadd_f_32(deserializer);
-    var var_runQa = sse_decode_bool(deserializer);
-    return FrbLutExportRequest(
-        recipe: var_recipe,
-        stockId: var_stockId,
-        title: var_title,
-        fileStem: var_fileStem,
-        format: var_format,
-        inputSpace: var_inputSpace,
-        outputSpace: var_outputSpace,
-        dimension: var_dimension,
-        haldLevel: var_haldLevel,
-        headerProfile: var_headerProfile,
-        sdrHeadroomStops: var_sdrHeadroomStops,
-        runQa: var_runQa);
-  }
-
-  @protected
-  FrbLutExportResult sse_decode_frb_lut_export_result(
-      SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_artifacts = sse_decode_list_frb_lut_export_artifact(deserializer);
-    var var_qa =
-        sse_decode_opt_box_autoadd_frb_lut_export_qa_summary(deserializer);
-    var var_summary = sse_decode_String(deserializer);
-    return FrbLutExportResult(
-        artifacts: var_artifacts, qa: var_qa, summary: var_summary);
-  }
-
-  @protected
-  FrbPhotoEditDocument sse_decode_frb_photo_edit_document(
-      SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_format = sse_decode_filmic_document_format(deserializer);
-    var var_fileExtension = sse_decode_String(deserializer);
-    var var_nextModifierId = sse_decode_u_64(deserializer);
-    var var_negative = sse_decode_negative_develop_state(deserializer);
-    var var_stock = sse_decode_film_sim_look(deserializer);
-    var var_modifiers = sse_decode_list_frb_recipe_modifier(deserializer);
-    var var_colorCurves =
-        sse_decode_opt_box_autoadd_color_curves_config(deserializer);
-    var var_gamutWarningSpace = sse_decode_gamut_warning_space(deserializer);
-    var var_channelIsolationMode =
-        sse_decode_channel_isolation_mode(deserializer);
-    var var_dehazeMode = sse_decode_dehaze_mode(deserializer);
-    var var_graduatedNd =
-        sse_decode_opt_box_autoadd_graduated_nd_recipe(deserializer);
-    var var_localContrastMode = sse_decode_local_contrast_mode(deserializer);
-    var var_localLaplacianConfig =
-        sse_decode_opt_box_autoadd_local_laplacian_config(deserializer);
-    return FrbPhotoEditDocument(
-        format: var_format,
-        fileExtension: var_fileExtension,
-        nextModifierId: var_nextModifierId,
-        negative: var_negative,
-        stock: var_stock,
-        modifiers: var_modifiers,
-        colorCurves: var_colorCurves,
-        gamutWarningSpace: var_gamutWarningSpace,
-        channelIsolationMode: var_channelIsolationMode,
-        dehazeMode: var_dehazeMode,
-        graduatedNd: var_graduatedNd,
-        localContrastMode: var_localContrastMode,
-        localLaplacianConfig: var_localLaplacianConfig);
-  }
-
-  @protected
-  FrbPrintFrameVisibility sse_decode_frb_print_frame_visibility(
-      SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_showFilmSimulation = sse_decode_bool(deserializer);
-    var var_showExposureMetadata = sse_decode_bool(deserializer);
-    var var_showCaptionLabel = sse_decode_bool(deserializer);
-    return FrbPrintFrameVisibility(
-        showFilmSimulation: var_showFilmSimulation,
-        showExposureMetadata: var_showExposureMetadata,
-        showCaptionLabel: var_showCaptionLabel);
+      kind: var_kind,
+      scrubbingDivisor: var_scrubbingDivisor,
+    );
   }
 }

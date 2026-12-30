@@ -64,16 +64,18 @@ final class _CoalescedJsonBlobWriter {
       _inFlight = false;
       return;
     }
-    _blobs.write(_key, nextBytes).then<void>(
-      (_) {
-        nextCompleter?.complete();
-        _drainNext();
-      },
-      onError: (Object err, StackTrace st) {
-        nextCompleter?.completeError(err, st);
-        _drainNext();
-      },
-    );
+    _blobs
+        .write(_key, nextBytes)
+        .then<void>(
+          (_) {
+            nextCompleter?.complete();
+            _drainNext();
+          },
+          onError: (Object err, StackTrace st) {
+            nextCompleter?.completeError(err, st);
+            _drainNext();
+          },
+        );
   }
 }
 
@@ -88,25 +90,25 @@ final class CaptureRollStore {
     required CaptureRollBlobs blobs,
     required FilmicBridgeService bridge,
     UngradedPreviewDevelopFn? developUngradedPreview,
-  })  : _blobs = blobs,
-        _bridge = bridge,
-        _payloadIo = CaptureRollPayloadIo(
-          blobs: blobs,
-          bridge: bridge,
-          developUngradedPreview: developUngradedPreview,
-        ),
-        _cameraSessionWriter = _CoalescedJsonBlobWriter(
-          blobs,
-          StorageConstants.cameraSessionFileName,
-        ),
-        _rollSessionWriter = _CoalescedJsonBlobWriter(
-          blobs,
-          FilmRollSessionJsonKeys.sessionFileName,
-        ),
-        _studioSettingsWriter = _CoalescedJsonBlobWriter(
-          blobs,
-          StorageConstants.studioSettingsFileName,
-        );
+  }) : _blobs = blobs,
+       _bridge = bridge,
+       _payloadIo = CaptureRollPayloadIo(
+         blobs: blobs,
+         bridge: bridge,
+         developUngradedPreview: developUngradedPreview,
+       ),
+       _cameraSessionWriter = _CoalescedJsonBlobWriter(
+         blobs,
+         StorageConstants.cameraSessionFileName,
+       ),
+       _rollSessionWriter = _CoalescedJsonBlobWriter(
+         blobs,
+         FilmRollSessionJsonKeys.sessionFileName,
+       ),
+       _studioSettingsWriter = _CoalescedJsonBlobWriter(
+         blobs,
+         StorageConstants.studioSettingsFileName,
+       );
 
   final CaptureRollBlobs _blobs;
   final FilmicBridgeService _bridge;
@@ -151,7 +153,7 @@ final class CaptureRollStore {
             _activeWriteTail = null;
           }
         },
-        onError: (Object _, StackTrace __) {
+        onError: (Object _, StackTrace _) {
           finishedSync = true;
           if (tail != null && identical(_activeWriteTail, tail)) {
             _activeWriteTail = null;
@@ -167,14 +169,15 @@ final class CaptureRollStore {
     Future<void>? chainedTail;
     chainedTail = prior
         .then<void>(
-      (_) => _runQueuedWrite(action, completer),
-      onError: (Object _, StackTrace __) => _runQueuedWrite(action, completer),
-    )
+          (_) => _runQueuedWrite(action, completer),
+          onError: (Object _, StackTrace _) =>
+              _runQueuedWrite(action, completer),
+        )
         .then<void>((_) {
-      if (chainedTail != null && identical(_activeWriteTail, chainedTail)) {
-        _activeWriteTail = null;
-      }
-    });
+          if (chainedTail != null && identical(_activeWriteTail, chainedTail)) {
+            _activeWriteTail = null;
+          }
+        });
     _activeWriteTail = chainedTail;
     return completer.future;
   }
@@ -221,11 +224,10 @@ final class CaptureRollStore {
   static String? rebaseIosContainerPath(
     String? persistedPath, {
     required String currentReferencePath,
-  }) =>
-      CaptureRollPayloadIo.rebaseIosContainerPath(
-        persistedPath,
-        currentReferencePath: currentReferencePath,
-      );
+  }) => CaptureRollPayloadIo.rebaseIosContainerPath(
+    persistedPath,
+    currentReferencePath: currentReferencePath,
+  );
 
   /// Persists the live camera's [PersistedCameraSession] (`activeStockId` and
   /// `activeRecipe`) to `camera_session.json`, serialized and coalesced.
@@ -342,22 +344,22 @@ final class CaptureRollStore {
   /// [Uint8List] instance changed), so frequent progress updates only write
   /// `video_roll_index.json` in $O(1)$ blob writes without rewriting historical video posters.
   Future<void> persistVideoRoll(List<VideoRollItem> clips) => _enqueueWrite(() {
-        final explicitIds = <String>{};
-        for (final clip in clips) {
-          explicitIds.add(clip.id);
-          if (clip.isTrashed) {
-            _trashedVideoClipsById[clip.id] = clip;
-          } else {
-            _trashedVideoClipsById.remove(clip.id);
-          }
-        }
-        final mergedClips = <VideoRollItem>[
-          ...clips,
-          for (final trashed in _trashedVideoClipsById.values)
-            if (!explicitIds.contains(trashed.id)) trashed,
-        ];
-        return _persistVideoRollLocked(mergedClips);
-      });
+    final explicitIds = <String>{};
+    for (final clip in clips) {
+      explicitIds.add(clip.id);
+      if (clip.isTrashed) {
+        _trashedVideoClipsById[clip.id] = clip;
+      } else {
+        _trashedVideoClipsById.remove(clip.id);
+      }
+    }
+    final mergedClips = <VideoRollItem>[
+      ...clips,
+      for (final trashed in _trashedVideoClipsById.values)
+        if (!explicitIds.contains(trashed.id)) trashed,
+    ];
+    return _persistVideoRollLocked(mergedClips);
+  });
 
   Future<void> _persistVideoRollLocked(List<VideoRollItem> clips) {
     _knownVideoClips = List<VideoRollItem>.unmodifiable(clips);
@@ -378,7 +380,8 @@ final class CaptureRollStore {
       final posterKey =
           '${clip.id}${StorageConstants.rollKeySeparator}${StorageConstants.rollVideoPosterJpegFileName}';
       final rawLogBytes = clip.rawLogPosterBmpBytes;
-      final rawLogPosterKey = clip.is10BitLog &&
+      final rawLogPosterKey =
+          clip.is10BitLog &&
               ((rawLogBytes != null && rawLogBytes.isNotEmpty) ||
                   _persistedVideoPosters.containsKey(
                     '${clip.effectiveStackId}${StorageConstants.rollKeySeparator}${StorageConstants.rollVideoRawLogPosterFileName}',
@@ -393,7 +396,8 @@ final class CaptureRollStore {
         ),
       );
       final posterBytes = clip.posterBmpBytes;
-      final Future<void> writePoster = (posterBytes.isEmpty ||
+      final Future<void> writePoster =
+          (posterBytes.isEmpty ||
               identical(_persistedVideoPosters[posterKey], posterBytes))
           ? SynchronousFuture<void>(null)
           : _blobs.write(posterKey, posterBytes).then((_) {
@@ -421,162 +425,166 @@ final class CaptureRollStore {
   Future<void> deleteVideoClipPermanently(
     VideoRollItem clip, [
     List<VideoRollItem>? remainingAllClips,
-  ]) =>
-      _enqueueWrite(() {
-        _trashedVideoClipsById.remove(clip.id);
-        final sourceClips = remainingAllClips ?? _knownVideoClips;
-        final filtered = <VideoRollItem>[
-          for (final existing in sourceClips)
-            if (existing.id != clip.id) existing,
-        ];
-        for (final existing in filtered) {
-          if (existing.isTrashed) {
-            _trashedVideoClipsById[existing.id] = existing;
-          } else {
-            _trashedVideoClipsById.remove(existing.id);
-          }
-        }
-        final posterJpgKey =
-            '${clip.id}${StorageConstants.rollKeySeparator}${StorageConstants.rollVideoPosterJpegFileName}';
-        final posterBmpKey =
-            '${clip.id}${StorageConstants.rollKeySeparator}${StorageConstants.rollVideoPosterFileName}';
-        final rawLogKey =
-            '${clip.effectiveStackId}${StorageConstants.rollKeySeparator}${StorageConstants.rollVideoRawLogPosterFileName}';
-        final sharesSourceVideo = clip.videoFilePath.isNotEmpty &&
-            filtered.any((other) => other.videoFilePath == clip.videoFilePath);
-        final sharesSidecar = clip.xmpSidecarPath != null &&
-            clip.xmpSidecarPath!.isNotEmpty &&
-            filtered
-                .any((other) => other.xmpSidecarPath == clip.xmpSidecarPath);
-        final sharesStackLogPoster = filtered.any(
-          (other) => other.effectiveStackId == clip.effectiveStackId,
-        );
-        _persistedVideoPosters
-          ..remove(posterJpgKey)
-          ..remove(posterBmpKey);
-        if (!sharesStackLogPoster) {
-          _persistedVideoPosters.remove(rawLogKey);
-        }
-        return _persistVideoRollLocked(filtered).then(
-          (_) => _payloadIo.deleteVideoClipPayloads(
-            clip,
-            keepSharedSourceVideo: sharesSourceVideo,
-            keepSharedSidecar: sharesSidecar,
-            keepSharedLogPoster: sharesStackLogPoster,
-          ),
-        );
-      });
+  ]) => _enqueueWrite(() {
+    _trashedVideoClipsById.remove(clip.id);
+    final sourceClips = remainingAllClips ?? _knownVideoClips;
+    final filtered = <VideoRollItem>[
+      for (final existing in sourceClips)
+        if (existing.id != clip.id) existing,
+    ];
+    for (final existing in filtered) {
+      if (existing.isTrashed) {
+        _trashedVideoClipsById[existing.id] = existing;
+      } else {
+        _trashedVideoClipsById.remove(existing.id);
+      }
+    }
+    final posterJpgKey =
+        '${clip.id}${StorageConstants.rollKeySeparator}${StorageConstants.rollVideoPosterJpegFileName}';
+    final posterBmpKey =
+        '${clip.id}${StorageConstants.rollKeySeparator}${StorageConstants.rollVideoPosterFileName}';
+    final rawLogKey =
+        '${clip.effectiveStackId}${StorageConstants.rollKeySeparator}${StorageConstants.rollVideoRawLogPosterFileName}';
+    final sharesSourceVideo =
+        clip.videoFilePath.isNotEmpty &&
+        filtered.any((other) => other.videoFilePath == clip.videoFilePath);
+    final sharesSidecar =
+        clip.xmpSidecarPath != null &&
+        clip.xmpSidecarPath!.isNotEmpty &&
+        filtered.any((other) => other.xmpSidecarPath == clip.xmpSidecarPath);
+    final sharesStackLogPoster = filtered.any(
+      (other) => other.effectiveStackId == clip.effectiveStackId,
+    );
+    _persistedVideoPosters
+      ..remove(posterJpgKey)
+      ..remove(posterBmpKey);
+    if (!sharesStackLogPoster) {
+      _persistedVideoPosters.remove(rawLogKey);
+    }
+    return _persistVideoRollLocked(filtered).then(
+      (_) => _payloadIo.deleteVideoClipPayloads(
+        clip,
+        keepSharedSourceVideo: sharesSourceVideo,
+        keepSharedSidecar: sharesSidecar,
+        keepSharedLogPoster: sharesStackLogPoster,
+      ),
+    );
+  });
 
   /// Loads the persisted S7 / S7b video clips from `video_roll_index.json`.
-  Future<List<VideoRollItem>> loadVideoRoll() =>
-      _blobs.read(StorageConstants.videoRollIndexFileName).then((bytes) {
-        if (bytes == null || bytes.isEmpty) {
-          return const <VideoRollItem>[];
-        }
-        try {
-          final decoded = jsonDecode(utf8.decode(bytes));
-          if (decoded is! Map<String, Object?>) {
-            return const <VideoRollItem>[];
-          }
-          final rawClips = decoded[VideoRollJsonKeys.clips];
-          if (rawClips is! List<Object?>) {
-            return const <VideoRollItem>[];
-          }
-          final rawList = rawClips.whereType<Map<String, Object?>>().toList();
-          Future<List<VideoRollItem>> restoreClipsAt(
-            int index,
-            List<VideoRollItem> accumulated,
-          ) {
-            if (index >= rawList.length) {
-              _trashedVideoClipsById.clear();
-              for (final clip in accumulated) {
-                if (clip.isTrashed) {
-                  _trashedVideoClipsById[clip.id] = clip;
-                }
-              }
-              _knownVideoClips = List<VideoRollItem>.unmodifiable(accumulated);
-              return SynchronousFuture<List<VideoRollItem>>(accumulated);
+  Future<List<VideoRollItem>>
+  loadVideoRoll() => _blobs.read(StorageConstants.videoRollIndexFileName).then((
+    bytes,
+  ) {
+    if (bytes == null || bytes.isEmpty) {
+      return const <VideoRollItem>[];
+    }
+    try {
+      final decoded = jsonDecode(utf8.decode(bytes));
+      if (decoded is! Map<String, Object?>) {
+        return const <VideoRollItem>[];
+      }
+      final rawClips = decoded[VideoRollJsonKeys.clips];
+      if (rawClips is! List<Object?>) {
+        return const <VideoRollItem>[];
+      }
+      final rawList = rawClips.whereType<Map<String, Object?>>().toList();
+      Future<List<VideoRollItem>> restoreClipsAt(
+        int index,
+        List<VideoRollItem> accumulated,
+      ) {
+        if (index >= rawList.length) {
+          _trashedVideoClipsById.clear();
+          for (final clip in accumulated) {
+            if (clip.isTrashed) {
+              _trashedVideoClipsById[clip.id] = clip;
             }
-            final raw = rawList[index];
-            final posterKey = raw[VideoRollJsonKeys.posterKey];
-            final clipIdRaw = raw[VideoRollJsonKeys.id];
-            final Future<Uint8List?> readPoster =
-                posterKey is String && posterKey.isNotEmpty
-                    ? _blobs.read(posterKey).then((primaryBytes) {
-                        if (primaryBytes != null || clipIdRaw is! String) {
-                          return primaryBytes;
-                        }
-                        final fallbackKey = posterKey.endsWith(
-                          StorageConstants.rollVideoPosterJpegFileName,
-                        )
-                            ? '$clipIdRaw${StorageConstants.rollKeySeparator}${StorageConstants.rollVideoPosterFileName}'
-                            : '$clipIdRaw${StorageConstants.rollKeySeparator}${StorageConstants.rollVideoPosterJpegFileName}';
-                        return _blobs.read(fallbackKey);
-                      })
-                    : SynchronousFuture<Uint8List?>(null);
-            final rawLogKey = raw[VideoRollJsonKeys.rawLogPosterKey];
-            final Future<Uint8List?> readRawLogPoster =
-                rawLogKey is String && rawLogKey.isNotEmpty
-                    ? _blobs.read(rawLogKey)
-                    : SynchronousFuture<Uint8List?>(null);
-            return readPoster.then(
-              (posterBytes) => readRawLogPoster.then((rawLogBytes) {
-                final resolvedPoster = posterBytes ?? Uint8List(0);
-                if (posterKey is String &&
-                    posterKey.isNotEmpty &&
-                    resolvedPoster.isNotEmpty) {
-                  _persistedVideoPosters[posterKey] = resolvedPoster;
+          }
+          _knownVideoClips = List<VideoRollItem>.unmodifiable(accumulated);
+          return SynchronousFuture<List<VideoRollItem>>(accumulated);
+        }
+        final raw = rawList[index];
+        final posterKey = raw[VideoRollJsonKeys.posterKey];
+        final clipIdRaw = raw[VideoRollJsonKeys.id];
+        final Future<Uint8List?> readPoster =
+            posterKey is String && posterKey.isNotEmpty
+            ? _blobs.read(posterKey).then((primaryBytes) {
+                if (primaryBytes != null || clipIdRaw is! String) {
+                  return primaryBytes;
                 }
-                if (rawLogKey is String &&
-                    rawLogKey.isNotEmpty &&
-                    rawLogBytes != null &&
-                    rawLogBytes.isNotEmpty) {
-                  _persistedVideoPosters[rawLogKey] = rawLogBytes;
-                }
-                final item = VideoRollItem.tryFromJson(
-                  raw,
-                  posterBmpBytes: resolvedPoster,
-                  rawLogPosterBmpBytes: rawLogBytes,
-                  decodeRecipe: _bridge.resolveRecipeOrDefault,
-                );
-                if (item != null) {
-                  final referencePath =
-                      _blobs.describe(StorageConstants.videoRollIndexFileName);
-                  final rebasedVideoPath =
-                      CaptureRollPayloadIo.rebaseIosContainerPath(
-                            item.videoFilePath,
-                            currentReferencePath: referencePath,
-                          ) ??
-                          item.videoFilePath;
-                  final rebasedDevelopedPath =
-                      CaptureRollPayloadIo.rebaseIosContainerPath(
+                final fallbackKey =
+                    posterKey.endsWith(
+                      StorageConstants.rollVideoPosterJpegFileName,
+                    )
+                    ? '$clipIdRaw${StorageConstants.rollKeySeparator}${StorageConstants.rollVideoPosterFileName}'
+                    : '$clipIdRaw${StorageConstants.rollKeySeparator}${StorageConstants.rollVideoPosterJpegFileName}';
+                return _blobs.read(fallbackKey);
+              })
+            : SynchronousFuture<Uint8List?>(null);
+        final rawLogKey = raw[VideoRollJsonKeys.rawLogPosterKey];
+        final Future<Uint8List?> readRawLogPoster =
+            rawLogKey is String && rawLogKey.isNotEmpty
+            ? _blobs.read(rawLogKey)
+            : SynchronousFuture<Uint8List?>(null);
+        return readPoster.then(
+          (posterBytes) => readRawLogPoster.then((rawLogBytes) {
+            final resolvedPoster = posterBytes ?? Uint8List(0);
+            if (posterKey is String &&
+                posterKey.isNotEmpty &&
+                resolvedPoster.isNotEmpty) {
+              _persistedVideoPosters[posterKey] = resolvedPoster;
+            }
+            if (rawLogKey is String &&
+                rawLogKey.isNotEmpty &&
+                rawLogBytes != null &&
+                rawLogBytes.isNotEmpty) {
+              _persistedVideoPosters[rawLogKey] = rawLogBytes;
+            }
+            final item = VideoRollItem.tryFromJson(
+              raw,
+              posterBmpBytes: resolvedPoster,
+              rawLogPosterBmpBytes: rawLogBytes,
+              decodeRecipe: _bridge.resolveRecipeOrDefault,
+            );
+            if (item != null) {
+              final referencePath = _blobs.describe(
+                StorageConstants.videoRollIndexFileName,
+              );
+              final rebasedVideoPath =
+                  CaptureRollPayloadIo.rebaseIosContainerPath(
+                    item.videoFilePath,
+                    currentReferencePath: referencePath,
+                  ) ??
+                  item.videoFilePath;
+              final rebasedDevelopedPath =
+                  CaptureRollPayloadIo.rebaseIosContainerPath(
                     item.developedVideoPath,
                     currentReferencePath: referencePath,
                   );
-                  final rebasedXmpPath =
-                      CaptureRollPayloadIo.rebaseIosContainerPath(
+              final rebasedXmpPath =
+                  CaptureRollPayloadIo.rebaseIosContainerPath(
                     item.xmpSidecarPath,
                     currentReferencePath: referencePath,
                   );
-                  accumulated.add(
-                    item.copyWith(
-                      videoFilePath: rebasedVideoPath,
-                      developedVideoPath: rebasedDevelopedPath,
-                      xmpSidecarPath: rebasedXmpPath,
-                    ),
-                  );
-                }
-                return restoreClipsAt(index + 1, accumulated);
-              }),
-            );
-          }
+              accumulated.add(
+                item.copyWith(
+                  videoFilePath: rebasedVideoPath,
+                  developedVideoPath: rebasedDevelopedPath,
+                  xmpSidecarPath: rebasedXmpPath,
+                ),
+              );
+            }
+            return restoreClipsAt(index + 1, accumulated);
+          }),
+        );
+      }
 
-          return restoreClipsAt(0, <VideoRollItem>[]);
-        } on Object catch (err, stack) {
-          debugPrint('CaptureRollStore.loadVideoRoll error: $err\n$stack');
-          return const <VideoRollItem>[];
-        }
-      });
+      return restoreClipsAt(0, <VideoRollItem>[]);
+    } on Object catch (err, stack) {
+      debugPrint('CaptureRollStore.loadVideoRoll error: $err\n$stack');
+      return const <VideoRollItem>[];
+    }
+  });
 
   /// Loads studio settings, camera session, roll session, video roll, and photo
   /// roll progressively:
@@ -593,15 +601,15 @@ final class CaptureRollStore {
       PersistedStudioSettings? studioSettings,
       PersistedCameraSession? cameraSession,
       FilmRollSession filmRollSession,
-    )? onSettingsRestored,
+    )?
+    onSettingsRestored,
     void Function(CapturedFrameRecord firstFrame)? onInitialFrameRestored,
-  }) =>
-      _drainActiveWrites().then(
-        (_) => _loadAfterWritesDrained(
-          onSettingsRestored: onSettingsRestored,
-          onInitialFrameRestored: onInitialFrameRestored,
-        ),
-      );
+  }) => _drainActiveWrites().then(
+    (_) => _loadAfterWritesDrained(
+      onSettingsRestored: onSettingsRestored,
+      onInitialFrameRestored: onInitialFrameRestored,
+    ),
+  );
 
   /// Alias for [load] restoring persisted settings, video clips, and photo stacks.
   Future<RestoredRoll> restore({
@@ -609,13 +617,13 @@ final class CaptureRollStore {
       PersistedStudioSettings? studioSettings,
       PersistedCameraSession? cameraSession,
       FilmRollSession filmRollSession,
-    )? onSettingsRestored,
+    )?
+    onSettingsRestored,
     void Function(CapturedFrameRecord firstFrame)? onInitialFrameRestored,
-  }) =>
-      load(
-        onSettingsRestored: onSettingsRestored,
-        onInitialFrameRestored: onInitialFrameRestored,
-      );
+  }) => load(
+    onSettingsRestored: onSettingsRestored,
+    onInitialFrameRestored: onInitialFrameRestored,
+  );
 
   /// Writes [record]'s files from [developed] and adds (or, for a re-developed
   /// frame, replaces) its index entry. Throws on any storage or encoding failure.
@@ -627,23 +635,23 @@ final class CaptureRollStore {
     bool writeOriginalJpegFile = true,
     bool hasExternalOriginalJpeg = false,
     Uint8List? originalJpegBytes,
-  }) =>
-      _persistImpl(
-        record,
-        developed,
-        writeNegativeFile: writeNegativeFile,
-        writeDevelopedJpegFile: writeDevelopedJpegFile,
-        writeOriginalJpegFile: writeOriginalJpegFile,
-        hasExternalOriginalJpeg: hasExternalOriginalJpeg,
-        originalJpegBytes: originalJpegBytes,
-      );
+  }) => _persistImpl(
+    record,
+    developed,
+    writeNegativeFile: writeNegativeFile,
+    writeDevelopedJpegFile: writeDevelopedJpegFile,
+    writeOriginalJpegFile: writeOriginalJpegFile,
+    hasExternalOriginalJpeg: hasExternalOriginalJpeg,
+    originalJpegBytes: originalJpegBytes,
+  );
 
   /// Updates [record]'s persisted save/export metadata in `roll_index.json`
   /// without rewriting its image or negative blobs.
   Future<void> updateFrameSaveMetadata(CapturedFrameRecord record) =>
       _enqueueWrite(() {
-        final idx =
-            _entries.indexWhere((raw) => rawRollEntryId(raw) == record.id);
+        final idx = _entries.indexWhere(
+          (raw) => rawRollEntryId(raw) == record.id,
+        );
         if (idx < 0) {
           return SynchronousFuture<void>(null);
         }
@@ -659,52 +667,51 @@ final class CaptureRollStore {
   Future<void> updateSharedNegativeSizeBytes({
     required String rawOwnerId,
     required int negativeSizeBytes,
-  }) =>
-      _enqueueWrite(() {
-        const negativeSizeKey = 'negativeSizeBytes';
-        var mutated = false;
-        for (var i = 0; i < _entries.length; i++) {
-          final entry = _entries[i];
-          final matchesStack = rawRollEntryId(entry) == rawOwnerId ||
-              rawRollEntryRawOwnerId(entry) == rawOwnerId;
-          if (matchesStack && rawRollEntryNegativeKey(entry) != null) {
-            _entries[i] = <String, Object?>{
-              ...entry,
-              negativeSizeKey: negativeSizeBytes,
-            };
-            mutated = true;
-          }
-        }
-        if (!mutated) {
-          return SynchronousFuture<void>(null);
-        }
-        return _payloadIo.writeRollIndex(_entries);
-      });
+  }) => _enqueueWrite(() {
+    const negativeSizeKey = 'negativeSizeBytes';
+    var mutated = false;
+    for (var i = 0; i < _entries.length; i++) {
+      final entry = _entries[i];
+      final matchesStack =
+          rawRollEntryId(entry) == rawOwnerId ||
+          rawRollEntryRawOwnerId(entry) == rawOwnerId;
+      if (matchesStack && rawRollEntryNegativeKey(entry) != null) {
+        _entries[i] = <String, Object?>{
+          ...entry,
+          negativeSizeKey: negativeSizeBytes,
+        };
+        mutated = true;
+      }
+    }
+    if (!mutated) {
+      return SynchronousFuture<void>(null);
+    }
+    return _payloadIo.writeRollIndex(_entries);
+  });
 
   /// Updates [record]'s editable metadata (`userCaption`, `capturedAt`,
   /// `utcOffsetMinutes`, `gps`, `exportBasename`, `hasUnsavedEdits`) in
   /// `roll_index.json` and `<frameId>/manifest.json`, and losslessly re-stamps
   /// EXIF/XMP in stored `developed.jpg`/`developed.webp` and `negative.dng` blobs.
   Future<({int? developedSizeBytes, int? negativeSizeBytes})?>
-      updateFrameEditableMetadata(CapturedFrameRecord record) => _enqueueWrite(
-            () => _payloadIo.updateFrameEditableMetadata(
-              record: record,
-              entries: _entries,
-            ),
-          );
+  updateFrameEditableMetadata(CapturedFrameRecord record) => _enqueueWrite(
+    () => _payloadIo.updateFrameEditableMetadata(
+      record: record,
+      entries: _entries,
+    ),
+  );
 
   /// Persists a new stacked render [record] sharing `<record.effectiveRawOwnerId>/negative.dng`
   /// without rewriting or duplicating the shared DNG negative.
   Future<void> persistStackedRender(
     CapturedFrameRecord record,
     DevelopedPhotoResult developed,
-  ) =>
-      persist(
-        record,
-        developed,
-        writeNegativeFile: false,
-        writeOriginalJpegFile: false,
-      );
+  ) => persist(
+    record,
+    developed,
+    writeNegativeFile: false,
+    writeOriginalJpegFile: false,
+  );
 
   /// Transitions [id] into an undeveloped `isRawOnly: true` state, deleting
   /// `<id>/developed.{jpg,webp}` while keeping `<effectiveRawOwnerId>/negative.dng`
@@ -713,16 +720,15 @@ final class CaptureRollStore {
     String id, {
     Uint8List? ungradedPreviewBmpOrJpeg,
     CapturedFrameRecord? currentRecord,
-  }) =>
-      _enqueueWrite(() {
-        _payloadIo.invalidateUngradedPreviewCache(id);
-        return _payloadIo.convertCaptureToRawOnly(
-          frameId: id,
-          entries: _entries,
-          ungradedPreviewBmpOrJpeg: ungradedPreviewBmpOrJpeg,
-          currentRecord: currentRecord,
-        );
-      });
+  }) => _enqueueWrite(() {
+    _payloadIo.invalidateUngradedPreviewCache(id);
+    return _payloadIo.convertCaptureToRawOnly(
+      frameId: id,
+      entries: _entries,
+      ungradedPreviewBmpOrJpeg: ungradedPreviewBmpOrJpeg,
+      currentRecord: currentRecord,
+    );
+  });
 
   /// Permanently removes [frameId] from `roll_index.json` with reference-counted
   /// shared-RAW cleanup across surviving active and trashed siblings.
@@ -755,25 +761,21 @@ final class CaptureRollStore {
   /// Stack-aware zero-RAM soft-prune across [records], skipping any `isRawOnly`
   /// or unrendered group and updating all siblings sharing `effectiveRawOwnerId`.
   Future<({List<CapturedFrameRecord> prunedRecords, int reclaimedBytes})>
-      softPruneFrameNegatives(List<CapturedFrameRecord> records) =>
-          _enqueueWrite(
-            () => _payloadIo.softPruneFrameNegatives(
-              records: records,
-              entries: _entries,
-            ),
-          );
+  softPruneFrameNegatives(List<CapturedFrameRecord> records) => _enqueueWrite(
+    () =>
+        _payloadIo.softPruneFrameNegatives(records: records, entries: _entries),
+  );
 
   /// Restores soft-pruned `<rawOwnerId>/negative.pruned.dng` -> `<rawOwnerId>/negative.dng`
   /// across all surviving siblings of each owner in [prePruneSnapshots].
   Future<List<CapturedFrameRecord>> restorePrunedFrameNegatives(
     List<CapturedFrameRecord> prePruneSnapshots,
-  ) =>
-      _enqueueWrite(
-        () => _payloadIo.restorePrunedFrameNegatives(
-          prePruneSnapshots: prePruneSnapshots,
-          entries: _entries,
-        ),
-      );
+  ) => _enqueueWrite(
+    () => _payloadIo.restorePrunedFrameNegatives(
+      prePruneSnapshots: prePruneSnapshots,
+      entries: _entries,
+    ),
+  );
 
   /// Permanently deletes soft-pruned `<rawOwnerId>/negative.pruned.dng` blobs for [frameIds].
   Future<void> purgePrunedFrameNegatives(Iterable<String> frameIds) =>
@@ -783,21 +785,19 @@ final class CaptureRollStore {
 
   /// Scans `rollDir` subdirectories for `*.pruned.dng` files, deletes them
   /// permanently, and returns exact reclaimed bytes (`int reclaimedBytes`).
-  Future<int> reclaimPrunedNegatives() => _enqueueWrite(
-        () => _payloadIo.reclaimPrunedNegatives(entries: _entries),
-      );
+  Future<int> reclaimPrunedNegatives() =>
+      _enqueueWrite(() => _payloadIo.reclaimPrunedNegatives(entries: _entries));
 
   /// Resolves real filesystem save paths for [frameId]'s developed photo and optional DNG.
   Future<({String? jpegPath, String? dngPath})?> loadSavePaths(
     String frameId, {
     required bool hasNegative,
     PhotoFileFormat photoFormat = PhotoFileFormat.jpeg,
-  }) =>
-      _loadSavePathsImpl(
-        frameId,
-        hasNegative: hasNegative,
-        photoFormat: photoFormat,
-      );
+  }) => _loadSavePathsImpl(
+    frameId,
+    hasNegative: hasNegative,
+    photoFormat: photoFormat,
+  );
 
   /// Loads the compact graded `preview.jpg` (or legacy `preview.bmp`) of [frameId] on demand.
   Future<Uint8List?> readPreview(String frameId) => _readPreviewImpl(frameId);
@@ -823,16 +823,15 @@ final class CaptureRollStore {
 
   /// Resolves storage paths for [frameId]'s developed photo, DNG negative, and original JPEG.
   ({String jpegPath, String? dngPath, String? originalJpegPath})
-      describeFramePaths(
+  describeFramePaths(
     String frameId, {
     required bool hasNegative,
     bool hasOriginalJpeg = false,
     PhotoFileFormat photoFormat = PhotoFileFormat.jpeg,
-  }) =>
-          _describeFramePathsImpl(
-            frameId,
-            hasNegative: hasNegative,
-            hasOriginalJpeg: hasOriginalJpeg,
-            photoFormat: photoFormat,
-          );
+  }) => _describeFramePathsImpl(
+    frameId,
+    hasNegative: hasNegative,
+    hasOriginalJpeg: hasOriginalJpeg,
+    photoFormat: photoFormat,
+  );
 }

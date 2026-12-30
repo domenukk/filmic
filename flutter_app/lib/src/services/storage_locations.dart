@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants/storage_constants.dart';
 import 'storage_locations_io.dart'
-    if (dart.library.js_interop) 'storage_locations_web.dart' as platform;
+    if (dart.library.js_interop) 'storage_locations_web.dart'
+    as platform;
 
 /// Joins a storage directory and child name with the active platform's path
 /// separator (`Platform.pathSeparator` on native IO, `'/'` on the web).
@@ -13,9 +14,9 @@ String joinPlatformStoragePath(String directory, String child) =>
 /// Normalizes Windows backslashes to forward slashes for cross-platform path
 /// segment checks (e.g. matching `/Library/Caches/` or `/cache/captures/`).
 String normalizeStoragePathSeparators(String path) => path.replaceAll(
-      StorageConstants.windowsPathSeparator,
-      StorageConstants.rollKeySeparator,
-    );
+  StorageConstants.windowsPathSeparator,
+  StorageConstants.rollKeySeparator,
+);
 
 /// Where Filmic keeps its persistent data.
 ///
@@ -55,15 +56,13 @@ Future<StorageLocations> resolveStorageLocations() =>
 /// `QuotaExceededError`.
 void setWebStorageQuotaExceededHandler(
   void Function(String message)? handler,
-) =>
-    platform.setWebStorageQuotaExceededHandler(handler);
+) => platform.setWebStorageQuotaExceededHandler(handler);
 
 /// Unregisters [handler] only if it is currently the active quota-exceeded
 /// callback, preventing a disposed controller from clobbering a newer one.
 void clearWebStorageQuotaExceededHandlerIfMatches(
   void Function(String message) handler,
-) =>
-    platform.clearWebStorageQuotaExceededHandlerIfMatches(handler);
+) => platform.clearWebStorageQuotaExceededHandlerIfMatches(handler);
 
 /// Invokes the currently registered web storage quota-exceeded callback from
 /// tests so Dart VM and Web tests can verify controller error surfacing.

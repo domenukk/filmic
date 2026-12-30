@@ -114,8 +114,9 @@ class ZoomBorderRailsPainter extends CustomPainter {
     if (clamped <= 0.01) {
       return;
     }
-    _glowPaint.color =
-        FilmicColors.brassDialAccent.withValues(alpha: 0.68 * clamped);
+    _glowPaint.color = FilmicColors.brassDialAccent.withValues(
+      alpha: 0.68 * clamped,
+    );
     canvas.drawLine(start, end, _glowPaint);
   }
 
@@ -287,9 +288,7 @@ class DarkroomRollBoundaryPill extends StatelessWidget {
               style: FilmicTheme.microEngravedStyle.copyWith(
                 color: FilmicColors.brassDialAccent,
                 fontWeight: FontWeight.w700,
-                fontFeatures: const <FontFeature>[
-                  FontFeature.tabularFigures(),
-                ],
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
                 letterSpacing: LayoutConstants.titleLetterSpacing,
               ),
             ),
@@ -376,8 +375,10 @@ class DarkroomZoomAndBoundaryOverlayStack extends StatelessWidget {
   Rect _computeNormalizedViewportRect(double scale) {
     final tx = matrix.storage[12];
     final ty = matrix.storage[13];
-    final marginOut =
-        ((1.0 - scale) * 0.5).clamp(0.0, _maxZoomOutMarginFraction);
+    final marginOut = ((1.0 - scale) * 0.5).clamp(
+      0.0,
+      _maxZoomOutMarginFraction,
+    );
     final (normLeft, normRight) = _normalizedViewportBounds(
       scale: scale,
       marginOut: marginOut,
@@ -407,15 +408,9 @@ class DarkroomZoomAndBoundaryOverlayStack extends StatelessWidget {
         isZoomedIn && reached ? math.max(_minEdgeContactIntensity, push) : 0.0;
     return (
       contactIntensity(tx >= -_zoomedEdgeContactEpsilon, zoomLeftPush),
-      contactIntensity(
-        tx <= minTx + _zoomedEdgeContactEpsilon,
-        zoomRightPush,
-      ),
+      contactIntensity(tx <= minTx + _zoomedEdgeContactEpsilon, zoomRightPush),
       contactIntensity(ty >= -_zoomedEdgeContactEpsilon, zoomTopPush),
-      contactIntensity(
-        ty <= minTy + _zoomedEdgeContactEpsilon,
-        zoomBottomPush,
-      ),
+      contactIntensity(ty <= minTy + _zoomedEdgeContactEpsilon, zoomBottomPush),
     );
   }
 
@@ -433,8 +428,10 @@ class DarkroomZoomAndBoundaryOverlayStack extends StatelessWidget {
             painter: RollBoundaryCrescentPainter(
               progress: boundaryAbs,
               isLeftEdge: isLeftBoundary,
-              focalYRatio: (lastLocalFocalPointDy / viewportHeight)
-                  .clamp(_minFocalYRatio, _maxFocalYRatio),
+              focalYRatio: (lastLocalFocalPointDy / viewportHeight).clamp(
+                _minFocalYRatio,
+                _maxFocalYRatio,
+              ),
             ),
           ),
         ),
@@ -456,9 +453,11 @@ class DarkroomZoomAndBoundaryOverlayStack extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scale = matrix.getMaxScaleOnAxis();
-    final isZoomedIn = scale >
+    final isZoomedIn =
+        scale >
         LayoutConstants.unscaledCropFactor + LayoutConstants.photoZoomDeadband;
-    final isZoomed = (scale - LayoutConstants.unscaledCropFactor).abs() >
+    final isZoomed =
+        (scale - LayoutConstants.unscaledCropFactor).abs() >
         LayoutConstants.photoZoomDeadband;
 
     final boundaryAbs = rollBoundaryProgress.abs();
@@ -469,7 +468,8 @@ class DarkroomZoomAndBoundaryOverlayStack extends StatelessWidget {
     final viewportRect = _computeNormalizedViewportRect(scale);
     final (leftContact, rightContact, topContact, bottomContact) =
         _computeEdgeContactIntensities(scale, isZoomedIn);
-    final hasZoomBorderContact = leftContact > 0 ||
+    final hasZoomBorderContact =
+        leftContact > 0 ||
         rightContact > 0 ||
         topContact > 0 ||
         bottomContact > 0;

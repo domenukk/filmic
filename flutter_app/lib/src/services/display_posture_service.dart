@@ -12,8 +12,9 @@ const String _displayPostureChannelName = 'co.dmnk.filmic/display_posture';
 const String _methodGetDisplayPosture = 'getDisplayPosture';
 const String _methodOnDisplayPostureChanged = 'onDisplayPostureChanged';
 
-const MethodChannel _displayPostureChannel =
-    MethodChannel(_displayPostureChannelName);
+const MethodChannel _displayPostureChannel = MethodChannel(
+  _displayPostureChannelName,
+);
 
 /// Publishes native iOS 27.1+ dual-screen foldable hinge state & reserved regions
 /// (`UIHingeInteraction` / `UIView.reservedRegions`).
@@ -23,10 +24,10 @@ const MethodChannel _displayPostureChannel =
 /// provider stays cleanly at [DisplayPosture.neutral] and is merged with
 /// `MediaQuery` in [watchEffectiveDisplayPosture].
 final NotifierProvider<DisplayPostureNotifier, DisplayPosture>
-    displayPostureProvider =
+displayPostureProvider =
     NotifierProvider<DisplayPostureNotifier, DisplayPosture>(
-  DisplayPostureNotifier.new,
-);
+      DisplayPostureNotifier.new,
+    );
 
 /// Bridges `co.dmnk.filmic/display_posture` on iOS while remaining a zero-cost
 /// no-op on Android, Web, Desktop, and widget tests unless overridden.
@@ -36,7 +37,8 @@ class DisplayPostureNotifier extends Notifier<DisplayPosture> {
 
   @override
   DisplayPosture build() {
-    final shouldAttachNative = !kIsWeb &&
+    final shouldAttachNative =
+        !kIsWeb &&
         defaultTargetPlatform == TargetPlatform.iOS &&
         !_isWidgetTestEnvironment();
     if (!shouldAttachNative) {
@@ -86,10 +88,7 @@ DisplayPosture watchEffectiveDisplayPosture(
 ) {
   final nativeOverlay = ref.watch(displayPostureProvider);
   final media = MediaQuery.maybeOf(context);
-  return DisplayPosture.fromMediaQuery(
-    media,
-    nativeOverlay: nativeOverlay,
-  );
+  return DisplayPosture.fromMediaQuery(media, nativeOverlay: nativeOverlay);
 }
 
 /// Returns `true` when [context] reports a horizontal foldable crease or hinge

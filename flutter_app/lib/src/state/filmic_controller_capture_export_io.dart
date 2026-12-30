@@ -32,7 +32,8 @@ extension FilmicStudioControllerCaptureExportIoX on FilmicStudioController {
           ? await _encodeBorderedExportJpeg(current, cleanJpegBytes)
           : cleanJpegBytes;
       final paths = _fileBackedCapturePaths[current.id];
-      final originalJpegBytes = await _rollStore.readOriginalJpeg(current.id) ??
+      final originalJpegBytes =
+          await _rollStore.readOriginalJpeg(current.id) ??
           (paths?.originalJpegPath != null
               ? await _recipeIo.tryReadBinaryFileAsync(paths!.originalJpegPath!)
               : null);
@@ -46,7 +47,8 @@ extension FilmicStudioControllerCaptureExportIoX on FilmicStudioController {
         exportDirOverride: exportDirOverride,
       );
 
-      final hasReusableExternalDng = current.savedDngLibraryUri != null &&
+      final hasReusableExternalDng =
+          current.savedDngLibraryUri != null &&
           current.savedDngLibraryUri!.isNotEmpty &&
           !isPhotoKitUriOrIdentifier(current.savedDngLibraryUri!);
       final includeDng = !hasReusableExternalDng;
@@ -73,7 +75,8 @@ extension FilmicStudioControllerCaptureExportIoX on FilmicStudioController {
       _markCaptureSavedInRollState(
         current.id,
         savedJpegUri: cameraRollLocation ?? bundle.jpgPath,
-        savedDngUri: saveResult?.savedDngLocation ??
+        savedDngUri:
+            saveResult?.savedDngLocation ??
             current.savedDngLibraryUri ??
             bundle.dngPath,
         savedPhotosUri:
@@ -85,8 +88,9 @@ extension FilmicStudioControllerCaptureExportIoX on FilmicStudioController {
       final rollNotice = cameraRollLocation != null
           ? ' & Camera Roll ($cameraRollLocation)'
           : '';
-      final originalJpgNotice =
-          bundle.originalJpgPath != null ? ', ${bundle.originalJpgPath}' : '';
+      final originalJpgNotice = bundle.originalJpgPath != null
+          ? ', ${bundle.originalJpgPath}'
+          : '';
       final dngNotice = bundle.dngPath != null ? ', ${bundle.dngPath}' : '';
       _setState(
         _currentState.copyWith(
@@ -113,9 +117,7 @@ extension FilmicStudioControllerCaptureExportIoX on FilmicStudioController {
 
   /// 1-tap Save / Download action for the selected Darkroom photo, snapshotting
   /// the active `frameId` immediately at call entry (`D-5`).
-  Future<String?> saveSelectedCaptureToLibrary({
-    bool saveAsCopy = false,
-  }) {
+  Future<String?> saveSelectedCaptureToLibrary({bool saveAsCopy = false}) {
     final targetId = _currentState.selectedCapture?.id;
     if (targetId == null) {
       return SynchronousFuture<String?>(null);
@@ -132,14 +134,16 @@ extension FilmicStudioControllerCaptureExportIoX on FilmicStudioController {
     if (trimmed.isEmpty) {
       return null;
     }
-    final initial =
-        _currentState.capturedRoll.where((r) => r.id == trimmed).firstOrNull;
+    final initial = _currentState.capturedRoll
+        .where((r) => r.id == trimmed)
+        .firstOrNull;
     if (initial == null || initial.isRawOnly) {
       return null;
     }
     try {
       await _awaitInFlightCaptureFlush(trimmed);
-      final latest = _currentState.capturedRoll
+      final latest =
+          _currentState.capturedRoll
               .where((r) => r.id == trimmed)
               .firstOrNull ??
           initial;
@@ -173,14 +177,14 @@ extension FilmicStudioControllerCaptureExportIoX on FilmicStudioController {
         final finalBytes = effectivePhotoFrameConfig.isEnabled
             ? await _encodeBorderedExportJpeg(latest, cleanBytes)
             : cleanBytes;
-        final webResult =
-            await _systemPhotoLibraryService.saveCaptureWithMetadata(
-          basename: targetStem,
-          stem: targetStem,
-          jpegBytes: finalBytes,
-          photoFormat: latest.photoFormat,
-          capturedAtEpochMs: latest.capturedAt?.millisecondsSinceEpoch,
-        );
+        final webResult = await _systemPhotoLibraryService
+            .saveCaptureWithMetadata(
+              basename: targetStem,
+              stem: targetStem,
+              jpegBytes: finalBytes,
+              photoFormat: latest.photoFormat,
+              capturedAtEpochMs: latest.capturedAt?.millisecondsSinceEpoch,
+            );
         final savedLoc =
             webResult.savedJpegLocation ?? webResult.destinationFolder;
         _markCaptureSavedInRollState(
@@ -200,11 +204,13 @@ extension FilmicStudioControllerCaptureExportIoX on FilmicStudioController {
         return savedLoc;
       }
 
-      final hasReusableExternalDng = !saveAsCopy &&
+      final hasReusableExternalDng =
+          !saveAsCopy &&
           latest.savedDngLibraryUri != null &&
           latest.savedDngLibraryUri!.isNotEmpty &&
           !isPhotoKitUriOrIdentifier(latest.savedDngLibraryUri!);
-      final includeRawDng = _currentState.saveRawDngToLibrary &&
+      final includeRawDng =
+          _currentState.saveRawDngToLibrary &&
           latest.developed.hasNegative &&
           !hasReusableExternalDng;
       final savePaths = await _rollStore.loadSavePaths(
@@ -233,24 +239,24 @@ extension FilmicStudioControllerCaptureExportIoX on FilmicStudioController {
           : null;
       final hasDngPayload =
           (effectiveDngPath != null && effectiveDngPath.isNotEmpty) ||
-              (effectiveDngBytes != null && effectiveDngBytes.isNotEmpty);
+          (effectiveDngBytes != null && effectiveDngBytes.isNotEmpty);
       final replaceJpegUri = _resolveSafeReplaceJpegUri(
         record: latest,
         savingDngPayload: hasDngPayload,
         saveAsCopy: saveAsCopy,
       );
-      final saveResult =
-          await _systemPhotoLibraryService.saveCaptureWithMetadata(
-        basename: targetStem,
-        stem: targetStem,
-        jpegPath: directPhotoPath,
-        jpegBytes: photoBytesForLibrary,
-        dngPath: effectiveDngPath,
-        dngBytes: effectiveDngBytes,
-        replaceJpegUri: replaceJpegUri,
-        photoFormat: latest.photoFormat,
-        capturedAtEpochMs: latest.capturedAt?.millisecondsSinceEpoch,
-      );
+      final saveResult = await _systemPhotoLibraryService
+          .saveCaptureWithMetadata(
+            basename: targetStem,
+            stem: targetStem,
+            jpegPath: directPhotoPath,
+            jpegBytes: photoBytesForLibrary,
+            dngPath: effectiveDngPath,
+            dngBytes: effectiveDngBytes,
+            replaceJpegUri: replaceJpegUri,
+            photoFormat: latest.photoFormat,
+            capturedAtEpochMs: latest.capturedAt?.millisecondsSinceEpoch,
+          );
       final savedLocation =
           saveResult.savedJpegLocation ?? saveResult.destinationFolder;
       if (saveResult.saved) {
@@ -262,9 +268,11 @@ extension FilmicStudioControllerCaptureExportIoX on FilmicStudioController {
         _markCaptureSavedInRollState(
           latest.id,
           savedJpegUri: savedLocation,
-          savedDngUri: saveResult.savedDngLocation ??
+          savedDngUri:
+              saveResult.savedDngLocation ??
               (!saveAsCopy ? latest.savedDngLibraryUri : null),
-          savedPhotosUri: saveResult.savedPhotosLocation ??
+          savedPhotosUri:
+              saveResult.savedPhotosLocation ??
               (!saveAsCopy ? latest.savedPhotosLibraryUri : null),
           savedRecipeHash: recipeHash,
           hasUnsavedEdits: false,
@@ -335,16 +343,16 @@ extension FilmicStudioControllerCaptureExportIoX on FilmicStudioController {
     int? capturedAtEpochMs,
   }) async {
     try {
-      final saveResult =
-          await _systemPhotoLibraryService.saveCaptureWithMetadata(
-        basename: safeId,
-        stem: safeId,
-        jpegPath: bundle.jpgPath,
-        dngPath: includeDng ? bundle.dngPath : null,
-        replaceJpegUri: replaceJpegUri,
-        photoFormat: photoFormat,
-        capturedAtEpochMs: capturedAtEpochMs,
-      );
+      final saveResult = await _systemPhotoLibraryService
+          .saveCaptureWithMetadata(
+            basename: safeId,
+            stem: safeId,
+            jpegPath: bundle.jpgPath,
+            dngPath: includeDng ? bundle.dngPath : null,
+            replaceJpegUri: replaceJpegUri,
+            photoFormat: photoFormat,
+            capturedAtEpochMs: capturedAtEpochMs,
+          );
       final location =
           saveResult.savedJpegLocation ?? saveResult.destinationFolder;
       debugPrint(
@@ -422,7 +430,7 @@ extension FilmicStudioControllerCaptureExportIoX on FilmicStudioController {
     final savedPhotosUri = record.savedPhotosLibraryUri;
     final isLocalPicturesPath =
         !candidate.startsWith(_contentUriSchemePrefix) &&
-            !isPhotoKitUriOrIdentifier(candidate);
+        !isPhotoKitUriOrIdentifier(candidate);
     if (isLocalPicturesPath &&
         savedPhotosUri != null &&
         savedPhotosUri.isNotEmpty &&
@@ -481,15 +489,17 @@ extension FilmicStudioControllerCaptureExportIoX on FilmicStudioController {
     if (trimmed.isEmpty) {
       return false;
     }
-    final initial =
-        _currentState.capturedRoll.where((r) => r.id == trimmed).firstOrNull;
+    final initial = _currentState.capturedRoll
+        .where((r) => r.id == trimmed)
+        .firstOrNull;
     if (initial == null || initial.isRawOnly) {
       return false;
     }
     String? stagedPath;
     try {
       await _awaitInFlightCaptureFlush(trimmed);
-      final current = _currentState.capturedRoll
+      final current =
+          _currentState.capturedRoll
               .where((r) => r.id == trimmed)
               .firstOrNull ??
           initial;
@@ -502,18 +512,19 @@ extension FilmicStudioControllerCaptureExportIoX on FilmicStudioController {
           : cleanJpegBytes;
       final shareBytes =
           switch (_currentState.proStudioPrefs.shareMetadataPolicy) {
-        ShareMetadataPolicy.keepAll => borderedBytes,
-        ShareMetadataPolicy.stripLocationOnly => await runNativeRustOffload(
-            _buildStripPhotoLocationOnlyForShareTask(borderedBytes),
-            interactive: false,
-          ),
-        ShareMetadataPolicy.stripAll => await runNativeRustOffload(
-            _buildStripForShareTask(borderedBytes),
-            interactive: false,
-          ),
-      };
-      final safeStem =
-          AppConstants.safeFileStem(current.effectiveExportBasename);
+            ShareMetadataPolicy.keepAll => borderedBytes,
+            ShareMetadataPolicy.stripLocationOnly => await runNativeRustOffload(
+              _buildStripPhotoLocationOnlyForShareTask(borderedBytes),
+              interactive: false,
+            ),
+            ShareMetadataPolicy.stripAll => await runNativeRustOffload(
+              _buildStripForShareTask(borderedBytes),
+              interactive: false,
+            ),
+          };
+      final safeStem = AppConstants.safeFileStem(
+        current.effectiveExportBasename,
+      );
       final fileName = '$safeStem.${current.photoFormat.extension}';
       stagedPath = await _recipeIo.stageShareFileAsync(
         fileName: fileName,

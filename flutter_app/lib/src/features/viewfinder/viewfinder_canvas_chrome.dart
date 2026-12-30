@@ -116,7 +116,8 @@ abstract final class ViewfinderCanvasChrome {
         !isSidewaysCapture(counterRotationTurns)) {
       isLandscapeBox = frameWidth > frameHeight;
     } else {
-      isLandscapeBox = constraints != null &&
+      isLandscapeBox =
+          constraints != null &&
           constraints.hasBoundedWidth &&
           constraints.hasBoundedHeight &&
           constraints.maxWidth >= constraints.maxHeight;
@@ -229,7 +230,8 @@ class ViewfinderTopLeftOverlays extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final showBeforePill = showBeforeComparePill &&
+    final showBeforePill =
+        showBeforeComparePill &&
         (splitCompareEnabled || holdingOriginalCompare);
     if (!falseColorEnabled && !showBeforePill) {
       return const SizedBox.shrink();
@@ -249,7 +251,8 @@ class ViewfinderTopLeftOverlays extends StatelessWidget {
         children: <Widget>[
           if (showBeforePill)
             ViewfinderCurtainPill(
-              label: beforeCompareLabel ??
+              label:
+                  beforeCompareLabel ??
                   StringConstants.splitCompareUngradedLabel,
               isHighlighted: holdingOriginalCompare,
             ),
@@ -304,12 +307,11 @@ class ViewfinderTopRightOverlays extends StatelessWidget {
         : raw;
   }
 
-  static final Listenable _externalHistogramActivity = Listenable.merge(
-    <Listenable>[
-      ScopesHudPanel.openLivePanelCount,
-      ViewfinderRangefinderTopPlateBand.activeHistogramCount,
-    ],
-  );
+  static final Listenable _externalHistogramActivity =
+      Listenable.merge(<Listenable>[
+        ScopesHudPanel.openLivePanelCount,
+        ViewfinderRangefinderTopPlateBand.activeHistogramCount,
+      ]);
 
   final bool splitCompareEnabled;
   final bool holdingOriginalCompare;
@@ -336,8 +338,7 @@ class ViewfinderTopRightOverlays extends StatelessWidget {
       builder: (context, _) {
         final hasPrimaryHistogramVisible =
             ScopesHudPanel.openLivePanelCount.value > 0 ||
-                ViewfinderRangefinderTopPlateBand.activeHistogramCount.value >
-                    0;
+            ViewfinderRangefinderTopPlateBand.activeHistogramCount.value > 0;
         final effectiveMiniHistogram =
             canConsiderMiniHistogram && !hasPrimaryHistogramVisible;
         if (!showRightStockPill && !effectiveMiniHistogram) {
@@ -466,10 +467,7 @@ class ViewfinderOverlayBottomChrome extends StatelessWidget {
   }
 }
 
-typedef _DisplayedBmpFrameMeta = ({
-  double bakedCrop,
-  double? sensorEquivMm,
-});
+typedef _DisplayedBmpFrameMeta = ({double bakedCrop, double? sensorEquivMm});
 
 /// Renders a BMP preview frame with selfie horizontal mirroring and smooth focal-stop crop tweening.
 class ViewfinderBmpFrame extends StatelessWidget {

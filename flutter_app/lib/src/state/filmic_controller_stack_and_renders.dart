@@ -41,8 +41,9 @@ extension FilmicStudioControllerStackAndRendersX on FilmicStudioController {
         return;
       }
     }
-    final exactRender =
-        cur.capturedRoll.where((r) => r.id == trimmed).firstOrNull;
+    final exactRender = cur.capturedRoll
+        .where((r) => r.id == trimmed)
+        .firstOrNull;
     if (exactRender != null) {
       selectStackRender(exactRender.effectiveStackId, exactRender.id);
       return;
@@ -123,7 +124,8 @@ extension FilmicStudioControllerStackAndRendersX on FilmicStudioController {
       return SynchronousFuture<CapturedFrameRecord?>(null);
     }
     final baseRecord = _photoRecordBeforeEdit!;
-    final liveMutated = _currentState.capturedRoll
+    final liveMutated =
+        _currentState.capturedRoll
             .where((r) => r.id == baseRecord.id)
             .firstOrNull ??
         baseRecord;
@@ -140,7 +142,7 @@ extension FilmicStudioControllerStackAndRendersX on FilmicStudioController {
     final initialScopes = liveMutated.developed.scopes;
     final previousActiveRenderId =
         _currentState.activeRenderIdByStackId[baseRecord.effectiveStackId] ??
-            baseRecord.id;
+        baseRecord.id;
 
     // Critical: revert interactive Film Lab preview mutations on Render 1 FIRST
     // and restore the camera's stashed look before creating the new render!
@@ -175,9 +177,9 @@ extension FilmicStudioControllerStackAndRendersX on FilmicStudioController {
       final targetId = sourceRenderId.trim();
       baseRecord =
           cur.capturedRoll.where((r) => r.id == targetId).firstOrNull ??
-              cur.capturedRoll
-                  .where((r) => r.effectiveStackId == targetId)
-                  .lastOrNull;
+          cur.capturedRoll
+              .where((r) => r.effectiveStackId == targetId)
+              .lastOrNull;
     } else {
       baseRecord = cur.selectedVideoClip == null ? cur.selectedCapture : null;
     }
@@ -189,10 +191,12 @@ extension FilmicStudioControllerStackAndRendersX on FilmicStudioController {
     final FilmPushPullStop targetPushPull = baseRecord.pushPullStop;
     if (stockOverride != null) {
       targetStock = _bridge.presetForStock(stockOverride);
-      final unpushed =
-          targetPushPull.removeFromRecipe(baseRecord.recipeSnapshot);
-      final merged =
-          targetStock.recipe.applyFilmSimPreservingRawDevelop(unpushed);
+      final unpushed = targetPushPull.removeFromRecipe(
+        baseRecord.recipeSnapshot,
+      );
+      final merged = targetStock.recipe.applyFilmSimPreservingRawDevelop(
+        unpushed,
+      );
       targetRecipe = _bridge.sanitize(targetPushPull.applyToBaseRecipe(merged));
     } else {
       targetStock = baseRecord.stockPreset;
@@ -200,7 +204,7 @@ extension FilmicStudioControllerStackAndRendersX on FilmicStudioController {
     }
     final previousActiveRenderId =
         cur.activeRenderIdByStackId[baseRecord.effectiveStackId] ??
-            baseRecord.id;
+        baseRecord.id;
     return _createAndDevelopStackedRender(
       baseRecord: baseRecord,
       targetStockPreset: targetStock,
@@ -231,8 +235,9 @@ extension FilmicStudioControllerStackAndRendersX on FilmicStudioController {
       return primaryCandidate;
     }
     var suffix = newOrdinal + 1;
-    while (existing
-        .contains('$rawBase${AppConstants.renderVariantIdInfix}$suffix')) {
+    while (existing.contains(
+      '$rawBase${AppConstants.renderVariantIdInfix}$suffix',
+    )) {
       suffix += 1;
     }
     return '$rawBase${AppConstants.renderVariantIdInfix}$suffix';
@@ -251,93 +256,94 @@ extension FilmicStudioControllerStackAndRendersX on FilmicStudioController {
     required String previousActiveRenderId,
     FrbPhotoEditDocument? targetEditDocument,
     bool clearEditDocument = false,
-  }) =>
-      Zone.root.run<Future<CapturedFrameRecord?>>(() async {
-        final cur = _currentState;
-        final stackId = baseRecord.effectiveStackId;
-        final rawOwnerId = baseRecord.effectiveRawOwnerId;
-        final allRecords = <CapturedFrameRecord>[
-          ...cur.capturedRoll,
-          ...cur.trashedRoll,
-        ];
-        final newOrdinal = nextRenderVariantOrdinal(stackId, allRecords);
-        final newRenderId = nextRenderVariantId(stackId, allRecords);
-        final variantBasename =
-            _allocateVariantExportBasename(baseRecord, newOrdinal);
+  }) => Zone.root.run<Future<CapturedFrameRecord?>>(() async {
+    final cur = _currentState;
+    final stackId = baseRecord.effectiveStackId;
+    final rawOwnerId = baseRecord.effectiveRawOwnerId;
+    final allRecords = <CapturedFrameRecord>[
+      ...cur.capturedRoll,
+      ...cur.trashedRoll,
+    ];
+    final newOrdinal = nextRenderVariantOrdinal(stackId, allRecords);
+    final newRenderId = nextRenderVariantId(stackId, allRecords);
+    final variantBasename = _allocateVariantExportBasename(
+      baseRecord,
+      newOrdinal,
+    );
 
-        final provisional = baseRecord.copyWith(
-          id: newRenderId,
-          stackId: stackId,
-          rawOwnerId: rawOwnerId,
-          renderOrdinal: newOrdinal,
-          stockPreset: targetStockPreset,
-          recipeSnapshot: targetRecipe,
-          baseRecipeSnapshot: targetStockPreset.recipe,
-          pushPullStop: targetPushPullStop,
-          cropFactor: targetCropFactor,
-          lensFocalMm: targetLensFocalMm,
-          showFullNegative: targetShowFullNegative,
-          exportBasename: variantBasename,
-          clearSavedJpegLibraryUri: true,
-          clearSavedDngLibraryUri: true,
-          clearSavedPhotosLibraryUri: true,
-          hasUnsavedEdits: true,
-          isDeveloping: true,
-          isRawOnly: false,
-          clearTrashedAt: true,
-          editDocument: clearEditDocument ? null : targetEditDocument,
-          clearEditDocument: clearEditDocument,
-          developed: DevelopedFrameSummary(
-            width: baseRecord.developed.width,
-            height: baseRecord.developed.height,
-            previewBmpBytes: initialPreviewBytes,
-            ungradedBmpBytes: baseRecord.developed.hasInMemoryUngradedPreview
-                ? baseRecord.developed.ungradedBmpBytes
-                : null,
-            scopes: initialScopes,
-            executionBackend: baseRecord.developed.executionBackend,
-            processingTimeMs: 0.0,
-            developedSizeBytes: initialPreviewBytes.length,
-            negativeSizeBytes: baseRecord.developed.negativeSizeBytes,
+    final provisional = baseRecord.copyWith(
+      id: newRenderId,
+      stackId: stackId,
+      rawOwnerId: rawOwnerId,
+      renderOrdinal: newOrdinal,
+      stockPreset: targetStockPreset,
+      recipeSnapshot: targetRecipe,
+      baseRecipeSnapshot: targetStockPreset.recipe,
+      pushPullStop: targetPushPullStop,
+      cropFactor: targetCropFactor,
+      lensFocalMm: targetLensFocalMm,
+      showFullNegative: targetShowFullNegative,
+      exportBasename: variantBasename,
+      clearSavedJpegLibraryUri: true,
+      clearSavedDngLibraryUri: true,
+      clearSavedPhotosLibraryUri: true,
+      hasUnsavedEdits: true,
+      isDeveloping: true,
+      isRawOnly: false,
+      clearTrashedAt: true,
+      editDocument: clearEditDocument ? null : targetEditDocument,
+      clearEditDocument: clearEditDocument,
+      developed: DevelopedFrameSummary(
+        width: baseRecord.developed.width,
+        height: baseRecord.developed.height,
+        previewBmpBytes: initialPreviewBytes,
+        ungradedBmpBytes: baseRecord.developed.hasInMemoryUngradedPreview
+            ? baseRecord.developed.ungradedBmpBytes
+            : null,
+        scopes: initialScopes,
+        executionBackend: baseRecord.developed.executionBackend,
+        processingTimeMs: 0.0,
+        developedSizeBytes: initialPreviewBytes.length,
+        negativeSizeBytes: baseRecord.developed.negativeSizeBytes,
+      ),
+    );
+
+    final anchorIdx = cur.capturedRoll.lastIndexWhere(
+      (r) => r.effectiveStackId == stackId,
+    );
+    final insertAt = anchorIdx >= 0 ? anchorIdx + 1 : 0;
+    final rollWithProvisional = List<CapturedFrameRecord>.of(cur.capturedRoll)
+      ..insert(insertAt, provisional);
+    final nextActiveMap = Map<String, String>.unmodifiable(<String, String>{
+      ...cur.activeRenderIdByStackId,
+      stackId: newRenderId,
+    });
+    _clearFramedPreviewCache();
+    _runWithImplicitRedevelopSuppressed(() {
+      _setState(
+        cur.copyWith(
+          capturedRoll: rollWithProvisional,
+          activeRenderIdByStackId: nextActiveMap,
+          selectedRollItemId: stackId,
+          selectedCaptureIndex: insertAt,
+          clearSelectedVideoClipId: true,
+          activeWorkspace: WorkspaceTab.darkroom,
+          captureStatus: CaptureStatusInProgress(
+            stageDescription: 'Developing render $newRenderId…',
           ),
-        );
+        ),
+      );
+    });
 
-        final anchorIdx = cur.capturedRoll
-            .lastIndexWhere((r) => r.effectiveStackId == stackId);
-        final insertAt = anchorIdx >= 0 ? anchorIdx + 1 : 0;
-        final rollWithProvisional =
-            List<CapturedFrameRecord>.of(cur.capturedRoll)
-              ..insert(insertAt, provisional);
-        final nextActiveMap = Map<String, String>.unmodifiable(<String, String>{
-          ...cur.activeRenderIdByStackId,
-          stackId: newRenderId,
-        });
-        _clearFramedPreviewCache();
-        _runWithImplicitRedevelopSuppressed(() {
-          _setState(
-            cur.copyWith(
-              capturedRoll: rollWithProvisional,
-              activeRenderIdByStackId: nextActiveMap,
-              selectedRollItemId: stackId,
-              selectedCaptureIndex: insertAt,
-              clearSelectedVideoClipId: true,
-              activeWorkspace: WorkspaceTab.darkroom,
-              captureStatus: CaptureStatusInProgress(
-                stageDescription: 'Developing render $newRenderId…',
-              ),
-            ),
-          );
-        });
-
-        final flushCompleter = Completer<void>();
-        _trackInFlightCaptureFlush(newRenderId, flushCompleter.future);
-        try {
-          await _awaitInFlightCaptureFlush(rawOwnerId);
-          if (baseRecord.id != rawOwnerId) {
-            await _awaitInFlightCaptureFlush(baseRecord.id);
-          }
-          final developed = await _captureQueue
-              .enqueueCustomTask<(DevelopedPhotoResult, Uint8List?)>(
+    final flushCompleter = Completer<void>();
+    _trackInFlightCaptureFlush(newRenderId, flushCompleter.future);
+    try {
+      await _awaitInFlightCaptureFlush(rawOwnerId);
+      if (baseRecord.id != rawOwnerId) {
+        await _awaitInFlightCaptureFlush(baseRecord.id);
+      }
+      final developed = await _captureQueue
+          .enqueueCustomTask<(DevelopedPhotoResult, Uint8List?)>(
             frameId: newRenderId,
             task: () => _developStackedVariantPayload(
               sourceOwnerId: rawOwnerId,
@@ -347,95 +353,96 @@ extension FilmicStudioControllerStackAndRendersX on FilmicStudioController {
               stockId: targetStockPreset.id,
             ),
           );
-          if (_session == null ||
-              developed == null ||
-              _isFrameCancelledOrTrashed(newRenderId)) {
-            _removeProvisionalCaptureOnErrorOrCancel(newRenderId);
-            return null;
-          }
-          final (rawDeveloped, sourceExifBytes) = developed;
-          final restampedJpeg = _restampEncodedPhotoForRecord(
-            record: provisional,
-            targetRecipe: targetRecipe,
-            encodedBytes: rawDeveloped.jpegBytes,
-            existingEncodedBytes: sourceExifBytes,
-          );
-          final restampedResult = DevelopedPhotoResult(
-            width: rawDeveloped.width,
-            height: rawDeveloped.height,
-            jpegBytes: restampedJpeg,
-            previewBmpBytes: rawDeveloped.previewBmpBytes,
-            ungradedBmpBytes: rawDeveloped.ungradedBmpBytes,
-            scopes: rawDeveloped.scopes,
-            executionBackend: rawDeveloped.executionBackend,
-            processingTimeMs: rawDeveloped.processingTimeMs,
-            dngBytes: null,
-          );
-          final finalRecord = provisional.copyWith(
-            isDeveloping: false,
-            isRawOnly: false,
-            editDocument: clearEditDocument ? null : targetEditDocument,
-            clearEditDocument: clearEditDocument,
-            developed: DevelopedFrameSummary(
-              width: restampedResult.width,
-              height: restampedResult.height,
-              previewBmpBytes: restampedResult.previewBmpBytes,
-              ungradedBmpBytes: restampedResult.ungradedBmpBytes,
-              scopes: restampedResult.scopes,
-              executionBackend: restampedResult.executionBackend,
-              processingTimeMs: restampedResult.processingTimeMs,
-              developedSizeBytes: restampedJpeg.length,
-              negativeSizeBytes: baseRecord.developed.negativeSizeBytes,
-            ),
-          );
-          await _rollStore.persistStackedRender(finalRecord, restampedResult);
-          if (_session == null || _isFrameCancelledOrTrashed(newRenderId)) {
-            await _rollStore.deleteFramePermanently(newRenderId);
-            _removeProvisionalCaptureOnErrorOrCancel(newRenderId);
-            return null;
-          }
-          final latest = _currentState;
-          final existingIdx =
-              latest.capturedRoll.indexWhere((r) => r.id == newRenderId);
-          final updatedRoll = existingIdx >= 0
-              ? (List<CapturedFrameRecord>.of(latest.capturedRoll)
-                ..[existingIdx] = finalRecord)
-              : <CapturedFrameRecord>[finalRecord, ...latest.capturedRoll];
-          if (finalRecord.hasLoadedPreview) {
-            _touchPreviewLru(finalRecord.id);
-          }
-          final banner = _pushQuickUndoEntry(
-            label: 'New render · $newRenderId (${targetStockPreset.name})',
-            actionKind: QuickUndoActionKind.photoLookOrFrameEdit,
-            createdStackRenderId: newRenderId,
-            previousActiveRenderId: previousActiveRenderId,
-          );
-          _clearFramedPreviewCache();
-          _commitTrashOrUndoState(
-            latest.copyWith(
-              capturedRoll: updatedRoll,
-              quickUndoBanner: banner,
-              quickUndoStackLabel: banner.label,
-              captureStatus: CaptureStatusSucceeded(
-                summary:
-                    'Saved new render $newRenderId (${targetStockPreset.name})',
-                processingTimeMs: restampedResult.processingTimeMs,
-              ),
-            ),
-          );
-          _evictOverflowPreviewsIfNeeded();
-          unawaited(refreshStorageBreakdown());
-          return finalRecord;
-        } on Object catch (err) {
-          _removeProvisionalCaptureOnErrorOrCancel(newRenderId);
-          _reportIoError('savePhotoEditAsNewRender($newRenderId)', err);
-          return null;
-        } finally {
-          if (!flushCompleter.isCompleted) {
-            flushCompleter.complete();
-          }
-        }
-      });
+      if (_session == null ||
+          developed == null ||
+          _isFrameCancelledOrTrashed(newRenderId)) {
+        _removeProvisionalCaptureOnErrorOrCancel(newRenderId);
+        return null;
+      }
+      final (rawDeveloped, sourceExifBytes) = developed;
+      final restampedJpeg = _restampEncodedPhotoForRecord(
+        record: provisional,
+        targetRecipe: targetRecipe,
+        encodedBytes: rawDeveloped.jpegBytes,
+        existingEncodedBytes: sourceExifBytes,
+      );
+      final restampedResult = DevelopedPhotoResult(
+        width: rawDeveloped.width,
+        height: rawDeveloped.height,
+        jpegBytes: restampedJpeg,
+        previewBmpBytes: rawDeveloped.previewBmpBytes,
+        ungradedBmpBytes: rawDeveloped.ungradedBmpBytes,
+        scopes: rawDeveloped.scopes,
+        executionBackend: rawDeveloped.executionBackend,
+        processingTimeMs: rawDeveloped.processingTimeMs,
+        dngBytes: null,
+      );
+      final finalRecord = provisional.copyWith(
+        isDeveloping: false,
+        isRawOnly: false,
+        editDocument: clearEditDocument ? null : targetEditDocument,
+        clearEditDocument: clearEditDocument,
+        developed: DevelopedFrameSummary(
+          width: restampedResult.width,
+          height: restampedResult.height,
+          previewBmpBytes: restampedResult.previewBmpBytes,
+          ungradedBmpBytes: restampedResult.ungradedBmpBytes,
+          scopes: restampedResult.scopes,
+          executionBackend: restampedResult.executionBackend,
+          processingTimeMs: restampedResult.processingTimeMs,
+          developedSizeBytes: restampedJpeg.length,
+          negativeSizeBytes: baseRecord.developed.negativeSizeBytes,
+        ),
+      );
+      await _rollStore.persistStackedRender(finalRecord, restampedResult);
+      if (_session == null || _isFrameCancelledOrTrashed(newRenderId)) {
+        await _rollStore.deleteFramePermanently(newRenderId);
+        _removeProvisionalCaptureOnErrorOrCancel(newRenderId);
+        return null;
+      }
+      final latest = _currentState;
+      final existingIdx = latest.capturedRoll.indexWhere(
+        (r) => r.id == newRenderId,
+      );
+      final updatedRoll = existingIdx >= 0
+          ? (List<CapturedFrameRecord>.of(latest.capturedRoll)
+              ..[existingIdx] = finalRecord)
+          : <CapturedFrameRecord>[finalRecord, ...latest.capturedRoll];
+      if (finalRecord.hasLoadedPreview) {
+        _touchPreviewLru(finalRecord.id);
+      }
+      final banner = _pushQuickUndoEntry(
+        label: 'New render · $newRenderId (${targetStockPreset.name})',
+        actionKind: QuickUndoActionKind.photoLookOrFrameEdit,
+        createdStackRenderId: newRenderId,
+        previousActiveRenderId: previousActiveRenderId,
+      );
+      _clearFramedPreviewCache();
+      _commitTrashOrUndoState(
+        latest.copyWith(
+          capturedRoll: updatedRoll,
+          quickUndoBanner: banner,
+          quickUndoStackLabel: banner.label,
+          captureStatus: CaptureStatusSucceeded(
+            summary:
+                'Saved new render $newRenderId (${targetStockPreset.name})',
+            processingTimeMs: restampedResult.processingTimeMs,
+          ),
+        ),
+      );
+      _evictOverflowPreviewsIfNeeded();
+      unawaited(refreshStorageBreakdown());
+      return finalRecord;
+    } on Object catch (err) {
+      _removeProvisionalCaptureOnErrorOrCancel(newRenderId);
+      _reportIoError('savePhotoEditAsNewRender($newRenderId)', err);
+      return null;
+    } finally {
+      if (!flushCompleter.isCompleted) {
+        flushCompleter.complete();
+      }
+    }
+  });
 
   Future<(DevelopedPhotoResult, Uint8List?)> _developStackedVariantPayload({
     required String sourceOwnerId,
@@ -446,7 +453,8 @@ extension FilmicStudioControllerStackAndRendersX on FilmicStudioController {
   }) async {
     final effectiveRecipe = variantTemplate.showFullNegative
         ? targetRecipe.copyWith(
-            framingMask: FramingAspectRatio.openGate.toRust())
+            framingMask: FramingAspectRatio.openGate.toRust(),
+          )
         : targetRecipe;
     final effectiveCrop = variantTemplate.showFullNegative
         ? LayoutConstants.unscaledCropFactor
@@ -455,7 +463,8 @@ extension FilmicStudioControllerStackAndRendersX on FilmicStudioController {
     final quality = _currentState.photoCompressionQuality;
 
     if (variantTemplate.summary.hasNegative) {
-      final dngBytes = await _rollStore.readNegative(sourceOwnerId) ??
+      final dngBytes =
+          await _rollStore.readNegative(sourceOwnerId) ??
           (fallbackSourceId != sourceOwnerId
               ? await _rollStore.readNegative(fallbackSourceId)
               : null) ??
@@ -473,7 +482,8 @@ extension FilmicStudioControllerStackAndRendersX on FilmicStudioController {
       }
     }
 
-    final originalJpeg = await _rollStore.readOriginalJpeg(sourceOwnerId) ??
+    final originalJpeg =
+        await _rollStore.readOriginalJpeg(sourceOwnerId) ??
         (fallbackSourceId != sourceOwnerId
             ? await _rollStore.readOriginalJpeg(fallbackSourceId)
             : null);
@@ -553,8 +563,9 @@ extension FilmicStudioControllerStackAndRendersX on FilmicStudioController {
 
     final rawOnlyRecord = await _rollStore.convertCaptureToRawOnly(
       trimmed,
-      ungradedPreviewBmpOrJpeg:
-          ungradedPreview.isNotEmpty ? ungradedPreview : null,
+      ungradedPreviewBmpOrJpeg: ungradedPreview.isNotEmpty
+          ? ungradedPreview
+          : null,
       currentRecord: record,
     );
     if (rawOnlyRecord == null || _session == null) {
@@ -628,15 +639,17 @@ extension FilmicStudioControllerStackAndRendersX on FilmicStudioController {
       final targetClipId = (renderId != null && renderId.trim().isNotEmpty)
           ? renderId.trim()
           : (cur.capturedVideoClips.any((c) => c.id == trimmedItem)
-              ? trimmedItem
-              : (cur.activeRenderIdByStackId[matchingVideo.effectiveStackId] ??
-                  matchingVideo.id));
+                ? trimmedItem
+                : (cur.activeRenderIdByStackId[matchingVideo
+                          .effectiveStackId] ??
+                      matchingVideo.id));
       return trashVideoClipById(targetClipId);
     }
     if (entireStack) {
       final stackMatch = cur.capturedRoll
           .where(
-              (r) => r.effectiveStackId == trimmedItem || r.id == trimmedItem)
+            (r) => r.effectiveStackId == trimmedItem || r.id == trimmedItem,
+          )
           .firstOrNull;
       return trashEntireStackById(stackMatch?.effectiveStackId ?? trimmedItem);
     }
@@ -754,8 +767,10 @@ extension FilmicStudioControllerStackAndRendersX on FilmicStudioController {
     final updateFuture = _updatePhotosMetadataSequentially(trashedMembers);
     return discardFutures.isEmpty
         ? updateFuture
-        : Future.wait<void>(<Future<void>>[updateFuture, ...discardFutures])
-            .then<void>((_) {});
+        : Future.wait<void>(<Future<void>>[
+            updateFuture,
+            ...discardFutures,
+          ]).then<void>((_) {});
   }
 
   /// Selects a captured frame in the Darkroom contact sheet roll; the photo
@@ -810,8 +825,7 @@ extension FilmicStudioControllerStackAndRendersX on FilmicStudioController {
               ) =>
                 a == b,
               (PhotoRollItem(), VideoRollItem()) ||
-              (VideoRollItem(), PhotoRollItem()) =>
-                item.id == current.id,
+              (VideoRollItem(), PhotoRollItem()) => item.id == current.id,
             },
           );
     final nextIndex = currentIndex + delta;

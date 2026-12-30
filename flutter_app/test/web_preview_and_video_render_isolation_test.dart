@@ -44,8 +44,9 @@ void main() {
     test(
       '256x144 scope-readback video frames hydrate at 720p maxEdge and in-flight renders cancel/re-run cleanly when edited',
       () async {
-        final tempDir =
-            Directory.systemTemp.createTempSync('filmic_web_render_iso_');
+        final tempDir = Directory.systemTemp.createTempSync(
+          'filmic_web_render_iso_',
+        );
         addTearDown(() => tempDir.deleteSync(recursive: true));
         final sourceFile = File('${tempDir.path}/raw_clip.mp4')
           ..writeAsBytesSync(_mp4Stub);
@@ -58,69 +59,82 @@ void main() {
 
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(
-          const MethodChannel(HardwareCameraChannelName.methods),
-          (call) async {
-            if (call.method ==
-                HardwareCameraMethod.extractVideoScrubFrames.wire) {
-              final args = Map<Object?, Object?>.from(call.arguments as Map);
-              requestedScrubMaxEdges.add(
-                (args[HardwareCameraArg.maxEdge] as num).toInt(),
-              );
-              return <Object?, Object?>{
-                HardwareCameraKey.scrubFrameBmps: const <Uint8List>[],
-              };
-            }
-            if (call.method ==
-                HardwareCameraMethod.extractVideoFrameAtMs.wire) {
-              return <Object?, Object?>{
-                HardwareCameraKey.frameBmpBytes: Uint8List(0),
-              };
-            }
-            if (call.method == HardwareCameraMethod.videoDevelopProgress.wire) {
-              return <Object?, Object?>{
-                HardwareCameraKey.developProgress: 0.4,
-              };
-            }
-            if (call.method == HardwareCameraMethod.cancelVideoDevelop.wire) {
-              final args = Map<Object?, Object?>.from(call.arguments as Map);
-              final jid = args[HardwareCameraArg.developJobId] as String;
-              cancelledJobIds.add(jid);
-              final pending = jobCompleters.remove(jid);
-              if (pending != null && !pending.isCompleted) {
-                pending.completeError(
-                  PlatformException(code: 'cancelled', message: 'cancelled'),
-                );
-              }
-              return true;
-            }
-            if (call.method == HardwareCameraMethod.developVideoClip.wire) {
-              final args = Map<Object?, Object?>.from(call.arguments as Map);
-              final jid = args[HardwareCameraArg.developJobId] as String;
-              final recipeJson = args[HardwareCameraArg.recipeJson] as String;
-              final outPath = args[HardwareCameraArg.outputClipPath] as String;
-              startedJobIds.add(jid);
-              startedRecipes.add(recipeJson);
-              final completer = Completer<Map<Object?, Object?>>();
-              jobCompleters[jid] = completer;
-              if (startedJobIds.length >= 2) {
-                File(outPath).writeAsBytesSync(_mp4Stub);
-                completer.complete(<Object?, Object?>{
-                  HardwareCameraKey.videoFilePath: outPath,
-                  HardwareCameraKey.developedFrames: 48,
-                  HardwareCameraKey.developElapsedMs: 25,
-                });
-              }
-              return completer.future;
-            }
-            return true;
-          },
-        );
+              const MethodChannel(HardwareCameraChannelName.methods),
+              (call) async {
+                if (call.method ==
+                    HardwareCameraMethod.extractVideoScrubFrames.wire) {
+                  final args = Map<Object?, Object?>.from(
+                    call.arguments as Map,
+                  );
+                  requestedScrubMaxEdges.add(
+                    (args[HardwareCameraArg.maxEdge] as num).toInt(),
+                  );
+                  return <Object?, Object?>{
+                    HardwareCameraKey.scrubFrameBmps: const <Uint8List>[],
+                  };
+                }
+                if (call.method ==
+                    HardwareCameraMethod.extractVideoFrameAtMs.wire) {
+                  return <Object?, Object?>{
+                    HardwareCameraKey.frameBmpBytes: Uint8List(0),
+                  };
+                }
+                if (call.method ==
+                    HardwareCameraMethod.videoDevelopProgress.wire) {
+                  return <Object?, Object?>{
+                    HardwareCameraKey.developProgress: 0.4,
+                  };
+                }
+                if (call.method ==
+                    HardwareCameraMethod.cancelVideoDevelop.wire) {
+                  final args = Map<Object?, Object?>.from(
+                    call.arguments as Map,
+                  );
+                  final jid = args[HardwareCameraArg.developJobId] as String;
+                  cancelledJobIds.add(jid);
+                  final pending = jobCompleters.remove(jid);
+                  if (pending != null && !pending.isCompleted) {
+                    pending.completeError(
+                      PlatformException(
+                        code: 'cancelled',
+                        message: 'cancelled',
+                      ),
+                    );
+                  }
+                  return true;
+                }
+                if (call.method == HardwareCameraMethod.developVideoClip.wire) {
+                  final args = Map<Object?, Object?>.from(
+                    call.arguments as Map,
+                  );
+                  final jid = args[HardwareCameraArg.developJobId] as String;
+                  final recipeJson =
+                      args[HardwareCameraArg.recipeJson] as String;
+                  final outPath =
+                      args[HardwareCameraArg.outputClipPath] as String;
+                  startedJobIds.add(jid);
+                  startedRecipes.add(recipeJson);
+                  final completer = Completer<Map<Object?, Object?>>();
+                  jobCompleters[jid] = completer;
+                  if (startedJobIds.length >= 2) {
+                    File(outPath).writeAsBytesSync(_mp4Stub);
+                    completer.complete(<Object?, Object?>{
+                      HardwareCameraKey.videoFilePath: outPath,
+                      HardwareCameraKey.developedFrames: 48,
+                      HardwareCameraKey.developElapsedMs: 25,
+                    });
+                  }
+                  return completer.future;
+                }
+                return true;
+              },
+            );
         addTearDown(() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
               .setMockMethodCallHandler(
-            const MethodChannel(HardwareCameraChannelName.methods),
-            null,
-          );
+                const MethodChannel(HardwareCameraChannelName.methods),
+                null,
+              );
         });
 
         final container = createTestContainer(

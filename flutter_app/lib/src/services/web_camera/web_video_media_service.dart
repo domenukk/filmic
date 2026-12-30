@@ -16,6 +16,8 @@ import 'web_video_media_interop.dart';
 import 'web_video_recorder_service.dart';
 import 'web_video_render_worker.dart';
 
+part 'web_video_media_models.dart';
+
 const String _canvasContext2d = '2d';
 const String _mp4MimeType = 'video/mp4';
 const String _webmMimeToken = 'webm';
@@ -48,123 +50,6 @@ const double _posterProbeMaxSec = 0.1;
 const double _progressAfterAudio = 0.12;
 const double _progressAfterFrames = 0.94;
 const double _minTrimSpanSec = 0.05;
-
-/// Browser video development output paired with actual encoded geometry/timing.
-final class WebDevelopedVideoResult {
-  const WebDevelopedVideoResult({
-    required this.clip,
-    required this.width,
-    required this.height,
-    required this.fps,
-    required this.durationMs,
-  });
-
-  final DevelopedVideoClip clip;
-  final int width;
-  final int height;
-  final int fps;
-  final int durationMs;
-}
-
-final class _ParsedWebTrimRange {
-  const _ParsedWebTrimRange({
-    required this.startMs,
-    required this.endMs,
-    required this.playbackSpeed,
-    required this.hasCustomSpeed,
-  });
-
-  final int startMs;
-  final int? endMs;
-  final double playbackSpeed;
-  final bool hasCustomSpeed;
-
-  factory _ParsedWebTrimRange.fromRecipeJson(String recipeJson) {
-    if (!hasWasmVideoMediaBindings()) {
-      return _fallbackParseTrim(recipeJson);
-    }
-    final raw = wasmParseVideoTrimRangeJson(recipeJson);
-    final decoded = jsonDecode(raw) as Map<String, Object?>;
-    final startMs = (decoded['start_ms'] as num?)?.toInt() ?? 0;
-    final endMs = (decoded['end_ms'] as num?)?.toInt();
-    final speed = (decoded['playback_speed'] as num?)?.toDouble() ?? 1.0;
-    final hasCustom = decoded['has_custom_speed'] == true;
-    return _ParsedWebTrimRange(
-      startMs: startMs < 0 ? 0 : startMs,
-      endMs: endMs,
-      playbackSpeed: speed.isFinite && speed > 0 ? speed : 1.0,
-      hasCustomSpeed: hasCustom,
-    );
-  }
-
-  static _ParsedWebTrimRange _fallbackParseTrim(String recipeJson) {
-    try {
-      final decoded = jsonDecode(recipeJson);
-      if (decoded is Map<String, Object?>) {
-        final startMs = (decoded['video_trim_start_ms'] as num?)?.toInt() ?? 0;
-        final endMs = (decoded['video_trim_end_ms'] as num?)?.toInt();
-        final rawSpeed =
-            (decoded['video_playback_speed'] as num?)?.toDouble() ?? 1.0;
-        final speed =
-            rawSpeed.isFinite && rawSpeed > 0 ? rawSpeed.clamp(0.25, 4.0) : 1.0;
-        return _ParsedWebTrimRange(
-          startMs: startMs < 0 ? 0 : startMs,
-          endMs: endMs != null && endMs > startMs ? endMs : null,
-          playbackSpeed: speed,
-          hasCustomSpeed: (speed - 1.0).abs() > 1e-3,
-        );
-      }
-    } on Object catch (err) {
-      debugPrint('[WebVideoMediaService] fallback trim parse note: $err');
-    }
-    return const _ParsedWebTrimRange(
-      startMs: 0,
-      endMs: null,
-      playbackSpeed: 1.0,
-      hasCustomSpeed: false,
-    );
-  }
-}
-
-final class _LoadedWebVideo {
-  const _LoadedWebVideo({
-    required this.element,
-    required this.width,
-    required this.height,
-    required this.durationSec,
-  });
-
-  final web.HTMLVideoElement element;
-  final int width;
-  final int height;
-  final double durationSec;
-
-  void dispose() {
-    element.pause();
-    element.removeAttribute('src');
-    element.load();
-  }
-}
-
-final class _DecodedTrimmedAudio {
-  const _DecodedTrimmedAudio({
-    required this.interleaved,
-    required this.sampleRateHz,
-    required this.channels,
-  });
-
-  final Float32List interleaved;
-  final int sampleRateHz;
-  final int channels;
-}
-
-final class _DevelopCancelledException implements Exception {
-  const _DevelopCancelledException(this.jobId);
-  final String jobId;
-
-  @override
-  String toString() => 'Web video development cancelled ($jobId)';
-}
 
 /// Browser video inspection, crisp HD scrub-frame extraction, and isolated
 /// off-main-thread video development (dedicated Web Worker SIMD128 film-stock
@@ -218,7 +103,8 @@ class WebVideoMediaService {
       return _captureCanvasBmp(video, ctx, outW, outH);
     } on Object catch (err) {
       debugPrint(
-          '[WebVideoMediaService] captureImmediateElementBmp note: $err');
+        '[WebVideoMediaService] captureImmediateElementBmp note: $err',
+      );
       return Uint8List(0);
     }
   }
@@ -246,7 +132,9 @@ class WebVideoMediaService {
           : _defaultDurationFallbackMs;
       final probeTimeSec = loaded.durationSec.isFinite && loaded.durationSec > 0
           ? math.min(
-              _posterProbeMaxSec, loaded.durationSec * _posterProbeFraction)
+              _posterProbeMaxSec,
+              loaded.durationSec * _posterProbeFraction,
+            )
           : 0.0;
       Uint8List posterBmp = Uint8List(0);
       if (hasWasmVideoMediaBindings()) {
@@ -299,8 +187,11 @@ class WebVideoMediaService {
       if (loaded == null) {
         return null;
       }
-      final (outW, outH) =
-          _scaledEvenDims(loaded.width, loaded.height, maxEdge);
+      final (outW, outH) = _scaledEvenDims(
+        loaded.width,
+        loaded.height,
+        maxEdge,
+      );
       final canvas = web.HTMLCanvasElement()
         ..width = outW
         ..height = outH;
@@ -315,7 +206,8 @@ class WebVideoMediaService {
       return bmp.isEmpty ? null : bmp;
     } on Object catch (err, st) {
       debugPrint(
-          '[WebVideoMediaService] extractVideoFrameAtMs failed: $err\n$st');
+        '[WebVideoMediaService] extractVideoFrameAtMs failed: $err\n$st',
+      );
       return null;
     } finally {
       loaded?.dispose();
@@ -338,8 +230,11 @@ class WebVideoMediaService {
       if (loaded == null) {
         return const <Uint8List>[];
       }
-      final (outW, outH) =
-          _scaledEvenDims(loaded.width, loaded.height, maxEdge);
+      final (outW, outH) = _scaledEvenDims(
+        loaded.width,
+        loaded.height,
+        maxEdge,
+      );
       final canvas = web.HTMLCanvasElement()
         ..width = outW
         ..height = outH;
@@ -361,7 +256,8 @@ class WebVideoMediaService {
       return frames;
     } on Object catch (err, st) {
       debugPrint(
-          '[WebVideoMediaService] extractVideoScrubFrames failed: $err\n$st');
+        '[WebVideoMediaService] extractVideoScrubFrames failed: $err\n$st',
+      );
       return const <Uint8List>[];
     } finally {
       loaded?.dispose();
@@ -442,14 +338,17 @@ class WebVideoMediaService {
       final startSec = (trim.startMs / 1000.0)
           .clamp(0.0, math.max(0.0, srcDurationSec - _minTrimSpanSec))
           .toDouble();
-      final rawEndSec =
-          trim.endMs != null ? trim.endMs! / 1000.0 : srcDurationSec;
+      final rawEndSec = trim.endMs != null
+          ? trim.endMs! / 1000.0
+          : srcDurationSec;
       final endSec = rawEndSec
           .clamp(startSec + _minTrimSpanSec, srcDurationSec)
           .toDouble();
       final trimmedSpanSec = math.max(_minTrimSpanSec, endSec - startSec);
-      final outDurationSec =
-          math.max(_minTrimSpanSec, trimmedSpanSec / trim.playbackSpeed);
+      final outDurationSec = math.max(
+        _minTrimSpanSec,
+        trimmedSpanSec / trim.playbackSpeed,
+      );
 
       final (outW, outH) = _scaledEvenDims(
         loaded.width,
@@ -551,7 +450,8 @@ class WebVideoMediaService {
             );
           },
           onFrameEncoded: (int completedCount) {
-            _progressByJobId[jobId] = _progressAfterAudio +
+            _progressByJobId[jobId] =
+                _progressAfterAudio +
                 (completedCount / frameCount) *
                     (_progressAfterFrames - _progressAfterAudio);
           },
@@ -628,10 +528,7 @@ class WebVideoMediaService {
         width: outW,
         height: outH,
         fps: targetFps,
-        durationMs: math.max(
-          _minDurationMs,
-          (outDurationSec * 1000.0).round(),
-        ),
+        durationMs: math.max(_minDurationMs, (outDurationSec * 1000.0).round()),
       );
     } finally {
       loaded?.dispose();
@@ -656,8 +553,9 @@ class WebVideoMediaService {
     int width,
     int height,
   ) {
-    JsCanvasContext2D(ctx as JSObject)
-        .drawImageScaled(video, 0, 0, width, height);
+    JsCanvasContext2D(
+      ctx as JSObject,
+    ).drawImageScaled(video, 0, 0, width, height);
     final imgData = ctx.getImageData(0, 0, width, height);
     final clamped = imgData.data.toDart;
     if (clamped.offsetInBytes == 0 &&
@@ -690,8 +588,11 @@ class WebVideoMediaService {
     final safeSrcH = srcH < _minVideoEdge ? _minVideoEdge : srcH;
     final safeCap = maxEdge < _minVideoEdge ? _minVideoEdge : maxEdge;
     if (hasWasmVideoMediaBindings()) {
-      final dims =
-          wasmComputeScaledVideoDimensions(safeSrcW, safeSrcH, safeCap).toDart;
+      final dims = wasmComputeScaledVideoDimensions(
+        safeSrcW,
+        safeSrcH,
+        safeCap,
+      ).toDart;
       final w = dims[0] >= _minVideoEdge ? (dims[0] & ~1) : _minVideoEdge;
       final h = dims[1] >= _minVideoEdge ? (dims[1] & ~1) : _minVideoEdge;
       return (w, h);
@@ -707,9 +608,10 @@ class WebVideoMediaService {
     web.HTMLCanvasElement canvas,
   ) =>
       canvas.getContext(
-        _canvasContext2d,
-        <String, Object?>{'willReadFrequently': true}.jsify(),
-      ) as web.CanvasRenderingContext2D?;
+            _canvasContext2d,
+            <String, Object?>{'willReadFrequently': true}.jsify(),
+          )
+          as web.CanvasRenderingContext2D?;
 
   static Uint8List _captureCanvasBmp(
     web.HTMLVideoElement video,
@@ -717,8 +619,9 @@ class WebVideoMediaService {
     int width,
     int height,
   ) {
-    JsCanvasContext2D(ctx as JSObject)
-        .drawImageScaled(video, 0, 0, width, height);
+    JsCanvasContext2D(
+      ctx as JSObject,
+    ).drawImageScaled(video, 0, 0, width, height);
     final imgData = ctx.getImageData(0, 0, width, height);
     final rgba = Uint8List.sublistView(imgData.data.toDart);
     return wasmEncodeRgba8ToBmp(rgba.toJS, width, height).toDart;
@@ -747,8 +650,10 @@ class WebVideoMediaService {
         return headSource;
       }
       final tailStart = math.max(headEnd, blob.size - _maxProbeSliceBytes);
-      final tailBuf =
-          await blob.slice(tailStart, blob.size).arrayBuffer().toDart;
+      final tailBuf = await blob
+          .slice(tailStart, blob.size)
+          .arrayBuffer()
+          .toDart;
       final tailWire = wasmDetectMp4LogTransfer(
         tailBuf.toDart.asUint8List().toJS,
       );
@@ -928,7 +833,8 @@ class WebVideoMediaService {
       );
     } on Object catch (err) {
       debugPrint(
-          '[WebVideoMediaService] Audio track absent or undecodable: $err');
+        '[WebVideoMediaService] Audio track absent or undecodable: $err',
+      );
       return null;
     } finally {
       if (fallbackLiveCtx != null) {
@@ -936,14 +842,15 @@ class WebVideoMediaService {
           await fallbackLiveCtx.close().toDart;
         } on Object catch (closeErr) {
           debugPrint(
-              '[WebVideoMediaService] AudioContext cleanup note: $closeErr');
+            '[WebVideoMediaService] AudioContext cleanup note: $closeErr',
+          );
         }
       }
     }
   }
 
   Future<({String blobUrl, Uint8List? posterBmp})>
-      _streamWorkerGradedFramesViaMediaRecorder({
+  _streamWorkerGradedFramesViaMediaRecorder({
     required String jobId,
     required _LoadedWebVideo loadedVideo,
     required web.CanvasRenderingContext2D decodeCtx,
@@ -971,8 +878,9 @@ class WebVideoMediaService {
 
     // Use `captureStream(0)` so frames are emitted strictly on explicit
     // `requestFrame()` calls without free-running timer duplication.
-    final canvasStream =
-        JsCaptureCanvas(outCanvas as JSObject).captureStream(0);
+    final canvasStream = JsCaptureCanvas(
+      outCanvas as JSObject,
+    ).captureStream(0);
     final videoTracks = canvasStream.getVideoTracks().toDart;
     final combined = web.MediaStream();
     for (final track in videoTracks) {
@@ -1002,8 +910,8 @@ class WebVideoMediaService {
         if (liveAudioCtx.state == _audioStateSuspended) {
           try {
             await liveAudioCtx.resume().toDart.timeout(
-                  const Duration(seconds: _audioResumeTimeoutSeconds),
-                );
+              const Duration(seconds: _audioResumeTimeoutSeconds),
+            );
           } on Object catch (err) {
             debugPrint('[WebVideoMediaService] AudioContext resume note: $err');
           }
@@ -1045,8 +953,8 @@ class WebVideoMediaService {
       resolvedMime = selectedMime.isNotEmpty
           ? selectedMime
           : (activeRecorder.mimeType.isNotEmpty
-              ? activeRecorder.mimeType
-              : WebVideoRecorderService.defaultFallbackMimeType);
+                ? activeRecorder.mimeType
+                : WebVideoRecorderService.defaultFallbackMimeType);
       activeRecorder.ondataavailable = ((JsBlobEvent event) {
         final data = event.data;
         if (data != null && data.size > 0) {
@@ -1098,11 +1006,9 @@ class WebVideoMediaService {
           posterBmp = frameRes.posterBmp;
         }
         final clamped = Uint8ClampedList.sublistView(frameRes.gradedRgba);
-        JsVideoCanvas2d(outCtx as JSObject).putRgbaImageData(
-          JsRgbaImageData(clamped.toJS, width, height),
-          0,
-          0,
-        );
+        JsVideoCanvas2d(
+          outCtx as JSObject,
+        ).putRgbaImageData(JsRgbaImageData(clamped.toJS, width, height), 0, 0);
         if (!started) {
           activeRecorder.start(_recorderTimesliceMs);
           wallClock.start();
@@ -1112,7 +1018,8 @@ class WebVideoMediaService {
         if (videoTracks.isNotEmpty) {
           requestCanvasTrackFrame(videoTracks.first);
         }
-        _progressByJobId[jobId] = _progressAfterAudio +
+        _progressByJobId[jobId] =
+            _progressAfterAudio +
             ((i + 1) / frameCount) *
                 (_progressAfterFrames - _progressAfterAudio);
         final targetUs = (i + 1) * frameDurationUs;
@@ -1121,8 +1028,8 @@ class WebVideoMediaService {
           await Future<void>.delayed(Duration(microseconds: remainUs));
         }
       }
-      final totalTargetUs =
-          (math.max(outDurationSec, audioDurSec) * 1000000.0).round();
+      final totalTargetUs = (math.max(outDurationSec, audioDurSec) * 1000000.0)
+          .round();
       final tailUs = totalTargetUs - wallClock.elapsedMicroseconds;
       if (tailUs > 1000) {
         await Future<void>.delayed(Duration(microseconds: tailUs));
@@ -1186,9 +1093,6 @@ class WebVideoMediaService {
       <JSAny>[for (final c in chunks) c].toJS,
       web.BlobPropertyBag(type: resolvedMime),
     );
-    return (
-      blobUrl: web.URL.createObjectURL(outBlob),
-      posterBmp: posterBmp,
-    );
+    return (blobUrl: web.URL.createObjectURL(outBlob), posterBmp: posterBmp);
   }
 }

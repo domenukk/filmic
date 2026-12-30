@@ -79,8 +79,9 @@ void main() {
         _configureViewport(tester, _phonePortraitViewport);
         final container = createTestContainer();
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.selectWorkspace(WorkspaceTab.filmLab);
 
         await tester.pumpWidget(
@@ -92,8 +93,9 @@ void main() {
         await tester.pump(_settleStep);
 
         // 1. Top sheet grabber contains zero Text descendants (centered drag pill only).
-        final grabberFinder =
-            find.byKey(FilmicFilmLabKeys.filmLabSheetDragHandle);
+        final grabberFinder = find.byKey(
+          FilmicFilmLabKeys.filmLabSheetDragHandle,
+        );
         expect(grabberFinder, findsOneWidget);
         expect(
           find.descendant(of: grabberFinder, matching: find.byType(Text)),
@@ -118,7 +120,8 @@ void main() {
         // 3. Switching to Tone updates header Semantics label to "Tone".
         await tester.tap(
           find.byKey(
-              FilmicFilmLabKeys.filmLabSection(FilmLabSection.toneCurves.code)),
+            FilmicFilmLabKeys.filmLabSection(FilmLabSection.toneCurves.code),
+          ),
         );
         await tester.pump(_settleStep);
         expect(
@@ -130,7 +133,8 @@ void main() {
         );
         await tester.tap(
           find.byKey(
-              FilmicFilmLabKeys.filmLabSection(FilmLabSection.filmStocks.code)),
+            FilmicFilmLabKeys.filmLabSection(FilmLabSection.filmStocks.code),
+          ),
         );
         await tester.pump(_settleStep);
 
@@ -138,9 +142,10 @@ void main() {
         //    and hides no-op Reset on untouched stock defaults.
         final actionBar = find.byKey(FilmicFilmLabKeys.stocksPresetActionBar);
         final actionBarLabels = <String>[
-          for (final element in find
-              .descendant(of: actionBar, matching: find.byType(Text))
-              .evaluate())
+          for (final element
+              in find
+                  .descendant(of: actionBar, matching: find.byType(Text))
+                  .evaluate())
             (element.widget as Text).data ?? '',
         ];
         expect(
@@ -219,11 +224,11 @@ void main() {
         );
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'Clipboard.getData') {
-            return <String, dynamic>{'text': _minimalCubeLut2x2x2};
-          }
-          return null;
-        });
+              if (call.method == 'Clipboard.getData') {
+                return <String, dynamic>{'text': _minimalCubeLut2x2x2};
+              }
+              return null;
+            });
         addTearDown(() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
               .setMockMethodCallHandler(SystemChannels.platform, null);
@@ -252,8 +257,9 @@ void main() {
         _configureViewport(tester, _phonePortraitViewport);
         final container = createTestContainer();
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller
           ..selectWorkspace(WorkspaceTab.filmLab)
           ..updateRecipe(
@@ -359,8 +365,9 @@ void main() {
           await ctrl.triggerShutterCapture();
           await ctrl.waitForPendingCaptureFlushes();
         });
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.selectWorkspace(WorkspaceTab.darkroom);
 
         await tester.pumpWidget(
@@ -443,11 +450,13 @@ void main() {
 
         // Apply a 1:1 square crop and trash 1 photo -> Show Outside Crop and Recently Deleted (1) appear!
         await tester.runAsync(() async {
-          final current =
-              container.read(filmicStudioControllerProvider).selectedCapture!;
+          final current = container
+              .read(filmicStudioControllerProvider)
+              .selectedCapture!;
           await controller.trashRollItemById(current.id, renderId: current.id);
-          final remaining =
-              container.read(filmicStudioControllerProvider).selectedCapture!;
+          final remaining = container
+              .read(filmicStudioControllerProvider)
+              .selectedCapture!;
           controller
             ..openSelectedPhotoInFilmLab()
             ..updateRecipe(
@@ -488,8 +497,9 @@ void main() {
         _configureViewport(tester, _unfoldedFoldableViewport);
         final container = createTestContainer();
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.selectFilmStock(FilmStockId.standard);
 
         await tester.pumpWidget(
@@ -502,10 +512,12 @@ void main() {
         );
         await tester.pump(_settleStep);
 
-        final zoomDockFinder =
-            find.byKey(FilmicViewfinderKeys.viewfinderTabletSideZoomDock);
-        final frameFinder =
-            find.byKey(FilmicViewfinderKeys.focusExposureHudGestureArea);
+        final zoomDockFinder = find.byKey(
+          FilmicViewfinderKeys.viewfinderTabletSideZoomDock,
+        );
+        final frameFinder = find.byKey(
+          FilmicViewfinderKeys.focusExposureHudGestureArea,
+        );
         if (zoomDockFinder.evaluate().isNotEmpty &&
             frameFinder.evaluate().isNotEmpty) {
           final zoomRect = tester.getRect(zoomDockFinder);
@@ -520,7 +532,7 @@ void main() {
                 zoomRect.left >= frameRect.right - _layoutEpsilon;
             final whollyInside =
                 zoomRect.right <= frameRect.right + _layoutEpsilon &&
-                    zoomRect.left >= frameRect.left - _layoutEpsilon;
+                zoomRect.left >= frameRect.left - _layoutEpsilon;
             expect(
               whollyOutside || whollyInside,
               isTrue,

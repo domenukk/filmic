@@ -73,10 +73,7 @@ void main() {
             .monochromeMode,
         isFalse,
       );
-      expect(
-        find.byKey(const Key('mono_contrast_filter_strip')),
-        findsNothing,
-      );
+      expect(find.byKey(const Key('mono_contrast_filter_strip')), findsNothing);
 
       // Select a monochrome stock (Classic B&W 100 / Acros 100 & Iron & Silver 400).
       controller.selectFilmStock(FilmStockId.classicBw);
@@ -90,10 +87,7 @@ void main() {
         isTrue,
       );
       // Empty-camera plate hides floating filter strips until a live frame is streaming.
-      expect(
-        find.byKey(const Key('mono_contrast_filter_strip')),
-        findsNothing,
-      );
+      expect(find.byKey(const Key('mono_contrast_filter_strip')), findsNothing);
       controller.selectFeedSourceMode(CameraFeedSourceMode.calibrationBench);
       await tester.pump();
 
@@ -101,10 +95,7 @@ void main() {
         find.byKey(const Key('mono_contrast_filter_strip')),
         findsOneWidget,
       );
-      expect(
-        find.byKey(const Key('mono_filter_chip_red')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('mono_filter_chip_red')), findsOneWidget);
 
       final baselineMatrix = List<double>.from(
         container.read(filmicStudioControllerProvider).activeRecipe.colorMatrix,

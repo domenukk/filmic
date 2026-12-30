@@ -106,7 +106,7 @@ final class _ReadTrackingBlobs implements CaptureRollBlobs {
 }
 
 ({DevelopedPhotoResult developed, CapturedFrameRecord record})
-    _buildSyntheticRawCapture({
+_buildSyntheticRawCapture({
   required FilmicBridgeService bridge,
   required String id,
   required DateTime capturedAt,
@@ -143,8 +143,9 @@ final class _ReadTrackingBlobs implements CaptureRollBlobs {
   final record = CapturedFrameRecord(
     id: id,
     timestampIso: _frame1Label,
-    captureMode:
-        includeDng ? CaptureMode.singleRawDng : CaptureMode.singleFilmJpeg,
+    captureMode: includeDng
+        ? CaptureMode.singleRawDng
+        : CaptureMode.singleFilmJpeg,
     stockPreset: preset,
     recipeSnapshot: preset.recipe,
     developed: DevelopedFrameSummary.of(developed),
@@ -158,7 +159,7 @@ final class _ReadTrackingBlobs implements CaptureRollBlobs {
 }
 
 ({DevelopedPhotoResult developed, CapturedFrameRecord record})
-    _buildStackedVariantFromDng({
+_buildStackedVariantFromDng({
   required FilmicBridgeService bridge,
   required CapturedFrameRecord primary,
   required Uint8List dngBytes,
@@ -208,8 +209,7 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group('S61.1 Shared-RAW Stacks, RAW-Only Schema & Pruned-RAW Reclamation',
-      () {
+  group('S61.1 Shared-RAW Stacks, RAW-Only Schema & Pruned-RAW Reclamation', () {
     test(
       '1. Shared-RAW 3-render stack stores 0 duplicate DNG bytes on disk, round-trips through cold-boot CaptureRollStore.restore(), and groupCapturesIntoStackItems preserves primary capturedAt timeline order',
       () async {
@@ -283,8 +283,11 @@ void main() {
 
         // Verify physical on-disk layout: exactly 1 negative.dng (0 duplicate DNGs!).
         expect(
-          _rollFile(locations, _frame1Id, StorageConstants.rollNegativeFileName)
-              .existsSync(),
+          _rollFile(
+            locations,
+            _frame1Id,
+            StorageConstants.rollNegativeFileName,
+          ).existsSync(),
           isTrue,
         );
         expect(
@@ -304,7 +307,9 @@ void main() {
           isFalse,
         );
         expect(
-            _countPhysicalDngFilesUnderRoll(locations), equals(_singleCount));
+          _countPhysicalDngFilesUnderRoll(locations),
+          equals(_singleCount),
+        );
 
         // Verify manifest.json carries stack metadata on disk.
         final r3ManifestJson = _rollFile(
@@ -312,8 +317,9 @@ void main() {
           _frame1R3Id,
           StorageConstants.rollManifestFileName,
         ).readAsStringSync();
-        final decodedManifest =
-            decodeDevelopedFrameManifest(json: r3ManifestJson);
+        final decodedManifest = decodeDevelopedFrameManifest(
+          json: r3ManifestJson,
+        );
         expect(decodedManifest.stackId, equals(_frame1Id));
         expect(decodedManifest.rawOwnerId, equals(_frame1Id));
         expect(decodedManifest.renderOrdinal, equals(_thirdOrdinal));
@@ -332,8 +338,9 @@ void main() {
           equals(_expectedNextFrameNumberAfterTwoExposures),
         );
 
-        final restoredR3 =
-            restored.frames.singleWhere((f) => f.id == _frame1R3Id);
+        final restoredR3 = restored.frames.singleWhere(
+          (f) => f.id == _frame1R3Id,
+        );
         expect(restoredR3.effectiveStackId, equals(_frame1Id));
         expect(restoredR3.effectiveRawOwnerId, equals(_frame1Id));
         expect(restoredR3.renderOrdinal, equals(_thirdOrdinal));
@@ -387,8 +394,9 @@ void main() {
           bridge: bridge,
         );
 
-        final origJpegBytes =
-            Uint8List.fromList(utf8.encode(_origJpegStubContent));
+        final origJpegBytes = Uint8List.fromList(
+          utf8.encode(_origJpegStubContent),
+        );
         final shot1 = _buildSyntheticRawCapture(
           bridge: bridge,
           id: _frame1Id,
@@ -429,8 +437,11 @@ void main() {
         await store.deleteFramePermanently(_frame1R3Id);
         expect(_rollSubdir(locations, _frame1R3Id).existsSync(), isFalse);
         expect(
-          _rollFile(locations, _frame1Id, StorageConstants.rollNegativeFileName)
-              .existsSync(),
+          _rollFile(
+            locations,
+            _frame1Id,
+            StorageConstants.rollNegativeFileName,
+          ).existsSync(),
           isTrue,
         );
 
@@ -446,19 +457,27 @@ void main() {
           isFalse,
         );
         expect(
-          _rollFile(locations, _frame1Id,
-                  StorageConstants.rollPreviewJpegFileName)
-              .existsSync(),
+          _rollFile(
+            locations,
+            _frame1Id,
+            StorageConstants.rollPreviewJpegFileName,
+          ).existsSync(),
           isFalse,
         );
         expect(
-          _rollFile(locations, _frame1Id, StorageConstants.rollManifestFileName)
-              .existsSync(),
+          _rollFile(
+            locations,
+            _frame1Id,
+            StorageConstants.rollManifestFileName,
+          ).existsSync(),
           isFalse,
         );
         expect(
-          _rollFile(locations, _frame1Id, StorageConstants.rollNegativeFileName)
-              .existsSync(),
+          _rollFile(
+            locations,
+            _frame1Id,
+            StorageConstants.rollNegativeFileName,
+          ).existsSync(),
           isTrue,
         );
         expect(
@@ -469,10 +488,7 @@ void main() {
           ).existsSync(),
           isTrue,
         );
-        expect(
-          await store.readNegative(_frame1R2Id),
-          orderedEquals(dngBytes),
-        );
+        expect(await store.readNegative(_frame1R2Id), orderedEquals(dngBytes));
         expect(
           await store.readOriginalJpeg(_frame1R2Id),
           orderedEquals(origJpegBytes),
@@ -485,8 +501,10 @@ void main() {
         );
         final afterPrimaryDelete = await coldStore.restore();
         expect(afterPrimaryDelete.damaged, isEmpty);
-        expect(afterPrimaryDelete.frames.map((f) => f.id),
-            equals(<String>[_frame1R2Id]));
+        expect(
+          afterPrimaryDelete.frames.map((f) => f.id),
+          equals(<String>[_frame1R2Id]),
+        );
         expect(
           await coldStore.readNegative(_frame1R2Id),
           orderedEquals(dngBytes),
@@ -521,8 +539,11 @@ void main() {
         );
         await coldStore.deleteFramePermanently(_frame5Id);
         expect(
-          _rollFile(locations, _frame5Id, StorageConstants.rollNegativeFileName)
-              .existsSync(),
+          _rollFile(
+            locations,
+            _frame5Id,
+            StorageConstants.rollNegativeFileName,
+          ).existsSync(),
           isTrue,
         );
         await coldStore.deleteFramesPermanently(<String>[_frame5R2Id]);
@@ -569,8 +590,9 @@ void main() {
           isTrue,
         );
 
-        final neutralPreview =
-            Uint8List.fromList(utf8.encode(_neutralPreviewStubContent));
+        final neutralPreview = Uint8List.fromList(
+          utf8.encode(_neutralPreviewStubContent),
+        );
         final rawOnlyRecord = await store.convertCaptureToRawOnly(
           _frame2Id,
           ungradedPreviewBmpOrJpeg: neutralPreview,
@@ -591,8 +613,11 @@ void main() {
           isFalse,
         );
         expect(
-          _rollFile(locations, _frame2Id, StorageConstants.rollNegativeFileName)
-              .existsSync(),
+          _rollFile(
+            locations,
+            _frame2Id,
+            StorageConstants.rollNegativeFileName,
+          ).existsSync(),
           isTrue,
         );
         expect(
@@ -606,10 +631,13 @@ void main() {
 
         // Cold-boot restore must use _restoreFromIndexSummary (0 manifest/recipe reads)
         // and produce 0 DamagedRollEntry items.
-        final trackingBlobs =
-            _ReadTrackingBlobs(openCaptureRollBlobs(locations));
-        final coldStore =
-            CaptureRollStore(blobs: trackingBlobs, bridge: bridge);
+        final trackingBlobs = _ReadTrackingBlobs(
+          openCaptureRollBlobs(locations),
+        );
+        final coldStore = CaptureRollStore(
+          blobs: trackingBlobs,
+          bridge: bridge,
+        );
         final restored = await coldStore.restore();
         expect(restored.damaged, isEmpty);
         expect(
@@ -618,8 +646,9 @@ void main() {
           ),
           isFalse,
         );
-        final restoredFrm2 =
-            restored.frames.singleWhere((f) => f.id == _frame2Id);
+        final restoredFrm2 = restored.frames.singleWhere(
+          (f) => f.id == _frame2Id,
+        );
         expect(restoredFrm2.isRawOnly, isTrue);
         expect(restoredFrm2.hasRenderedOutput, isFalse);
         expect(restoredFrm2.canPruneRawNegative, isFalse);
@@ -627,10 +656,9 @@ void main() {
         expect(restoredFrm2.dngSizeBytes, equals(dngBytes.length));
 
         // RAW-only safety guard: both stats and softPruneFrameNegatives must refuse!
-        final rawOnlyStats =
-            computeDeduplicatedPrunableRawStats(<CapturedFrameRecord>[
-          restoredFrm2,
-        ]);
+        final rawOnlyStats = computeDeduplicatedPrunableRawStats(
+          <CapturedFrameRecord>[restoredFrm2],
+        );
         expect(rawOnlyStats.count, equals(_zeroCount));
         expect(rawOnlyStats.totalBytes, equals(_zeroCount));
         expect(rawOnlyStats.prunableRawOwnerIds, isEmpty);
@@ -646,17 +674,25 @@ void main() {
         );
         expect(pruneAttempt2.prunedRecords, isEmpty);
         expect(
-          _rollFile(locations, _frame2Id, StorageConstants.rollNegativeFileName)
-              .existsSync(),
+          _rollFile(
+            locations,
+            _frame2Id,
+            StorageConstants.rollNegativeFileName,
+          ).existsSync(),
           isTrue,
         );
 
         // Validate RollIndexEntry.fromJson path-traversal & foreign-folder guards.
-        final indexRaw = jsonDecode(
-          File(joinStoragePath(
-                  locations.rollDir, StorageConstants.rollIndexFileName))
-              .readAsStringSync(),
-        ) as Map<String, Object?>;
+        final indexRaw =
+            jsonDecode(
+                  File(
+                    joinStoragePath(
+                      locations.rollDir,
+                      StorageConstants.rollIndexFileName,
+                    ),
+                  ).readAsStringSync(),
+                )
+                as Map<String, Object?>;
         final validRawOnlyJson = (indexRaw['frames']! as List<Object?>)
             .whereType<Map<String, Object?>>()
             .singleWhere((m) => m['id'] == _frame2Id);
@@ -752,12 +788,12 @@ void main() {
         final emptyDiskLocations = createTestStorageLocations();
         final inMemoryFallbackBreakdown =
             await StorageMaintenanceService.computeBreakdown(
-          locations: emptyDiskLocations,
-          activePhotos: stackFrames,
-          trashedPhotos: const <CapturedFrameRecord>[],
-          activeVideos: const <VideoRollItem>[],
-          trashedVideos: const <VideoRollItem>[],
-        );
+              locations: emptyDiskLocations,
+              activePhotos: stackFrames,
+              trashedPhotos: const <CapturedFrameRecord>[],
+              activeVideos: const <VideoRollItem>[],
+              trashedVideos: const <VideoRollItem>[],
+            );
         expect(inMemoryFallbackBreakdown.rawNegativesBytes, equals(dngSize));
 
         // IO storage breakdown before prune: rawNegativesBytes == dngSize.
@@ -846,8 +882,9 @@ void main() {
         );
         final dng4Size = shot4.developed.dngBytes!.length;
         await store.persist(shot4.record, shot4.developed);
-        await store
-            .softPruneFrameNegatives(<CapturedFrameRecord>[shot4.record]);
+        await store.softPruneFrameNegatives(<CapturedFrameRecord>[
+          shot4.record,
+        ]);
         expect(
           _rollFile(
             locations,
@@ -859,8 +896,8 @@ void main() {
 
         final reclaimedViaCacheClear =
             await StorageMaintenanceService.clearTemporaryAndExportCaches(
-          locations: locations,
-        );
+              locations: locations,
+            );
         expect(reclaimedViaCacheClear, greaterThanOrEqualTo(dng4Size));
         expect(
           _rollFile(

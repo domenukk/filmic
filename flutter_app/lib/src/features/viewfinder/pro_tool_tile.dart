@@ -66,11 +66,7 @@ class ProToolTileBody extends StatelessWidget {
 /// own semantics label already names it). Bright silver when active, muted
 /// selenium when idle.
 class ProToolCaption extends StatelessWidget {
-  const ProToolCaption({
-    super.key,
-    required this.text,
-    required this.isActive,
-  });
+  const ProToolCaption({super.key, required this.text, required this.isActive});
 
   final String text;
   final bool isActive;

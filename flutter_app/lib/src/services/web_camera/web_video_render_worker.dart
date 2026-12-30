@@ -30,11 +30,7 @@ enum WebVideoGradeBackend {
 }
 
 /// Audio elementary stream codec negotiated for offline WebCodecs MP4 muxing.
-enum WebVideoAudioCodec {
-  aac,
-  opus,
-  none,
-}
+enum WebVideoAudioCodec { aac, opus, none }
 
 /// Initialization outcome returned by [WebVideoRenderWorker.initSession].
 final class WebVideoRenderInitResult {
@@ -94,7 +90,8 @@ final class WebVideoRenderWorker {
       return WebVideoRenderWorker._(web.Worker(_videoWorkerScriptPath.toJS));
     } on Object catch (err) {
       debugPrint(
-          '[WebVideoRenderWorker] Failed to spawn dedicated worker: $err');
+        '[WebVideoRenderWorker] Failed to spawn dedicated worker: $err',
+      );
       return null;
     }
   }
@@ -207,7 +204,8 @@ final class WebVideoRenderWorker {
   }) async {
     JSArrayBuffer? audioTransfer;
     if (trimmedInterleavedAudio != null && trimmedInterleavedAudio.isNotEmpty) {
-      final ownsFullBuffer = trimmedInterleavedAudio.offsetInBytes == 0 &&
+      final ownsFullBuffer =
+          trimmedInterleavedAudio.offsetInBytes == 0 &&
           trimmedInterleavedAudio.lengthInBytes ==
               trimmedInterleavedAudio.buffer.lengthInBytes;
       final owned = ownsFullBuffer
@@ -235,13 +233,19 @@ final class WebVideoRenderWorker {
       transferBuffer: audioTransfer,
       timeout: _videoWorkerSessionTimeout,
     );
-    final modeStr =
-        _extractString(reply, 'mode', fallback: 'worker_grade_only');
+    final modeStr = _extractString(
+      reply,
+      'mode',
+      fallback: 'worker_grade_only',
+    );
     final mode = modeStr == 'webcodecs_mp4'
         ? WebVideoRenderBackendMode.webCodecsMp4
         : WebVideoRenderBackendMode.workerGradeOnly;
-    final gradeStr =
-        _extractString(reply, 'gradeBackend', fallback: 'cpu_wasm');
+    final gradeStr = _extractString(
+      reply,
+      'gradeBackend',
+      fallback: 'cpu_wasm',
+    );
     final gradeBackend = gradeStr == 'webgpu'
         ? WebVideoGradeBackend.webGpu
         : WebVideoGradeBackend.cpuWasm;
@@ -320,7 +324,8 @@ final class WebVideoRenderWorker {
     required int frameIndex,
     required Uint8List gradedRgba,
   }) async {
-    final ownsFullBuffer = gradedRgba.offsetInBytes == 0 &&
+    final ownsFullBuffer =
+        gradedRgba.offsetInBytes == 0 &&
         gradedRgba.lengthInBytes == gradedRgba.buffer.lengthInBytes;
     final owned = ownsFullBuffer ? gradedRgba : Uint8List.fromList(gradedRgba);
     await _send(

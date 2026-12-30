@@ -115,10 +115,7 @@ Future<void> _verifyInlineManualDialsAndPersistence(
   // 2nd tap toggles back to Off, 3rd tap locks 1/f again!
   await tester.tap(reciprocalChip);
   await tester.pumpAndSettle();
-  expect(
-    container.read(filmicStudioControllerProvider).isAutoExposure,
-    isTrue,
-  );
+  expect(container.read(filmicStudioControllerProvider).isAutoExposure, isTrue);
   expect(
     container
         .read(filmicStudioControllerProvider)
@@ -179,10 +176,7 @@ Future<void> _verifyInlineManualDialsAndPersistence(
   // 1-tap Max ISO lock/unlock right inside ManualDialsStrip while staying in AUTO (AE)!
   await tester.tap(maxIso1600Chip);
   await tester.pumpAndSettle();
-  expect(
-    container.read(filmicStudioControllerProvider).isAutoExposure,
-    isTrue,
-  );
+  expect(container.read(filmicStudioControllerProvider).isAutoExposure, isTrue);
   expect(
     container
         .read(filmicStudioControllerProvider)
@@ -242,10 +236,7 @@ Future<void> _verifyInlineManualDialsAndPersistence(
   expect(reciprocalChip, findsNothing);
   await tester.tap(find.byKey(const Key('toggle_auto_exposure_button')));
   await tester.pumpAndSettle();
-  expect(
-    container.read(filmicStudioControllerProvider).isAutoExposure,
-    isTrue,
-  );
+  expect(container.read(filmicStudioControllerProvider).isAutoExposure, isTrue);
 
   // Verify Settings stays in sync with the 1-tap ManualDialsStrip locks.
   controller.selectWorkspace(WorkspaceTab.diagnostics);
@@ -342,8 +333,10 @@ Future<void> _testWebpFramesBurstImportAndCompactExifBar(
   await controller.waitForPendingCaptureFlushes();
   await tester.runAsync(() => Future<void>.delayed(photoFrameShortSettleDelay));
 
-  final burstCapture =
-      container.read(filmicStudioControllerProvider).capturedRoll.first;
+  final burstCapture = container
+      .read(filmicStudioControllerProvider)
+      .capturedRoll
+      .first;
   expect(burstCapture.photoFormat, equals(PhotoFileFormat.webp));
   final unframedBurstWebp = await controller.loadDevelopedJpeg(burstCapture.id);
   expect(_isRiffWebpContainer(unframedBurstWebp), isTrue);
@@ -360,8 +353,10 @@ Future<void> _testWebpFramesBurstImportAndCompactExifBar(
   await controller.triggerShutterCapture();
   await tester.pumpAndSettle();
   await controller.waitForPendingCaptureFlushes();
-  final bracketCapture =
-      container.read(filmicStudioControllerProvider).capturedRoll.first;
+  final bracketCapture = container
+      .read(filmicStudioControllerProvider)
+      .capturedRoll
+      .first;
   final bracketWebp = await controller.loadDevelopedJpeg(bracketCapture.id);
   expect(_isRiffWebpContainer(bracketWebp), isTrue);
 
@@ -412,10 +407,7 @@ Future<void> _testNarrowPhoneGuardrailRowZeroOverflow(
 
   await tester.tap(find.byKey(const Key('toggle_manual_dials_button')));
   await tester.pumpAndSettle();
-  expect(
-    container.read(filmicStudioControllerProvider).isAutoExposure,
-    isTrue,
-  );
+  expect(container.read(filmicStudioControllerProvider).isAutoExposure, isTrue);
 
   await tester.tap(find.byKey(const Key('dial_tab_shutterSpeed')));
   await tester.pumpAndSettle();
@@ -427,10 +419,7 @@ Future<void> _testNarrowPhoneGuardrailRowZeroOverflow(
 
   await tester.tap(find.byKey(const Key('dial_tab_isoSensitivity')));
   await tester.pumpAndSettle();
-  expect(
-    find.byKey(const Key('dials_max_iso_chip_iso1600')),
-    findsOneWidget,
-  );
+  expect(find.byKey(const Key('dials_max_iso_chip_iso1600')), findsOneWidget);
   expect(tester.takeException(), isNull);
 }
 
@@ -454,8 +443,7 @@ void main() {
     },
   );
 
-  group('WebP Bordered Frames, Burst/Bracket WebP & 360dp Darkroom EXIF Bar',
-      () {
+  group('WebP Bordered Frames, Burst/Bracket WebP & 360dp Darkroom EXIF Bar', () {
     testWidgets(
       'bordered WebP saves, synthetic burst/bracket WebP captures, .webp recipe import, and 360dp Darkroom EXIF bar layout',
       _testWebpFramesBurstImportAndCompactExifBar,

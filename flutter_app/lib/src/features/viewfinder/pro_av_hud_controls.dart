@@ -38,8 +38,8 @@ class ProAudioDbfsVuMeter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final activeSegments = (telemetry.normalizedRms * _segmentCount).round();
-    final peakSegment =
-        (telemetry.normalizedPeak * (_segmentCount - 1)).round();
+    final peakSegment = (telemetry.normalizedPeak * (_segmentCount - 1))
+        .round();
     final semanticsReadout = telemetry.isClipping
         ? StringConstants.proAudioVuClipLabel
         : telemetry.formatCompactDbfs();
@@ -59,7 +59,8 @@ class ProAudioDbfsVuMeter extends StatelessWidget {
                     borderRadius: BorderRadius.circular(_segmentRadius),
                     color: _segmentColor(
                       index: i,
-                      isLit: telemetry.isClipping ||
+                      isLit:
+                          telemetry.isClipping ||
                           i < activeSegments ||
                           (telemetry.normalizedPeak >
                                   _peakVisibilityThreshold &&
@@ -81,12 +82,13 @@ class ProAudioDbfsVuMeter extends StatelessWidget {
     final base = (telemetry.isClipping || frac >= _redSegmentStartFraction)
         ? FilmicColors.safelightRedAccent
         : (frac >= _amberSegmentStartFraction
-            ? FilmicColors.brassDialAccent
-            : FilmicColors.rangefinderGreenOk);
+              ? FilmicColors.brassDialAccent
+              : FilmicColors.rangefinderGreenOk);
     return isLit
         ? base
-        : FilmicColors.seleniumSecondary
-            .withValues(alpha: _inactiveSegmentAlpha);
+        : FilmicColors.seleniumSecondary.withValues(
+            alpha: _inactiveSegmentAlpha,
+          );
   }
 }
 
@@ -160,15 +162,19 @@ class ProVideoHudControlRow extends StatelessWidget {
     final prefs = studioState.proStudioPrefs;
     final supportedFps = supportedFrameRatesFor(studioState);
     final supportedStab = supportedStabilizationModesFor(studioState);
-    final isRecording = studioState.recordingState is RecordingActive ||
+    final isRecording =
+        studioState.recordingState is RecordingActive ||
         studioState.recordingState is RecordingArming;
     final hideDefaultLiveControls = compactLiveHud && isRecording;
-    final showShutterAngle = supportsShutterAngleLock(studioState) &&
+    final showShutterAngle =
+        supportsShutterAngleLock(studioState) &&
         (!hideDefaultLiveControls || prefs.proVideoShutterAngle.isLocked);
-    final showStabilization = supportedStab.length > 1 &&
+    final showStabilization =
+        supportedStab.length > 1 &&
         (!hideDefaultLiveControls ||
             prefs.videoStabilizationMode != VideoStabilizationMode.off);
-    final showVuMeter = isRecording ||
+    final showVuMeter =
+        isRecording ||
         studioState.liveAudioTelemetry != LiveAudioLevelTelemetry.silent;
     return supportedFps.length > 1 ||
         showShutterAngle ||
@@ -195,8 +201,9 @@ class ProVideoHudControlRow extends StatelessWidget {
     final current = studioState.proStudioPrefs.videoStabilizationMode;
     final idx = supported.indexOf(current);
     final next = supported[(idx + 1) % supported.length];
-    (onSelectStabilizationMode ?? controller?.setVideoStabilizationMode)
-        ?.call(next);
+    (onSelectStabilizationMode ?? controller?.setVideoStabilizationMode)?.call(
+      next,
+    );
   }
 
   void _toggleAudioInput() {
@@ -213,17 +220,21 @@ class ProVideoHudControlRow extends StatelessWidget {
     final prefs = studioState.proStudioPrefs;
     final supportedFps = supportedFrameRatesFor(studioState);
     final supportedStab = supportedStabilizationModesFor(studioState);
-    final isRecording = studioState.recordingState is RecordingActive ||
+    final isRecording =
+        studioState.recordingState is RecordingActive ||
         studioState.recordingState is RecordingArming;
     final hideDefaultLiveControls = compactLiveHud && isRecording;
-    final showShutterAngle = supportsShutterAngleLock(studioState) &&
+    final showShutterAngle =
+        supportsShutterAngleLock(studioState) &&
         (!hideDefaultLiveControls || prefs.proVideoShutterAngle.isLocked);
-    final showStabilization = supportedStab.length > 1 &&
+    final showStabilization =
+        supportedStab.length > 1 &&
         (!hideDefaultLiveControls ||
             prefs.videoStabilizationMode != VideoStabilizationMode.off);
     final isUnprocessedMic =
         prefs.proAudioInputMode == ProAudioInputMode.unprocessed;
-    final showVuMeter = isRecording ||
+    final showVuMeter =
+        isRecording ||
         studioState.liveAudioTelemetry != LiveAudioLevelTelemetry.silent;
 
     return Row(
@@ -259,8 +270,9 @@ class ProVideoHudControlRow extends StatelessWidget {
                 : StringConstants.proVideoStabilizationTooltip,
             isActive:
                 prefs.videoStabilizationMode != VideoStabilizationMode.off,
-            onTap:
-                isRecording ? null : () => _cycleStabilization(supportedStab),
+            onTap: isRecording
+                ? null
+                : () => _cycleStabilization(supportedStab),
           ),
         ],
         for (final extra in midSlotWidgets) ...<Widget>[
@@ -295,8 +307,9 @@ class ProVideoHudControlRow extends StatelessWidget {
             Consumer(
               builder: (context, ref, _) => ProAudioDbfsVuMeter(
                 telemetry: ref.watch(
-                  filmicStudioControllerProvider
-                      .select((s) => s.liveAudioTelemetry),
+                  filmicStudioControllerProvider.select(
+                    (s) => s.liveAudioTelemetry,
+                  ),
                 ),
               ),
             )
@@ -366,7 +379,8 @@ class _ProAvBorderlessChip extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
                   const SizedBox(
-                    height: LayoutConstants.proToolsTallyGap +
+                    height:
+                        LayoutConstants.proToolsTallyGap +
                         LayoutConstants.proToolsTallyThickness,
                   ),
                   Row(

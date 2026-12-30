@@ -69,14 +69,15 @@ extension CaptureRollRestoreIoX on CaptureRollPayloadIo {
 
       final Future<({bool hasNeg, bool degradedToPrunedJpeg})> negResolution =
           (negativeKey != null && !hasNeg)
-              ? _recoverMissingNegativeOnRestore(
-                  rawOwnerId: entry.effectiveRawOwnerId,
-                  negativeKey: negativeKey,
-                  hasDevelopedJpeg: !entry.isRawOnly && hasDev,
-                )
-              : SynchronousFuture<({bool hasNeg, bool degradedToPrunedJpeg})>(
-                  (hasNeg: hasNeg, degradedToPrunedJpeg: false),
-                );
+          ? _recoverMissingNegativeOnRestore(
+              rawOwnerId: entry.effectiveRawOwnerId,
+              negativeKey: negativeKey,
+              hasDevelopedJpeg: !entry.isRawOnly && hasDev,
+            )
+          : SynchronousFuture<({bool hasNeg, bool degradedToPrunedJpeg})>((
+              hasNeg: hasNeg,
+              degradedToPrunedJpeg: false,
+            ));
       return negResolution.then((resolvedNeg) {
         final missing = <String>[
           if (negativeKey != null &&
@@ -96,8 +97,12 @@ extension CaptureRollRestoreIoX on CaptureRollPayloadIo {
             missing.first,
           );
         }
-        final (enums, enumErr) = _decodeOrDamaged<
-            (CaptureMode, FilmStockId, HardwareCameraCaptureTier?)>(
+        final (
+          enums,
+          enumErr,
+        ) = _decodeOrDamaged<
+          (CaptureMode, FilmStockId, HardwareCameraCaptureTier?)
+        >(
           () => (
             CaptureMode.values.byName(entry.captureMode),
             parseFilmStockId(entry.stockId),
@@ -117,8 +122,8 @@ extension CaptureRollRestoreIoX on CaptureRollPayloadIo {
         final recipe = entry.recipeJson != null
             ? _bridge.resolveRecipeOrDefault(entry.recipeJson)
             : (entry.iso != null && entry.iso != preset.recipe.iso
-                ? preset.recipe.copyWith(iso: entry.iso)
-                : preset.recipe);
+                  ? preset.recipe.copyWith(iso: entry.iso)
+                  : preset.recipe);
         final manifest = _manifestFromIndexSummary(entry);
         return RollFrameRestored(
           _buildRestoredRecord(
@@ -139,13 +144,14 @@ extension CaptureRollRestoreIoX on CaptureRollPayloadIo {
   /// Moves an unreadable index aside (bytes untouched) so the next capture
   /// starts a fresh index without overwriting it.
   Future<DamagedRollEntry> moveAsideUnreadableIndex(FormatException err) {
-    final damagedKey = '${StorageConstants.rollIndexFileName}'
+    final damagedKey =
+        '${StorageConstants.rollIndexFileName}'
         '${StorageConstants.damagedFileSuffix}'
         '${CaptureRollPayloadIo._damagedSeparator}'
         '${DateTime.now().millisecondsSinceEpoch}';
-    return _blobs
-        .move(StorageConstants.rollIndexFileName, damagedKey)
-        .then((_) {
+    return _blobs.move(StorageConstants.rollIndexFileName, damagedKey).then((
+      _,
+    ) {
       final entry = _damagedEntry(
         StorageConstants.rollIndexFileName,
         RollDamageKind.indexUnreadable,
@@ -165,7 +171,8 @@ extension CaptureRollRestoreIoX on CaptureRollPayloadIo {
     String frameId, {
     String? preferredKey,
   }) {
-    final manifestKey = preferredKey ??
+    final manifestKey =
+        preferredKey ??
         '$frameId${StorageConstants.rollKeySeparator}${StorageConstants.rollManifestFileName}';
     return _blobs.read(manifestKey).then((bytes) {
       if (bytes == null || bytes.isEmpty) {
@@ -175,9 +182,7 @@ extension CaptureRollRestoreIoX on CaptureRollPayloadIo {
         return null;
       }
       try {
-        final manifest = decodeDevelopedFrameManifest(
-          json: utf8.decode(bytes),
-        );
+        final manifest = decodeDevelopedFrameManifest(json: utf8.decode(bytes));
         return manifest.scopes;
       } on ManifestCodecError catch (err) {
         debugPrint(
@@ -227,9 +232,7 @@ extension CaptureRollRestoreIoX on CaptureRollPayloadIo {
     );
   }
 
-  DevelopedFrameManifest _manifestFromIndexSummary(
-    RollIndexEntry entry,
-  ) {
+  DevelopedFrameManifest _manifestFromIndexSummary(RollIndexEntry entry) {
     final scopes = FrameScopes(
       lumaHistogram: Uint32List(_emptyHistogramBins),
       redHistogram: Uint32List(_emptyHistogramBins),
@@ -337,14 +340,15 @@ extension CaptureRollRestoreIoX on CaptureRollPayloadIo {
 
       final Future<({bool hasNeg, bool degradedToPrunedJpeg})> negResolution =
           (negativeKey != null && !hasNeg)
-              ? _recoverMissingNegativeOnRestore(
-                  rawOwnerId: entry.effectiveRawOwnerId,
-                  negativeKey: negativeKey,
-                  hasDevelopedJpeg: !entry.isRawOnly && hasDev,
-                )
-              : SynchronousFuture<({bool hasNeg, bool degradedToPrunedJpeg})>(
-                  (hasNeg: hasNeg, degradedToPrunedJpeg: false),
-                );
+          ? _recoverMissingNegativeOnRestore(
+              rawOwnerId: entry.effectiveRawOwnerId,
+              negativeKey: negativeKey,
+              hasDevelopedJpeg: !entry.isRawOnly && hasDev,
+            )
+          : SynchronousFuture<({bool hasNeg, bool degradedToPrunedJpeg})>((
+              hasNeg: hasNeg,
+              degradedToPrunedJpeg: false,
+            ));
       return negResolution.then((resolvedNeg) {
         final missing = <String>[
           if (negativeKey != null &&
@@ -371,8 +375,10 @@ extension CaptureRollRestoreIoX on CaptureRollPayloadIo {
           );
         }
 
-        final (manifest, manifestErr) =
-            _decodeOrDamaged<DevelopedFrameManifest>(
+        final (
+          manifest,
+          manifestErr,
+        ) = _decodeOrDamaged<DevelopedFrameManifest>(
           () => decodeDevelopedFrameManifest(json: utf8.decode(manifestBytes!)),
           entry.id,
           RollDamageKind.manifestUnreadable,
@@ -390,8 +396,12 @@ extension CaptureRollRestoreIoX on CaptureRollPayloadIo {
         if (recipeErr != null) {
           return RollFrameDamaged(recipeErr);
         }
-        final (enums, enumErr) = _decodeOrDamaged<
-            (CaptureMode, FilmStockId, HardwareCameraCaptureTier?)>(
+        final (
+          enums,
+          enumErr,
+        ) = _decodeOrDamaged<
+          (CaptureMode, FilmStockId, HardwareCameraCaptureTier?)
+        >(
           () => (
             CaptureMode.values.byName(entry.captureMode),
             parseFilmStockId(entry.stockId),
@@ -424,7 +434,7 @@ extension CaptureRollRestoreIoX on CaptureRollPayloadIo {
   }
 
   Future<({bool hasNeg, bool degradedToPrunedJpeg})>
-      _recoverMissingNegativeOnRestore({
+  _recoverMissingNegativeOnRestore({
     required String rawOwnerId,
     required String negativeKey,
     required bool hasDevelopedJpeg,
@@ -441,9 +451,10 @@ extension CaptureRollRestoreIoX on CaptureRollPayloadIo {
               ),
             );
       }
-      return SynchronousFuture<({bool hasNeg, bool degradedToPrunedJpeg})>(
-        (hasNeg: false, degradedToPrunedJpeg: hasDevelopedJpeg),
-      );
+      return SynchronousFuture<({bool hasNeg, bool degradedToPrunedJpeg})>((
+        hasNeg: false,
+        degradedToPrunedJpeg: hasDevelopedJpeg,
+      ));
     });
   }
 
@@ -487,16 +498,16 @@ extension CaptureRollRestoreIoX on CaptureRollPayloadIo {
     final rawRollBypassed = raw[FilmRollSessionJsonKeys.rollCharacterBypassed];
     final restoredOrientation = entry.captureOrientation != null
         ? (CaptureOrientation.values
-                .where((o) => o.name == entry.captureOrientation)
-                .firstOrNull ??
-            CaptureOrientation.deg0)
+                  .where((o) => o.name == entry.captureOrientation)
+                  .firstOrNull ??
+              CaptureOrientation.deg0)
         : CaptureOrientation.deg0;
     final isRawOnly = entry.isRawOnly || manifest.isRawOnly;
     final resolvedOrdinal = entry.renderOrdinal > defaultRollRenderOrdinal
         ? entry.renderOrdinal
         : (manifest.renderOrdinal >= defaultRollRenderOrdinal
-            ? manifest.renderOrdinal
-            : entry.renderOrdinal);
+              ? manifest.renderOrdinal
+              : entry.renderOrdinal);
     return CapturedFrameRecord(
       id: entry.id,
       timestampIso: entry.label,
@@ -531,7 +542,8 @@ extension CaptureRollRestoreIoX on CaptureRollPayloadIo {
       captureTier: captureTier,
       fallbackReason: entry.fallbackReason,
       captureOrientation: restoredOrientation,
-      showFullNegative: !degradedToPrunedJpeg &&
+      showFullNegative:
+          !degradedToPrunedJpeg &&
           raw[_RollSaveMetadataKeys.showFullNegative] == true,
       rollNumber: rawRollNumber is int ? rawRollNumber : null,
       rollFrameNumber: rawRollFrameNumber is int
@@ -563,19 +575,17 @@ extension CaptureRollRestoreIoX on CaptureRollPayloadIo {
     RollDamageKind kind,
     String detail,
     String key,
-  ) =>
-      DamagedRollEntry(
-        id: id,
-        kind: kind,
-        detail: detail,
-        location: _blobs.describe(key),
-      );
+  ) => DamagedRollEntry(
+    id: id,
+    kind: kind,
+    detail: detail,
+    location: _blobs.describe(key),
+  );
 
   RollFrameDamaged _damaged(
     String id,
     RollDamageKind kind,
     String detail,
     String key,
-  ) =>
-      RollFrameDamaged(_damagedEntry(id, kind, detail, key));
+  ) => RollFrameDamaged(_damagedEntry(id, kind, detail, key));
 }

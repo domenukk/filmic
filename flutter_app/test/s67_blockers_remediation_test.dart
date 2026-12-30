@@ -107,8 +107,8 @@ final class _SpyAuxiliaryCaptureWorker
   _SpyAuxiliaryCaptureWorker({
     required FilmicBridgeService bridge,
     required this.runsSynchronouslyInTests,
-  })  : _bridge = bridge,
-        _delegate = FilmicCaptureWorker(bridge: bridge);
+  }) : _bridge = bridge,
+       _delegate = FilmicCaptureWorker(bridge: bridge);
 
   final FilmicBridgeService _bridge;
   final FilmicCaptureWorker _delegate;
@@ -137,43 +137,37 @@ final class _SpyAuxiliaryCaptureWorker
     required FilmStockId? stockId,
     required PhotoDeliveryFormat format,
     required int quality,
-  }) =>
-      SynchronousFuture<Uint8List>(
-        _bridge.renderFramedPhoto(
-          photoBytes: photoBytes,
-          spec: spec,
-          recipe: recipe,
-          stockId: stockId,
-          format: format,
-          quality: quality,
-        ),
-      );
+  }) => SynchronousFuture<Uint8List>(
+    _bridge.renderFramedPhoto(
+      photoBytes: photoBytes,
+      spec: spec,
+      recipe: recipe,
+      stockId: stockId,
+      format: format,
+      quality: quality,
+    ),
+  );
 
   @override
   Future<AfTrackingUpdate> evaluateAfSubjectTracking({
     required Uint8List rgbBytes,
     required AfTrackingRequest request,
-  }) =>
-      SynchronousFuture<AfTrackingUpdate>(
-        _bridge.evaluateAfSubjectTracking(
-          rgbBytes: rgbBytes,
-          request: request,
-        ),
-      );
+  }) => SynchronousFuture<AfTrackingUpdate>(
+    _bridge.evaluateAfSubjectTracking(rgbBytes: rgbBytes, request: request),
+  );
 
   @override
   Future<DngPreviewSessionInfo> openDngPreviewSession({
     required Uint8List dngBytes,
     required FilmRecipe recipe,
     int maxLongEdge = AppConstants.dngPreviewSessionMaxLongEdgePx,
-  }) =>
-      SynchronousFuture<DngPreviewSessionInfo>(
-        _bridge.openDngPreviewSession(
-          dngBytes: dngBytes,
-          recipe: recipe,
-          maxLongEdge: maxLongEdge,
-        ),
-      );
+  }) => SynchronousFuture<DngPreviewSessionInfo>(
+    _bridge.openDngPreviewSession(
+      dngBytes: dngBytes,
+      recipe: recipe,
+      maxLongEdge: maxLongEdge,
+    ),
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> gradeDngPreviewSession({
@@ -183,17 +177,16 @@ final class _SpyAuxiliaryCaptureWorker
     int jpegQuality = AppConstants.livePreviewGradedOnlyQuality,
     double cropFactor = LayoutConstants.unscaledCropFactor,
     int scrubMaxLongEdge = 0,
-  }) =>
-      SynchronousFuture<rust_api.DevelopedPhotoResult>(
-        _bridge.gradeDngPreviewSessionWithLod(
-          sessionId: sessionId,
-          recipe: recipe,
-          stockId: stockId,
-          jpegQuality: jpegQuality,
-          cropFactor: cropFactor,
-          scrubMaxLongEdge: scrubMaxLongEdge,
-        ),
-      );
+  }) => SynchronousFuture<rust_api.DevelopedPhotoResult>(
+    _bridge.gradeDngPreviewSessionWithLod(
+      sessionId: sessionId,
+      recipe: recipe,
+      stockId: stockId,
+      jpegQuality: jpegQuality,
+      cropFactor: cropFactor,
+      scrubMaxLongEdge: scrubMaxLongEdge,
+    ),
+  );
 
   @override
   Future<bool> closeDngPreviewSession(BigInt sessionId) =>
@@ -206,16 +199,15 @@ final class _SpyAuxiliaryCaptureWorker
     required double normY,
     required int outWidth,
     required int outHeight,
-  }) =>
-      SynchronousFuture<LoupeRoiCropResult>(
-        _bridge.renderEncodedPhotoRoiCropBmp(
-          encodedBytes: encodedBytes,
-          normX: normX,
-          normY: normY,
-          outWidth: outWidth,
-          outHeight: outHeight,
-        ),
-      );
+  }) => SynchronousFuture<LoupeRoiCropResult>(
+    _bridge.renderEncodedPhotoRoiCropBmp(
+      encodedBytes: encodedBytes,
+      normX: normX,
+      normY: normY,
+      outWidth: outWidth,
+      outHeight: outHeight,
+    ),
+  );
 
   @override
   Future<LoupeRoiCropResult> renderDngFullResRoiCropBmp({
@@ -226,18 +218,17 @@ final class _SpyAuxiliaryCaptureWorker
     required double normY,
     required int outWidth,
     required int outHeight,
-  }) =>
-      SynchronousFuture<LoupeRoiCropResult>(
-        _bridge.renderDngFullResRoiCropBmp(
-          dngBytes: dngBytes,
-          recipe: recipe,
-          stockId: stockId,
-          normX: normX,
-          normY: normY,
-          outWidth: outWidth,
-          outHeight: outHeight,
-        ),
-      );
+  }) => SynchronousFuture<LoupeRoiCropResult>(
+    _bridge.renderDngFullResRoiCropBmp(
+      dngBytes: dngBytes,
+      recipe: recipe,
+      stockId: stockId,
+      normX: normX,
+      normY: normY,
+      outWidth: outWidth,
+      outHeight: outHeight,
+    ),
+  );
 
   @override
   Future<LogVideoPreviewOutput> developLogVideoPreview({
@@ -247,29 +238,24 @@ final class _SpyAuxiliaryCaptureWorker
     required FilmStockId? stockId,
     required AwbAlgorithm awbAlgorithm,
     bool includeNeutralBaseline = false,
-  }) =>
-      SynchronousFuture<LogVideoPreviewOutput>(
-        _bridge.developLogVideoPreviewSync(
-          sourcePosterBmp: sourcePosterBmp,
-          recipe: recipe,
-          source: source,
-          stockId: stockId,
-          awbAlgorithm: awbAlgorithm,
-          includeNeutralBaseline: includeNeutralBaseline,
-        ),
-      );
+  }) => SynchronousFuture<LogVideoPreviewOutput>(
+    _bridge.developLogVideoPreviewSync(
+      sourcePosterBmp: sourcePosterBmp,
+      recipe: recipe,
+      source: source,
+      stockId: stockId,
+      awbAlgorithm: awbAlgorithm,
+      includeNeutralBaseline: includeNeutralBaseline,
+    ),
+  );
 
   @override
   Future<FrameScopes?> computePreviewScopes({
     required Uint8List encodedBytes,
     required AwbAlgorithm awbAlgorithm,
-  }) =>
-      SynchronousFuture<FrameScopes?>(
-        _bridge.computeScopesFromBmpBytes(
-          encodedBytes,
-          awbAlgorithm: awbAlgorithm,
-        ),
-      );
+  }) => SynchronousFuture<FrameScopes?>(
+    _bridge.computeScopesFromBmpBytes(encodedBytes, awbAlgorithm: awbAlgorithm),
+  );
 
   @override
   Future<LiveFrameDevelopOutput> developLiveViewfinderFrame({
@@ -283,19 +269,18 @@ final class _SpyAuxiliaryCaptureWorker
     required double prevPeakSharpness,
     required double prevSharpness,
     required double dialDeltaM,
-  }) =>
-      _delegate.developLiveViewfinderFrame(
-        rgbBytes: rgbBytes,
-        width: width,
-        height: height,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-        computeRangefinder: computeRangefinder,
-        prevPeakSharpness: prevPeakSharpness,
-        prevSharpness: prevSharpness,
-        dialDeltaM: dialDeltaM,
-      );
+  }) => _delegate.developLiveViewfinderFrame(
+    rgbBytes: rgbBytes,
+    width: width,
+    height: height,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+    computeRangefinder: computeRangefinder,
+    prevPeakSharpness: prevPeakSharpness,
+    prevSharpness: prevSharpness,
+    dialDeltaM: dialDeltaM,
+  );
 
   @override
   Future<SyntheticRawCaptureOutput> captureSyntheticRawDng({
@@ -307,17 +292,16 @@ final class _SpyAuxiliaryCaptureWorker
     required double focusDistanceM,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticRawDng(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticRawDng(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> captureSyntheticFilmJpeg({
@@ -330,18 +314,17 @@ final class _SpyAuxiliaryCaptureWorker
     required double timeSec,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticFilmJpeg(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        timeSec: timeSec,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticFilmJpeg(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    timeSec: timeSec,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticBurstStack({
@@ -353,17 +336,16 @@ final class _SpyAuxiliaryCaptureWorker
     required double focusDistanceM,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticBurstStack(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticBurstStack(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticBracketHdr({
@@ -374,16 +356,15 @@ final class _SpyAuxiliaryCaptureWorker
     required double focusDistanceM,
     required FilmRecipe hdrRecipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticBracketHdr(
-        scene: scene,
-        width: width,
-        height: height,
-        baseShutterSpeedS: baseShutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        hdrRecipe: hdrRecipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticBracketHdr(
+    scene: scene,
+    width: width,
+    height: height,
+    baseShutterSpeedS: baseShutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    hdrRecipe: hdrRecipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticMultiExposurePass2({
@@ -397,19 +378,18 @@ final class _SpyAuxiliaryCaptureWorker
     required double focusDistanceM,
     required FilmRecipe compositeRecipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticMultiExposurePass2(
-        scene: scene,
-        width: width,
-        height: height,
-        pass1Iso: pass1Iso,
-        pass1ShutterSpeedS: pass1ShutterSpeedS,
-        pass2Iso: pass2Iso,
-        pass2ShutterSpeedS: pass2ShutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        compositeRecipe: compositeRecipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticMultiExposurePass2(
+    scene: scene,
+    width: width,
+    height: height,
+    pass1Iso: pass1Iso,
+    pass1ShutterSpeedS: pass1ShutterSpeedS,
+    pass2Iso: pass2Iso,
+    pass2ShutterSpeedS: pass2ShutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    compositeRecipe: compositeRecipe,
+    stockId: stockId,
+  );
 
   @override
   Future<InMemoryRawCaptureOutput> developInMemoryRawOrDng({
@@ -422,18 +402,17 @@ final class _SpyAuxiliaryCaptureWorker
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     required bool includeDng,
-  }) =>
-      _delegate.developInMemoryRawOrDng(
-        bytes: bytes,
-        isTiff: isTiff,
-        sensorWidth: sensorWidth,
-        sensorHeight: sensorHeight,
-        deviceMake: deviceMake,
-        deviceModel: deviceModel,
-        recipe: recipe,
-        stockId: stockId,
-        includeDng: includeDng,
-      );
+  }) => _delegate.developInMemoryRawOrDng(
+    bytes: bytes,
+    isTiff: isTiff,
+    sensorWidth: sensorWidth,
+    sensorHeight: sensorHeight,
+    deviceMake: deviceMake,
+    deviceModel: deviceModel,
+    recipe: recipe,
+    stockId: stockId,
+    includeDng: includeDng,
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> developEncodedPhoto({
@@ -441,13 +420,12 @@ final class _SpyAuxiliaryCaptureWorker
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     int jpegQuality = AppConstants.defaultJpegQuality,
-  }) =>
-      _delegate.developEncodedPhoto(
-        encodedBytes: encodedBytes,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-      );
+  }) => _delegate.developEncodedPhoto(
+    encodedBytes: encodedBytes,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> developDngFileBytes({
@@ -455,13 +433,12 @@ final class _SpyAuxiliaryCaptureWorker
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     int jpegQuality = AppConstants.defaultJpegQuality,
-  }) =>
-      _delegate.developDngFileBytes(
-        dngBytes: dngBytes,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-      );
+  }) => _delegate.developDngFileBytes(
+    dngBytes: dngBytes,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+  );
 }
 
 PersistedCameraSession _decodeSessionWrite(
@@ -509,8 +486,9 @@ void main() {
           }
         });
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await pumpEventQueue();
         spyBlobs.cameraSessionWrites.clear();
 
@@ -553,9 +531,10 @@ void main() {
         await controller.flushPersistedCameraSession();
         expect(spyBlobs.cameraSessionWrites.length, equals(2));
         expect(
-          _decodeSessionWrite(spyBlobs.cameraSessionWrites.last, bridge)
-              .activeRecipe
-              .contrast,
+          _decodeSessionWrite(
+            spyBlobs.cameraSessionWrites.last,
+            bridge,
+          ).activeRecipe.contrast,
           closeTo(_flushContrastTarget, _contrastEpsilon),
         );
         await Future<void>.delayed(_debounceSettleWait);
@@ -576,9 +555,10 @@ void main() {
         await pumpEventQueue();
         expect(spyBlobs.cameraSessionWrites.length, equals(3));
         expect(
-          _decodeSessionWrite(spyBlobs.cameraSessionWrites.last, bridge)
-              .activeRecipe
-              .contrast,
+          _decodeSessionWrite(
+            spyBlobs.cameraSessionWrites.last,
+            bridge,
+          ).activeRecipe.contrast,
           closeTo(_backgroundContrastTarget, _contrastEpsilon),
         );
 
@@ -594,9 +574,10 @@ void main() {
         await pumpEventQueue();
         expect(spyBlobs.cameraSessionWrites.length, equals(4));
         expect(
-          _decodeSessionWrite(spyBlobs.cameraSessionWrites.last, bridge)
-              .activeRecipe
-              .contrast,
+          _decodeSessionWrite(
+            spyBlobs.cameraSessionWrites.last,
+            bridge,
+          ).activeRecipe.contrast,
           closeTo(_disposeContrastTarget, _contrastEpsilon),
         );
       },
@@ -655,16 +636,18 @@ void main() {
             filmicCaptureWorkerProvider.overrideWithValue(spyWorker),
           ],
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         // 1. Startup reset dispatches empty LUT clear to the off-thread worker.
         expect(spyWorker.parsedCubeLuts, contains(''));
 
         // 2. Apply custom .cube LUT, then clearCustomCubeLut() clears both main engine & off-thread worker.
         spyWorker.parsedCubeLuts.clear();
-        final applied =
-            await controller.saveAndApplyCustomCubeLut(_sample2x2CubeLut());
+        final applied = await controller.saveAndApplyCustomCubeLut(
+          _sample2x2CubeLut(),
+        );
         expect(applied, isNotNull);
         expect(applied!.dimension, equals(2));
         expect(
@@ -687,8 +670,9 @@ void main() {
         );
 
         // 3. Re-apply custom .cube LUT, then selectFilmStock() clears off-thread worker & _activeCustomCubeLutRawText.
-        final reapplied =
-            await controller.saveAndApplyCustomCubeLut(_sample2x2CubeLut());
+        final reapplied = await controller.saveAndApplyCustomCubeLut(
+          _sample2x2CubeLut(),
+        );
         expect(reapplied, isNotNull);
         spyWorker.parsedCubeLuts.clear();
 
@@ -732,16 +716,20 @@ void main() {
         ];
         final createdTargets = <File>[
           for (final suffix in targetSuffixes)
-            File(joinStoragePath(
-                locations.exportsDir, '$_sampleExportStem$suffix'))
-              ..writeAsBytesSync(const <int>[1, 2, 3, 4]),
+            File(
+              joinStoragePath(
+                locations.exportsDir,
+                '$_sampleExportStem$suffix',
+              ),
+            )..writeAsBytesSync(const <int>[1, 2, 3, 4]),
         ];
         final unrelatedFile = File(
-            joinStoragePath(locations.exportsDir, _unrelatedExportFileName))
-          ..writeAsBytesSync(const <int>[9, 9, 9]);
+          joinStoragePath(locations.exportsDir, _unrelatedExportFileName),
+        )..writeAsBytesSync(const <int>[9, 9, 9]);
 
-        final deletedCount =
-            await io.deleteExportedFilesForStem(_sampleExportStem);
+        final deletedCount = await io.deleteExportedFilesForStem(
+          _sampleExportStem,
+        );
         expect(deletedCount, equals(targetSuffixes.length));
         for (final file in createdTargets) {
           expect(

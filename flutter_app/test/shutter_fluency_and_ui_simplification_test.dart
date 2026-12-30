@@ -32,8 +32,9 @@ void main() {
     testWidgets(
       'Shutter animation starts immediately at t=0ms while capture is still in flight, holds empty canister on 1st shot until landing, and does not restart when capture finishes',
       (tester) async {
-        final (container, _, delayedDriver) =
-            await mountDelayedLiveCameraApp(tester);
+        final (container, _, delayedDriver) = await mountDelayedLiveCameraApp(
+          tester,
+        );
 
         // Before first shot: roll is empty, monochrome FrameStackVectorIcon is displayed, no counter badge.
         expect(
@@ -134,10 +135,12 @@ void main() {
         // Right wing places Camera Flip closest to the shutter and Film Lab
         // on the far right (Manual Dials is toggled solely via the top exposure pill).
         final shutterRect = tester.getRect(find.byType(ShutterReleaseAssembly));
-        final flipRect =
-            tester.getRect(find.byKey(const Key('top_flip_camera_button')));
-        final labRect =
-            tester.getRect(find.byKey(const Key('workspace_nav_filmLab')));
+        final flipRect = tester.getRect(
+          find.byKey(const Key('top_flip_camera_button')),
+        );
+        final labRect = tester.getRect(
+          find.byKey(const Key('workspace_nav_filmLab')),
+        );
         expect(flipRect.center.dx, greaterThan(shutterRect.center.dx));
         expect(labRect.left, greaterThanOrEqualTo(flipRect.right));
         expect(
@@ -146,16 +149,16 @@ void main() {
         );
 
         // Open ManualDialsStrip via the single exposure readout pill and verify both SS and ISO tabs are fully visible on the left.
-        await tester.tap(
-          find.byKey(const Key('toggle_manual_dials_button')),
-        );
+        await tester.tap(find.byKey(const Key('toggle_manual_dials_button')));
         await tester.pumpAndSettle();
 
         expect(find.byType(ManualDialsStrip), findsOneWidget);
-        final ssTabRect =
-            tester.getRect(find.byKey(const Key('dial_tab_shutterSpeed')));
-        final isoTabRect =
-            tester.getRect(find.byKey(const Key('dial_tab_isoSensitivity')));
+        final ssTabRect = tester.getRect(
+          find.byKey(const Key('dial_tab_shutterSpeed')),
+        );
+        final isoTabRect = tester.getRect(
+          find.byKey(const Key('dial_tab_isoSensitivity')),
+        );
         expect(ssTabRect.left, greaterThanOrEqualTo(0.0));
         expect(isoTabRect.left, greaterThan(ssTabRect.left));
         expect(isoTabRect.right, lessThan(_phoneViewport.width));
@@ -186,10 +189,7 @@ void main() {
         );
         final gestureRect = tester.getRect(gestureArea);
         await tester.tapAt(
-          Offset(
-            gestureRect.right - _rightEdgeTapInset,
-            gestureRect.center.dy,
-          ),
+          Offset(gestureRect.right - _rightEdgeTapInset, gestureRect.center.dy),
         );
         await tester.pumpAndSettle();
         final frameRect = tester.getRect(
@@ -211,7 +211,9 @@ void main() {
         await tester.pump();
         expect(evLabel, findsOneWidget);
         expect(
-            tester.getRect(evLabel).right, lessThanOrEqualTo(frameRect.right));
+          tester.getRect(evLabel).right,
+          lessThanOrEqualTo(frameRect.right),
+        );
 
         await drag.up();
         await tester.pump();
@@ -317,7 +319,9 @@ void main() {
           useBayerRawPipeline: false,
         );
         expect(
-            sepiaFrame.gradedBmpBytes, isNot(equals(baseFrame.gradedBmpBytes)));
+          sepiaFrame.gradedBmpBytes,
+          isNot(equals(baseFrame.gradedBmpBytes)),
+        );
         expect(irFrame.gradedBmpBytes, isNot(equals(baseFrame.gradedBmpBytes)));
       },
     );
@@ -381,8 +385,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final fxRow =
-            find.byKey(const Key('s92_chemistry_special_effects_disclosure'));
+        final fxRow = find.byKey(
+          const Key('s92_chemistry_special_effects_disclosure'),
+        );
         await tester.ensureVisible(fxRow);
         await tester.tap(fxRow);
         await tester.pumpAndSettle();
@@ -392,7 +397,9 @@ void main() {
         await tester.tap(eirPill);
         await tester.pumpAndSettle();
         expect(
-            activeRecipe.typedInfraredMode, equals(InfraredMode.aerochromeEir));
+          activeRecipe.typedInfraredMode,
+          equals(InfraredMode.aerochromeEir),
+        );
         expect(
           activeRecipe.infraredIntensity,
           closeTo(AppConstants.defaultInfraredIntensity, 1e-5),
@@ -404,7 +411,9 @@ void main() {
         await tester.tap(sepiaChip);
         await tester.pumpAndSettle();
         expect(
-            activeRecipe.typedDarkroomToner, equals(ChemicalTonerType.sepia));
+          activeRecipe.typedDarkroomToner,
+          equals(ChemicalTonerType.sepia),
+        );
         expect(
           activeRecipe.tonerIntensity,
           closeTo(AppConstants.defaultTonerIntensity, 1e-5),
@@ -417,8 +426,9 @@ void main() {
       () async {
         final container = createTestContainer();
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         controller.setLogRecordingCapability(available: true);
         controller.setCaptureMode(CaptureMode.video);
@@ -447,8 +457,9 @@ void main() {
 
         // Switching back to Video mode re-applies ACEScct when logRecordingEnabled is true.
         controller.setCaptureMode(CaptureMode.video);
-        final reenteredVideoState =
-            container.read(filmicStudioControllerProvider);
+        final reenteredVideoState = container.read(
+          filmicStudioControllerProvider,
+        );
         expect(
           reenteredVideoState.activeRecipe.logMode,
           equals(SensorLogMode.acesCct.toRust()),

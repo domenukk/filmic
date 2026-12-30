@@ -12,42 +12,48 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// Evaluates a single pure step of the Web `MediaStreamTrack` bounded auto-exposure recovery
 /// state machine (preventing manual-mode self-poisoning and releasing back to continuous AE with
 /// anti-chatter hysteresis once scene brightness returns inside guardrails).
-WebAutoExposureDecision solveWebBoundedAutoExposureStep(
-        {required WebAutoExposureInput input}) =>
-    RustLib.instance.api
-        .crateApiSsotCameraSolveWebBoundedAutoExposureStep(input: input);
+WebAutoExposureDecision solveWebBoundedAutoExposureStep({
+  required WebAutoExposureInput input,
+}) => RustLib.instance.api.crateApiSsotCameraSolveWebBoundedAutoExposureStep(
+  input: input,
+);
 
 /// Resolves an automatic rear close-focus lens handoff plan (main -> macro-AF ultrawide `>= 5.0 D`
 /// or close-limited telephoto -> closer-focusing wider AF lens, never selecting a `0.0 D`
 /// fixed-focus lens) together with Schmitt hysteresis entry/exit flags.
-CloseFocusHandoffResult? resolveCloseFocusHandoff(
-        {required CloseFocusHandoffRequest request}) =>
-    RustLib.instance.api
-        .crateApiSsotCameraResolveCloseFocusHandoff(request: request);
+CloseFocusHandoffResult? resolveCloseFocusHandoff({
+  required CloseFocusHandoffRequest request,
+}) => RustLib.instance.api.crateApiSsotCameraResolveCloseFocusHandoff(
+  request: request,
+);
 
 /// Computes thin-lens depth of field and hyperfocal distance in `f64` for a physical sensor
 /// (`c = sqrt(w^2 + h^2) / 1500`), falling back safely to 35mm full-frame defaults when optional
 /// sensor dimensions or optical inputs are zero/non-finite.
-ThinLensDofResult computeThinLensDof(
-        {required double focalLengthMm,
-        required double apertureFNumber,
-        required double focusDistanceM,
-        required double sensorWidthMm,
-        required double sensorHeightMm}) =>
-    RustLib.instance.api.crateApiSsotCameraComputeThinLensDof(
-        focalLengthMm: focalLengthMm,
-        apertureFNumber: apertureFNumber,
-        focusDistanceM: focusDistanceM,
-        sensorWidthMm: sensorWidthMm,
-        sensorHeightMm: sensorHeightMm);
+ThinLensDofResult computeThinLensDof({
+  required double focalLengthMm,
+  required double apertureFNumber,
+  required double focusDistanceM,
+  required double sensorWidthMm,
+  required double sensorHeightMm,
+}) => RustLib.instance.api.crateApiSsotCameraComputeThinLensDof(
+  focalLengthMm: focalLengthMm,
+  apertureFNumber: apertureFNumber,
+  focusDistanceM: focusDistanceM,
+  sensorWidthMm: sensorWidthMm,
+  sensorHeightMm: sensorHeightMm,
+);
 
 /// Advances the `dt`-clamped 3D IMU complementary orientation filter by one accelerometer +
 /// gyroscope sample, updating roll, pitch, 3D gyroscope motion magnitude (`rad/s`), and
 /// micro-tremor EMA-smoothed unit gravity vector.
-ImuOrientationState stepImuOrientationFilter(
-        {required ImuOrientationState prev, required ImuSampleInput sample}) =>
-    RustLib.instance.api
-        .crateApiSsotCameraStepImuOrientationFilter(prev: prev, sample: sample);
+ImuOrientationState stepImuOrientationFilter({
+  required ImuOrientationState prev,
+  required ImuSampleInput sample,
+}) => RustLib.instance.api.crateApiSsotCameraStepImuOrientationFilter(
+  prev: prev,
+  sample: sample,
+);
 
 /// Rear physical lens candidate considered by [`resolve_close_focus_handoff`].
 class CameraLensRoutingCandidate {
@@ -384,7 +390,6 @@ enum WebAutoExposureAction {
 
   /// Release the track back to `exposureMode: 'continuous'`.
   releaseContinuous,
-  ;
 }
 
 /// Pure track-control decision and updated tracker state produced by

@@ -80,13 +80,7 @@ void main() {
         140,
         90,
       );
-      final crispScrubA = _makeSolidBmp(
-        _scrubWidth,
-        _scrubHeight,
-        70,
-        150,
-        95,
-      );
+      final crispScrubA = _makeSolidBmp(_scrubWidth, _scrubHeight, 70, 150, 95);
       final crispScrubB = _makeSolidBmp(
         _scrubWidth,
         _scrubHeight,
@@ -108,41 +102,42 @@ void main() {
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
-        const MethodChannel(HardwareCameraChannelName.methods),
-        (call) async {
-          if (call.method ==
-              HardwareCameraMethod.extractVideoScrubFrames.wire) {
-            final args = Map<Object?, Object?>.from(call.arguments as Map);
-            requestedScrubMaxEdges.add(
-              (args[HardwareCameraArg.maxEdge] as num).toInt(),
-            );
-            return <Object?, Object?>{
-              HardwareCameraKey.scrubFrameBmps: <Uint8List>[
-                crispScrubA,
-                crispScrubB,
-              ],
-            };
-          }
-          if (call.method == HardwareCameraMethod.extractVideoFrameAtMs.wire) {
-            final args = Map<Object?, Object?>.from(call.arguments as Map);
-            requestedExactCalls.add((
-              timeMs: (args[HardwareCameraArg.timeMs] as num).toInt(),
-              maxEdge: (args[HardwareCameraArg.maxEdge] as num).toInt(),
-              exactFrame: args[HardwareCameraArg.exactFrame] as bool,
-            ));
-            return <Object?, Object?>{
-              HardwareCameraKey.frameBmpBytes: settledExactBmp,
-            };
-          }
-          return true;
-        },
-      );
+            const MethodChannel(HardwareCameraChannelName.methods),
+            (call) async {
+              if (call.method ==
+                  HardwareCameraMethod.extractVideoScrubFrames.wire) {
+                final args = Map<Object?, Object?>.from(call.arguments as Map);
+                requestedScrubMaxEdges.add(
+                  (args[HardwareCameraArg.maxEdge] as num).toInt(),
+                );
+                return <Object?, Object?>{
+                  HardwareCameraKey.scrubFrameBmps: <Uint8List>[
+                    crispScrubA,
+                    crispScrubB,
+                  ],
+                };
+              }
+              if (call.method ==
+                  HardwareCameraMethod.extractVideoFrameAtMs.wire) {
+                final args = Map<Object?, Object?>.from(call.arguments as Map);
+                requestedExactCalls.add((
+                  timeMs: (args[HardwareCameraArg.timeMs] as num).toInt(),
+                  maxEdge: (args[HardwareCameraArg.maxEdge] as num).toInt(),
+                  exactFrame: args[HardwareCameraArg.exactFrame] as bool,
+                ));
+                return <Object?, Object?>{
+                  HardwareCameraKey.frameBmpBytes: settledExactBmp,
+                };
+              }
+              return true;
+            },
+          );
       addTearDown(() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(
-          const MethodChannel(HardwareCameraChannelName.methods),
-          null,
-        );
+              const MethodChannel(HardwareCameraChannelName.methods),
+              null,
+            );
       });
 
       final container = createTestContainer(
@@ -186,8 +181,9 @@ void main() {
 
       // Immediate synchronous grade (before MethodChannel responses return)
       // must already choose the sharper 360x640 ungraded poster over 96x170.
-      final immediateClip =
-          container.read(filmicStudioControllerProvider).selectedVideoClip!;
+      final immediateClip = container
+          .read(filmicStudioControllerProvider)
+          .selectedVideoClip!;
       final immediateDims = _bmpDims(immediateClip.posterBmpBytes);
       expect(
         immediateDims.height,
@@ -201,15 +197,12 @@ void main() {
       expect(requestedScrubMaxEdges, contains(_expectedScrubMaxEdge));
       expect(
         requestedExactCalls,
-        contains((
-          timeMs: 0,
-          maxEdge: _expectedExactMaxEdge,
-          exactFrame: true,
-        )),
+        contains((timeMs: 0, maxEdge: _expectedExactMaxEdge, exactFrame: true)),
       );
 
-      final settledClip =
-          container.read(filmicStudioControllerProvider).selectedVideoClip!;
+      final settledClip = container
+          .read(filmicStudioControllerProvider)
+          .selectedVideoClip!;
       expect(
         _bmpDims(settledClip.recordedFrameBmps.first).height,
         equals(_scrubHeight),
@@ -262,32 +255,34 @@ void main() {
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
-        const MethodChannel(HardwareCameraChannelName.methods),
-        (call) async {
-          if (call.method ==
-              HardwareCameraMethod.extractVideoScrubFrames.wire) {
-            return <Object?, Object?>{
-              HardwareCameraKey.scrubFrameBmps: const <Uint8List>[],
-            };
-          }
-          if (call.method == HardwareCameraMethod.extractVideoFrameAtMs.wire) {
-            final args = Map<Object?, Object?>.from(call.arguments as Map);
-            requestedExactPaths
-                .add(args[HardwareCameraArg.videoPath] as String);
-            await releaseExactFrame.future;
-            return <Object?, Object?>{
-              HardwareCameraKey.frameBmpBytes: settledExactBmp,
-            };
-          }
-          return true;
-        },
-      );
+            const MethodChannel(HardwareCameraChannelName.methods),
+            (call) async {
+              if (call.method ==
+                  HardwareCameraMethod.extractVideoScrubFrames.wire) {
+                return <Object?, Object?>{
+                  HardwareCameraKey.scrubFrameBmps: const <Uint8List>[],
+                };
+              }
+              if (call.method ==
+                  HardwareCameraMethod.extractVideoFrameAtMs.wire) {
+                final args = Map<Object?, Object?>.from(call.arguments as Map);
+                requestedExactPaths.add(
+                  args[HardwareCameraArg.videoPath] as String,
+                );
+                await releaseExactFrame.future;
+                return <Object?, Object?>{
+                  HardwareCameraKey.frameBmpBytes: settledExactBmp,
+                };
+              }
+              return true;
+            },
+          );
       addTearDown(() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(
-          const MethodChannel(HardwareCameraChannelName.methods),
-          null,
-        );
+              const MethodChannel(HardwareCameraChannelName.methods),
+              null,
+            );
       });
 
       final container = createTestContainer(
@@ -332,8 +327,9 @@ void main() {
 
       await Future<void>.delayed(_asyncDrainDelay);
 
-      final immediateClip =
-          container.read(filmicStudioControllerProvider).selectedVideoClip!;
+      final immediateClip = container
+          .read(filmicStudioControllerProvider)
+          .selectedVideoClip!;
       expect(
         _bmpDims(immediateClip.posterBmpBytes).height,
         equals(_tinyThumbHeight),
@@ -344,8 +340,9 @@ void main() {
       await Future<void>.delayed(_asyncDrainDelay);
 
       expect(requestedExactPaths, equals(<String>[sourceFile.path]));
-      final settledClip =
-          container.read(filmicStudioControllerProvider).selectedVideoClip!;
+      final settledClip = container
+          .read(filmicStudioControllerProvider)
+          .selectedVideoClip!;
       expect(
         _bmpDims(settledClip.posterBmpBytes).height,
         equals(_exactFrameHeight),

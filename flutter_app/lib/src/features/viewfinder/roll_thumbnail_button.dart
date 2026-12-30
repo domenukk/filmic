@@ -136,9 +136,7 @@ class RollThumbnailButton extends StatelessWidget {
         else
           const IgnorePointer(
             child: RepaintBoundary(
-              child: CustomPaint(
-                painter: FilmGateSprocketPainter(),
-              ),
+              child: CustomPaint(painter: FilmGateSprocketPainter()),
             ),
           ),
       ],
@@ -178,9 +176,10 @@ class RollThumbnailButton extends StatelessWidget {
 
                   double landingGlow = 0.0;
                   if (t >= LayoutConstants.shutterFlightLandT && t < 1.0) {
-                    final landP = ((t - LayoutConstants.shutterFlightLandT) /
-                            (1.0 - LayoutConstants.shutterFlightLandT))
-                        .clamp(0.0, 1.0);
+                    final landP =
+                        ((t - LayoutConstants.shutterFlightLandT) /
+                                (1.0 - LayoutConstants.shutterFlightLandT))
+                            .clamp(0.0, 1.0);
                     landingGlow = (1.0 - Curves.easeOutCubic.transform(landP))
                         .clamp(0.0, 1.0);
                   }
@@ -381,8 +380,9 @@ class RollThumbnailButton extends StatelessWidget {
               ),
             ),
     );
-    final jewelAlignment =
-        axis == Axis.vertical ? Alignment.topCenter : Alignment.centerLeft;
+    final jewelAlignment = axis == Axis.vertical
+        ? Alignment.topCenter
+        : Alignment.centerLeft;
     if (isReadyToRewind) {
       return Semantics(
         container: true,
@@ -399,10 +399,7 @@ class RollThumbnailButton extends StatelessWidget {
                 minWidth: LayoutConstants.minTouchTargetSize,
                 minHeight: LayoutConstants.minTouchTargetSize,
               ),
-              child: Align(
-                alignment: jewelAlignment,
-                child: jewel,
-              ),
+              child: Align(alignment: jewelAlignment, child: jewel),
             ),
           ),
         ),
@@ -413,10 +410,7 @@ class RollThumbnailButton extends StatelessWidget {
         minWidth: LayoutConstants.minTouchTargetSize,
         minHeight: LayoutConstants.minTouchTargetSize,
       ),
-      child: Align(
-        alignment: jewelAlignment,
-        child: jewel,
-      ),
+      child: Align(alignment: jewelAlignment, child: jewel),
     );
   }
 }
@@ -450,9 +444,11 @@ class FilmGateSprocketPainter extends CustomPainter {
     const pitch = LayoutConstants.filmGateSprocketPitch;
     const topHoleY = (stripH - holeH) * LayoutConstants.verticalCenterRatio;
     final bottomHoleY = size.height - stripH + topHoleY;
-    for (double x = LayoutConstants.sprocketHoleStartMargin;
-        x + holeW <= size.width - LayoutConstants.sprocketHoleEndMargin;
-        x += pitch) {
+    for (
+      double x = LayoutConstants.sprocketHoleStartMargin;
+      x + holeW <= size.width - LayoutConstants.sprocketHoleEndMargin;
+      x += pitch
+    ) {
       for (final holeY in <double>[topHoleY, bottomHoleY]) {
         canvas.drawRRect(
           RRect.fromRectAndRadius(

@@ -175,39 +175,40 @@ final class WebVideoCpuGradePool {
     late final Future<void> task;
     task = worker
         .gradeStandaloneFrame(
-      frameIndex: frameIndex,
-      width: width,
-      height: height,
-      recipeJson: recipeJson,
-      stockName: stockName,
-      logSourceWire: logSourceWire,
-      includePosterBmp: includePosterBmp,
-      rawRgbaBuffer: rawRgbaBuffer,
-    )
-        .then<void>(
-      (result) {
-        if (_disposed) return;
-        _completedByIndex[frameIndex] = OrderedGradedVideoFrame(
           frameIndex: frameIndex,
-          gradedRgba: result.gradedRgba,
-          posterBmp: result.posterBmp,
-        );
-        _notifyOrderedReady();
-      },
-      onError: (Object err, StackTrace st) {
-        if (_firstError == null) {
-          _firstError = err;
-          _firstStackTrace = st;
-        }
-        _notifyOrderedReady();
-      },
-    ).whenComplete(() {
-      _inFlightTasks.remove(task);
-      if (!_disposed) {
-        _idleSlotIndices.add(slot);
-      }
-      _notifySlotAvailable();
-    });
+          width: width,
+          height: height,
+          recipeJson: recipeJson,
+          stockName: stockName,
+          logSourceWire: logSourceWire,
+          includePosterBmp: includePosterBmp,
+          rawRgbaBuffer: rawRgbaBuffer,
+        )
+        .then<void>(
+          (result) {
+            if (_disposed) return;
+            _completedByIndex[frameIndex] = OrderedGradedVideoFrame(
+              frameIndex: frameIndex,
+              gradedRgba: result.gradedRgba,
+              posterBmp: result.posterBmp,
+            );
+            _notifyOrderedReady();
+          },
+          onError: (Object err, StackTrace st) {
+            if (_firstError == null) {
+              _firstError = err;
+              _firstStackTrace = st;
+            }
+            _notifyOrderedReady();
+          },
+        )
+        .whenComplete(() {
+          _inFlightTasks.remove(task);
+          if (!_disposed) {
+            _idleSlotIndices.add(slot);
+          }
+          _notifySlotAvailable();
+        });
     _inFlightTasks.add(task);
   }
 

@@ -44,8 +44,9 @@ final class _FieldListKey {
   int get hashCode => Object.hashAll(fields);
 }
 
-final Expando<FilmRecipe> _aeMaskedRecipeCache =
-    Expando<FilmRecipe>('aeMaskedRecipeCache');
+final Expando<FilmRecipe> _aeMaskedRecipeCache = Expando<FilmRecipe>(
+  'aeMaskedRecipeCache',
+);
 
 FilmRecipe _aeMaskedRecipeFor(FilmRecipe recipe) {
   if (recipe.iso == 0 && recipe.exposureTimeNs == BigInt.zero) {
@@ -70,8 +71,9 @@ final class _RecipeControlsKey {
   _RecipeControlsKey({
     required FilmRecipe recipe,
     required this.ignoreAutoExposureMetering,
-  }) : _comparableRecipe =
-            ignoreAutoExposureMetering ? _aeMaskedRecipeFor(recipe) : recipe;
+  }) : _comparableRecipe = ignoreAutoExposureMetering
+           ? _aeMaskedRecipeFor(recipe)
+           : recipe;
 
   final bool ignoreAutoExposureMetering;
   final FilmRecipe _comparableRecipe;
@@ -93,63 +95,63 @@ final class _RecipeControlsKey {
 /// version field while omitting `previewBmpBytes`, `ungradedBmpBytes`, and
 /// `scopes` so async preview completions rebuild only the canvas, never sliders.
 Object _photoControlsKey(CapturedFrameRecord p) => _FieldListKey(<Object?>[
-      p.id,
-      p.effectiveStackId,
-      p.stockPreset.id,
-      p.pushPullStop,
-      p.developed.width,
-      p.developed.height,
-      p.cropFactor,
-      p.lensFocalMm,
-      p.showFullNegative,
-      p.frameConfigOverride,
-      p.isDeveloping,
-      p.isRawOnly,
-      p.rawMetadata,
-      p.captureTier,
-      p.hasUnsavedEdits,
-      p.savedCubeLutId,
-      p.customLutMixStrength,
-      p.userCaption,
-      p.developed.previewBmpBytes.isEmpty,
-      p.developed.ungradedBmpBytes.isEmpty,
-    ]);
+  p.id,
+  p.effectiveStackId,
+  p.stockPreset.id,
+  p.pushPullStop,
+  p.developed.width,
+  p.developed.height,
+  p.cropFactor,
+  p.lensFocalMm,
+  p.showFullNegative,
+  p.frameConfigOverride,
+  p.isDeveloping,
+  p.isRawOnly,
+  p.rawMetadata,
+  p.captureTier,
+  p.hasUnsavedEdits,
+  p.savedCubeLutId,
+  p.customLutMixStrength,
+  p.userCaption,
+  p.developed.previewBmpBytes.isEmpty,
+  p.developed.ungradedBmpBytes.isEmpty,
+]);
 
 /// Compact structural projection of a [VideoRollItem] for Film Lab controls,
 /// omitting decoded bitmap buffers (`posterBmpBytes`, `recordedFrameBmps`,
 /// `scopes`) while retaining timeline, trim, speed, reframe, and keyframe state.
 Object _videoControlsKey(VideoRollItem v) => _FieldListKey(<Object?>[
-      v.id,
-      v.effectiveStackId,
-      v.stockId,
-      v.pushPullStop,
-      v.fileStatus,
-      v.width,
-      v.height,
-      v.fps,
-      v.duration,
-      v.is10BitLog,
-      v.logSource,
-      v.logSourceLabel,
-      v.selectedPreviewFrameIndex,
-      v.selectedPreviewTimeMs,
-      v.recordedFrameBmps.length,
-      v.trimStartMs,
-      v.trimEndMs,
-      v.playbackSpeed,
-      v.cropZoom,
-      v.panX,
-      v.panY,
-      v.gradeKeyframes,
-      v.developProgress,
-      v.developedVideoPath,
-      v.developedFromLogClipId,
-      v.hasUnsavedEdits,
-      v.savedCubeLutId,
-      v.customLutMixStrength,
-      v.userCaption,
-      v.posterBmpBytes.isEmpty,
-    ]);
+  v.id,
+  v.effectiveStackId,
+  v.stockId,
+  v.pushPullStop,
+  v.fileStatus,
+  v.width,
+  v.height,
+  v.fps,
+  v.duration,
+  v.is10BitLog,
+  v.logSource,
+  v.logSourceLabel,
+  v.selectedPreviewFrameIndex,
+  v.selectedPreviewTimeMs,
+  v.recordedFrameBmps.length,
+  v.trimStartMs,
+  v.trimEndMs,
+  v.playbackSpeed,
+  v.cropZoom,
+  v.panX,
+  v.panY,
+  v.gradeKeyframes,
+  v.developProgress,
+  v.developedVideoPath,
+  v.developedFromLogClipId,
+  v.hasUnsavedEdits,
+  v.savedCubeLutId,
+  v.customLutMixStrength,
+  v.userCaption,
+  v.posterBmpBytes.isEmpty,
+]);
 
 /// Scoped equality key for the actively graded [VideoRollItem] inside
 /// `FilmLabWorkspacePreviewStack`, isolating the canvas from background
@@ -157,10 +159,12 @@ Object _videoControlsKey(VideoRollItem v) => _FieldListKey(<Object?>[
 /// poster/scrub bitmap, dimension, reframe, and develop completion state.
 Object _videoPreviewCanvasKey(VideoRollItem v) {
   final frameCount = v.recordedFrameBmps.length;
-  final clampedIdx =
-      frameCount > 0 ? v.selectedPreviewFrameIndex.clamp(0, frameCount - 1) : 0;
-  final activeFrameBmp =
-      frameCount > 0 ? v.recordedFrameBmps[clampedIdx] : null;
+  final clampedIdx = frameCount > 0
+      ? v.selectedPreviewFrameIndex.clamp(0, frameCount - 1)
+      : 0;
+  final activeFrameBmp = frameCount > 0
+      ? v.recordedFrameBmps[clampedIdx]
+      : null;
   return _FieldListKey(<Object?>[
     v.id,
     v.effectiveStackId,
@@ -261,19 +265,14 @@ Object? _quantizedFocusDistanceKey(FilmicStudioState s) {
 }
 
 Object _recordingStateDisplayKey(RecordingState state) => switch (state) {
-      RecordingActive(
-        :final elapsed,
-        :final droppedFrames,
-        :final audioMutedByPermission,
-      ) =>
-        (
-          RecordingActive,
-          elapsed.inSeconds,
-          droppedFrames,
-          audioMutedByPermission,
-        ),
-      _ => state,
-    };
+  RecordingActive(
+    :final elapsed,
+    :final droppedFrames,
+    :final audioMutedByPermission,
+  ) =>
+    (RecordingActive, elapsed.inSeconds, droppedFrames, audioMutedByPermission),
+  _ => state,
+};
 
 /// Curated per-workspace Riverpod `.select(...)` projections preventing high-frequency
 /// viewfinder frames, 60 Hz IMU ticks, and unrelated workspace edits from triggering
@@ -282,97 +281,93 @@ extension FilmicStudioWorkspaceSelectorsX on FilmicStudioState {
   /// Selects only the fields rendered by `FilmStockCatalogPanel`.
   static WorkspaceStateSlice<Object> selectRecipeStudioSlice(
     FilmicStudioState s,
-  ) =>
-      WorkspaceStateSlice<Object>(
-        _FieldListKey(<Object?>[
-          s.activeStockId,
-          _RecipeControlsKey(
-            recipe: s.activeRecipe,
-            ignoreAutoExposureMetering: s.isAutoExposure,
-          ),
-          s.filmStockCatalog,
-          s.savedFilmicRecipes,
-          s.lastSavedFilmicPath,
-          s.lastExportedDeepLink,
-          s.customLutSummary,
-          s.captureStatus,
-          s.filmLabGradesSelectedPhoto,
-          s.selectedCapture?.id,
-          s.selectedVideoClip?.id,
-          s.liveFrame != null,
-        ]),
-        s,
-      );
+  ) => WorkspaceStateSlice<Object>(
+    _FieldListKey(<Object?>[
+      s.activeStockId,
+      _RecipeControlsKey(
+        recipe: s.activeRecipe,
+        ignoreAutoExposureMetering: s.isAutoExposure,
+      ),
+      s.filmStockCatalog,
+      s.savedFilmicRecipes,
+      s.lastSavedFilmicPath,
+      s.lastExportedDeepLink,
+      s.customLutSummary,
+      s.captureStatus,
+      s.filmLabGradesSelectedPhoto,
+      s.selectedCapture?.id,
+      s.selectedVideoClip?.id,
+      s.liveFrame != null,
+    ]),
+    s,
+  );
 
   /// Selects only the fields rendered by `DiagnosticsWorkspace`, ignoring live
   /// viewfinder frames, 60 Hz IMU orientation/horizon ticks, and live AF state.
   static WorkspaceStateSlice<Object> selectDiagnosticsSlice(
     FilmicStudioState s,
-  ) =>
-      WorkspaceStateSlice<Object>(
-        _FieldListKey(<Object?>[
-          s.captureOrientation,
-          _RecipeControlsKey(
-            recipe: s.activeRecipe,
-            ignoreAutoExposureMetering: s.isAutoExposure,
-          ),
-          s.feedSourceMode,
-          s.scenePreset,
-          s.useBayerRawPipeline,
-          s.liveCameraStatus,
-          s.lastCaptureFailureMessage,
-          s.hardwareCapabilities,
-          s.availablePhysicalCameras,
-          s.captureMode,
-          s.preferredSinglePhotoMode,
-          s.photoFileFormat,
-          s.photoCompressionQuality,
-          s.outputResolution,
-          s.maxResolutionCaptureEnabled,
-          s.autoMacroEnabled,
-          s.qrScannerEnabled,
-          s.saveRawDngToLibrary,
-          s.webAutoDownloadCaptures,
-          s.photoFrameConfig,
-          s.gridMode,
-          s.framingViewMode,
-          s.pinchZoomMode,
-          s.showLevelIndicator,
-          s.showMiniHistogram,
-          s.showLiveScopes,
-          s.showRangefinderHistogram,
-          s.scopeDisplayMode,
-          s.splitCompareEnabled,
-          s.tabletShutterPlacement,
-          s.flashMode,
-          s.afAssistLightMode,
-          s.autoExposureGuardrails,
-          s.exposureControlMode,
-          s.awbAlgorithm,
-          s.filmRollSession,
-          s.gpsTaggingMode,
-          s.lastGpsCoordinates,
-          s.gpsFixStatus,
-          s.logRecordingEnabled,
-          s.logSourceLabel,
-          s.canEnableLogRecording,
-          s.storageBreakdown,
-          s.capturedRoll,
-          s.trashedRoll,
-          s.capturedVideoClips,
-          s.trashedVideoClips,
-          s.focusExposureHud.afTrackingMode,
-          s.proStudioPrefs,
-          s.rollRestore,
-        ]),
-        s,
-      );
+  ) => WorkspaceStateSlice<Object>(
+    _FieldListKey(<Object?>[
+      s.captureOrientation,
+      _RecipeControlsKey(
+        recipe: s.activeRecipe,
+        ignoreAutoExposureMetering: s.isAutoExposure,
+      ),
+      s.feedSourceMode,
+      s.scenePreset,
+      s.useBayerRawPipeline,
+      s.liveCameraStatus,
+      s.lastCaptureFailureMessage,
+      s.hardwareCapabilities,
+      s.availablePhysicalCameras,
+      s.captureMode,
+      s.preferredSinglePhotoMode,
+      s.photoFileFormat,
+      s.photoCompressionQuality,
+      s.outputResolution,
+      s.maxResolutionCaptureEnabled,
+      s.autoMacroEnabled,
+      s.qrScannerEnabled,
+      s.saveRawDngToLibrary,
+      s.webAutoDownloadCaptures,
+      s.photoFrameConfig,
+      s.gridMode,
+      s.framingViewMode,
+      s.pinchZoomMode,
+      s.showLevelIndicator,
+      s.showMiniHistogram,
+      s.showLiveScopes,
+      s.showRangefinderHistogram,
+      s.scopeDisplayMode,
+      s.splitCompareEnabled,
+      s.tabletShutterPlacement,
+      s.flashMode,
+      s.afAssistLightMode,
+      s.autoExposureGuardrails,
+      s.exposureControlMode,
+      s.awbAlgorithm,
+      s.filmRollSession,
+      s.gpsTaggingMode,
+      s.lastGpsCoordinates,
+      s.gpsFixStatus,
+      s.logRecordingEnabled,
+      s.logSourceLabel,
+      s.canEnableLogRecording,
+      s.storageBreakdown,
+      s.capturedRoll,
+      s.trashedRoll,
+      s.capturedVideoClips,
+      s.trashedVideoClips,
+      s.focusExposureHud.afTrackingMode,
+      s.proStudioPrefs,
+      s.rollRestore,
+    ]),
+    s,
+  );
 
   /// Selects only the fields rendered by `DarkroomWorkspace`, ignoring live
   /// viewfinder frames, 60 Hz IMU telemetry, and live recording ticks.
-  static WorkspaceStateSlice<Object> selectDarkroomSlice(
-    FilmicStudioState s,
-  ) =>
+  static WorkspaceStateSlice<Object> selectDarkroomSlice(FilmicStudioState s) =>
       WorkspaceStateSlice<Object>(
         _FieldListKey(<Object?>[
           s.captureOrientation,
@@ -434,69 +429,65 @@ extension FilmicStudioWorkspaceSelectorsX on FilmicStudioState {
   /// missing-frame plate geometry stays exact.
   static WorkspaceStateSlice<Object> selectFilmLabControlsSlice(
     FilmicStudioState s,
-  ) =>
-      WorkspaceStateSlice<Object>(
-        _FieldListKey(<Object?>[
-          s.captureOrientation,
-          s.activeFilmLabSection,
-          s.activeStockId,
-          _RecipeControlsKey(
-            recipe: s.activeRecipe,
-            ignoreAutoExposureMetering: s.isAutoExposure,
-          ),
-          if (s.activeFilmLabSection == FilmLabSection.toneCurves)
-            s.toneCurveSamples,
-          s.filmStockCatalog,
-          s.activePushPullStop,
-          s.monoContrastFilter,
-          s.customLutSummary,
-          s.savedCubeLuts,
-          s.activeSavedCubeLutId,
-          s.proStudioPrefs,
-          s.photoFrameConfig,
-          s.splitCompareEnabled,
-          s.splitCompareBaseline,
-          s.holdingOriginalCompare,
-          s.editHistory,
-          s.activeEditDocument,
-          s.savedFilterStacks,
-          s.modifiersBypassed,
-          s.lastAutoSolveResult,
-          s.filmLabGradesSelectedPhoto,
-          s.rollRestore,
-          s.capturedRoll.length,
-          if (s.selectedCapture case final CapturedFrameRecord p)
-            _photoControlsKey(p),
-          s.selectedCaptureIndex,
-          s.selectedRollItemId,
-          s.activeRenderIdByStackId,
-          s.capturedVideoClips.length,
-          if (s.selectedVideoClip case final VideoRollItem v)
-            _videoControlsKey(v),
-          s.selectedVideoClipId,
-          s.filmRollSession,
-          s.focusExposureHud.darkroomOneToOneLoupeActive,
-          s.focusExposureHud.activePhysicalCameraId,
-          s.savedFilmicRecipes,
-          s.lastSavedFilmicPath,
-          s.captureStatus,
-          s.feedSourceMode,
-          s.hardwareCapabilities,
-          s.availablePhysicalCameras,
-          s.lensFocalMm,
-          s.useBayerRawPipeline,
-          s.framingViewMode,
-          s.tabletShutterPlacement,
-          s.liveFrame == null,
-        ]),
-        s,
-      );
+  ) => WorkspaceStateSlice<Object>(
+    _FieldListKey(<Object?>[
+      s.captureOrientation,
+      s.activeFilmLabSection,
+      s.activeStockId,
+      _RecipeControlsKey(
+        recipe: s.activeRecipe,
+        ignoreAutoExposureMetering: s.isAutoExposure,
+      ),
+      if (s.activeFilmLabSection == FilmLabSection.toneCurves)
+        s.toneCurveSamples,
+      s.filmStockCatalog,
+      s.activePushPullStop,
+      s.monoContrastFilter,
+      s.customLutSummary,
+      s.savedCubeLuts,
+      s.activeSavedCubeLutId,
+      s.proStudioPrefs,
+      s.photoFrameConfig,
+      s.splitCompareEnabled,
+      s.splitCompareBaseline,
+      s.holdingOriginalCompare,
+      s.editHistory,
+      s.activeEditDocument,
+      s.savedFilterStacks,
+      s.modifiersBypassed,
+      s.lastAutoSolveResult,
+      s.filmLabGradesSelectedPhoto,
+      s.rollRestore,
+      s.capturedRoll.length,
+      if (s.selectedCapture case final CapturedFrameRecord p)
+        _photoControlsKey(p),
+      s.selectedCaptureIndex,
+      s.selectedRollItemId,
+      s.activeRenderIdByStackId,
+      s.capturedVideoClips.length,
+      if (s.selectedVideoClip case final VideoRollItem v) _videoControlsKey(v),
+      s.selectedVideoClipId,
+      s.filmRollSession,
+      s.focusExposureHud.darkroomOneToOneLoupeActive,
+      s.focusExposureHud.activePhysicalCameraId,
+      s.savedFilmicRecipes,
+      s.lastSavedFilmicPath,
+      s.captureStatus,
+      s.feedSourceMode,
+      s.hardwareCapabilities,
+      s.availablePhysicalCameras,
+      s.lensFocalMm,
+      s.useBayerRawPipeline,
+      s.framingViewMode,
+      s.tabletShutterPlacement,
+      s.liveFrame == null,
+    ]),
+    s,
+  );
 
   /// Selects only the fields rendered by `FilmLabWorkspacePreviewStack`,
   /// suppressing live-frame rebuilds whenever `filmLabGradesSelectedPhoto` is active.
-  static WorkspaceStateSlice<Object> selectFilmLabSlice(
-    FilmicStudioState s,
-  ) =>
+  static WorkspaceStateSlice<Object> selectFilmLabSlice(FilmicStudioState s) =>
       WorkspaceStateSlice<Object>(
         _FieldListKey(<Object?>[
           s.captureOrientation,
@@ -587,102 +578,101 @@ extension FilmicStudioWorkspaceSelectorsX on FilmicStudioState {
   /// consumers (mirroring `selectFilmLabControlsSlice` / `selectFilmLabSlice`).
   static WorkspaceStateSlice<Object> selectViewfinderControlsSlice(
     FilmicStudioState s,
-  ) =>
-      WorkspaceStateSlice<Object>(
-        _FieldListKey(<Object?>[
-          s.liveFrame != null,
-          s.liveFrame?.width,
-          s.liveFrame?.height,
-          s.previewTextureId,
-          s.previewTextureWidth,
-          s.previewTextureHeight,
-          s.livePreviewSurface,
-          if (s.liveFrame != null &&
-              (s.liveFrame!.width <= 0 || s.liveFrame!.height <= 0))
-            s.liveFrame?.gradedBmpBytes,
-          s.liveCameraStatus,
-          s.captureOrientation,
-          s.displayRotationDegrees,
-          s.isLandscape,
-          s.showLevelIndicator,
-          s.showMiniHistogram,
-          s.showLiveScopes,
-          s.showManualDials,
-          s.showRangefinderHistogram,
-          s.activeStockId,
-          _RecipeControlsKey(
-            recipe: s.activeRecipe,
-            ignoreAutoExposureMetering: s.isAutoExposure,
-          ),
-          s.filmStockCatalog,
-          s.savedFilmicRecipes,
-          s.monoContrastFilter,
-          s.activeDial,
-          s.captureMode,
-          s.preferredSinglePhotoMode,
-          s.gridMode,
-          s.framingViewMode,
-          s.lensFocalMm,
-          s.scopeDisplayMode,
-          s.feedSourceMode,
-          s.scenePreset,
-          _quantizedFocusDistanceKey(s),
-          s.isAutoFocus,
-          s.isAutoExposure,
-          s.exposureControlMode,
-          s.hasManualEvOverride,
-          s.hasManualWbOverride,
-          s.selfTimer,
-          s.flashMode,
-          s.afAssistLightMode,
-          s.modifiersBypassed,
-          s.activeEditDocument,
-          s.useBayerRawPipeline,
-          s.splitCompareEnabled,
-          s.splitCompareRatio,
-          s.splitCompareBaseline,
-          s.holdingOriginalCompare,
-          s.captureStatus,
-          _viewfinderPhotoRollSummaryKey(s.capturedRoll),
-          _viewfinderVideoRollSummaryKey(s.capturedVideoClips),
-          s.rollRestore,
-          s.photoFileFormat,
-          s.hardwareCapabilities,
-          s.maxResolutionCaptureEnabled,
-          s.autoMacroEnabled,
-          s.qrScannerEnabled,
-          s.detectedViewfinderQr,
-          s.pinchZoomMode,
-          s.tabletShutterPlacement,
-          s.floatingHudPosition,
-          s.filmRollSession,
-          s.availablePhysicalCameras,
-          s.cameraApertureFNumbers,
-          s.liveApertureFNumber,
-          _viewfinderControlsHudKey(s),
-          _recordingStateDisplayKey(s.recordingState),
-          s.proStudioPrefs,
-          s.liveAudioTelemetry != LiveAudioLevelTelemetry.silent,
-          s.logRecordingEnabled,
-          s.logFlatViewEnabled,
-          s.canEnableLogRecording,
-          s.logSourceLabel,
-          s.multiExposureSession,
-          s.gpsTaggingMode,
-          s.gpsFixStatus,
-          s.shutterReleaseSeq,
-          s.inFlightCaptureFrameId,
-          s.inFlightCapturedAt,
-          s.autoExposureGuardrails,
-          s.isAutoExposureBounded,
-          s.isAutoExposureShutterBounded,
-          s.isAutoExposureIsoBounded,
-          s.photoFrameConfig,
-          s.showRewindRollPromptBanner,
-          s.outputResolution,
-        ]),
-        s,
-      );
+  ) => WorkspaceStateSlice<Object>(
+    _FieldListKey(<Object?>[
+      s.liveFrame != null,
+      s.liveFrame?.width,
+      s.liveFrame?.height,
+      s.previewTextureId,
+      s.previewTextureWidth,
+      s.previewTextureHeight,
+      s.livePreviewSurface,
+      if (s.liveFrame != null &&
+          (s.liveFrame!.width <= 0 || s.liveFrame!.height <= 0))
+        s.liveFrame?.gradedBmpBytes,
+      s.liveCameraStatus,
+      s.captureOrientation,
+      s.displayRotationDegrees,
+      s.isLandscape,
+      s.showLevelIndicator,
+      s.showMiniHistogram,
+      s.showLiveScopes,
+      s.showManualDials,
+      s.showRangefinderHistogram,
+      s.activeStockId,
+      _RecipeControlsKey(
+        recipe: s.activeRecipe,
+        ignoreAutoExposureMetering: s.isAutoExposure,
+      ),
+      s.filmStockCatalog,
+      s.savedFilmicRecipes,
+      s.monoContrastFilter,
+      s.activeDial,
+      s.captureMode,
+      s.preferredSinglePhotoMode,
+      s.gridMode,
+      s.framingViewMode,
+      s.lensFocalMm,
+      s.scopeDisplayMode,
+      s.feedSourceMode,
+      s.scenePreset,
+      _quantizedFocusDistanceKey(s),
+      s.isAutoFocus,
+      s.isAutoExposure,
+      s.exposureControlMode,
+      s.hasManualEvOverride,
+      s.hasManualWbOverride,
+      s.selfTimer,
+      s.flashMode,
+      s.afAssistLightMode,
+      s.modifiersBypassed,
+      s.activeEditDocument,
+      s.useBayerRawPipeline,
+      s.splitCompareEnabled,
+      s.splitCompareRatio,
+      s.splitCompareBaseline,
+      s.holdingOriginalCompare,
+      s.captureStatus,
+      _viewfinderPhotoRollSummaryKey(s.capturedRoll),
+      _viewfinderVideoRollSummaryKey(s.capturedVideoClips),
+      s.rollRestore,
+      s.photoFileFormat,
+      s.hardwareCapabilities,
+      s.maxResolutionCaptureEnabled,
+      s.autoMacroEnabled,
+      s.qrScannerEnabled,
+      s.detectedViewfinderQr,
+      s.pinchZoomMode,
+      s.tabletShutterPlacement,
+      s.floatingHudPosition,
+      s.filmRollSession,
+      s.availablePhysicalCameras,
+      s.cameraApertureFNumbers,
+      s.liveApertureFNumber,
+      _viewfinderControlsHudKey(s),
+      _recordingStateDisplayKey(s.recordingState),
+      s.proStudioPrefs,
+      s.liveAudioTelemetry != LiveAudioLevelTelemetry.silent,
+      s.logRecordingEnabled,
+      s.logFlatViewEnabled,
+      s.canEnableLogRecording,
+      s.logSourceLabel,
+      s.multiExposureSession,
+      s.gpsTaggingMode,
+      s.gpsFixStatus,
+      s.shutterReleaseSeq,
+      s.inFlightCaptureFrameId,
+      s.inFlightCapturedAt,
+      s.autoExposureGuardrails,
+      s.isAutoExposureBounded,
+      s.isAutoExposureShutterBounded,
+      s.isAutoExposureIsoBounded,
+      s.photoFrameConfig,
+      s.showRewindRollPromptBanner,
+      s.outputResolution,
+    ]),
+    s,
+  );
 
   static bool _livePreviewConsumesBitmapPixels(FilmicStudioState s) =>
       s.livePreviewSurface != LivePreviewSurface.flutterTexture ||
@@ -705,68 +695,67 @@ extension FilmicStudioWorkspaceSelectorsX on FilmicStudioState {
   /// and rangefinder patch telemetry), mirroring `selectFilmLabSlice`.
   static WorkspaceStateSlice<Object> selectViewfinderSlice(
     FilmicStudioState s,
-  ) =>
-      WorkspaceStateSlice<Object>(
-        _FieldListKey(<Object?>[
-          if (_viewfinderConsumesLiveFramePixels(s))
-            s.liveFrame
-          else ...<Object?>[
-            s.liveFrame != null,
-            s.liveFrame?.width,
-            s.liveFrame?.height,
-            if (s.showMiniHistogram && !s.showLiveScopes) s.liveFrame?.scopes,
-          ],
-          s.liveFrameCropFactor,
-          s.liveFrameCameraId,
-          s.livePreviewSurface,
-          s.previewTextureId,
-          s.previewTextureWidth,
-          s.previewTextureHeight,
-          s.previewRenderMode,
-          s.liveCameraStatus,
-          s.captureOrientation,
-          s.displayRotationDegrees,
-          s.showLevelIndicator,
-          s.showMiniHistogram,
-          s.showLiveScopes,
-          s.showRangefinderHistogram,
-          s.activeStockId,
-          _RecipeControlsKey(
-            recipe: s.activeRecipe,
-            ignoreAutoExposureMetering: s.isAutoExposure,
-          ),
-          s.filmStockCatalog,
-          s.savedFilmicRecipes,
-          s.monoContrastFilter,
-          s.gridMode,
-          s.framingViewMode,
-          s.lensFocalMm,
-          s.feedSourceMode,
-          s.scenePreset,
-          s.focusDistanceM,
-          s.isAutoFocus,
-          s.hasManualEvOverride,
-          s.useBayerRawPipeline,
-          s.splitCompareEnabled,
-          s.splitCompareRatio,
-          s.splitCompareBaseline,
-          s.holdingOriginalCompare,
-          s.captureMode,
-          _recordingStateDisplayKey(s.recordingState),
-          s.logFlatViewEnabled,
-          s.hardwareCapabilities,
-          s.availablePhysicalCameras,
-          s.cameraApertureFNumbers,
-          s.liveApertureFNumber,
-          s.focusExposureHud,
-          s.multiExposureSession,
-          s.rangefinderPatch,
-          s.detectedViewfinderQr,
-          s.captureStatus,
-          s.rollRestore,
-        ]),
-        s,
-      );
+  ) => WorkspaceStateSlice<Object>(
+    _FieldListKey(<Object?>[
+      if (_viewfinderConsumesLiveFramePixels(s))
+        s.liveFrame
+      else ...<Object?>[
+        s.liveFrame != null,
+        s.liveFrame?.width,
+        s.liveFrame?.height,
+        if (s.showMiniHistogram && !s.showLiveScopes) s.liveFrame?.scopes,
+      ],
+      s.liveFrameCropFactor,
+      s.liveFrameCameraId,
+      s.livePreviewSurface,
+      s.previewTextureId,
+      s.previewTextureWidth,
+      s.previewTextureHeight,
+      s.previewRenderMode,
+      s.liveCameraStatus,
+      s.captureOrientation,
+      s.displayRotationDegrees,
+      s.showLevelIndicator,
+      s.showMiniHistogram,
+      s.showLiveScopes,
+      s.showRangefinderHistogram,
+      s.activeStockId,
+      _RecipeControlsKey(
+        recipe: s.activeRecipe,
+        ignoreAutoExposureMetering: s.isAutoExposure,
+      ),
+      s.filmStockCatalog,
+      s.savedFilmicRecipes,
+      s.monoContrastFilter,
+      s.gridMode,
+      s.framingViewMode,
+      s.lensFocalMm,
+      s.feedSourceMode,
+      s.scenePreset,
+      s.focusDistanceM,
+      s.isAutoFocus,
+      s.hasManualEvOverride,
+      s.useBayerRawPipeline,
+      s.splitCompareEnabled,
+      s.splitCompareRatio,
+      s.splitCompareBaseline,
+      s.holdingOriginalCompare,
+      s.captureMode,
+      _recordingStateDisplayKey(s.recordingState),
+      s.logFlatViewEnabled,
+      s.hardwareCapabilities,
+      s.availablePhysicalCameras,
+      s.cameraApertureFNumbers,
+      s.liveApertureFNumber,
+      s.focusExposureHud,
+      s.multiExposureSession,
+      s.rangefinderPatch,
+      s.detectedViewfinderQr,
+      s.captureStatus,
+      s.rollRestore,
+    ]),
+    s,
+  );
 
   /// Isolated 60 Hz IMU horizon/plumb selector consumed exclusively by the
   /// leaf `ViewfinderHorizonLevelConsumer` `RepaintBoundary` so hand tremor
@@ -774,7 +763,8 @@ extension FilmicStudioWorkspaceSelectorsX on FilmicStudioState {
   static WorkspaceStateSlice<Object> selectViewfinderHorizonSlice(
     FilmicStudioState s,
   ) {
-    final visible = s.showLevelIndicator &&
+    final visible =
+        s.showLevelIndicator &&
         s.canUseHorizonLevel &&
         !s.activeRecipe.falseColorEnabled &&
         !s.splitCompareEnabled &&
@@ -808,28 +798,26 @@ extension FilmicStudioWorkspaceSelectorsX on FilmicStudioState {
   /// rebuilding the outer `ViewfinderWorkspace` shell.
   static WorkspaceStateSlice<Object> selectViewfinderRangefinderTopPlateScopes(
     FilmicStudioState s,
-  ) =>
-      WorkspaceStateSlice<Object>(
-        _FieldListKey(<Object?>[
-          s.showRangefinderHistogram && !s.showLiveScopes
-              ? s.liveFrame?.scopes
-              : s.liveFrame?.scopes.dynamicRangeStops.toStringAsFixed(1),
-        ]),
-        s,
-      );
+  ) => WorkspaceStateSlice<Object>(
+    _FieldListKey(<Object?>[
+      s.showRangefinderHistogram && !s.showLiveScopes
+          ? s.liveFrame?.scopes
+          : s.liveFrame?.scopes.dynamicRangeStops.toStringAsFixed(1),
+    ]),
+    s,
+  );
 
   /// Selects live scope frames for the bottom-deck `ScopesHudPanel` while
   /// live scopes are open without rebuilding `ViewfinderWorkspace`.
   static WorkspaceStateSlice<Object> selectViewfinderLiveScopesFrame(
     FilmicStudioState s,
-  ) =>
-      WorkspaceStateSlice<Object>(
-        _FieldListKey(<Object?>[
-          s.liveFrame?.scopes,
-          s.previewTextureId,
-          s.livePreviewSurface,
-          s.liveCameraStatus,
-        ]),
-        s,
-      );
+  ) => WorkspaceStateSlice<Object>(
+    _FieldListKey(<Object?>[
+      s.liveFrame?.scopes,
+      s.previewTextureId,
+      s.livePreviewSurface,
+      s.liveCameraStatus,
+    ]),
+    s,
+  );
 }

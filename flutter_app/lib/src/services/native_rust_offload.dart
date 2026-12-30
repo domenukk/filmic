@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart';
 
 import 'native_rust_offload_web.dart'
-    if (dart.library.io) 'native_rust_offload_io.dart' as impl;
+    if (dart.library.io) 'native_rust_offload_io.dart'
+    as impl;
 
 /// Executes a synchronous Rust FRB or file-system computation [task] on a
 /// persistent, lazily initialized background Dart [Isolate] on native IO
@@ -22,8 +23,7 @@ import 'native_rust_offload_web.dart'
 Future<T> runNativeRustOffload<T>(
   T Function() task, {
   bool interactive = true,
-}) =>
-    impl.runNativeRustOffloadImpl<T>(task, interactive: interactive);
+}) => impl.runNativeRustOffloadImpl<T>(task, interactive: interactive);
 
 /// Returns `true` when [runNativeRustOffload] runs synchronously in-place
 /// (during widget/unit tests or on Web).

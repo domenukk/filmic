@@ -126,13 +126,15 @@ void main() {
 
         // Give live camera its own Layer-3 modifier so we verify camera stash/restore too.
         expect(ctrl.toggleOrAddModifierKind(ModifierKind.vignette), isTrue);
-        final cameraDocBeforeEdit =
-            container.read(filmicStudioControllerProvider).activeEditDocument;
+        final cameraDocBeforeEdit = container
+            .read(filmicStudioControllerProvider)
+            .activeEditDocument;
         expect(cameraDocBeforeEdit, isNotNull);
 
         // Roll is newest-first: index 0 = Photo B, index 1 = Photo A.
-        final rollBefore =
-            container.read(filmicStudioControllerProvider).capturedRoll;
+        final rollBefore = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(rollBefore.length, equals(2));
         final photoBId = rollBefore[0].id;
         final photoAId = rollBefore[1].id;
@@ -171,15 +173,17 @@ void main() {
           ctrl.finishPhotoEdit(keepChanges: true);
           await ctrl.waitForPendingCaptureFlushes();
         });
-        final cameraAfterFinish =
-            container.read(filmicStudioControllerProvider);
+        final cameraAfterFinish = container.read(
+          filmicStudioControllerProvider,
+        );
         expect(cameraAfterFinish.activeStockId, equals(FilmStockId.chrome64));
         expect(
           cameraAfterFinish.activeEditDocument,
           equals(cameraDocBeforeEdit),
         );
-        final savedPhotoA =
-            cameraAfterFinish.capturedRoll.singleWhere((r) => r.id == photoAId);
+        final savedPhotoA = cameraAfterFinish.capturedRoll.singleWhere(
+          (r) => r.id == photoAId,
+        );
         expect(savedPhotoA.editDocument, isNotNull);
         expect(
           savedPhotoA.editDocument!.modifiers
@@ -202,8 +206,9 @@ void main() {
           isNull,
         );
         expect(ctrl.toggleOrAddModifierKind(ModifierKind.vignette), isTrue);
-        final photoBAfterToggle =
-            container.read(filmicStudioControllerProvider);
+        final photoBAfterToggle = container.read(
+          filmicStudioControllerProvider,
+        );
         expect(
           photoBAfterToggle.activeRecipe.filmStock,
           equals(FilmStockId.tungsten800T),
@@ -224,8 +229,9 @@ void main() {
           ..openSelectedPhotoInFilmLab();
         final reopenedPhotoA = container.read(filmicStudioControllerProvider);
         expect(reopenedPhotoA.activeEditDocument, isNotNull);
-        final restoredGrain = reopenedPhotoA.activeModifiers
-            .singleWhere((m) => m.kind == ModifierKind.filmGrain);
+        final restoredGrain = reopenedPhotoA.activeModifiers.singleWhere(
+          (m) => m.kind == ModifierKind.filmGrain,
+        );
         expect(restoredGrain.enabled, isFalse);
         expect(restoredGrain.blendMode, equals(ModifierBlendMode.stripToZero));
       },
@@ -239,8 +245,9 @@ void main() {
 
         // Set a camera modifier before entering Film Lab.
         expect(ctrl.toggleOrAddModifierKind(ModifierKind.opticalMist), isTrue);
-        final cameraDoc =
-            container.read(filmicStudioControllerProvider).activeEditDocument;
+        final cameraDoc = container
+            .read(filmicStudioControllerProvider)
+            .activeEditDocument;
         expect(cameraDoc, isNotNull);
 
         // First edit Photo A and save a FilmGrain modifier onto its record.
@@ -275,8 +282,9 @@ void main() {
         final afterRevert = container.read(filmicStudioControllerProvider);
         expect(afterRevert.activeEditDocument, equals(photoAInitialDoc));
         expect(
-          afterRevert.activeModifiers
-              .any((m) => m.kind == ModifierKind.halation),
+          afterRevert.activeModifiers.any(
+            (m) => m.kind == ModifierKind.halation,
+          ),
           isFalse,
         );
 
@@ -314,12 +322,14 @@ void main() {
         );
 
         // Import a flat .filmic JSON recipe with distinct stock, EV, and contrast.
-        final importedRecipe =
-            bridge.presetForStock(FilmStockId.tungsten800T).recipe.copyWith(
-                  name: 'Imported Night Tungsten',
-                  exposureCompensation: _importedExposureEv,
-                  contrast: _importedContrast,
-                );
+        final importedRecipe = bridge
+            .presetForStock(FilmStockId.tungsten800T)
+            .recipe
+            .copyWith(
+              name: 'Imported Night Tungsten',
+              exposureCompensation: _importedExposureEv,
+              contrast: _importedContrast,
+            );
         final importedJson = bridge.toJson(importedRecipe);
         expect(ctrl.importRecipeDeepLinkOrJson(importedJson), isTrue);
         expect(
@@ -329,8 +339,9 @@ void main() {
 
         // Follow-up modifier toggle must compile from the imported recipe, never the stale pre-import doc.
         expect(ctrl.toggleOrAddModifierKind(ModifierKind.vignette), isTrue);
-        final afterToggle =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final afterToggle = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(afterToggle.filmStock, equals(FilmStockId.tungsten800T));
         expect(
           afterToggle.exposureCompensation,
@@ -428,8 +439,9 @@ void main() {
 
         // Pin keyframe 0 at t=0.0 (-0.50 EV) and keyframe 1 at t=1.0 (+0.90 EV).
         ctrl.seekVideoEditPreviewTimeMs(0);
-        final baseRecipe =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final baseRecipe = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         ctrl
           ..updateRecipe(
             baseRecipe.copyWith(exposureCompensation: _videoStartExposureEv),
@@ -485,10 +497,12 @@ void main() {
 
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
         const bridge = FilmicBridgeService();
-        final tungstenDefault =
-            bridge.presetForStock(FilmStockId.tungsten800T).recipe;
-        final chromeDefault =
-            bridge.presetForStock(FilmStockId.chrome64).recipe;
+        final tungstenDefault = bridge
+            .presetForStock(FilmStockId.tungsten800T)
+            .recipe;
+        final chromeDefault = bridge
+            .presetForStock(FilmStockId.chrome64)
+            .recipe;
 
         // Path 1: Layer-1 Auto-Solve produces a non-null, modifier-empty activeEditDocument.
         final darkRgb =
@@ -522,8 +536,9 @@ void main() {
           FilmStockId.tungsten800T,
           preserveExposureCompensation: false,
         );
-        final afterSwitchFromSolve =
-            container.read(filmicStudioControllerProvider);
+        final afterSwitchFromSolve = container.read(
+          filmicStudioControllerProvider,
+        );
         expect(afterSwitchFromSolve.activeEditDocument, isNull);
         final expectedEvAfterSwitch =
             afterSwitchFromSolve.activeRecipe.exposureCompensation;
@@ -539,8 +554,9 @@ void main() {
         );
 
         expect(ctrl.toggleOrAddModifierKind(ModifierKind.vignette), isTrue);
-        final afterToggleFromSolve =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final afterToggleFromSolve = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(
           afterToggleFromSolve.exposureCompensation,
           closeTo(expectedEvAfterSwitch, _floatTolerance),
@@ -594,10 +610,14 @@ void main() {
 
         // 1. Live camera reset with Layer-1 EV/WB/shadow overrides + modifiers + bypass.
         ctrl.selectFilmStock(FilmStockId.golden200);
-        final goldenDefault =
-            bridge.presetForStock(FilmStockId.golden200).recipe;
+        final goldenDefault = bridge
+            .presetForStock(FilmStockId.golden200)
+            .recipe;
         ctrl.updateRecipe(
-          container.read(filmicStudioControllerProvider).activeRecipe.copyWith(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .copyWith(
                 exposureCompensation: _resetOverrideEv,
                 smartAwb: false,
                 temperature: _resetOverrideTempK,
@@ -650,7 +670,10 @@ void main() {
             )
             .recipe;
         ctrl.updateRecipe(
-          container.read(filmicStudioControllerProvider).activeRecipe.copyWith(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .copyWith(
                 exposureCompensation: _resetOverrideEv,
                 smartAwb: false,
                 temperature: _resetOverrideTempK,
@@ -698,8 +721,9 @@ void main() {
       (tester) async {
         final container = await _createBenchContainerWithTwoPhotos(tester);
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
-        final roll =
-            container.read(filmicStudioControllerProvider).capturedRoll;
+        final roll = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         final photoBId = roll[0].id;
         final photoAId = roll[1].id;
 
@@ -792,8 +816,10 @@ void main() {
       (tester) async {
         final container = await _createBenchContainerWithTwoPhotos(tester);
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
-        final photoAId =
-            container.read(filmicStudioControllerProvider).capturedRoll[1].id;
+        final photoAId = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll[1]
+            .id;
 
         // Give Photo A an initial persisted editDocument with filmGrain only.
         ctrl
@@ -820,12 +846,14 @@ void main() {
           ..selectCapturedFrame(photoAIdx)
           ..openSelectedPhotoInFilmLab();
         expect(ctrl.toggleOrAddModifierKind(ModifierKind.halation), isTrue);
-        final editedSessionDoc =
-            container.read(filmicStudioControllerProvider).activeEditDocument;
+        final editedSessionDoc = container
+            .read(filmicStudioControllerProvider)
+            .activeEditDocument;
         expect(editedSessionDoc, isNotNull);
         expect(
-          editedSessionDoc!.modifiers
-              .any((m) => m.kind == ModifierKind.halation),
+          editedSessionDoc!.modifiers.any(
+            (m) => m.kind == ModifierKind.halation,
+          ),
           isTrue,
         );
 
@@ -835,16 +863,20 @@ void main() {
           await ctrl.waitForPendingCaptureFlushes();
         });
         expect(savedRender, isNotNull);
-        final rollAfterSave =
-            container.read(filmicStudioControllerProvider).capturedRoll;
-        final parentAfterSave =
-            rollAfterSave.singleWhere((r) => r.id == photoAId);
-        final childAfterSave =
-            rollAfterSave.singleWhere((r) => r.id == savedRender!.id);
+        final rollAfterSave = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
+        final parentAfterSave = rollAfterSave.singleWhere(
+          (r) => r.id == photoAId,
+        );
+        final childAfterSave = rollAfterSave.singleWhere(
+          (r) => r.id == savedRender!.id,
+        );
         expect(parentAfterSave.editDocument, equals(parentDocBefore));
         expect(
-          parentAfterSave.editDocument!.modifiers
-              .any((m) => m.kind == ModifierKind.halation),
+          parentAfterSave.editDocument!.modifiers.any(
+            (m) => m.kind == ModifierKind.halation,
+          ),
           isFalse,
         );
         expect(childAfterSave.editDocument, equals(editedSessionDoc));
@@ -865,19 +897,23 @@ void main() {
         });
         expect(stockDup, isNotNull);
         expect(plainDup, isNotNull);
-        final rollAfterDups =
-            container.read(filmicStudioControllerProvider).capturedRoll;
-        final stockDupRecord =
-            rollAfterDups.singleWhere((r) => r.id == stockDup!.id);
-        final plainDupRecord =
-            rollAfterDups.singleWhere((r) => r.id == plainDup!.id);
+        final rollAfterDups = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
+        final stockDupRecord = rollAfterDups.singleWhere(
+          (r) => r.id == stockDup!.id,
+        );
+        final plainDupRecord = rollAfterDups.singleWhere(
+          (r) => r.id == plainDup!.id,
+        );
         expect(stockDupRecord.stockPreset.id, equals(FilmStockId.chrome64));
         expect(stockDupRecord.editDocument, isNull);
         expect(plainDupRecord.editDocument, equals(editedSessionDoc));
 
         // Opening stockDupRecord and toggling a modifier stays on Chrome 64.
-        final stockDupIdx =
-            rollAfterDups.indexWhere((r) => r.id == stockDupRecord.id);
+        final stockDupIdx = rollAfterDups.indexWhere(
+          (r) => r.id == stockDupRecord.id,
+        );
         ctrl
           ..selectCapturedFrame(stockDupIdx)
           ..openSelectedPhotoInFilmLab();
@@ -909,8 +945,9 @@ void main() {
           await ctrl.waitForPendingCaptureFlushes();
         });
         expect(clearedRender, isNotNull);
-        final rollAfterClearSave =
-            container.read(filmicStudioControllerProvider).capturedRoll;
+        final rollAfterClearSave = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(
           rollAfterClearSave
               .singleWhere((r) => r.id == clearedRender!.id)
@@ -929,8 +966,10 @@ void main() {
       (tester) async {
         final container = await _createBenchContainerWithTwoPhotos(tester);
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
-        final photoAId =
-            container.read(filmicStudioControllerProvider).capturedRoll[1].id;
+        final photoAId = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll[1]
+            .id;
 
         // Persist an editDocument onto Photo A.
         ctrl
@@ -969,14 +1008,17 @@ void main() {
             .capturedRoll
             .singleWhere((r) => r.id == photoAId);
         expect(
-            afterClearRedev.stockPreset.id, equals(FilmStockId.tungsten800T));
+          afterClearRedev.stockPreset.id,
+          equals(FilmStockId.tungsten800T),
+        );
         expect(afterClearRedev.editDocument, isNull);
 
         // Live camera adds a Layer-3 modifier -> redevelopCaptureById(useActiveRecipe: true)
         // must write activeEditDocument onto Photo A.
         expect(ctrl.toggleOrAddModifierKind(ModifierKind.opticalMist), isTrue);
-        final activeDoc =
-            container.read(filmicStudioControllerProvider).activeEditDocument;
+        final activeDoc = container
+            .read(filmicStudioControllerProvider)
+            .activeEditDocument;
         expect(activeDoc, isNotNull);
         await tester.runAsync(() async {
           await ctrl.redevelopCaptureById(photoAId, useActiveRecipe: true);

@@ -11,19 +11,16 @@ enum _ParadeChannel {
   green(laneIndex: 1, color: FilmicColors.scopeGreenChannel),
   blue(laneIndex: 2, color: FilmicColors.scopeBlueChannel);
 
-  const _ParadeChannel({
-    required this.laneIndex,
-    required this.color,
-  });
+  const _ParadeChannel({required this.laneIndex, required this.color});
 
   final int laneIndex;
   final Color color;
 
   double meanIreOf(WaveformColumn column) => switch (this) {
-        _ParadeChannel.red => column.meanRIre,
-        _ParadeChannel.green => column.meanGIre,
-        _ParadeChannel.blue => column.meanBIre,
-      };
+    _ParadeChannel.red => column.meanRIre,
+    _ParadeChannel.green => column.meanGIre,
+    _ParadeChannel.blue => column.meanBIre,
+  };
 }
 
 /// Renders the 3-lane side-by-side RGB Parade IRE waveform monitor from
@@ -245,17 +242,12 @@ class RgbParadePainter extends CustomPainter {
     required double left,
     required double cellWidth,
     required double laneRight,
-  }) =>
-      math.min(
-        cellWidth + _densityCellHorizontalOverlapPx,
-        math.max(0.0, laneRight - left),
-      );
+  }) => math.min(
+    cellWidth + _densityCellHorizontalOverlapPx,
+    math.max(0.0, laneRight - left),
+  );
 
-  void _paintPrecomputedDensity(
-    Canvas canvas,
-    Size size,
-    List<double> bins,
-  ) {
+  void _paintPrecomputedDensity(Canvas canvas, Size size, List<double> bins) {
     final colsPerChannel = bins.length ~/ (_laneCount * densityRows);
     if (colsPerChannel <= 0) {
       return;
@@ -291,8 +283,10 @@ class RgbParadePainter extends CustomPainter {
             continue;
           }
           final energy = raw.clamp(0.0, 1.0);
-          final bucket = ((energy * _densityBucketCount).ceil() - 1)
-              .clamp(0, _densityBucketCount - 1);
+          final bucket = ((energy * _densityBucketCount).ceil() - 1).clamp(
+            0,
+            _densityBucketCount - 1,
+          );
           final top = size.height - _bottomInsetPx - ((ry + 1) * cellHeight);
           _densityBucketPaths[bucket].addRect(
             Rect.fromLTWH(left, top, drawWidth, cellHeight),

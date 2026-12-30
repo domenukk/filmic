@@ -4,10 +4,7 @@ import 'package:flutter/foundation.dart';
 /// with key bindings and human-readable action description.
 @immutable
 class ShortcutItem {
-  const ShortcutItem({
-    required this.keys,
-    required this.label,
-  });
+  const ShortcutItem({required this.keys, required this.label});
 
   /// Key badge sequences (e.g. `['Ctrl+R', '⌘R']` or `['[']`).
   final List<String> keys;

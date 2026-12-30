@@ -93,8 +93,9 @@ void main() {
         );
         await tester.pump(_settleStep);
 
-        final stripFinder =
-            find.byKey(FilmicFilmLabKeys.filmLabMonoContrastFilterStrip);
+        final stripFinder = find.byKey(
+          FilmicFilmLabKeys.filmLabMonoContrastFilterStrip,
+        );
         expect(stripFinder, findsNothing);
 
         ctrl.selectFilmStock(FilmStockId.classicBw);
@@ -219,8 +220,9 @@ void main() {
         );
         await tester.pump(_settleStep);
 
-        final stripFinder =
-            find.byKey(FilmicFilmLabKeys.filmLabMonoContrastFilterStrip);
+        final stripFinder = find.byKey(
+          FilmicFilmLabKeys.filmLabMonoContrastFilterStrip,
+        );
         expect(stripFinder, findsNothing);
 
         await tester.runAsync(() async {

@@ -66,7 +66,7 @@ class _FloatingFocalLengthSelectorState
     final active = widget.activeStop;
     final displayedStops = widget.stops.isNotEmpty
         ? widget.stops
-        : <LensRoute>[if (active != null) active];
+        : <LensRoute>[?active];
     final anchorStop = anchorStopForActiveRoute(displayedStops, active);
 
     final isVertical = widget.axis == Axis.vertical;
@@ -95,11 +95,14 @@ class _FloatingFocalLengthSelectorState
           final d = resolved.scrollDelta.dy != 0.0
               ? resolved.scrollDelta.dy
               : resolved.scrollDelta.dx;
-          final currentIdx =
-              anchorStop != null ? displayedStops.indexOf(anchorStop) : 0;
+          final currentIdx = anchorStop != null
+              ? displayedStops.indexOf(anchorStop)
+              : 0;
           final base = currentIdx < 0 ? 0 : currentIdx;
-          final nextIdx =
-              (base + (d < 0.0 ? 1 : -1)).clamp(0, displayedStops.length - 1);
+          final nextIdx = (base + (d < 0.0 ? 1 : -1)).clamp(
+            0,
+            displayedStops.length - 1,
+          );
           if (nextIdx != base) {
             widget.onSelectStop(displayedStops[nextIdx]);
           }
@@ -109,8 +112,9 @@ class _FloatingFocalLengthSelectorState
         scrollDirection: widget.axis,
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal:
-                isVertical ? LayoutConstants.space2 : LayoutConstants.space4,
+            horizontal: isVertical
+                ? LayoutConstants.space2
+                : LayoutConstants.space4,
             vertical: isVertical ? LayoutConstants.space2 : 0.0,
           ),
           child: Flex(
@@ -136,15 +140,17 @@ class _FloatingFocalLengthSelectorState
     final isContinuousOverride = isSelected && active != null && !isExactMatch;
     final effectiveRoute = isContinuousOverride ? active : stop;
     final calibrated = widget.hasCalibratedFocalLength;
-    final baseMm = (widget.mainBaseFocalMm != null &&
+    final baseMm =
+        (widget.mainBaseFocalMm != null &&
             widget.mainBaseFocalMm!.isFinite &&
             widget.mainBaseFocalMm! > 0.0)
         ? widget.mainBaseFocalMm!
         : (widget.stops.isNotEmpty
-            ? widget.stops.first.equivalentFocalMm
-            : stop.equivalentFocalMm);
-    final stopFocal =
-        calibrated ? stop.focalLabel : stop.relativeZoomLabel(baseMm);
+              ? widget.stops.first.equivalentFocalMm
+              : stop.equivalentFocalMm);
+    final stopFocal = calibrated
+        ? stop.focalLabel
+        : stop.relativeZoomLabel(baseMm);
     final displayedFocal = calibrated
         ? effectiveRoute.focalLabel
         : effectiveRoute.relativeZoomLabel(baseMm);
@@ -391,11 +397,11 @@ class LeftCurtainClipper extends CustomClipper<Rect> {
 
   @override
   Rect getClip(Size size) => Rect.fromLTWH(
-        0.0,
-        0.0,
-        size.width * splitFraction.clamp(0.0, 1.0),
-        size.height,
-      );
+    0.0,
+    0.0,
+    size.width * splitFraction.clamp(0.0, 1.0),
+    size.height,
+  );
 
   @override
   bool shouldReclip(covariant LeftCurtainClipper oldClipper) =>
@@ -473,8 +479,9 @@ class ViewfinderRewindRollBanner extends StatelessWidget {
                     preferBelow: false,
                     child: InkWell(
                       key: actionButtonKey,
-                      borderRadius:
-                          BorderRadius.circular(LayoutConstants.radiusPill),
+                      borderRadius: BorderRadius.circular(
+                        LayoutConstants.radiusPill,
+                      ),
                       onTap: onRewindAndLoadNewRoll,
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(
@@ -517,11 +524,11 @@ class ViewfinderRewindRollBanner extends StatelessWidget {
                                 Text(
                                   StringConstants.rewindShortActionLabel,
                                   maxLines: 1,
-                                  style:
-                                      FilmicTheme.microEngravedStyle.copyWith(
-                                    color: FilmicColors.brassDialAccent,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                                  style: FilmicTheme.microEngravedStyle
+                                      .copyWith(
+                                        color: FilmicColors.brassDialAccent,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                 ),
                               ],
                             ),

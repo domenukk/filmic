@@ -127,14 +127,16 @@ final class WebCameraConstraintsService {
       ),
     ];
     try {
-      final devices =
-          await web.window.navigator.mediaDevices.enumerateDevices().toDart;
+      final devices = await web.window.navigator.mediaDevices
+          .enumerateDevices()
+          .toDart;
       for (final d in devices.toDart) {
         if (d.kind == videoInputKind &&
             d.deviceId.isNotEmpty &&
             d.deviceId != activeCameraId) {
           final labelLower = d.label.toLowerCase();
-          final facing = labelLower.contains('front') ||
+          final facing =
+              labelLower.contains('front') ||
                   labelLower.contains('user') ||
                   labelLower.contains('facetime')
               ? CameraLensFacing.front
@@ -202,15 +204,17 @@ final class WebCameraConstraintsService {
     final exposureTime = caps?.exposureTime;
     final ExposureTimeRange exposureTimeRangeNs =
         _hasPositiveMediaSettingsRange(exposureTime)
-            ? ExposureTimeRange(
-                minNs: (exposureTime!.min * nanosPer100Microseconds)
-                    .round()
-                    .clamp(minExposureTimeNs, maxExposureTimeNs),
-                maxNs: (exposureTime.max * nanosPer100Microseconds)
-                    .round()
-                    .clamp(minExposureTimeNs, maxExposureTimeNs),
-              )
-            : ExposureTimeRange.zero;
+        ? ExposureTimeRange(
+            minNs: (exposureTime!.min * nanosPer100Microseconds).round().clamp(
+              minExposureTimeNs,
+              maxExposureTimeNs,
+            ),
+            maxNs: (exposureTime.max * nanosPer100Microseconds).round().clamp(
+              minExposureTimeNs,
+              maxExposureTimeNs,
+            ),
+          )
+        : ExposureTimeRange.zero;
 
     final iso = caps?.iso;
     final IsoRange isoRange = _hasPositiveMediaSettingsRange(iso)
@@ -221,7 +225,8 @@ final class WebCameraConstraintsService {
         : IsoRange.zero;
 
     final evComp = caps?.exposureCompensation;
-    final ExposureCompensationRange evRange = (evComp != null &&
+    final ExposureCompensationRange evRange =
+        (evComp != null &&
             evComp.min.isFinite &&
             evComp.max.isFinite &&
             evComp.max > evComp.min)
@@ -237,14 +242,14 @@ final class WebCameraConstraintsService {
     final focusDist = caps?.focusDistance;
     final focusSupport =
         WebStreamConstraints.evaluateTrackFocusAndRegionSupport(
-      browserSupportsPointsOfInterest: _browserSupportsPointsOfInterest(),
-      focusModes: _toDartStringSet(caps?.focusMode),
-      exposureModes: _toDartStringSet(caps?.exposureMode),
-      focusDistanceMin: focusDist?.min,
-      focusDistanceMax: focusDist?.max,
-      hasManualExposureRange:
-          exposureTimeRangeNs.maxNs > 0 || isoRange.maxIso > 0,
-    );
+          browserSupportsPointsOfInterest: _browserSupportsPointsOfInterest(),
+          focusModes: _toDartStringSet(caps?.focusMode),
+          exposureModes: _toDartStringSet(caps?.exposureMode),
+          focusDistanceMin: focusDist?.min,
+          focusDistanceMax: focusDist?.max,
+          hasManualExposureRange:
+              exposureTimeRangeNs.maxNs > 0 || isoRange.maxIso > 0,
+        );
     final supportsTorch = caps?.torch?.toDart == true;
 
     return (
@@ -262,10 +267,7 @@ final class WebCameraConstraintsService {
   }
 
   /// Toggles the W3C `torch` constraint on mobile browser video tracks when supported.
-  Future<bool> setTorch(
-    web.MediaStreamTrack? track, {
-    required bool enabled,
-  }) =>
+  Future<bool> setTorch(web.MediaStreamTrack? track, {required bool enabled}) =>
       applyAdvancedConstraint(track, <String, Object?>{keyTorch: enabled});
 
   /// Applies advanced constraints to [track] by splitting multi-key dicts into
@@ -284,9 +286,9 @@ final class WebCameraConstraintsService {
         final jsConstraint = <String, Object?>{
           keyAdvanced: <Map<String, Object?>>[singleEntry],
         }.jsify();
-        await JsConstraintTrack(track as JSObject)
-            .applyConstraints(jsConstraint)
-            .toDart;
+        await JsConstraintTrack(
+          track as JSObject,
+        ).applyConstraints(jsConstraint).toDart;
       },
       onRejected: (key, err, stackTrace) {
         debugPrint(
@@ -336,19 +338,16 @@ final class WebCameraConstraintsService {
             preserveManualExposure: preserveManualExposure,
           )
         : null;
-    return applyAdvancedConstraint(
-      track,
-      <String, Object?>{
-        keyPointsOfInterest: <Map<String, double>>[
-          <String, double>{
-            keyCoordX: normX.clamp(minNormalizedCoord, maxNormalizedCoord),
-            keyCoordY: normY.clamp(minNormalizedCoord, maxNormalizedCoord),
-          },
-        ],
-        if (targetFocusMode != null) keyFocusMode: targetFocusMode,
-        if (targetExposureMode != null) keyExposureMode: targetExposureMode,
-      },
-    );
+    return applyAdvancedConstraint(track, <String, Object?>{
+      keyPointsOfInterest: <Map<String, double>>[
+        <String, double>{
+          keyCoordX: normX.clamp(minNormalizedCoord, maxNormalizedCoord),
+          keyCoordY: normY.clamp(minNormalizedCoord, maxNormalizedCoord),
+        },
+      ],
+      keyFocusMode: ?targetFocusMode,
+      keyExposureMode: ?targetExposureMode,
+    });
   }
 
   Future<bool> _applyClampedRangeConstraint(
@@ -365,10 +364,7 @@ final class WebCameraConstraintsService {
   }
 
   /// Applies W3C Image Capture `exposureCompensation` constraint when supported.
-  Future<bool> setExposureBias(
-    web.MediaStreamTrack? track,
-    double evStops,
-  ) =>
+  Future<bool> setExposureBias(web.MediaStreamTrack? track, double evStops) =>
       _applyClampedRangeConstraint(
         track,
         range: _safeCapabilities(track)?.exposureCompensation,
@@ -393,7 +389,8 @@ final class WebCameraConstraintsService {
       locked: locked,
       hasFocusControl:
           (focusDist != null && focusDist.max > 0) || focusModes != null,
-      hasExposureControl: !preserveManualExposure &&
+      hasExposureControl:
+          !preserveManualExposure &&
           ((expTime != null && expTime.max > 0) ||
               (iso != null && iso.max > 0)),
       hasWhiteBalanceControl:
@@ -414,8 +411,9 @@ final class WebCameraConstraintsService {
     web.MediaStreamTrack? track, {
     required bool locked,
   }) async {
-    final supportedModes =
-        _toDartStringSet(_safeCapabilities(track)?.whiteBalanceMode);
+    final supportedModes = _toDartStringSet(
+      _safeCapabilities(track)?.whiteBalanceMode,
+    );
     final constraint = WebStreamConstraints.buildWhiteBalanceLockConstraint(
       locked: locked,
       supportedModes: supportedModes,
@@ -445,21 +443,20 @@ final class WebCameraConstraintsService {
     }
     final resolvedMeters = distanceMeters != null
         ? distanceMeters.clamp(
-            focusCap!.min
-                .toDouble()
-                .clamp(minFocusDistanceMeters, maxFocusDistanceMeters),
-            focusCap.max
-                .toDouble()
-                .clamp(minFocusDistanceMeters, maxFocusDistanceMeters),
+            focusCap!.min.toDouble().clamp(
+              minFocusDistanceMeters,
+              maxFocusDistanceMeters,
+            ),
+            focusCap.max.toDouble().clamp(
+              minFocusDistanceMeters,
+              maxFocusDistanceMeters,
+            ),
           )
         : focusCap!.max.toDouble();
-    return applyAdvancedConstraint(
-      track,
-      <String, Object?>{
-        keyFocusMode: modeManual,
-        keyFocusDistance: resolvedMeters,
-      },
-    );
+    return applyAdvancedConstraint(track, <String, Object?>{
+      keyFocusMode: modeManual,
+      keyFocusDistance: resolvedMeters,
+    });
   }
 
   /// Applies W3C Image Capture manual `focusMode` and `focusDistance` constraint when supported.
@@ -472,8 +469,9 @@ final class WebCameraConstraintsService {
     }
     return _applyClampedFocusDistance(
       track,
-      distanceMeters:
-          focusDioptersOrNorm > 0.0 ? 1.0 / focusDioptersOrNorm : null,
+      distanceMeters: focusDioptersOrNorm > 0.0
+          ? 1.0 / focusDioptersOrNorm
+          : null,
     );
   }
 
@@ -496,10 +494,9 @@ final class WebCameraConstraintsService {
         );
         return false;
       }
-      return applyAdvancedConstraint(
-        track,
-        <String, Object?>{keyExposureMode: modeContinuous},
-      );
+      return applyAdvancedConstraint(track, <String, Object?>{
+        keyExposureMode: modeContinuous,
+      });
     }
     final constraint = <String, Object?>{};
 
@@ -535,24 +532,19 @@ final class WebCameraConstraintsService {
       );
       return false;
     }
-    return applyAdvancedConstraint(
-      track,
-      <String, Object?>{keyFocusMode: modeContinuous},
-    );
+    return applyAdvancedConstraint(track, <String, Object?>{
+      keyFocusMode: modeContinuous,
+    });
   }
 
   /// Sets manual focus distance in meters on [track] when supported.
   Future<bool> setFocusDistance(
     web.MediaStreamTrack? track,
     double distanceMeters,
-  ) =>
-      _applyClampedFocusDistance(track, distanceMeters: distanceMeters);
+  ) => _applyClampedFocusDistance(track, distanceMeters: distanceMeters);
 
   /// Sets digital zoom factor on [track] when supported.
-  Future<bool> setZoomFactor(
-    web.MediaStreamTrack? track,
-    double factor,
-  ) =>
+  Future<bool> setZoomFactor(web.MediaStreamTrack? track, double factor) =>
       _applyClampedRangeConstraint(
         track,
         range: _safeCapabilities(track)?.zoom,
@@ -571,7 +563,8 @@ final class WebCameraConstraintsService {
       };
     } on Object catch (err, stackTrace) {
       debugPrint(
-          '[WebCameraConstraintsService] lensFacingOf error: $err\n$stackTrace');
+        '[WebCameraConstraintsService] lensFacingOf error: $err\n$stackTrace',
+      );
       return CameraLensFacing.external;
     }
   }
@@ -606,15 +599,15 @@ final class WebCameraConstraintsService {
 
   /// Restores `whiteBalanceMode: 'continuous'` on [track] when supported.
   Future<bool> restoreContinuousWhiteBalance(
-      web.MediaStreamTrack? track) async {
+    web.MediaStreamTrack? track,
+  ) async {
     final caps = _safeCapabilities(track);
     if (caps?.whiteBalanceMode == null) {
       return false;
     }
-    return applyAdvancedConstraint(
-      track,
-      <String, Object?>{keyWhiteBalanceMode: modeContinuous},
-    );
+    return applyAdvancedConstraint(track, <String, Object?>{
+      keyWhiteBalanceMode: modeContinuous,
+    });
   }
 
   /// Reads metered `(exposureTimeNs, iso)` from `track.getSettings()` (`S31.2`).
@@ -643,15 +636,14 @@ final class WebCameraConstraintsService {
     required IsoRange isoRange,
     required AutoExposureLimits limits,
     double focalLengthMm = webCameraEquivalentFocalMm,
-  }) =>
-      WebBoundedAutoExposureTracker.clampBoundedExposureStatic(
-        meteredNs: meteredNs,
-        meteredIso: meteredIso,
-        expRange: expRange,
-        isoRange: isoRange,
-        limits: limits,
-        focalLengthMm: focalLengthMm,
-      );
+  }) => WebBoundedAutoExposureTracker.clampBoundedExposureStatic(
+    meteredNs: meteredNs,
+    meteredIso: meteredIso,
+    expRange: expRange,
+    isoRange: isoRange,
+    limits: limits,
+    focalLengthMm: focalLengthMm,
+  );
 
   /// Restores `exposureMode: 'continuous'` on [track] (`S31.2`).
   Future<bool> restoreContinuousExposure(web.MediaStreamTrack? track) =>
@@ -677,11 +669,8 @@ final class WebCameraConstraintsService {
         defaultExposureNs: defaultExposureNs,
         defaultIso: defaultIso,
       ),
-      applyManualExposure: (expNs, iso) => setManualExposure(
-        track,
-        exposureTimeNs: expNs,
-        iso: iso,
-      ),
+      applyManualExposure: (expNs, iso) =>
+          setManualExposure(track, exposureTimeNs: expNs, iso: iso),
       restoreContinuousExposure: () => restoreContinuous != null
           ? restoreContinuous(track)
           : restoreContinuousExposure(track),
@@ -709,11 +698,8 @@ final class WebCameraConstraintsService {
         defaultExposureNs: defaultExposureNs,
         defaultIso: defaultIso,
       ),
-      applyManualExposure: (expNs, iso) => setManualExposure(
-        track,
-        exposureTimeNs: expNs,
-        iso: iso,
-      ),
+      applyManualExposure: (expNs, iso) =>
+          setManualExposure(track, exposureTimeNs: expNs, iso: iso),
       restoreContinuousExposure: () => restoreContinuous != null
           ? restoreContinuous(track)
           : restoreContinuousExposure(track),

@@ -43,12 +43,15 @@ Map<ShortcutActivator, VoidCallback> buildFilmicShellShortcutBindings({
     };
   }
 
-  final isSpeedKeyWorkspace =
-      SpeedKeyScrubController.isSpeedKeyWorkspace(activeWorkspace);
-  final isRecipeWorkspace = activeWorkspace == WorkspaceTab.viewfinder ||
+  final isSpeedKeyWorkspace = SpeedKeyScrubController.isSpeedKeyWorkspace(
+    activeWorkspace,
+  );
+  final isRecipeWorkspace =
+      activeWorkspace == WorkspaceTab.viewfinder ||
       activeWorkspace == WorkspaceTab.filmLab;
   final isVisualWorkspace = activeWorkspace != WorkspaceTab.diagnostics;
-  final isLookTransferWorkspace = activeWorkspace == WorkspaceTab.darkroom ||
+  final isLookTransferWorkspace =
+      activeWorkspace == WorkspaceTab.darkroom ||
       activeWorkspace == WorkspaceTab.filmLab;
 
   return <ShortcutActivator, VoidCallback>{
@@ -82,10 +85,7 @@ Map<ShortcutActivator, VoidCallback> buildFilmicShellShortcutBindings({
         onBeforeOpenModal: onBeforeOpenModal,
       ),
     if (isRecipeWorkspace)
-      ..._buildRecipeEditShortcuts(
-        controller: controller,
-        guarded: guarded,
-      ),
+      ..._buildRecipeEditShortcuts(controller: controller, guarded: guarded),
     if (activeWorkspace == WorkspaceTab.viewfinder)
       ..._buildViewfinderExclusiveShortcuts(
         controller: controller,
@@ -168,19 +168,15 @@ Map<ShortcutActivator, VoidCallback> _buildWorkspaceNavigationShortcuts({
       }
       unawaited(Navigator.maybePop(context));
     }),
-    const SingleActivator(
-      LogicalKeyboardKey.f1,
-      includeRepeats: false,
-    ): openShortcutsModal,
+    const SingleActivator(LogicalKeyboardKey.f1, includeRepeats: false):
+        openShortcutsModal,
     const SingleActivator(
       LogicalKeyboardKey.slash,
       shift: true,
       includeRepeats: false,
     ): openShortcutsModal,
-    const SingleActivator(
-      LogicalKeyboardKey.question,
-      includeRepeats: false,
-    ): openShortcutsModal,
+    const SingleActivator(LogicalKeyboardKey.question, includeRepeats: false):
+        openShortcutsModal,
     const SingleActivator(
       LogicalKeyboardKey.question,
       shift: true,
@@ -196,40 +192,37 @@ Map<ShortcutActivator, VoidCallback> _buildCaptureAndDriveShortcuts({
   required VoidCallback Function(VoidCallback) guarded,
 }) {
   final shutterAction = guarded(controller.triggerShutterCapture);
-  final driveShortcuts = <(
-    LogicalKeyboardKey,
-    LogicalKeyboardKey,
-    CaptureMode,
-  )>[
-    if (canUseRawCaptureModes)
-      (
-        LogicalKeyboardKey.digit1,
-        LogicalKeyboardKey.numpad1,
-        CaptureMode.singleRawDng,
-      ),
-    (
-      LogicalKeyboardKey.digit2,
-      LogicalKeyboardKey.numpad2,
-      CaptureMode.singleFilmJpeg,
-    ),
-    if (canUseRawCaptureModes)
-      (
-        LogicalKeyboardKey.digit3,
-        LogicalKeyboardKey.numpad3,
-        CaptureMode.burstStack4x,
-      ),
-    if (canUseRawCaptureModes)
-      (
-        LogicalKeyboardKey.digit4,
-        LogicalKeyboardKey.numpad4,
-        CaptureMode.bracketHdr3x,
-      ),
-    (
-      LogicalKeyboardKey.digit5,
-      LogicalKeyboardKey.numpad5,
-      CaptureMode.multiExposure2x,
-    ),
-  ];
+  final driveShortcuts =
+      <(LogicalKeyboardKey, LogicalKeyboardKey, CaptureMode)>[
+        if (canUseRawCaptureModes)
+          (
+            LogicalKeyboardKey.digit1,
+            LogicalKeyboardKey.numpad1,
+            CaptureMode.singleRawDng,
+          ),
+        (
+          LogicalKeyboardKey.digit2,
+          LogicalKeyboardKey.numpad2,
+          CaptureMode.singleFilmJpeg,
+        ),
+        if (canUseRawCaptureModes)
+          (
+            LogicalKeyboardKey.digit3,
+            LogicalKeyboardKey.numpad3,
+            CaptureMode.burstStack4x,
+          ),
+        if (canUseRawCaptureModes)
+          (
+            LogicalKeyboardKey.digit4,
+            LogicalKeyboardKey.numpad4,
+            CaptureMode.bracketHdr3x,
+          ),
+        (
+          LogicalKeyboardKey.digit5,
+          LogicalKeyboardKey.numpad5,
+          CaptureMode.multiExposure2x,
+        ),
+      ];
   return <ShortcutActivator, VoidCallback>{
     const SingleActivator(LogicalKeyboardKey.space): shutterAction,
     for (final (digitKey, numpadKey, mode)
@@ -251,10 +244,12 @@ Map<ShortcutActivator, VoidCallback> _buildVisualWorkspaceShortcuts({
   required VoidCallback Function(VoidCallback) guarded,
 }) {
   return <ShortcutActivator, VoidCallback>{
-    const SingleActivator(LogicalKeyboardKey.keyB):
-        guarded(controller.toggleSplitCompare),
-    const SingleActivator(LogicalKeyboardKey.keyB, shift: true):
-        guarded(controller.toggleSplitCompareBaseline),
+    const SingleActivator(LogicalKeyboardKey.keyB): guarded(
+      controller.toggleSplitCompare,
+    ),
+    const SingleActivator(LogicalKeyboardKey.keyB, shift: true): guarded(
+      controller.toggleSplitCompareBaseline,
+    ),
     ..._ctrlAndMetaShortcut(
       LogicalKeyboardKey.keyE,
       () => unawaited(controller.exportSelectedCaptureBundle()),
@@ -271,8 +266,9 @@ Map<ShortcutActivator, VoidCallback> _buildVisualWorkspaceShortcuts({
       guarded,
       shift: true,
     ),
-    const SingleActivator(LogicalKeyboardKey.keyY, control: true):
-        guarded(controller.redoEdit),
+    const SingleActivator(LogicalKeyboardKey.keyY, control: true): guarded(
+      controller.redoEdit,
+    ),
   };
 }
 
@@ -339,18 +335,24 @@ Map<ShortcutActivator, VoidCallback> _buildRecipeEditShortcuts({
       controller.saveActiveRecipeAsFilmicFile,
       guarded,
     ),
-    const SingleActivator(LogicalKeyboardKey.keyX):
-        guarded(controller.cycleAnamorphicDesqueeze),
-    const SingleActivator(LogicalKeyboardKey.keyT):
-        guarded(controller.cycleChemicalToner),
-    const SingleActivator(LogicalKeyboardKey.bracketLeft):
-        guarded(controller.selectPreviousFilmStock),
-    const SingleActivator(LogicalKeyboardKey.bracketRight):
-        guarded(controller.selectNextFilmStock),
-    const SingleActivator(LogicalKeyboardKey.keyZ):
-        guarded(controller.toggleZebraStripes),
-    const SingleActivator(LogicalKeyboardKey.keyI):
-        guarded(controller.cycleInfraredMode),
+    const SingleActivator(LogicalKeyboardKey.keyX): guarded(
+      controller.cycleAnamorphicDesqueeze,
+    ),
+    const SingleActivator(LogicalKeyboardKey.keyT): guarded(
+      controller.cycleChemicalToner,
+    ),
+    const SingleActivator(LogicalKeyboardKey.bracketLeft): guarded(
+      controller.selectPreviousFilmStock,
+    ),
+    const SingleActivator(LogicalKeyboardKey.bracketRight): guarded(
+      controller.selectNextFilmStock,
+    ),
+    const SingleActivator(LogicalKeyboardKey.keyZ): guarded(
+      controller.toggleZebraStripes,
+    ),
+    const SingleActivator(LogicalKeyboardKey.keyI): guarded(
+      controller.cycleInfraredMode,
+    ),
   };
 }
 
@@ -449,17 +451,22 @@ Map<ShortcutActivator, VoidCallback> _buildViewfinderExclusiveShortcuts({
       readStudioState: readStudioState,
       guarded: guarded,
     ),
-    const SingleActivator(LogicalKeyboardKey.keyG):
-        guarded(controller.toggleMultiExposureGhostOverlay),
-    const SingleActivator(LogicalKeyboardKey.keyM):
-        guarded(controller.cycleMultiExposureBlendMode),
-    const SingleActivator(LogicalKeyboardKey.keyH, shift: true):
-        guarded(controller.toggleMiniHistogram),
+    const SingleActivator(LogicalKeyboardKey.keyG): guarded(
+      controller.toggleMultiExposureGhostOverlay,
+    ),
+    const SingleActivator(LogicalKeyboardKey.keyM): guarded(
+      controller.cycleMultiExposureBlendMode,
+    ),
+    const SingleActivator(LogicalKeyboardKey.keyH, shift: true): guarded(
+      controller.toggleMiniHistogram,
+    ),
     if (canUseHorizonLevel)
-      const SingleActivator(LogicalKeyboardKey.keyH):
-          guarded(controller.toggleHorizonLevelIndicator),
-    const SingleActivator(LogicalKeyboardKey.keyP):
-        guarded(controller.cycleFocusPeaking),
+      const SingleActivator(LogicalKeyboardKey.keyH): guarded(
+        controller.toggleHorizonLevelIndicator,
+      ),
+    const SingleActivator(LogicalKeyboardKey.keyP): guarded(
+      controller.cycleFocusPeaking,
+    ),
     const SingleActivator(LogicalKeyboardKey.equal): zoomIn,
     const SingleActivator(LogicalKeyboardKey.equal, shift: true): zoomIn,
     const SingleActivator(LogicalKeyboardKey.add): zoomIn,

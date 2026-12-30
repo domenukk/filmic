@@ -272,11 +272,7 @@ class _CompositeStackVectorPainter extends CustomPainter {
 
 /// Custom isometric SVG vector icon for 3D `.cube` LUT controls.
 class CubeLut3dVectorIcon extends StatelessWidget {
-  const CubeLut3dVectorIcon({
-    super.key,
-    this.size = 14.0,
-    this.color,
-  });
+  const CubeLut3dVectorIcon({super.key, this.size = 14.0, this.color});
 
   final double size;
   final Color? color;

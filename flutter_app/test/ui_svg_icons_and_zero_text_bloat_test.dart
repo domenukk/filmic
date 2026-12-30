@@ -73,10 +73,7 @@ const List<String> _bannedToolbarTextLabels = <String>[
   'Settings',
 ];
 
-Future<Uint8List> _rasterizeIconWidget(
-  WidgetTester tester,
-  Widget icon,
-) async {
+Future<Uint8List> _rasterizeIconWidget(WidgetTester tester, Widget icon) async {
   final boundaryKey = GlobalKey();
   await tester.pumpWidget(
     MaterialApp(
@@ -284,10 +281,7 @@ void main() {
             ),
             (
               'AeAfLock',
-              AeAfLockVectorIcon(
-                size: _renderIconSize,
-                color: Colors.white,
-              ),
+              AeAfLockVectorIcon(size: _renderIconSize, color: Colors.white),
             ),
             (
               'FilmRollUnload',
@@ -336,10 +330,7 @@ void main() {
             ),
             (
               'FilmLabCursiveGate',
-              FilmLabVectorIcon(
-                size: _renderIconSize,
-                color: Colors.white,
-              ),
+              FilmLabVectorIcon(size: _renderIconSize, color: Colors.white),
             ),
             (
               'FilmSimCursiveFrame',
@@ -378,8 +369,9 @@ void main() {
 
           final semanticsHandle = tester.ensureSemantics();
           try {
-            final controller =
-                container.read(filmicStudioControllerProvider.notifier);
+            final controller = container.read(
+              filmicStudioControllerProvider.notifier,
+            );
             await tester.pumpWidget(
               UncontrolledProviderScope(
                 container: container,
@@ -469,9 +461,9 @@ void main() {
               expect(tester.getSemantics(finder).label, isNotEmpty);
               for (final prev in rects) {
                 expect(
-                  rect.deflate(_hitOverlapEpsilon).overlaps(
-                        prev.deflate(_hitOverlapEpsilon),
-                      ),
+                  rect
+                      .deflate(_hitOverlapEpsilon)
+                      .overlaps(prev.deflate(_hitOverlapEpsilon)),
                   isFalse,
                   reason: '$key hit rect must not overlap sibling buttons',
                 );
@@ -494,8 +486,9 @@ void main() {
             // Photo Border bar renders icon-only frame tiles & 3 imprint SVGs via More -> Photo Border.
             await tester.tap(find.byKey(FilmicDarkroomKeys.darkroomMoreButton));
             await tester.pumpAndSettle();
-            final toggleFrameBtn =
-                find.byKey(const Key('darkroom_toggle_photo_frame_button'));
+            final toggleFrameBtn = find.byKey(
+              const Key('darkroom_toggle_photo_frame_button'),
+            );
             await tester.ensureVisible(toggleFrameBtn);
             await tester.pumpAndSettle();
             await tester.tap(toggleFrameBtn);
@@ -545,12 +538,13 @@ void main() {
             // Header action controls remain SVG icon-only; the leading slot shows
             // either Stocks preset actions or the active section's short title.
             final headerActionTexts = <Element>[
-              for (final el in find
-                  .descendant(
-                    of: find.byType(FilmLabHeaderBar),
-                    matching: find.byType(Text),
-                  )
-                  .evaluate())
+              for (final el
+                  in find
+                      .descendant(
+                        of: find.byType(FilmLabHeaderBar),
+                        matching: find.byType(Text),
+                      )
+                      .evaluate())
                 if (find
                         .ancestor(
                           of: find.byWidget(el.widget),
@@ -631,8 +625,9 @@ void main() {
         });
         addTearDown(container.dispose);
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.setPhotoFramePreset(PhotoFramePreset.galleryWhite);
 
         for (final barWidth in const <double>[
@@ -651,8 +646,9 @@ void main() {
                       width: barWidth,
                       child: Consumer(
                         builder: (context, ref, _) {
-                          final state =
-                              ref.watch(filmicStudioControllerProvider);
+                          final state = ref.watch(
+                            filmicStudioControllerProvider,
+                          );
                           return DarkroomFrameStyleBar(
                             studioState: state,
                             controller: controller,
@@ -760,10 +756,7 @@ void main() {
             findsOneWidget,
           );
           expect(
-            find.descendant(
-              of: circularChip,
-              matching: find.byType(Text),
-            ),
+            find.descendant(of: circularChip, matching: find.byType(Text)),
             findsNothing,
           );
           expect(find.text(_circularShortGlyph), findsNothing);

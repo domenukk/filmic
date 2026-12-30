@@ -91,9 +91,7 @@ final class _CountingCaptureRollBlobs implements CaptureRollBlobs {
   StorageLocations locations,
 ) {
   final container = createTestContainer(locations: locations);
-  return _collectReports(
-    () => container.read(filmicStudioControllerProvider),
-  );
+  return _collectReports(() => container.read(filmicStudioControllerProvider));
 }
 
 /// Captures one Calibration Bench frame in [mode] and returns the new state.
@@ -113,30 +111,32 @@ void main() {
   });
 
   group('Storage layout', () {
-    test('creates recipes and roll under app support, exports under documents',
-        () {
-      final locations = createTestStorageLocations();
-      expect(
-        locations.recipesDir,
-        endsWith(StorageConstants.recipesLocationName),
-      );
-      expect(locations.rollDir, endsWith(StorageConstants.rollLocationName));
-      expect(
-        locations.exportsDir,
-        endsWith(StorageConstants.exportsLocationName),
-      );
-      for (final dir in <String>[
-        locations.recipesDir,
-        locations.rollDir,
-        locations.exportsDir,
-      ]) {
-        expect(Directory(dir).existsSync(), isTrue, reason: dir);
-      }
-      expect(
-        File(locations.recipesDir).parent.path,
-        equals(File(locations.rollDir).parent.path),
-      );
-    });
+    test(
+      'creates recipes and roll under app support, exports under documents',
+      () {
+        final locations = createTestStorageLocations();
+        expect(
+          locations.recipesDir,
+          endsWith(StorageConstants.recipesLocationName),
+        );
+        expect(locations.rollDir, endsWith(StorageConstants.rollLocationName));
+        expect(
+          locations.exportsDir,
+          endsWith(StorageConstants.exportsLocationName),
+        );
+        for (final dir in <String>[
+          locations.recipesDir,
+          locations.rollDir,
+          locations.exportsDir,
+        ]) {
+          expect(Directory(dir).existsSync(), isTrue, reason: dir);
+        }
+        expect(
+          File(locations.recipesDir).parent.path,
+          equals(File(locations.rollDir).parent.path),
+        );
+      },
+    );
 
     test('writeFileAtomically replaces content and leaves no temp file', () {
       final locations = createTestStorageLocations();
@@ -146,8 +146,8 @@ void main() {
       expect(target.readAsStringSync(), 'second');
       expect(
         target.parent.listSync().where(
-              (e) => e.path.endsWith(StorageConstants.atomicWriteTempSuffix),
-            ),
+          (e) => e.path.endsWith(StorageConstants.atomicWriteTempSuffix),
+        ),
         isEmpty,
       );
     });
@@ -162,16 +162,15 @@ void main() {
       expect(target.readAsStringSync(), startsWith('write-'));
       expect(
         target.parent.listSync().where(
-              (e) => e.path.endsWith(StorageConstants.atomicWriteTempSuffix),
-            ),
+          (e) => e.path.endsWith(StorageConstants.atomicWriteTempSuffix),
+        ),
         isEmpty,
       );
     });
   });
 
   group('Persistent Darkroom roll', () {
-    test('every capture writes its files and survives an app restart',
-        () async {
+    test('every capture writes its files and survives an app restart', () async {
       final locations = createTestStorageLocations();
       final first = createTestContainer(locations: locations);
       await selectCalibrationBench(first);
@@ -254,7 +253,9 @@ void main() {
         original.summary.scopes.focusSharpnessScore,
       );
       expect(
-          reloaded.rawMetadata?.cfaPattern, original.rawMetadata?.cfaPattern);
+        reloaded.rawMetadata?.cfaPattern,
+        original.rawMetadata?.cfaPattern,
+      );
 
       // Numbering continues after the restored frames.
       await selectCalibrationBench(restarted);
@@ -262,91 +263,77 @@ void main() {
       expect(next.capturedRoll.first.id, _thirdFrame);
     });
 
-    test(
-      'restoring a roll does not read full negative, developed JPEG, or '
-      'ungraded BMP blobs until explicitly requested',
-      () async {
-        final locations = createTestStorageLocations();
-        final writer = createTestContainer(locations: locations);
-        await selectCalibrationBench(writer);
-        await _benchCapture(writer, CaptureMode.singleRawDng);
-        await _benchCapture(writer, CaptureMode.singleFilmJpeg);
+    test('restoring a roll does not read full negative, developed JPEG, or '
+        'ungraded BMP blobs until explicitly requested', () async {
+      final locations = createTestStorageLocations();
+      final writer = createTestContainer(locations: locations);
+      await selectCalibrationBench(writer);
+      await _benchCapture(writer, CaptureMode.singleRawDng);
+      await _benchCapture(writer, CaptureMode.singleFilmJpeg);
 
-        final countingBlobs = _CountingCaptureRollBlobs(
-          openCaptureRollBlobs(locations),
-        );
-        final restarted = createTestContainer(
-          locations: locations,
-          extraOverrides: <Override>[
-            captureRollStoreProvider.overrideWith(
-              (ref) => CaptureRollStore(
-                blobs: countingBlobs,
-                bridge: ref.watch(filmicBridgeServiceProvider),
-              ),
+      final countingBlobs = _CountingCaptureRollBlobs(
+        openCaptureRollBlobs(locations),
+      );
+      final restarted = createTestContainer(
+        locations: locations,
+        extraOverrides: <Override>[
+          captureRollStoreProvider.overrideWith(
+            (ref) => CaptureRollStore(
+              blobs: countingBlobs,
+              bridge: ref.watch(filmicBridgeServiceProvider),
             ),
-          ],
-        );
+          ),
+        ],
+      );
 
-        final restored = restarted.read(filmicStudioControllerProvider);
-        expect(restored.capturedRoll, hasLength(2));
-        expect(
-          countingBlobs.readKeys,
-          isNot(
-            anyElement(
-              endsWith(StorageConstants.rollNegativeFileName),
-            ),
-          ),
-        );
-        expect(
-          countingBlobs.readKeys,
-          isNot(
-            anyElement(
-              endsWith(StorageConstants.rollDevelopedFileName),
-            ),
-          ),
-        );
-        expect(
-          countingBlobs.readKeys,
-          isNot(
-            anyElement(
-              endsWith(StorageConstants.rollUngradedFileName),
-            ),
-          ),
-        );
-        expect(
-          countingBlobs.existsKeys,
-          contains(
-            '$_firstFrame${StorageConstants.rollKeySeparator}'
-            '${StorageConstants.rollNegativeFileName}',
-          ),
-        );
-        expect(
-          countingBlobs.existsKeys,
-          contains(
-            '$_firstFrame${StorageConstants.rollKeySeparator}'
-            '${StorageConstants.rollDevelopedFileName}',
-          ),
-        );
+      final restored = restarted.read(filmicStudioControllerProvider);
+      expect(restored.capturedRoll, hasLength(2));
+      expect(
+        countingBlobs.readKeys,
+        isNot(anyElement(endsWith(StorageConstants.rollNegativeFileName))),
+      );
+      expect(
+        countingBlobs.readKeys,
+        isNot(anyElement(endsWith(StorageConstants.rollDevelopedFileName))),
+      );
+      expect(
+        countingBlobs.readKeys,
+        isNot(anyElement(endsWith(StorageConstants.rollUngradedFileName))),
+      );
+      expect(
+        countingBlobs.existsKeys,
+        contains(
+          '$_firstFrame${StorageConstants.rollKeySeparator}'
+          '${StorageConstants.rollNegativeFileName}',
+        ),
+      );
+      expect(
+        countingBlobs.existsKeys,
+        contains(
+          '$_firstFrame${StorageConstants.rollKeySeparator}'
+          '${StorageConstants.rollDevelopedFileName}',
+        ),
+      );
 
-        // Selecting the RAW frame and exporting its bundle loads its full
-        // developed JPEG and DNG negative on demand.
-        countingBlobs.resetCounts();
-        final controller =
-            restarted.read(filmicStudioControllerProvider.notifier);
-        controller.selectCapturedFrame(1);
-        final bundle = await controller.exportSelectedCaptureBundle();
-        expect(bundle, isNotNull);
-        expect(
-          countingBlobs.readKeys,
-          containsAll(<String>[
-            '$_firstFrame${StorageConstants.rollKeySeparator}'
-                '${StorageConstants.rollDevelopedFileName}',
-            '$_firstFrame${StorageConstants.rollKeySeparator}'
-                '${StorageConstants.rollNegativeFileName}',
-          ]),
-        );
-      },
-    );
+      // Selecting the RAW frame and exporting its bundle loads its full
+      // developed JPEG and DNG negative on demand.
+      countingBlobs.resetCounts();
+      final controller = restarted.read(
+        filmicStudioControllerProvider.notifier,
+      );
+      controller.selectCapturedFrame(1);
+      final bundle = await controller.exportSelectedCaptureBundle();
+      expect(bundle, isNotNull);
+      expect(
+        countingBlobs.readKeys,
+        containsAll(<String>[
+          '$_firstFrame${StorageConstants.rollKeySeparator}'
+              '${StorageConstants.rollDevelopedFileName}',
+          '$_firstFrame${StorageConstants.rollKeySeparator}'
+              '${StorageConstants.rollNegativeFileName}',
+        ]),
+      );
+    });
 
     testWidgets(
       'a JPEG capture recorded after a DNG capture has null rawMetadata and '
@@ -357,10 +344,7 @@ void main() {
         late final FilmicStudioState afterJpeg;
         await tester.runAsync(() async {
           await selectCalibrationBench(container);
-          afterDng = await _benchCapture(
-            container,
-            CaptureMode.singleRawDng,
-          );
+          afterDng = await _benchCapture(container, CaptureMode.singleRawDng);
           afterJpeg = await _benchCapture(
             container,
             CaptureMode.singleFilmJpeg,
@@ -389,8 +373,9 @@ void main() {
 
         // Switching selection back to the DNG frame restores its rawMetadata,
         // and selecting the JPEG frame again clears inspectedDngMetadata.
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.selectCapturedFrame(1);
         expect(
           container.read(filmicStudioControllerProvider).inspectedDngMetadata,
@@ -497,34 +482,36 @@ void main() {
       },
     );
 
-    test('an unreadable roll index is moved aside intact and reported',
-        () async {
-      final locations = createTestStorageLocations();
-      final first = createTestContainer(locations: locations);
-      await selectCalibrationBench(first);
-      await _benchCapture(first, CaptureMode.singleFilmJpeg);
+    test(
+      'an unreadable roll index is moved aside intact and reported',
+      () async {
+        final locations = createTestStorageLocations();
+        final first = createTestContainer(locations: locations);
+        await selectCalibrationBench(first);
+        await _benchCapture(first, CaptureMode.singleFilmJpeg);
 
-      final index = File(
-        _rollPath(locations, <String>[StorageConstants.rollIndexFileName]),
-      );
-      const garbage = 'not json at all';
-      index.writeAsStringSync(garbage);
+        final index = File(
+          _rollPath(locations, <String>[StorageConstants.rollIndexFileName]),
+        );
+        const garbage = 'not json at all';
+        index.writeAsStringSync(garbage);
 
-      final restarted = createTestContainer(locations: locations);
-      final (restored, reports) = _collectReports(
-        () => restarted.read(filmicStudioControllerProvider),
-      );
-      expect(reports, hasLength(1));
-      expect(restored.capturedRoll, isEmpty);
-      final damaged = restored.damagedRollEntries.single;
-      expect(damaged.kind, RollDamageKind.indexUnreadable);
-      expect(File(damaged.location).readAsStringSync(), garbage);
-      expect(index.existsSync(), isFalse);
+        final restarted = createTestContainer(locations: locations);
+        final (restored, reports) = _collectReports(
+          () => restarted.read(filmicStudioControllerProvider),
+        );
+        expect(reports, hasLength(1));
+        expect(restored.capturedRoll, isEmpty);
+        final damaged = restored.damagedRollEntries.single;
+        expect(damaged.kind, RollDamageKind.indexUnreadable);
+        expect(File(damaged.location).readAsStringSync(), garbage);
+        expect(index.existsSync(), isFalse);
 
-      // The old frame folder is not overwritten by the next capture.
-      await selectCalibrationBench(restarted);
-      final next = await _benchCapture(restarted, CaptureMode.singleFilmJpeg);
-      expect(next.capturedRoll.first.id, _secondFrame);
-    });
+        // The old frame folder is not overwritten by the next capture.
+        await selectCalibrationBench(restarted);
+        final next = await _benchCapture(restarted, CaptureMode.singleFilmJpeg);
+        expect(next.capturedRoll.first.id, _secondFrame);
+      },
+    );
   });
 }

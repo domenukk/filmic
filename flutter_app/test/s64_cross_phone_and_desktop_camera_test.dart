@@ -151,8 +151,7 @@ void main() {
 
   setUp(installDefaultMockCameraChannel);
 
-  group('S64.2a Cross-Phone Capabilities, Fixed-Focus Spot-AE & Auto Macro',
-      () {
+  group('S64.2a Cross-Phone Capabilities, Fixed-Focus Spot-AE & Auto Macro', () {
     test(
       'fixed-focus UW + AF main + periscope tele supports tele->main close-focus handoff, never switches to 0.0 D UW, and switches fixed-focus taps to spotMeterOnly',
       () async {
@@ -191,8 +190,9 @@ void main() {
               );
             case 'setZoomFactor':
               final args = (call.arguments as Map).cast<String, Object?>();
-              zoomCalls
-                  .add((args[HardwareCameraArg.zoomFactor]! as num).toDouble());
+              zoomCalls.add(
+                (args[HardwareCameraArg.zoomFactor]! as num).toDouble(),
+              );
               return true;
             case 'setFocusMeteringPoint':
               focusMeterCalls += 1;
@@ -457,8 +457,7 @@ void main() {
     );
   });
 
-  group('S64.2a Linux V4L2 Control Probing & Real Desktop H.264 MP4 Recording',
-      () {
+  group('S64.2a Linux V4L2 Control Probing & Real Desktop H.264 MP4 Recording', () {
     test(
       'LinuxV4l2Camera.probe reports honest JPEG-only capabilities gated by v4l2-ctl --list-ctrls',
       () async {
@@ -555,22 +554,22 @@ User Controls
         }
         // Timeout termination check against a hanging subprocess:
         await expectLater(
-          DesktopProcessRunner.runWithTermination(
-            'sleep',
-            const <String>['30'],
-            timeout: const Duration(milliseconds: 80),
-          ),
+          DesktopProcessRunner.runWithTermination('sleep', const <String>[
+            '30',
+          ], timeout: const Duration(milliseconds: 80)),
           throwsA(isA<TimeoutException>()),
         );
 
-        final ffmpegCheck =
-            await Process.run('which', const <String>['ffmpeg']);
+        final ffmpegCheck = await Process.run('which', const <String>[
+          'ffmpeg',
+        ]);
         if (ffmpegCheck.exitCode != 0) {
           return;
         }
 
-        final tempDir =
-            await Directory.systemTemp.createTemp('filmic_desktop_mp4_');
+        final tempDir = await Directory.systemTemp.createTemp(
+          'filmic_desktop_mp4_',
+        );
         addTearDown(() => tempDir.deleteSync(recursive: true));
 
         const frameW = 160;
@@ -581,8 +580,8 @@ User Controls
           rgbBytes: _makeSolidRgb(frameW, frameH, 180, 90, 45),
         );
         final recorder = IoVideoRecorderService(
-          invokeRaw: (_, __) async => null,
-          invokeMap: (_, __) async => const <Object?, Object?>{},
+          invokeRaw: (_, _) async => null,
+          invokeMap: (_, _) async => const <Object?, Object?>{},
           resolveCaptureCacheDir: () async => tempDir,
           grabCurrentRgbFrame: () => latestFrame,
           forceDesktopFfmpegEncoder: true,

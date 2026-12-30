@@ -65,8 +65,9 @@ class _FilmStockRow extends StatelessWidget {
     return _FilmStockRow(
       tileKey: FilmicFilmLabKeys.loadSavedFilmic(entry.fileName),
       title: displayName,
-      tooltipMessage:
-          explanationText.isNotEmpty ? explanationText : displayName,
+      tooltipMessage: explanationText.isNotEmpty
+          ? explanationText
+          : displayName,
       accentColor: accentColor,
       isMonochrome: entry.recipe.monochromeMode && customArgb == null,
       isoLabel: isoLabel,
@@ -198,7 +199,8 @@ class _FilmStockRow extends StatelessWidget {
         const SizedBox(height: LayoutConstants.proToolsTallyGap),
         Padding(
           padding: EdgeInsets.only(
-            left: (_hasThumbnail
+            left:
+                (_hasThumbnail
                     ? _stockThumbWidthDp
                     : _stockCategoryDotDiameter) +
                 LayoutConstants.space6,

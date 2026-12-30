@@ -130,9 +130,7 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group(
-      'Wave S81: sleek video horizon/tilt, pinch-pan motion & timeline parity',
-      () {
+  group('Wave S81: sleek video horizon/tilt, pinch-pan motion & timeline parity', () {
     testWidgets(
       'Optics PERSPECTIVE is hidden on live camera, visible & interactive on photo and video clips, updates pinned keyframes, and interpolates across scrub',
       (tester) async {
@@ -148,11 +146,17 @@ void main() {
         await pumpS81FilmLab(tester, container, viewport: _desktopViewport);
         expect(find.byType(GrainAndOpticsPanel), findsOneWidget);
         expect(
-            find.byKey(FilmicFilmLabKeys.opticDialHorizonRoll), findsNothing);
+          find.byKey(FilmicFilmLabKeys.opticDialHorizonRoll),
+          findsNothing,
+        );
         expect(
-            find.byKey(FilmicFilmLabKeys.opticDialKeystonePitch), findsNothing);
+          find.byKey(FilmicFilmLabKeys.opticDialKeystonePitch),
+          findsNothing,
+        );
         expect(
-            find.byKey(FilmicFilmLabKeys.opticDialKeystoneYaw), findsNothing);
+          find.byKey(FilmicFilmLabKeys.opticDialKeystoneYaw),
+          findsNothing,
+        );
         expect(find.byKey(FilmicFilmLabKeys.opticDialCropZoom), findsNothing);
 
         // 2. Editing a captured photo shows both Crop Zoom AND Perspective dials.
@@ -191,13 +195,17 @@ void main() {
           ),
         );
         expect(
-            find.byKey(FilmicFilmLabKeys.opticDialHorizonRoll), findsOneWidget);
+          find.byKey(FilmicFilmLabKeys.opticDialHorizonRoll),
+          findsOneWidget,
+        );
         expect(
           find.byKey(FilmicFilmLabKeys.opticDialKeystonePitch),
           findsOneWidget,
         );
         expect(
-            find.byKey(FilmicFilmLabKeys.opticDialKeystoneYaw), findsOneWidget);
+          find.byKey(FilmicFilmLabKeys.opticDialKeystoneYaw),
+          findsOneWidget,
+        );
         expect(find.byKey(FilmicFilmLabKeys.opticDialCropZoom), findsOneWidget);
         ctrl.finishPhotoEdit(keepChanges: false);
 
@@ -230,13 +238,17 @@ void main() {
           ),
         );
         expect(
-            find.byKey(FilmicFilmLabKeys.opticDialHorizonRoll), findsOneWidget);
+          find.byKey(FilmicFilmLabKeys.opticDialHorizonRoll),
+          findsOneWidget,
+        );
         expect(
           find.byKey(FilmicFilmLabKeys.opticDialKeystonePitch),
           findsOneWidget,
         );
         expect(
-            find.byKey(FilmicFilmLabKeys.opticDialKeystoneYaw), findsOneWidget);
+          find.byKey(FilmicFilmLabKeys.opticDialKeystoneYaw),
+          findsOneWidget,
+        );
         expect(find.byKey(FilmicFilmLabKeys.opticDialCropZoom), findsNothing);
         expect(
           find.byKey(FilmicFilmLabKeys.filmLabPerspectiveGridOverlay),
@@ -279,8 +291,9 @@ void main() {
         ctrl
           ..seekVideoEditPreviewTimeMs(0)
           ..toggleVideoGradeKeyframeAtCurrentFrame();
-        final baseRecipe =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final baseRecipe = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         ctrl.updateRecipe(
           baseRecipe
               .withHorizonRollDeg(_startHorizonDeg)
@@ -314,8 +327,9 @@ void main() {
 
         // Scrub to 0.5 -> exact midpoint (0.0°, 0.0, -0.10); 0.25 -> cubic smoothstep!
         ctrl.seekVideoEditPreviewTimeMs(_midpointMs);
-        final midRecipe =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final midRecipe = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(midRecipe.horizonRollDeg, closeTo(0.0, _floatTolerance));
         expect(midRecipe.keystonePitch, closeTo(0.0, _floatTolerance));
         expect(
@@ -324,9 +338,11 @@ void main() {
         );
 
         ctrl.seekVideoEditPreviewTimeMs(_quarterMs);
-        final quarterRecipe =
-            container.read(filmicStudioControllerProvider).activeRecipe;
-        const expectedQuarterRoll = _startHorizonDeg +
+        final quarterRecipe = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
+        const expectedQuarterRoll =
+            _startHorizonDeg +
             (_endHorizonDeg - _startHorizonDeg) * _smoothstepQuarterExpected;
         expect(
           quarterRecipe.horizonRollDeg,
@@ -362,8 +378,9 @@ void main() {
           ..openSelectedPhotoInFilmLab();
         await pumpS81FilmLab(tester, container, viewport: _desktopViewport);
 
-        final stageFinder =
-            find.byKey(FilmicFilmLabKeys.videoReframeGestureStage);
+        final stageFinder = find.byKey(
+          FilmicFilmLabKeys.videoReframeGestureStage,
+        );
         expect(stageFinder, findsOneWidget);
         expect(
           find.byKey(FilmicFilmLabKeys.filmLabPerspectiveGridOverlay),
@@ -398,8 +415,9 @@ void main() {
           find.byKey(FilmicFilmLabKeys.filmLabPerspectiveGridOverlay),
           findsNothing,
         );
-        final afterPinch =
-            container.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final afterPinch = container
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         expect(afterPinch.cropZoom, closeTo(_targetPinchZoom, 0.08));
 
         // Single-finger drag on zoomed frame pans smoothly and shows transient grid.
@@ -417,8 +435,9 @@ void main() {
           find.byKey(FilmicFilmLabKeys.filmLabPerspectiveGridOverlay),
           findsNothing,
         );
-        final afterPan =
-            container.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final afterPan = container
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         expect(afterPan.panX, greaterThan(0.02));
         expect(afterPan.panY, lessThan(-0.02));
 
@@ -427,8 +446,9 @@ void main() {
         await tester.pump(_doubleTapGap);
         await tester.tapAt(center);
         await tester.pumpAndSettle();
-        final afterReset =
-            container.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final afterReset = container
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         expect(afterReset.reframe.isIdentity, isTrue);
         expect(afterReset.panX, closeTo(0.0, _floatTolerance));
         expect(afterReset.panY, closeTo(0.0, _floatTolerance));
@@ -455,8 +475,9 @@ void main() {
           ),
           findsOneWidget,
         );
-        final zoomDialFinder =
-            find.byKey(FilmicFilmLabKeys.videoCropZoomSlider);
+        final zoomDialFinder = find.byKey(
+          FilmicFilmLabKeys.videoCropZoomSlider,
+        );
         expect(
           find.ancestor(
             of: zoomDialFinder,
@@ -464,8 +485,9 @@ void main() {
           ),
           findsOneWidget,
         );
-        final zoomDrag =
-            await tester.startGesture(tester.getCenter(zoomDialFinder));
+        final zoomDrag = await tester.startGesture(
+          tester.getCenter(zoomDialFinder),
+        );
         await zoomDrag.moveBy(_zoomDialDragDelta);
         await tester.pump(_pumpStep);
         expect(
@@ -530,12 +552,15 @@ void main() {
 
         // Scrub to midpoint (0.5) -> smoothstep(0.5) == 0.5 -> (1.30×, +0.15, -0.10).
         ctrl.scrubVideoPreviewFraction(0.5);
-        final midClip =
-            container.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final midClip = container
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         expect(
           midClip.cropZoom,
-          closeTo((VideoFrameReframe.minZoom + _targetPinchZoom) * 0.5,
-              _floatTolerance),
+          closeTo(
+            (VideoFrameReframe.minZoom + _targetPinchZoom) * 0.5,
+            _floatTolerance,
+          ),
         );
         expect(midClip.panX, closeTo(_targetPanX * 0.5, _floatTolerance));
         expect(midClip.panY, closeTo(_targetPanY * 0.5, _floatTolerance));

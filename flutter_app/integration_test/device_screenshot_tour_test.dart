@@ -129,7 +129,9 @@ Future<void> _videoStops(DeviceSession s, DeviceReport r) async {
     );
   } else {
     r.info(
-        _section, 'skipped 09_video_recording_sdr (recording did not start)');
+      _section,
+      'skipped 09_video_recording_sdr (recording did not start)',
+    );
   }
   s.controller.setCaptureMode(CaptureMode.photo);
   await pumpFor(s.tester, _settleDuration);
@@ -158,8 +160,12 @@ Future<void> _filmLabStops(DeviceSession s, DeviceReport r) async {
   s.controller.selectFilmLabSection(FilmLabSection.splitToning);
   await _shot(s, r, '16_film_lab_chemistry');
   _checkPreviewClearOfSheet(s, r, 'live resting sheet');
-  await _expandedSheetStops(s, r,
-      label: 'live', shotName: '18_film_lab_expanded');
+  await _expandedSheetStops(
+    s,
+    r,
+    label: 'live',
+    shotName: '18_film_lab_expanded',
+  );
   s.controller
     ..selectFilmLabSection(FilmLabSection.filmStocks)
     ..selectWorkspace(WorkspaceTab.viewfinder);
@@ -169,7 +175,8 @@ Future<void> _filmLabStops(DeviceSession s, DeviceReport r) async {
 Rect? _rectOf(DeviceSession s, Finder finder) =>
     finder.evaluate().isEmpty ? null : s.tester.getRect(finder.first);
 
-String _fmtRect(Rect rect) => '${rect.left.toStringAsFixed(0)},'
+String _fmtRect(Rect rect) =>
+    '${rect.left.toStringAsFixed(0)},'
     '${rect.top.toStringAsFixed(0)} '
     '${rect.width.toStringAsFixed(0)}x${rect.height.toStringAsFixed(0)}';
 
@@ -202,8 +209,10 @@ Future<void> _expandedSheetStops(
     r.check(false, _uiSection, '$label: sheet drag handle is on screen');
     return;
   }
-  final restingSheet =
-      _rectOf(s, find.byKey(FilmicFilmLabKeys.filmLabOverlaySheet));
+  final restingSheet = _rectOf(
+    s,
+    find.byKey(FilmicFilmLabKeys.filmLabOverlaySheet),
+  );
   await _reportFrameTimes(
     s,
     r,
@@ -253,8 +262,9 @@ Future<void> _expandedSheetStops(
   await _shot(s, r, shotName);
 
   if (s.state.activeFilmLabSection == FilmLabSection.splitToning) {
-    final filterStack =
-        find.byKey(S92UiPolishKeys.chemistryFilterStackDisclosure);
+    final filterStack = find.byKey(
+      S92UiPolishKeys.chemistryFilterStackDisclosure,
+    );
     if (filterStack.evaluate().isNotEmpty) {
       await s.tester.ensureVisible(filterStack.first);
       await pumpFor(s.tester, _settleDuration);
@@ -279,8 +289,10 @@ Future<void> _expandedSheetStops(
     ),
   );
   await pumpFor(s.tester, _settleDuration);
-  final collapsed =
-      _rectOf(s, find.byKey(FilmicFilmLabKeys.filmLabOverlaySheet));
+  final collapsed = _rectOf(
+    s,
+    find.byKey(FilmicFilmLabKeys.filmLabOverlaySheet),
+  );
   if (collapsed != null && restingSheet != null) {
     r.check(
       (collapsed.height - restingSheet.height).abs() <= _geometryTolerancePx &&
@@ -559,8 +571,10 @@ Future<void> _sidewaysLiveStops(
 
 /// Side dock geometry, the overlay toggle, and drag-to-resize on the seam.
 Future<void> _sideDockStops(DeviceSession s, DeviceReport r) async {
-  final split =
-      _rectOf(s, find.byKey(FilmicFilmLabKeys.filmLabTabletSplitLayout));
+  final split = _rectOf(
+    s,
+    find.byKey(FilmicFilmLabKeys.filmLabTabletSplitLayout),
+  );
   final dockedPreview = _rectOf(s, find.byType(FilmLabWorkspacePreviewStack));
   if (!r.check(
     split != null && dockedPreview != null,
@@ -574,8 +588,9 @@ Future<void> _sideDockStops(DeviceSession s, DeviceReport r) async {
     'sideways: stage ${_fmtRect(split!)} preview ${_fmtRect(dockedPreview!)}',
   );
 
-  final overlayToggle =
-      find.byKey(S92UiPolishKeys.filmLabSideDockOverlayToggle);
+  final overlayToggle = find.byKey(
+    S92UiPolishKeys.filmLabSideDockOverlayToggle,
+  );
   if (r.check(
     overlayToggle.evaluate().isNotEmpty,
     _uiSection,
@@ -590,8 +605,10 @@ Future<void> _sideDockStops(DeviceSession s, DeviceReport r) async {
     );
     await s.tester.tap(overlayToggle.first, warnIfMissed: false);
     await pumpFor(s.tester, _settleDuration);
-    final overlayPreview =
-        _rectOf(s, find.byType(FilmLabWorkspacePreviewStack));
+    final overlayPreview = _rectOf(
+      s,
+      find.byType(FilmLabWorkspacePreviewStack),
+    );
     r.check(
       overlayPreview != null &&
           overlayPreview.width * overlayPreview.height >

@@ -39,8 +39,9 @@ void main() {
     hyperfocalDistanceM: 21.16,
   );
 
-  testWidgets('autofocus omits redundant AF badge in resting viewfinder',
-      (tester) async {
+  testWidgets('autofocus omits redundant AF badge in resting viewfinder', (
+    tester,
+  ) async {
     await _pumpBadge(tester, near, isAutoFocus: true);
     expect(tester.getSize(find.byKey(_badgeKey)), equals(Size.zero));
     expect(find.byType(DepthOfFieldZoneVectorIcon), findsNothing);
@@ -52,8 +53,9 @@ void main() {
     expect(find.text(far.summaryLabel), findsNothing);
   });
 
-  testWidgets('manual focus shows the zone with a stable width',
-      (tester) async {
+  testWidgets('manual focus shows the zone with a stable width', (
+    tester,
+  ) async {
     await _pumpBadge(tester, near, isAutoFocus: false);
     expect(find.text(near.summaryLabel), findsOneWidget);
     final nearSize = tester.getSize(find.byKey(_badgeKey));

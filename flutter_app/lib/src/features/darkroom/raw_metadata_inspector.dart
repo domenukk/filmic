@@ -216,8 +216,9 @@ class RawMetadataInspector extends StatelessWidget {
     final make = rawMake.trim();
     final model = rawModel.trim();
     final cleanMake = _syntheticCameraPlaceholders.contains(make) ? '' : make;
-    final cleanModel =
-        _syntheticCameraPlaceholders.contains(model) ? '' : model;
+    final cleanModel = _syntheticCameraPlaceholders.contains(model)
+        ? ''
+        : model;
     if (cleanMake.isEmpty && cleanModel.isEmpty) {
       return '';
     }
@@ -236,7 +237,8 @@ class RawMetadataInspector extends StatelessWidget {
 
   String _formatExposureSummary(CapturedFrameRecord rec) {
     final ev = rec.recipeSnapshot.exposureCompensation;
-    final hasEv = ev.isFinite &&
+    final hasEv =
+        ev.isFinite &&
         ev.abs() >= LayoutConstants.exposureCompVisibleThresholdEv;
     if (!showExposureSummary) {
       return hasEv ? AppConstants.formatSignedEv(ev) : '';
@@ -261,10 +263,12 @@ class RawMetadataInspector extends StatelessWidget {
 
   String _formatFocusAndDrSummary(CapturedFrameRecord rec) {
     final hasFocus = rec.focusDistanceM.isFinite && rec.focusDistanceM > 0.0;
-    final focusText =
-        hasFocus ? AppConstants.formatHudFocusDistance(rec.focusDistanceM) : '';
-    final dr =
-        showDynamicRangeInFocus ? rec.summary.scopes.dynamicRangeStops : 0.0;
+    final focusText = hasFocus
+        ? AppConstants.formatHudFocusDistance(rec.focusDistanceM)
+        : '';
+    final dr = showDynamicRangeInFocus
+        ? rec.summary.scopes.dynamicRangeStops
+        : 0.0;
     final hasDr = dr.isFinite && dr > 0.0;
     if (focusText.isNotEmpty && hasDr) {
       return '$focusText${StringConstants.readoutSeparator}'
@@ -316,7 +320,8 @@ class RawMetadataInspector extends StatelessWidget {
           b > 0.0) {
         final rn = r / g;
         final bn = b / g;
-        final isUnitary = (rn - 1.0).abs() <= _unitaryWbEpsilon &&
+        final isUnitary =
+            (rn - 1.0).abs() <= _unitaryWbEpsilon &&
             (bn - 1.0).abs() <= _unitaryWbEpsilon;
         if (!isUnitary) {
           return '$_wbRedPrefix${rn.toStringAsFixed(_wbFractionDigits)}$_wbMultiplierSuffix'
@@ -405,8 +410,8 @@ class RawMetadataInspector extends StatelessWidget {
     ];
     final pipelineStr = clip.is10BitLog
         ? (clip.logSourceLabel.isNotEmpty
-            ? '${FilmicDarkroomStrings.videoPipeline10BitLogPrefix} (${clip.logSourceLabel})'
-            : FilmicDarkroomStrings.videoPipeline10BitLogPrefix)
+              ? '${FilmicDarkroomStrings.videoPipeline10BitLogPrefix} (${clip.logSourceLabel})'
+              : FilmicDarkroomStrings.videoPipeline10BitLogPrefix)
         : FilmicDarkroomStrings.videoPipeline8BitSdrLabel;
     final baseStock = videoStockLabel ?? clip.stockId.name;
     final stockStr = clip.pushPullStop == FilmPushPullStop.boxSpeed
@@ -438,8 +443,9 @@ class RawMetadataInspector extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final baseStyle =
-        isCompact ? FilmicTheme.captionMonoStyle : FilmicTheme.bodyMonoStyle;
+    final baseStyle = isCompact
+        ? FilmicTheme.captionMonoStyle
+        : FilmicTheme.bodyMonoStyle;
     final labelStyle = baseStyle.copyWith(
       color: FilmicColors.seleniumSecondary,
       fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
@@ -449,10 +455,12 @@ class RawMetadataInspector extends StatelessWidget {
       fontWeight: FontWeight.w600,
       fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
     );
-    final cellVerticalPad =
-        isCompact ? LayoutConstants.space2 : LayoutConstants.space6;
-    final exposureLabel =
-        showExposureSummary ? _labelExposure : _labelExposureBias;
+    final cellVerticalPad = isCompact
+        ? LayoutConstants.space2
+        : LayoutConstants.space6;
+    final exposureLabel = showExposureSummary
+        ? _labelExposure
+        : _labelExposureBias;
 
     if (rec == null && clip != null) {
       final rows = _buildVideoRowSpecs(clip);
@@ -472,26 +480,24 @@ class RawMetadataInspector extends StatelessWidget {
       final dimensionsStr = _formatDimensionsSummary(
         rec.summary.width,
         rec.summary.height,
-        framingMask:
-            rec.showFullNegative ? null : rec.recipeSnapshot.typedFramingMask,
+        framingMask: rec.showFullNegative
+            ? null
+            : rec.recipeSnapshot.typedFramingMask,
       );
       final gps = showLocationRow ? rec.gps : null;
-      final nonRawRows = _packFieldsIntoRows(
-        <(String, String)>[
-          (
-            _labelCamera,
-            _cleanMakeModel(rec.cameraMake ?? '', rec.cameraModel ?? '')
-          ),
-          (_labelLens, _formatLensSummary(rec)),
-          (_labelResolution, dimensionsStr),
-          (_labelFiles, _formatFilesSummary(rec)),
-          (exposureLabel, _formatExposureSummary(rec)),
-          (_labelWb, _formatWbSummary(null, rec)),
-          (_labelFocus, _formatFocusAndDrSummary(rec)),
-          (_labelFormat, rec.photoFormat.label),
-        ],
-        fullWidthLocation: gps != null ? formatGpsDms(gps) : null,
-      );
+      final nonRawRows = _packFieldsIntoRows(<(String, String)>[
+        (
+          _labelCamera,
+          _cleanMakeModel(rec.cameraMake ?? '', rec.cameraModel ?? ''),
+        ),
+        (_labelLens, _formatLensSummary(rec)),
+        (_labelResolution, dimensionsStr),
+        (_labelFiles, _formatFilesSummary(rec)),
+        (exposureLabel, _formatExposureSummary(rec)),
+        (_labelWb, _formatWbSummary(null, rec)),
+        (_labelFocus, _formatFocusAndDrSummary(rec)),
+        (_labelFormat, rec.photoFormat.label),
+      ], fullWidthLocation: gps != null ? formatGpsDms(gps) : null);
       if (nonRawRows.isEmpty) {
         return const SizedBox.shrink();
       }
@@ -509,9 +515,10 @@ class RawMetadataInspector extends StatelessWidget {
     final cameraStr = cameraFromRaw.isNotEmpty
         ? cameraFromRaw
         : (rec != null
-            ? _cleanMakeModel(rec.cameraMake ?? '', rec.cameraModel ?? '')
-            : '');
-    final hasRenderedDims = rec != null &&
+              ? _cleanMakeModel(rec.cameraMake ?? '', rec.cameraModel ?? '')
+              : '');
+    final hasRenderedDims =
+        rec != null &&
         !rec.isRawOnly &&
         rec.summary.width > 0 &&
         rec.summary.height > 0;
@@ -525,19 +532,16 @@ class RawMetadataInspector extends StatelessWidget {
           : null,
     );
     final gps = showLocationRow ? rec?.gps : null;
-    final rowSpecs = _packFieldsIntoRows(
-      <(String, String)>[
-        (_labelCamera, cameraStr),
-        (_labelLens, _formatLensSummary(rec)),
-        (_labelResolution, resStr),
-        (_labelFiles, _formatFilesSummary(rec)),
-        (_labelWb, _formatWbSummary(rawMeta, rec)),
-        if (rec != null) (_labelFocus, _formatFocusAndDrSummary(rec)),
-        if (rec != null) (exposureLabel, _formatExposureSummary(rec)),
-        (_labelSensor, _formatSensorPattern(rawMeta.cfaPattern)),
-      ],
-      fullWidthLocation: gps != null ? formatGpsDms(gps) : null,
-    );
+    final rowSpecs = _packFieldsIntoRows(<(String, String)>[
+      (_labelCamera, cameraStr),
+      (_labelLens, _formatLensSummary(rec)),
+      (_labelResolution, resStr),
+      (_labelFiles, _formatFilesSummary(rec)),
+      (_labelWb, _formatWbSummary(rawMeta, rec)),
+      if (rec != null) (_labelFocus, _formatFocusAndDrSummary(rec)),
+      if (rec != null) (exposureLabel, _formatExposureSummary(rec)),
+      (_labelSensor, _formatSensorPattern(rawMeta.cfaPattern)),
+    ], fullWidthLocation: gps != null ? formatGpsDms(gps) : null);
     if (rowSpecs.isEmpty) {
       return const SizedBox.shrink();
     }

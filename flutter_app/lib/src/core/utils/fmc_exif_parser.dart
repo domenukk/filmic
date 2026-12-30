@@ -37,10 +37,10 @@ final class ParsedPhotoExif {
   /// Effective focal length for roll/HUD display, preferring 35mm-equivalent when present.
   double? get effectiveFocalLengthMm =>
       (focalLength35mmEquiv != null && focalLength35mmEquiv! > 0.0)
-          ? focalLength35mmEquiv
-          : ((focalLengthMm != null && focalLengthMm! > 0.0)
-              ? focalLengthMm
-              : null);
+      ? focalLength35mmEquiv
+      : ((focalLengthMm != null && focalLengthMm! > 0.0)
+            ? focalLengthMm
+            : null);
 }
 
 /// Thin FFI facade delegating 100% of binary EXIF/TIFF/GPS/timestamp parsing to Rust (`img-meta`).

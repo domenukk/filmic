@@ -32,10 +32,7 @@ enum DarkroomStackChipAction {
     itemKey: FilmicDarkroomKeys.darkroomStackChipDeleteItem,
   );
 
-  const DarkroomStackChipAction({
-    required this.label,
-    required this.itemKey,
-  });
+  const DarkroomStackChipAction({required this.label, required this.itemKey});
 
   final String label;
   final Key itemKey;
@@ -50,52 +47,50 @@ class DarkroomStackSwitcherPill extends StatefulWidget {
     required PhotoRollItem item,
     required CapturedFrameRecord selectedCapture,
     required FilmicStudioController controller,
-  })  : stackId = item.stackId,
-        activeRenderId = selectedCapture.id,
-        canAddVariant = !selectedCapture.isDeveloping,
-        variants = buildPhotoStackVariantEntries(item),
-        onSelectRender = ((renderId) =>
-            controller.selectStackRender(item.stackId, renderId)),
-        onAddRender = (() => unawaited(
-              controller.duplicateCaptureAsNewRender(
-                sourceRenderId: selectedCapture.id,
-              ),
-            )),
-        onDuplicateRender = ((renderId) => unawaited(
-              controller.duplicateCaptureAsNewRender(sourceRenderId: renderId),
-            )),
-        onDeleteRender = ((renderId) => unawaited(
-              controller.trashRollItemById(item.stackId, renderId: renderId),
-            ));
+  }) : stackId = item.stackId,
+       activeRenderId = selectedCapture.id,
+       canAddVariant = !selectedCapture.isDeveloping,
+       variants = buildPhotoStackVariantEntries(item),
+       onSelectRender = ((renderId) =>
+           controller.selectStackRender(item.stackId, renderId)),
+       onAddRender = (() => unawaited(
+         controller.duplicateCaptureAsNewRender(
+           sourceRenderId: selectedCapture.id,
+         ),
+       )),
+       onDuplicateRender = ((renderId) => unawaited(
+         controller.duplicateCaptureAsNewRender(sourceRenderId: renderId),
+       )),
+       onDeleteRender = ((renderId) => unawaited(
+         controller.trashRollItemById(item.stackId, renderId: renderId),
+       ));
 
   DarkroomStackSwitcherPill.forVideo({
     super.key,
     required VideoRollItem clip,
     required FilmicStudioState studioState,
     required FilmicStudioController controller,
-  })  : stackId = clip.effectiveStackId,
-        activeRenderId = clip.id,
-        canAddVariant = !clip.isDeveloping,
-        variants = buildVideoStackVariantEntries(
-          clip,
-          filmStockCatalog: studioState.filmStockCatalog,
-        ),
-        onSelectRender = ((renderId) => controller.selectVideoStackRender(
-              clip.effectiveStackId,
-              renderId,
-            )),
-        onAddRender = (() => unawaited(
-              controller.duplicateVideoClipAsNewRender(sourceClipId: clip.id),
-            )),
-        onDuplicateRender = ((renderId) => unawaited(
-              controller.duplicateVideoClipAsNewRender(sourceClipId: renderId),
-            )),
-        onDeleteRender = ((renderId) => unawaited(
-              controller.trashRollItemById(
-                clip.effectiveStackId,
-                renderId: renderId,
-              ),
-            ));
+  }) : stackId = clip.effectiveStackId,
+       activeRenderId = clip.id,
+       canAddVariant = !clip.isDeveloping,
+       variants = buildVideoStackVariantEntries(
+         clip,
+         filmStockCatalog: studioState.filmStockCatalog,
+       ),
+       onSelectRender = ((renderId) =>
+           controller.selectVideoStackRender(clip.effectiveStackId, renderId)),
+       onAddRender = (() => unawaited(
+         controller.duplicateVideoClipAsNewRender(sourceClipId: clip.id),
+       )),
+       onDuplicateRender = ((renderId) => unawaited(
+         controller.duplicateVideoClipAsNewRender(sourceClipId: renderId),
+       )),
+       onDeleteRender = ((renderId) => unawaited(
+         controller.trashRollItemById(
+           clip.effectiveStackId,
+           renderId: renderId,
+         ),
+       ));
 
   static const Key pillKey = FilmicDarkroomKeys.darkroomStackSwitcherPill;
   static const Key addRenderButtonKey =
@@ -287,13 +282,13 @@ class _DarkroomStackSwitcherPillState extends State<DarkroomStackSwitcherPill> {
   Widget _buildChipMenuLeadingIcon(DarkroomStackChipAction action) =>
       switch (action) {
         DarkroomStackChipAction.duplicate => const StackAddRenderVectorIcon(
-            size: _chipMenuIconSize,
-            color: FilmicColors.seleniumSecondary,
-          ),
+          size: _chipMenuIconSize,
+          color: FilmicColors.seleniumSecondary,
+        ),
         DarkroomStackChipAction.deleteVersion => const TrashCanVectorIcon(
-            size: _chipMenuIconSize,
-            color: FilmicColors.seleniumSecondary,
-          ),
+          size: _chipMenuIconSize,
+          color: FilmicColors.seleniumSecondary,
+        ),
       };
 
   void _dispatchChipAction(DarkroomStackChipAction action, String renderId) {
@@ -330,9 +325,7 @@ class _DarkroomStackSwitcherPillState extends State<DarkroomStackSwitcherPill> {
         overflow: TextOverflow.ellipsis,
         style: FilmicTheme.captionMonoStyle.copyWith(
           color: FilmicColors.silverHalidePrimary,
-          fontFeatures: const <ui.FontFeature>[
-            ui.FontFeature.tabularFigures(),
-          ],
+          fontFeatures: const <ui.FontFeature>[ui.FontFeature.tabularFigures()],
         ),
       ),
     );
@@ -365,7 +358,7 @@ class _DarkroomStackSwitcherPillState extends State<DarkroomStackSwitcherPill> {
     final canOpenQuickActions = !render.isDeveloping;
     final tooltipMessage = canOpenQuickActions
         ? '$label${StringConstants.readoutSeparator}'
-            '${FilmicDarkroomStrings.darkroomStackChipActionsHint}'
+              '${FilmicDarkroomStrings.darkroomStackChipActionsHint}'
         : label;
 
     return MenuAnchor(
@@ -432,11 +425,13 @@ class _DarkroomStackSwitcherPillState extends State<DarkroomStackSwitcherPill> {
               key: _keyForVariant(render.id),
               type: MaterialType.transparency,
               child: InkWell(
-                borderRadius:
-                    BorderRadius.circular(LayoutConstants.radiusSmall),
+                borderRadius: BorderRadius.circular(
+                  LayoutConstants.radiusSmall,
+                ),
                 onTap: selectThisRender,
-                onLongPress:
-                    canOpenQuickActions ? toggleQuickActionsMenu : null,
+                onLongPress: canOpenQuickActions
+                    ? toggleQuickActionsMenu
+                    : null,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
                     minWidth: LayoutConstants.minTouchTargetSize,
@@ -519,9 +514,7 @@ class _DarkroomStackSwitcherPillState extends State<DarkroomStackSwitcherPill> {
       fontSize: LayoutConstants.fontMicro,
       color: FilmicColors.seleniumSecondary,
       fontWeight: FontWeight.w600,
-      fontFeatures: const <ui.FontFeature>[
-        ui.FontFeature.tabularFigures(),
-      ],
+      fontFeatures: const <ui.FontFeature>[ui.FontFeature.tabularFigures()],
     );
 
     final chipsRow = NotificationListener<ScrollMetricsNotification>(
@@ -582,7 +575,8 @@ class _DarkroomStackSwitcherPillState extends State<DarkroomStackSwitcherPill> {
                   preferBelow: false,
                   child: Padding(
                     padding: const EdgeInsets.only(
-                      bottom: LayoutConstants.proToolsTallyGap +
+                      bottom:
+                          LayoutConstants.proToolsTallyGap +
                           LayoutConstants.proToolsTallyThickness,
                     ),
                     child: Row(

@@ -22,7 +22,8 @@ Widget _buildAnimatedRecipeVectorPaint({
     Color color,
     Color accentColor,
     double progress,
-  ) painterBuilder,
+  )
+  painterBuilder,
 }) {
   final effectiveColor = color ?? FilmicColors.silverHalidePrimary;
   final effectiveAccent = accentColor ?? FilmicColors.brassDialAccent;
@@ -91,10 +92,10 @@ class SaveToLibraryVectorIcon extends StatelessWidget {
       pulseProgress: pulseProgress,
       painterBuilder: (effectiveColor, effectiveAccent, progress) =>
           _RecipeSaveVectorPainter(
-        color: effectiveColor,
-        accentColor: effectiveAccent,
-        progress: progress,
-      ),
+            color: effectiveColor,
+            accentColor: effectiveAccent,
+            progress: progress,
+          ),
     );
   }
 }
@@ -195,10 +196,10 @@ class FilmSimExtractVectorIcon extends StatelessWidget {
       pulseProgress: pulseProgress,
       painterBuilder: (effectiveColor, effectiveAccent, progress) =>
           _FilmSimExtractVectorPainter(
-        color: effectiveColor,
-        accentColor: effectiveAccent,
-        progress: progress,
-      ),
+            color: effectiveColor,
+            accentColor: effectiveAccent,
+            progress: progress,
+          ),
     );
   }
 }
@@ -301,10 +302,10 @@ class RecipeFileExportVectorIcon extends StatelessWidget {
       pulseProgress: pulseProgress,
       painterBuilder: (effectiveColor, effectiveAccent, progress) =>
           _RecipeFileExportVectorPainter(
-        color: effectiveColor,
-        accentColor: effectiveAccent,
-        progress: progress,
-      ),
+            color: effectiveColor,
+            accentColor: effectiveAccent,
+            progress: progress,
+          ),
     );
   }
 }
@@ -399,10 +400,10 @@ class RecipeLinkVectorIcon extends StatelessWidget {
       pulseProgress: pulseProgress,
       painterBuilder: (effectiveColor, effectiveAccent, progress) =>
           _RecipeImportLoadVectorPainter(
-        color: effectiveColor,
-        accentColor: effectiveAccent,
-        progress: progress,
-      ),
+            color: effectiveColor,
+            accentColor: effectiveAccent,
+            progress: progress,
+          ),
     );
   }
 }

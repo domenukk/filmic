@@ -108,11 +108,10 @@ final class VideoFrameReframe {
   final double panY;
 
   VideoFrameReframe get sanitized => VideoFrameReframe(
-        cropZoom:
-            cropZoom.isFinite ? cropZoom.clamp(minZoom, maxZoom) : minZoom,
-        panX: panX.isFinite ? panX.clamp(-maxPan, maxPan) : 0.0,
-        panY: panY.isFinite ? panY.clamp(-maxPan, maxPan) : 0.0,
-      );
+    cropZoom: cropZoom.isFinite ? cropZoom.clamp(minZoom, maxZoom) : minZoom,
+    panX: panX.isFinite ? panX.clamp(-maxPan, maxPan) : 0.0,
+    panY: panY.isFinite ? panY.clamp(-maxPan, maxPan) : 0.0,
+  );
 
   bool get isIdentity =>
       (sanitized.cropZoom - minZoom).abs() <= identityZoomEpsilon;
@@ -185,11 +184,8 @@ final class VideoGradeKeyframe {
   /// Interpolation easing applied across the span starting at this keyframe.
   final KeyframeEasing easing;
 
-  VideoFrameReframe get reframe => VideoFrameReframe(
-        cropZoom: cropZoom,
-        panX: panX,
-        panY: panY,
-      ).sanitized;
+  VideoFrameReframe get reframe =>
+      VideoFrameReframe(cropZoom: cropZoom, panX: panX, panY: panY).sanitized;
 
   double get clampedFraction =>
       timeFraction.isFinite ? timeFraction.clamp(0.0, 1.0) : 0.0;
@@ -279,9 +275,9 @@ double _evaluateEasingFallback(KeyframeEasing easing, double rawT) {
     KeyframeEasing.step => t >= 1.0 ? 1.0 : 0.0,
     KeyframeEasing.easeIn => t * t * t,
     KeyframeEasing.easeOut => () {
-        final inv = 1.0 - t;
-        return 1.0 - inv * inv * inv;
-      }(),
+      final inv = 1.0 - t;
+      return 1.0 - inv * inv * inv;
+    }(),
     KeyframeEasing.smoothstep =>
       t * t * (_smoothstepThree - _smoothstepTwo * t),
   };
@@ -341,20 +337,19 @@ ColorBalanceThreeWay _lerpColorBalanceThreeWay(
   ColorBalanceThreeWay a,
   ColorBalanceThreeWay b,
   double t,
-) =>
-    ColorBalanceThreeWay(
-      shadowLuma: _lerp(a.shadowLuma, b.shadowLuma, t),
-      midtoneHueDeg: _lerpWheelHueDeg(
-        a.midtoneHueDeg,
-        a.midtoneSaturation,
-        b.midtoneHueDeg,
-        b.midtoneSaturation,
-        t,
-      ),
-      midtoneSaturation: _lerp(a.midtoneSaturation, b.midtoneSaturation, t),
-      midtoneLuma: _lerp(a.midtoneLuma, b.midtoneLuma, t),
-      highlightLuma: _lerp(a.highlightLuma, b.highlightLuma, t),
-    );
+) => ColorBalanceThreeWay(
+  shadowLuma: _lerp(a.shadowLuma, b.shadowLuma, t),
+  midtoneHueDeg: _lerpWheelHueDeg(
+    a.midtoneHueDeg,
+    a.midtoneSaturation,
+    b.midtoneHueDeg,
+    b.midtoneSaturation,
+    t,
+  ),
+  midtoneSaturation: _lerp(a.midtoneSaturation, b.midtoneSaturation, t),
+  midtoneLuma: _lerp(a.midtoneLuma, b.midtoneLuma, t),
+  highlightLuma: _lerp(a.highlightLuma, b.highlightLuma, t),
+);
 
 /// Interpolates two [FilmRecipe] snapshots using [easing], delegating directly
 /// to the Rust FRB SSOT (`lerpFilmRecipeWithEasing`) whenever initialized.
@@ -388,8 +383,11 @@ FilmRecipe interpolateVideoRecipeWithEasing(
     tint: _lerp(a.tint, b.tint, t),
     awbShiftKelvin: _lerp(a.awbShiftKelvin, b.awbShiftKelvin, t),
     awbShiftTint: _lerp(a.awbShiftTint, b.awbShiftTint, t),
-    exposureCompensation:
-        _lerp(a.exposureCompensation, b.exposureCompensation, t),
+    exposureCompensation: _lerp(
+      a.exposureCompensation,
+      b.exposureCompensation,
+      t,
+    ),
     defaultExposureEv: _lerp(a.defaultExposureEv, b.defaultExposureEv, t),
     shadowLift: _lerp(a.shadowLift, b.shadowLift, t),
     highlightRolloff: _lerp(a.highlightRolloff, b.highlightRolloff, t),
@@ -418,10 +416,16 @@ FilmRecipe interpolateVideoRecipeWithEasing(
     halationAmount: _lerp(a.halationAmount, b.halationAmount, t),
     grainAmount: _lerp(a.grainAmount, b.grainAmount, t),
     grainRoughness: _lerp(a.grainRoughness, b.grainRoughness, t),
-    grainColorCorrelation:
-        _lerp(a.grainColorCorrelation, b.grainColorCorrelation, t),
-    chromaticAberrationAmount:
-        _lerp(a.chromaticAberrationAmount, b.chromaticAberrationAmount, t),
+    grainColorCorrelation: _lerp(
+      a.grainColorCorrelation,
+      b.grainColorCorrelation,
+      t,
+    ),
+    chromaticAberrationAmount: _lerp(
+      a.chromaticAberrationAmount,
+      b.chromaticAberrationAmount,
+      t,
+    ),
     colorMatrix: _lerpColorMatrix(a.colorMatrix, b.colorMatrix, t),
     hslSatReds: _lerp(a.hslSatReds, b.hslSatReds, t),
     hslSatOranges: _lerp(a.hslSatOranges, b.hslSatOranges, t),
@@ -448,11 +452,17 @@ FilmRecipe interpolateVideoRecipeWithEasing(
     hslHuePurple: _lerp(a.hslHuePurple, b.hslHuePurple, t),
     hslHueMagenta: _lerp(a.hslHueMagenta, b.hslHueMagenta, t),
     splitShadowHue: _lerpHueDeg(a.splitShadowHue, b.splitShadowHue, t),
-    splitShadowSaturation:
-        _lerp(a.splitShadowSaturation, b.splitShadowSaturation, t),
+    splitShadowSaturation: _lerp(
+      a.splitShadowSaturation,
+      b.splitShadowSaturation,
+      t,
+    ),
     splitHighlightHue: _lerpHueDeg(a.splitHighlightHue, b.splitHighlightHue, t),
-    splitHighlightSaturation:
-        _lerp(a.splitHighlightSaturation, b.splitHighlightSaturation, t),
+    splitHighlightSaturation: _lerp(
+      a.splitHighlightSaturation,
+      b.splitHighlightSaturation,
+      t,
+    ),
     splitBalance: _lerp(a.splitBalance, b.splitBalance, t),
     blackLevel: _lerp(a.blackLevel, b.blackLevel, t),
     dpcThreshold: _lerp(a.dpcThreshold, b.dpcThreshold, t),
@@ -460,22 +470,40 @@ FilmRecipe interpolateVideoRecipeWithEasing(
     lensShadingR: _lerp(a.lensShadingR, b.lensShadingR, t),
     lensShadingG: _lerp(a.lensShadingG, b.lensShadingG, t),
     lensShadingB: _lerp(a.lensShadingB, b.lensShadingB, t),
-    localTonemapStrength:
-        _lerp(a.localTonemapStrength, b.localTonemapStrength, t),
-    flareAnamorphicStreak:
-        _lerp(a.flareAnamorphicStreak, b.flareAnamorphicStreak, t),
+    localTonemapStrength: _lerp(
+      a.localTonemapStrength,
+      b.localTonemapStrength,
+      t,
+    ),
+    flareAnamorphicStreak: _lerp(
+      a.flareAnamorphicStreak,
+      b.flareAnamorphicStreak,
+      t,
+    ),
     flareGhostIntensity: _lerp(a.flareGhostIntensity, b.flareGhostIntensity, t),
-    spectralDispersionAmount:
-        _lerp(a.spectralDispersionAmount, b.spectralDispersionAmount, t),
+    spectralDispersionAmount: _lerp(
+      a.spectralDispersionAmount,
+      b.spectralDispersionAmount,
+      t,
+    ),
     tonerIntensity: _lerp(a.tonerIntensity, b.tonerIntensity, t),
     tonerBalance: _lerp(a.tonerBalance, b.tonerBalance, t),
-    bleachBypassIntensity:
-        _lerp(a.bleachBypassIntensity, b.bleachBypassIntensity, t),
+    bleachBypassIntensity: _lerp(
+      a.bleachBypassIntensity,
+      b.bleachBypassIntensity,
+      t,
+    ),
     infraredIntensity: _lerp(a.infraredIntensity, b.infraredIntensity, t),
-    solarizationThreshold:
-        _lerp(a.solarizationThreshold, b.solarizationThreshold, t),
-    solarizationIntensity:
-        _lerp(a.solarizationIntensity, b.solarizationIntensity, t),
+    solarizationThreshold: _lerp(
+      a.solarizationThreshold,
+      b.solarizationThreshold,
+      t,
+    ),
+    solarizationIntensity: _lerp(
+      a.solarizationIntensity,
+      b.solarizationIntensity,
+      t,
+    ),
     captureSharpening: _lerp(a.captureSharpening, b.captureSharpening, t),
     dirCouplerStrength: _lerp(a.dirCouplerStrength, b.dirCouplerStrength, t),
     defringeAmount: _lerp(a.defringeAmount, b.defringeAmount, t),
@@ -483,8 +511,11 @@ FilmRecipe interpolateVideoRecipeWithEasing(
     diffusionAmount: _lerp(a.diffusionAmount, b.diffusionAmount, t),
     dehazeAmount: _lerp(a.dehazeAmount, b.dehazeAmount, t),
     hdrHeadroom: _lerp(a.hdrHeadroom, b.hdrHeadroom, t),
-    lensDistortionAmount:
-        _lerp(a.lensDistortionAmount, b.lensDistortionAmount, t),
+    lensDistortionAmount: _lerp(
+      a.lensDistortionAmount,
+      b.lensDistortionAmount,
+      t,
+    ),
     lensDistortionK2: _lerp(a.lensDistortionK2, b.lensDistortionK2, t),
     horizonRollDeg: _lerp(a.horizonRollDeg, b.horizonRollDeg, t),
     keystonePitch: _lerp(a.keystonePitch, b.keystonePitch, t),
@@ -577,11 +608,8 @@ VideoFrameReframe evaluateVideoReframeAt(
 }
 
 /// Evaluates sorted [keyframes] at normalized clip position [timeFraction] (`[0.0, 1.0]`).
-({
-  FilmRecipe recipe,
-  FilmStockId? stockId,
-  VideoFrameReframe reframe,
-})? evaluateVideoGradeTimeline(
+({FilmRecipe recipe, FilmStockId? stockId, VideoFrameReframe reframe})?
+evaluateVideoGradeTimeline(
   List<VideoGradeKeyframe> keyframes,
   double timeFraction,
 ) {
@@ -601,11 +629,7 @@ VideoFrameReframe evaluateVideoReframeAt(
   }
   final last = sorted.last;
   if (t >= last.clampedFraction) {
-    return (
-      recipe: last.recipe,
-      stockId: last.stockId,
-      reframe: last.reframe,
-    );
+    return (recipe: last.recipe, stockId: last.stockId, reframe: last.reframe);
   }
   for (var i = 0; i < sorted.length - 1; i++) {
     final left = sorted[i];
@@ -645,30 +669,26 @@ VideoFrameReframe evaluateVideoReframeAt(
       } else {
         resolvedStock = null;
       }
-      return (
-        recipe: blended,
-        stockId: resolvedStock,
-        reframe: blendedReframe,
-      );
+      return (recipe: blended, stockId: resolvedStock, reframe: blendedReframe);
     }
   }
   return (recipe: last.recipe, stockId: last.stockId, reframe: last.reframe);
 }
 
 String _rustStockName(FilmStockId id) => switch (id) {
-      FilmStockId.standard => 'Standard',
-      FilmStockId.nostalgicSun => 'NostalgicSun',
-      FilmStockId.golden200 => 'Golden200',
-      FilmStockId.streetNeg => 'StreetNeg',
-      FilmStockId.vivid400 => 'Vivid400',
-      FilmStockId.chrome64 => 'Chrome64',
-      FilmStockId.sundayMorning => 'SundayMorning',
-      FilmStockId.tungsten800T => 'Tungsten800T',
-      FilmStockId.compactCcd => 'CompactCcd',
-      FilmStockId.ironAndSilver => 'IronAndSilver',
-      FilmStockId.classicBw => 'ClassicBw',
-      FilmStockId.fadedNewsprint => 'FadedNewsprint',
-    };
+  FilmStockId.standard => 'Standard',
+  FilmStockId.nostalgicSun => 'NostalgicSun',
+  FilmStockId.golden200 => 'Golden200',
+  FilmStockId.streetNeg => 'StreetNeg',
+  FilmStockId.vivid400 => 'Vivid400',
+  FilmStockId.chrome64 => 'Chrome64',
+  FilmStockId.sundayMorning => 'SundayMorning',
+  FilmStockId.tungsten800T => 'Tungsten800T',
+  FilmStockId.compactCcd => 'CompactCcd',
+  FilmStockId.ironAndSilver => 'IronAndSilver',
+  FilmStockId.classicBw => 'ClassicBw',
+  FilmStockId.fadedNewsprint => 'FadedNewsprint',
+};
 
 /// Encodes [baseRecipeJson] with optional Rust-readable `video_grade_keyframes`,
 /// `video_total_frames`, non-destructive trim bounds, playback speed, and static
@@ -687,7 +707,8 @@ String encodeVideoDevelopRecipeJson({
   final hasKeyframes = keyframes.length >= 2;
   final hasSingleReframeKeyframe =
       keyframes.length == 1 && keyframes.first.reframe.hasAnyOffset;
-  final hasTrim = (trimStartMs != null && trimStartMs > 0) ||
+  final hasTrim =
+      (trimStartMs != null && trimStartMs > 0) ||
       (trimEndMs != null && trimEndMs > 0);
   final hasSpeed = VideoPlaybackSpeedPreset.isCustom(playbackSpeed);
   final cleanReframe = staticReframe.sanitized;
@@ -704,27 +725,29 @@ String encodeVideoDevelopRecipeJson({
     return baseRecipeJson;
   }
   final merged = Map<String, Object?>.of(decoded)
-    ..[VideoGradeKeyframeJsonKeys.videoTotalFrames] =
-        totalFrames < 2 ? 2 : totalFrames;
+    ..[VideoGradeKeyframeJsonKeys.videoTotalFrames] = totalFrames < 2
+        ? 2
+        : totalFrames;
   if (hasKeyframes || hasSingleReframeKeyframe) {
     final sorted = List<VideoGradeKeyframe>.of(keyframes)
       ..sort((a, b) => a.clampedFraction.compareTo(b.clampedFraction));
     merged[VideoGradeKeyframeJsonKeys.videoGradeKeyframes] =
         <Map<String, Object?>>[
-      for (final kf in sorted)
-        <String, Object?>{
-          VideoGradeKeyframeJsonKeys.timeFraction: kf.clampedFraction,
-          VideoGradeKeyframeJsonKeys.stockId: _rustStockName(kf.stockId),
-          VideoGradeKeyframeJsonKeys.recipe:
-              jsonDecode(encodeRecipe(kf.recipe)),
-          VideoGradeKeyframeJsonKeys.easing: kf.easing.rustWireName,
-          if (kf.reframe.hasAnyOffset) ...<String, Object?>{
-            VideoGradeKeyframeJsonKeys.cropZoom: kf.reframe.cropZoom,
-            VideoGradeKeyframeJsonKeys.panX: kf.reframe.panX,
-            VideoGradeKeyframeJsonKeys.panY: kf.reframe.panY,
-          },
-        },
-    ];
+          for (final kf in sorted)
+            <String, Object?>{
+              VideoGradeKeyframeJsonKeys.timeFraction: kf.clampedFraction,
+              VideoGradeKeyframeJsonKeys.stockId: _rustStockName(kf.stockId),
+              VideoGradeKeyframeJsonKeys.recipe: jsonDecode(
+                encodeRecipe(kf.recipe),
+              ),
+              VideoGradeKeyframeJsonKeys.easing: kf.easing.rustWireName,
+              if (kf.reframe.hasAnyOffset) ...<String, Object?>{
+                VideoGradeKeyframeJsonKeys.cropZoom: kf.reframe.cropZoom,
+                VideoGradeKeyframeJsonKeys.panX: kf.reframe.panX,
+                VideoGradeKeyframeJsonKeys.panY: kf.reframe.panY,
+              },
+            },
+        ];
   }
   if (trimStartMs != null && trimStartMs > 0) {
     merged[VideoGradeKeyframeJsonKeys.videoTrimStartMs] = trimStartMs;
@@ -891,8 +914,10 @@ int? resolveVideoTrimStartMs({
       totalMs <= minVideoTrimSpanMs) {
     return null;
   }
-  final upper = ((trimEndMs ?? totalMs) - minVideoTrimSpanMs)
-      .clamp(0, totalMs - minVideoTrimSpanMs);
+  final upper = ((trimEndMs ?? totalMs) - minVideoTrimSpanMs).clamp(
+    0,
+    totalMs - minVideoTrimSpanMs,
+  );
   final clamped = requestedStartMs.clamp(0, upper);
   return clamped <= 0 ? null : clamped;
 }
@@ -909,8 +934,10 @@ int? resolveVideoTrimEndMs({
       totalMs <= minVideoTrimSpanMs) {
     return null;
   }
-  final lower = ((trimStartMs ?? 0) + minVideoTrimSpanMs)
-      .clamp(minVideoTrimSpanMs, totalMs);
+  final lower = ((trimStartMs ?? 0) + minVideoTrimSpanMs).clamp(
+    minVideoTrimSpanMs,
+    totalMs,
+  );
   final clamped = requestedEndMs.clamp(lower, totalMs);
   return clamped >= totalMs ? null : clamped;
 }

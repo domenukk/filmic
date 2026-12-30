@@ -16,7 +16,7 @@ class _VideoReframeGestureStage extends StatefulWidget {
 
   final VideoFrameReframe reframe;
   final void Function({double? cropZoom, double? panX, double? panY})
-      onUpdateReframe;
+  onUpdateReframe;
   final ValueChanged<bool> onGestureActiveChanged;
   final ValueChanged<int> onStepFilmStock;
   final VoidCallback? onSingleTap;
@@ -139,7 +139,8 @@ class _VideoReframeGestureStageState extends State<_VideoReframeGestureStage> {
     double boxW,
     double boxH,
   ) {
-    final isPinch = details.pointerCount >= _multiTouchPointerCount ||
+    final isPinch =
+        details.pointerCount >= _multiTouchPointerCount ||
         (details.scale - 1.0).abs() > _pinchScaleDeadband;
     if (isPinch) {
       _hadMultiTouch = true;

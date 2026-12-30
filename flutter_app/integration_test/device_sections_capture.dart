@@ -103,8 +103,9 @@ Future<void> _routeTo(DeviceSession s, LensRoute stop) async {
   if (pill.evaluate().isNotEmpty) {
     await s.tester.tap(pill.first);
   } else {
-    await s.tester
-        .runAsync(() => s.controller.selectFocalStopWithRouting(stop));
+    await s.tester.runAsync(
+      () => s.controller.selectFocalStopWithRouting(stop),
+    );
   }
   await waitUntil(
     s.tester,
@@ -148,8 +149,10 @@ Future<CapturedFrameRecord?> _shoot(
     return null;
   }
   final record = s.state.capturedRoll.first;
-  final stats =
-      await decodeImageStats(s.tester, record.developed.previewBmpBytes);
+  final stats = await decodeImageStats(
+    s.tester,
+    record.developed.previewBmpBytes,
+  );
   final developedLuma = record.developed.scopes.meanLumaIre;
   final previewLuma = preview.meanLumaIre ?? 0.0;
   r.info(
@@ -188,8 +191,10 @@ Future<CapturedFrameRecord?> _shoot(
   final bundle = await s.tester.runAsync(
     () => s.controller.exportSelectedCaptureBundle(),
   );
-  final files =
-      sandbox.libraryFiles().map((f) => f.uri.pathSegments.last).toList();
+  final files = sandbox
+      .libraryFiles()
+      .map((f) => f.uri.pathSegments.last)
+      .toList();
   final wantsDng = record.captureTier?.isRawSensor ?? false;
   r.check(
     bundle != null &&
@@ -249,8 +254,13 @@ Future<void> runPhotoCaptureChecks(
     return;
   }
   await _routeTo(s, crop);
-  final cropShot =
-      await _shoot(s, r, sandbox, meter, '${crop.focalLabel}mm crop');
+  final cropShot = await _shoot(
+    s,
+    r,
+    sandbox,
+    meter,
+    '${crop.focalLabel}mm crop',
+  );
   if (cropShot != null) {
     final expectedLongEdge = _longEdge(ev0) / crop.cropFactor;
     final longEdge = _longEdge(cropShot);
@@ -344,8 +354,8 @@ Future<void> runMaxResolutionProRawChecks(
 
 int _longEdge(CapturedFrameRecord record) =>
     record.developed.width > record.developed.height
-        ? record.developed.width
-        : record.developed.height;
+    ? record.developed.width
+    : record.developed.height;
 
 /// Self timer: no exposure before the countdown ends, one right after.
 Future<void> runSelfTimerChecks(
@@ -354,9 +364,11 @@ Future<void> runSelfTimerChecks(
   DeviceSandbox sandbox,
 ) async {
   const section = 'self-timer';
-  for (var i = 0;
-      i < _selfTimerCycleLimit && s.state.selfTimer != SelfTimerDuration.sec3;
-      i++) {
+  for (
+    var i = 0;
+    i < _selfTimerCycleLimit && s.state.selfTimer != SelfTimerDuration.sec3;
+    i++
+  ) {
     s.controller.cycleSelfTimer();
   }
   if (!r.check(
@@ -484,24 +496,20 @@ Future<void> runVideoChecks(
   final caps = s.state.hardwareCapabilities;
   final expectsAppleLog =
       caps.supportedLogSource == HardwareLogSource.appleLog &&
-          caps.lensFacing == CameraLensFacing.back &&
-          s.state.logRecordingEnabled;
+      caps.lensFacing == CameraLensFacing.back &&
+      s.state.logRecordingEnabled;
   final clipsBefore = s.state.capturedVideoClips.length;
   final photosBefore = s.state.capturedRoll.length;
   final orientation = s.state.captureOrientation;
   var sawArming = false;
   await s.tester.tap(find.byKey(_recordKey).first);
-  final active = await waitUntil(
-    s.tester,
-    () {
-      final rec = s.state.recordingState;
-      if (rec is RecordingArming) {
-        sawArming = true;
-      }
-      return rec is RecordingActive;
-    },
-    timeout: _armingTimeout,
-  );
+  final active = await waitUntil(s.tester, () {
+    final rec = s.state.recordingState;
+    if (rec is RecordingArming) {
+      sawArming = true;
+    }
+    return rec is RecordingActive;
+  }, timeout: _armingTimeout);
   if (!r.check(
     active,
     section,
@@ -512,8 +520,9 @@ Future<void> runVideoChecks(
   }
   final started = DateTime.now();
   final initial = s.state.recordingState;
-  final initialMs =
-      initial is RecordingActive ? '${initial.elapsed.inMilliseconds}' : 'n/a';
+  final initialMs = initial is RecordingActive
+      ? '${initial.elapsed.inMilliseconds}'
+      : 'n/a';
   r.check(
     initial is RecordingActive && initial.elapsed <= _maxInitialRecElapsed,
     section,
@@ -522,8 +531,9 @@ Future<void> runVideoChecks(
   await pumpFor(s.tester, _recordSegment);
   final running = s.state.recordingState;
   final wall = DateTime.now().difference(started);
-  final runningMs =
-      running is RecordingActive ? '${running.elapsed.inMilliseconds}' : 'n/a';
+  final runningMs = running is RecordingActive
+      ? '${running.elapsed.inMilliseconds}'
+      : 'n/a';
   r.check(
     running is RecordingActive &&
         (running.elapsed - wall).abs() <= _recTimerTolerance,
@@ -620,8 +630,10 @@ Future<void> runVideoChecks(
     r.check(stillDeveloped, section, 'still taken while recording develops');
     if (stillDeveloped) {
       final record = s.state.capturedRoll.first;
-      final stats =
-          await decodeImageStats(s.tester, record.developed.previewBmpBytes);
+      final stats = await decodeImageStats(
+        s.tester,
+        record.developed.previewBmpBytes,
+      );
       r.check(
         stats != null &&
             stats.meanLuma > _minImageLuma &&
@@ -683,26 +695,26 @@ Future<void> runVideoChecks(
   // Background video development yields to the live viewfinder, so wait for it
   // in the Darkroom (where the viewfinder is idle) and return afterwards.
   s.controller.selectWorkspace(WorkspaceTab.darkroom);
-  final graded = await waitUntil(
-    s.tester,
-    () {
-      final current =
-          s.state.capturedVideoClips.firstWhere((c) => c.id == clip.id);
-      return current.developedVideoPath != null &&
-          current.developProgress == null;
-    },
-    timeout: _gradedClipTimeout,
-  );
+  final graded = await waitUntil(s.tester, () {
+    final current = s.state.capturedVideoClips.firstWhere(
+      (c) => c.id == clip.id,
+    );
+    return current.developedVideoPath != null &&
+        current.developProgress == null;
+  }, timeout: _gradedClipTimeout);
   s.controller.selectWorkspace(WorkspaceTab.viewfinder);
   await pumpFor(s.tester, const Duration(milliseconds: 900));
-  final developed =
-      s.state.capturedVideoClips.firstWhere((c) => c.id == clip.id);
+  final developed = s.state.capturedVideoClips.firstWhere(
+    (c) => c.id == clip.id,
+  );
   final developedPath = developed.developedVideoPath;
   if (developedPath != null) {
     sandbox.nativeFilesToDelete.add(developedPath);
   }
-  final gradedPoster =
-      await decodeImageStats(s.tester, developed.posterBmpBytes);
+  final gradedPoster = await decodeImageStats(
+    s.tester,
+    developed.posterBmpBytes,
+  );
   r.check(
     graded &&
         gradedPoster != null &&

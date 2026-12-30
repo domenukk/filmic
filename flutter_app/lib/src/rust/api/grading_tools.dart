@@ -40,16 +40,17 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// # Errors
 ///
 /// Returns an error string when `photo_bytes` is empty or cannot be decoded.
-SampledPhotoColor samplePhotoColorAndWb(
-        {required List<int> photoBytes,
-        required double normX,
-        required double normY,
-        required double sampleRadiusNorm}) =>
-    RustLib.instance.api.crateApiGradingToolsSamplePhotoColorAndWb(
-        photoBytes: photoBytes,
-        normX: normX,
-        normY: normY,
-        sampleRadiusNorm: sampleRadiusNorm);
+SampledPhotoColor samplePhotoColorAndWb({
+  required List<int> photoBytes,
+  required double normX,
+  required double normY,
+  required double sampleRadiusNorm,
+}) => RustLib.instance.api.crateApiGradingToolsSamplePhotoColorAndWb(
+  photoBytes: photoBytes,
+  normX: normX,
+  normY: normY,
+  sampleRadiusNorm: sampleRadiusNorm,
+);
 
 /// Suggests the cleanest nearby source patch offset `(source_dx, source_dy)` for a non-destructive
 /// object/spot removal capsule painted on `photo_bytes`.
@@ -57,20 +58,21 @@ SampledPhotoColor samplePhotoColorAndWb(
 /// # Errors
 ///
 /// Returns an error string when `photo_bytes` is empty or cannot be decoded.
-SpotHealOffsetSuggestion suggestSpotHealSource(
-        {required List<int> photoBytes,
-        required double startX,
-        required double startY,
-        required double endX,
-        required double endY,
-        required double radius}) =>
-    RustLib.instance.api.crateApiGradingToolsSuggestSpotHealSource(
-        photoBytes: photoBytes,
-        startX: startX,
-        startY: startY,
-        endX: endX,
-        endY: endY,
-        radius: radius);
+SpotHealOffsetSuggestion suggestSpotHealSource({
+  required List<int> photoBytes,
+  required double startX,
+  required double startY,
+  required double endX,
+  required double endY,
+  required double radius,
+}) => RustLib.instance.api.crateApiGradingToolsSuggestSpotHealSource(
+  photoBytes: photoBytes,
+  startX: startX,
+  startY: startY,
+  endX: endX,
+  endY: endY,
+  radius: radius,
+);
 
 /// Analyzes any non-Filmic reference photo (`JPEG`, `PNG`, `WebP`, `JPEG XL`, `BMP`, `TIFF`) and
 /// returns an editable [`FilmRecipe`], an exact `33³` `.cube` 3D LUT, tonal swatches, and a
@@ -79,10 +81,11 @@ SpotHealOffsetSuggestion suggestSpotHealSource(
 /// # Errors
 ///
 /// Returns an error string when `photo_bytes` is empty or cannot be decoded.
-Future<ExtractedPhotoLook> extractLookFromReferencePhoto(
-        {required List<int> photoBytes}) =>
-    RustLib.instance.api.crateApiGradingToolsExtractLookFromReferencePhoto(
-        photoBytes: photoBytes);
+Future<ExtractedPhotoLook> extractLookFromReferencePhoto({
+  required List<int> photoBytes,
+}) => RustLib.instance.api.crateApiGradingToolsExtractLookFromReferencePhoto(
+  photoBytes: photoBytes,
+);
 
 /// Fits a smooth `33³` `.cube` 3D LUT transforming `before_bytes` into `after_bytes` via
 /// regularized Tikhonov Gaussian RBF interpolation over farthest-point RGB anchors.
@@ -90,28 +93,32 @@ Future<ExtractedPhotoLook> extractLookFromReferencePhoto(
 /// # Errors
 ///
 /// Returns an error string when either buffer fails to decode or the solver encounters a singular system.
-Future<String> fitCubeLutFromBeforeAfterPhotos(
-        {required List<int> beforeBytes,
-        required List<int> afterBytes,
-        required String title}) =>
-    RustLib.instance.api.crateApiGradingToolsFitCubeLutFromBeforeAfterPhotos(
-        beforeBytes: beforeBytes, afterBytes: afterBytes, title: title);
+Future<String> fitCubeLutFromBeforeAfterPhotos({
+  required List<int> beforeBytes,
+  required List<int> afterBytes,
+  required String title,
+}) => RustLib.instance.api.crateApiGradingToolsFitCubeLutFromBeforeAfterPhotos(
+  beforeBytes: beforeBytes,
+  afterBytes: afterBytes,
+  title: title,
+);
 
 /// Computes the exact `horizon_roll_deg` (`[-15°, +15°]`) needed to level a user-drawn 2-point
 /// reference line (`(start_x, start_y) -> (end_x, end_y)` in normalized `[0, 1]` coordinates)
 /// to either true horizontal (`<= 45°` tilt) or true vertical plumb (`> 45°` tilt).
-double solveTwoPointHorizonRoll(
-        {required double startX,
-        required double startY,
-        required double endX,
-        required double endY,
-        required double aspectRatio}) =>
-    RustLib.instance.api.crateApiGradingToolsSolveTwoPointHorizonRoll(
-        startX: startX,
-        startY: startY,
-        endX: endX,
-        endY: endY,
-        aspectRatio: aspectRatio);
+double solveTwoPointHorizonRoll({
+  required double startX,
+  required double startY,
+  required double endX,
+  required double endY,
+  required double aspectRatio,
+}) => RustLib.instance.api.crateApiGradingToolsSolveTwoPointHorizonRoll(
+  startX: startX,
+  startY: startY,
+  endX: endX,
+  endY: endY,
+  aspectRatio: aspectRatio,
+);
 
 /// Estimates automatic `horizon_roll_deg` and vertical `keystone_pitch` convergence from any
 /// encoded photo or DNG negative using sub-bin Sobel orientation histograms.
@@ -119,10 +126,11 @@ double solveTwoPointHorizonRoll(
 /// # Errors
 ///
 /// Returns an error string when `photo_bytes` is empty or cannot be decoded.
-Future<AutoGeometrySuggestion> estimateAutoHorizonAndKeystone(
-        {required List<int> photoBytes}) =>
-    RustLib.instance.api.crateApiGradingToolsEstimateAutoHorizonAndKeystone(
-        photoBytes: photoBytes);
+Future<AutoGeometrySuggestion> estimateAutoHorizonAndKeystone({
+  required List<int> photoBytes,
+}) => RustLib.instance.api.crateApiGradingToolsEstimateAutoHorizonAndKeystone(
+  photoBytes: photoBytes,
+);
 
 /// Automatically detects circular sensor dust spots in smooth regions (skies, studio backdrops,
 /// water) and returns ready-to-apply non-destructive [`SpotHealStroke`]s with matched clean
@@ -131,11 +139,12 @@ Future<AutoGeometrySuggestion> estimateAutoHorizonAndKeystone(
 /// # Errors
 ///
 /// Returns an error string when `photo_bytes` is empty or cannot be decoded.
-Future<List<SpotHealStroke>> detectSensorDustSpots(
-        {required List<int> photoBytes,
-        required List<SpotHealStroke> existingStrokes,
-        required int maxNewSpots}) =>
-    RustLib.instance.api.crateApiGradingToolsDetectSensorDustSpots(
-        photoBytes: photoBytes,
-        existingStrokes: existingStrokes,
-        maxNewSpots: maxNewSpots);
+Future<List<SpotHealStroke>> detectSensorDustSpots({
+  required List<int> photoBytes,
+  required List<SpotHealStroke> existingStrokes,
+  required int maxNewSpots,
+}) => RustLib.instance.api.crateApiGradingToolsDetectSensorDustSpots(
+  photoBytes: photoBytes,
+  existingStrokes: existingStrokes,
+  maxNewSpots: maxNewSpots,
+);

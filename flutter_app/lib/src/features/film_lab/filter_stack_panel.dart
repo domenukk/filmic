@@ -116,8 +116,8 @@ class _FilterStackPanelState extends State<FilterStackPanel> {
 
   ProviderContainer? _containerOrNull(BuildContext context) =>
       _hasProviderScope(context)
-          ? ProviderScope.containerOf(context, listen: false)
-          : null;
+      ? ProviderScope.containerOf(context, listen: false)
+      : null;
 
   FrbRecipeModifier? _findKind(ModifierKind kind) {
     for (final m in widget.modifiers) {
@@ -165,7 +165,8 @@ class _FilterStackPanelState extends State<FilterStackPanel> {
   Widget build(BuildContext context) {
     final container = _containerOrNull(context);
     final reorderCallback = _resolveReorderCallback(container);
-    final is10BitLogVideo = widget.isEditing10BitLogVideo ??
+    final is10BitLogVideo =
+        widget.isEditing10BitLogVideo ??
         (widget.isEditingVideo &&
             (container
                     ?.read(filmicStudioControllerProvider)
@@ -301,7 +302,7 @@ class _FilterStackPanelState extends State<FilterStackPanel> {
                   right: LayoutConstants.space24,
                 ),
                 itemCount: widget.savedStacks.length,
-                separatorBuilder: (_, __) =>
+                separatorBuilder: (_, _) =>
                     const SizedBox(width: LayoutConstants.space8),
                 itemBuilder: (context, index) {
                   final entry = widget.savedStacks[index];
@@ -330,8 +331,9 @@ class _FilterStackPanelState extends State<FilterStackPanel> {
                                 color: applied
                                     ? FilmicColors.brassDialAccent
                                     : FilmicColors.seleniumSecondary,
-                                fontWeight:
-                                    applied ? FontWeight.w700 : FontWeight.w500,
+                                fontWeight: applied
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
                               ),
                             ),
                           ),
@@ -444,29 +446,27 @@ class _FilterStackPanelState extends State<FilterStackPanel> {
   }
 
   bool _hasSubParams(ModifierKind kind) => switch (kind) {
-        ModifierKind.filmGrain ||
-        ModifierKind.opticalMist ||
-        ModifierKind.halation ||
-        ModifierKind.paperToner ||
-        ModifierKind.crossProcess ||
-        ModifierKind.spectralGlass ||
-        ModifierKind.monoContrastGlass ||
-        ModifierKind.infrared ||
-        ModifierKind.lensFlare ||
-        ModifierKind.solarization ||
-        ModifierKind.denoise ||
-        ModifierKind.printFrame ||
-        ModifierKind.customCubeLut =>
-          true,
-        ModifierKind.bleachBypass ||
-        ModifierKind.pushPull ||
-        ModifierKind.glassDiffusion ||
-        ModifierKind.lightLeak ||
-        ModifierKind.vignette ||
-        ModifierKind.clarity ||
-        ModifierKind.dehaze =>
-          false,
-      };
+    ModifierKind.filmGrain ||
+    ModifierKind.opticalMist ||
+    ModifierKind.halation ||
+    ModifierKind.paperToner ||
+    ModifierKind.crossProcess ||
+    ModifierKind.spectralGlass ||
+    ModifierKind.monoContrastGlass ||
+    ModifierKind.infrared ||
+    ModifierKind.lensFlare ||
+    ModifierKind.solarization ||
+    ModifierKind.denoise ||
+    ModifierKind.printFrame ||
+    ModifierKind.customCubeLut => true,
+    ModifierKind.bleachBypass ||
+    ModifierKind.pushPull ||
+    ModifierKind.glassDiffusion ||
+    ModifierKind.lightLeak ||
+    ModifierKind.vignette ||
+    ModifierKind.clarity ||
+    ModifierKind.dehaze => false,
+  };
 
   Widget _buildActiveModifierRow(
     FrbRecipeModifier m, {
@@ -482,7 +482,8 @@ class _FilterStackPanelState extends State<FilterStackPanel> {
     final canMoveUp = !isLocked && onReorder != null && index > 0;
     final canMoveDown =
         !isLocked && onReorder != null && index < totalCount - 1;
-    final isSigned = m.kind == ModifierKind.clarity ||
+    final isSigned =
+        m.kind == ModifierKind.clarity ||
         m.kind == ModifierKind.dehaze ||
         (m.blendMode == ModifierBlendMode.relativeDelta &&
             (m.kind == ModifierKind.filmGrain ||
@@ -509,12 +510,12 @@ class _FilterStackPanelState extends State<FilterStackPanel> {
         : FilmicColors.brassDialAccent;
 
     void toggleExpanded() => setState(() {
-          if (isExpanded) {
-            _expandedRows.remove(m.id);
-          } else {
-            _expandedRows.add(m.id);
-          }
-        });
+      if (isExpanded) {
+        _expandedRows.remove(m.id);
+      } else {
+        _expandedRows.add(m.id);
+      }
+    });
 
     return Padding(
       key: FilterStackPanel.rowKey(m.kind),
@@ -540,8 +541,9 @@ class _FilterStackPanelState extends State<FilterStackPanel> {
                   child: InkWell(
                     key: FilterStackPanel.toggleButtonKey(m.kind),
                     canRequestFocus: false,
-                    onTap:
-                        isLocked ? null : () => widget.onToggleModifier(m.id),
+                    onTap: isLocked
+                        ? null
+                        : () => widget.onToggleModifier(m.id),
                     child: SizedBox(
                       width: LayoutConstants.minTouchTargetSize,
                       height: LayoutConstants.minTouchTargetSize,
@@ -611,8 +613,9 @@ class _FilterStackPanelState extends State<FilterStackPanel> {
                   child: InkWell(
                     key: FilterStackPanel.blendModeButtonKey(m.kind),
                     canRequestFocus: false,
-                    onTap:
-                        isLocked ? null : () => widget.onCycleBlendMode(m.id),
+                    onTap: isLocked
+                        ? null
+                        : () => widget.onCycleBlendMode(m.id),
                     child: SizedBox(
                       width: LayoutConstants.minTouchTargetSize,
                       height: LayoutConstants.minTouchTargetSize,
@@ -653,7 +656,7 @@ class _FilterStackPanelState extends State<FilterStackPanel> {
                             quarterTurns: isExpanded
                                 ? FilterStackLayout.expandedChevronQuarterTurns
                                 : FilterStackLayout
-                                    .collapsedChevronQuarterTurns,
+                                      .collapsedChevronQuarterTurns,
                             child: const BackChevronVectorIcon(
                               size: LayoutConstants.inlineIconSize,
                               color: FilmicColors.seleniumSecondary,
@@ -711,21 +714,21 @@ class _FilterStackPanelState extends State<FilterStackPanel> {
               defaultValue: 0.0,
               formatted: _formatFilterEvStops(m.pushPullStops),
               formatValue: _formatFilterEvStops,
-              onChanged: (v) => widget.onUpdateModifier(
-                _copyModifier(m, pushPullStops: v),
-              ),
+              onChanged: (v) =>
+                  widget.onUpdateModifier(_copyModifier(m, pushPullStops: v)),
             )
           else if (m.enabled && m.kind == ModifierKind.bleachBypass)
             Builder(
               builder: (context) {
-                final effectiveBeta = (switch (m.bleachBypassMode) {
-                          BleachBypassMode.none => 0.0,
-                          BleachBypassMode.subtle25 => 0.25,
-                          BleachBypassMode.moderate50 => 0.50,
-                          BleachBypassMode.full100 => 1.0,
-                        } *
-                        m.strength)
-                    .clamp(0.0, 1.0);
+                final effectiveBeta =
+                    (switch (m.bleachBypassMode) {
+                              BleachBypassMode.none => 0.0,
+                              BleachBypassMode.subtle25 => 0.25,
+                              BleachBypassMode.moderate50 => 0.50,
+                              BleachBypassMode.full100 => 1.0,
+                            } *
+                            m.strength)
+                        .clamp(0.0, 1.0);
                 return TactileDialRow(
                   label: FilterStackStrings.strengthLabel,
                   iconKind: DialParameterIconKind.chemistryIntensity,

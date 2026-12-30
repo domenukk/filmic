@@ -44,21 +44,21 @@ const int _inlinePlaybackBudgetBytes = 32 * 1024 * 1024;
 
 const HardwareCameraCapabilities _appleLogCapabilities =
     HardwareCameraCapabilities(
-  hasCameraHardware: true,
-  supportsRawSensor: true,
-  cameraId: _cameraId,
-  deviceMake: _deviceMake,
-  deviceModel: _deviceModel,
-  cfaPattern: _cfaPattern,
-  sensorWidth: _sensorWidth,
-  sensorHeight: _sensorHeight,
-  lensFacing: CameraLensFacing.back,
-  sensorOrientation: SensorMountOrientation.deg90,
-  rawResolutionMode: RawResolutionMode.standard,
-  supportedLogSource: HardwareLogSource.appleLog,
-  supports10BitHdrEncode: true,
-  supportsCameraSwitchWhileRecording: true,
-);
+      hasCameraHardware: true,
+      supportsRawSensor: true,
+      cameraId: _cameraId,
+      deviceMake: _deviceMake,
+      deviceModel: _deviceModel,
+      cfaPattern: _cfaPattern,
+      sensorWidth: _sensorWidth,
+      sensorHeight: _sensorHeight,
+      lensFacing: CameraLensFacing.back,
+      sensorOrientation: SensorMountOrientation.deg90,
+      rawResolutionMode: RawResolutionMode.standard,
+      supportedLogSource: HardwareLogSource.appleLog,
+      supports10BitHdrEncode: true,
+      supportsCameraSwitchWhileRecording: true,
+    );
 
 Map<Object?, Object?> _capabilitiesMap({required bool canSwitch}) =>
     <Object?, Object?>{
@@ -109,9 +109,9 @@ class _LogCameraService extends CrossPlatformCameraService {
 
   @override
   LiveStreamState get liveStreamState => const LiveStreamState(
-        started: true,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
+    started: true,
+    previewRenderMode: PreviewRenderMode.engineFrameStream,
+  );
 
   @override
   Stream<CapturedRgbCameraFrame> get previewFrames => _frames.stream;
@@ -119,16 +119,14 @@ class _LogCameraService extends CrossPlatformCameraService {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      _appleLogCapabilities;
+  }) async => _appleLogCapabilities;
 
   @override
   Future<bool> enableLiveCamera({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   Future<bool> selectPhysicalCamera(String cameraId) async => true;
@@ -174,8 +172,9 @@ class _LogCameraService extends CrossPlatformCameraService {
       droppedFrames: 0,
       orientationDegrees: 0,
       is10BitLog: reportsLog,
-      logSource:
-          reportsLog ? HardwareLogSource.appleLog : HardwareLogSource.none,
+      logSource: reportsLog
+          ? HardwareLogSource.appleLog
+          : HardwareLogSource.none,
     );
   }
 
@@ -276,8 +275,9 @@ void main() {
         withFolder[HardwareCameraArg.outputDirectory],
         _requestedClipFolder,
       );
-      final withoutFolder =
-          encodeStartVideoRecording(const VideoRecordingRequest());
+      final withoutFolder = encodeStartVideoRecording(
+        const VideoRecordingRequest(),
+      );
       expect(
         withoutFolder.containsKey(HardwareCameraArg.outputDirectory),
         isFalse,
@@ -298,8 +298,7 @@ void main() {
       );
     });
 
-    test(
-        'iOS switches Log on, refreshes capabilities, and only restores '
+    test('iOS switches Log on, refreshes capabilities, and only restores '
         'photo mode after Log ran', () async {
       const channel = MethodChannel(HardwareCameraChannelName.methods);
       final messenger =
@@ -338,7 +337,8 @@ void main() {
       );
       int configureCalls() => calls
           .where(
-              (c) => c.method == HardwareCameraMethod.configureVideoMode.wire)
+            (c) => c.method == HardwareCameraMethod.configureVideoMode.wire,
+          )
           .length;
 
       expect(
@@ -363,8 +363,11 @@ void main() {
         isTrue,
       );
       expect(configureCalls(), 1);
-      expect(ios.supportsCameraSwitchWhileRecording, isFalse,
-          reason: 'Apple Log recordings keep their camera');
+      expect(
+        ios.supportsCameraSwitchWhileRecording,
+        isFalse,
+        reason: 'Apple Log recordings keep their camera',
+      );
 
       expect(
         await ios.configureVideoMode(
@@ -395,8 +398,7 @@ void main() {
   });
 
   group('Log-first recording', () {
-    test(
-        'video mode with Log arms the camera ahead of the record press and '
+    test('video mode with Log arms the camera ahead of the record press and '
         'photo mode or Log off restore it', () async {
       final locations = createTestStorageLocations();
       final camera = _LogCameraService(
@@ -404,8 +406,9 @@ void main() {
       );
       final (container, controller) = await _liveController(locations, camera);
       expect(
-          container.read(filmicStudioControllerProvider).canEnableLogRecording,
-          isTrue);
+        container.read(filmicStudioControllerProvider).canEnableLogRecording,
+        isTrue,
+      );
 
       camera.videoModeRequests.clear();
       controller.setCaptureMode(CaptureMode.video);
@@ -425,8 +428,7 @@ void main() {
       expect(camera.videoModeRequests.last, isFalse);
     });
 
-    test(
-        'a Log clip is written to the persistent roll folder and keeps its '
+    test('a Log clip is written to the persistent roll folder and keeps its '
         'Log tags', () async {
       final locations = createTestStorageLocations();
       final clipPath = joinStoragePath(_videosDir(locations), _logClipName);
@@ -449,29 +451,33 @@ void main() {
       expect(clip.logSource, HardwareLogSource.appleLog);
     });
 
-    test('a clip the camera could only record in SDR is not labeled Log',
-        () async {
-      final locations = createTestStorageLocations();
-      final camera = _LogCameraService(
-        clipPath: joinStoragePath(_videosDir(locations), _logClipName),
-        reportsLog: false,
-      );
-      final (container, controller) = await _liveController(locations, camera);
-      controller.setCaptureMode(CaptureMode.video);
-      await controller.startVideoCapture();
-      expect(camera.recordingRequests.single.record10BitLog, isTrue);
-      await controller.stopVideoCapture();
-
-      final clip = container
-          .read(filmicStudioControllerProvider)
-          .capturedVideoClips
-          .single;
-      expect(clip.is10BitLog, isFalse);
-      expect(clip.logSource, HardwareLogSource.none);
-    });
-
     test(
-        'inline playback frames stay within the memory budget at high '
+      'a clip the camera could only record in SDR is not labeled Log',
+      () async {
+        final locations = createTestStorageLocations();
+        final camera = _LogCameraService(
+          clipPath: joinStoragePath(_videosDir(locations), _logClipName),
+          reportsLog: false,
+        );
+        final (container, controller) = await _liveController(
+          locations,
+          camera,
+        );
+        controller.setCaptureMode(CaptureMode.video);
+        await controller.startVideoCapture();
+        expect(camera.recordingRequests.single.record10BitLog, isTrue);
+        await controller.stopVideoCapture();
+
+        final clip = container
+            .read(filmicStudioControllerProvider)
+            .capturedVideoClips
+            .single;
+        expect(clip.is10BitLog, isFalse);
+        expect(clip.logSource, HardwareLogSource.none);
+      },
+    );
+
+    test('inline playback frames stay within the memory budget at high '
         'resolution', () async {
       final locations = createTestStorageLocations();
       final camera = _LogCameraService(
@@ -505,8 +511,7 @@ void main() {
       expect(retainedBytes, lessThanOrEqualTo(_inlinePlaybackBudgetBytes));
     });
 
-    test(
-        'clips an earlier version left in the purgeable cache move into the '
+    test('clips an earlier version left in the purgeable cache move into the '
         'roll', () async {
       final locations = createTestStorageLocations();
       final legacyRoot = Directory.systemTemp.createTempSync(_legacyRootPrefix);
@@ -520,8 +525,10 @@ void main() {
       controller.setCaptureMode(CaptureMode.video);
       await controller.startVideoCapture();
       await controller.stopVideoCapture();
-      final expectedPath =
-          joinStoragePath(_videosDir(locations), _legacyClipName);
+      final expectedPath = joinStoragePath(
+        _videosDir(locations),
+        _legacyClipName,
+      );
       expect(
         container
             .read(filmicStudioControllerProvider)
@@ -544,80 +551,90 @@ void main() {
     });
 
     test(
-        'native startVideoRecording forwards outputDirectory over MethodChannel',
-        () async {
-      const channel = MethodChannel(HardwareCameraChannelName.methods);
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      Map<Object?, Object?>? recordedArgs;
-      messenger.setMockMethodCallHandler(channel, (call) async {
-        if (call.method == HardwareCameraMethod.probeCapabilities.wire) {
-          return _capabilitiesMap(canSwitch: true);
-        }
-        if (call.method == HardwareCameraMethod.startLiveStream.wire) {
-          return <Object?, Object?>{
-            HardwareCameraKey.started: true,
-            HardwareCameraKey.previewRenderMode:
-                PreviewRenderMode.engineFrameStream.wire,
-          };
-        }
-        if (call.method == HardwareCameraMethod.startVideoRecording.wire) {
-          recordedArgs = call.arguments as Map<Object?, Object?>?;
+      'native startVideoRecording forwards outputDirectory over MethodChannel',
+      () async {
+        const channel = MethodChannel(HardwareCameraChannelName.methods);
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        Map<Object?, Object?>? recordedArgs;
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          if (call.method == HardwareCameraMethod.probeCapabilities.wire) {
+            return _capabilitiesMap(canSwitch: true);
+          }
+          if (call.method == HardwareCameraMethod.startLiveStream.wire) {
+            return <Object?, Object?>{
+              HardwareCameraKey.started: true,
+              HardwareCameraKey.previewRenderMode:
+                  PreviewRenderMode.engineFrameStream.wire,
+            };
+          }
+          if (call.method == HardwareCameraMethod.startVideoRecording.wire) {
+            recordedArgs = call.arguments as Map<Object?, Object?>?;
+            return true;
+          }
           return true;
-        }
-        return true;
-      });
-      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-      final android = PlatformWebCameraController(
-        platformOverride: HostCameraPlatform.android,
-      );
-      expect(
-        await android.startVideoStream(
-          targetWidth: AppConstants.viewfinderDefaultWidth,
-          targetHeight: AppConstants.viewfinderDefaultHeight,
-        ),
-        isTrue,
-      );
-      expect(
-        await android.startVideoRecording(
-          const VideoRecordingRequest(outputDirectory: _requestedClipFolder),
-        ),
-        isTrue,
-      );
-      expect(recordedArgs, isNotNull);
-      expect(
-        recordedArgs![HardwareCameraArg.outputDirectory],
-        _requestedClipFolder,
-      );
-    });
+        final android = PlatformWebCameraController(
+          platformOverride: HostCameraPlatform.android,
+        );
+        expect(
+          await android.startVideoStream(
+            targetWidth: AppConstants.viewfinderDefaultWidth,
+            targetHeight: AppConstants.viewfinderDefaultHeight,
+          ),
+          isTrue,
+        );
+        expect(
+          await android.startVideoRecording(
+            const VideoRecordingRequest(outputDirectory: _requestedClipFolder),
+          ),
+          isTrue,
+        );
+        expect(recordedArgs, isNotNull);
+        expect(
+          recordedArgs![HardwareCameraArg.outputDirectory],
+          _requestedClipFolder,
+        );
+      },
+    );
 
-    test('clips left in Android cache/captures also move into the roll',
-        () async {
-      final locations = createTestStorageLocations();
-      final legacyRoot = Directory.systemTemp.createTempSync(_legacyRootPrefix);
-      addTearDown(() => legacyRoot.deleteSync(recursive: true));
-      final cacheDir = Directory(
-        joinStoragePath(legacyRoot.path, _legacyAndroidCacheSegments),
-      )..createSync(recursive: true);
-      final legacyClip = joinStoragePath(cacheDir.path, _legacyClipName);
-      final camera = _LogCameraService(clipPath: legacyClip);
-      final (container, controller) = await _liveController(locations, camera);
-      controller.setCaptureMode(CaptureMode.video);
-      await controller.startVideoCapture();
-      await controller.stopVideoCapture();
+    test(
+      'clips left in Android cache/captures also move into the roll',
+      () async {
+        final locations = createTestStorageLocations();
+        final legacyRoot = Directory.systemTemp.createTempSync(
+          _legacyRootPrefix,
+        );
+        addTearDown(() => legacyRoot.deleteSync(recursive: true));
+        final cacheDir = Directory(
+          joinStoragePath(legacyRoot.path, _legacyAndroidCacheSegments),
+        )..createSync(recursive: true);
+        final legacyClip = joinStoragePath(cacheDir.path, _legacyClipName);
+        final camera = _LogCameraService(clipPath: legacyClip);
+        final (container, controller) = await _liveController(
+          locations,
+          camera,
+        );
+        controller.setCaptureMode(CaptureMode.video);
+        await controller.startVideoCapture();
+        await controller.stopVideoCapture();
 
-      await controller.adoptPurgeableVideoFiles();
+        await controller.adoptPurgeableVideoFiles();
 
-      final adopted = container
-          .read(filmicStudioControllerProvider)
-          .capturedVideoClips
-          .single;
-      final expectedPath =
-          joinStoragePath(_videosDir(locations), _legacyClipName);
-      expect(adopted.videoFilePath, expectedPath);
-      expect(File(expectedPath).readAsBytesSync(), _clipBytes);
-      expect(File(legacyClip).existsSync(), isFalse);
-    });
+        final adopted = container
+            .read(filmicStudioControllerProvider)
+            .capturedVideoClips
+            .single;
+        final expectedPath = joinStoragePath(
+          _videosDir(locations),
+          _legacyClipName,
+        );
+        expect(adopted.videoFilePath, expectedPath);
+        expect(File(expectedPath).readAsBytesSync(), _clipBytes);
+        expect(File(legacyClip).existsSync(), isFalse);
+      },
+    );
   });
 }

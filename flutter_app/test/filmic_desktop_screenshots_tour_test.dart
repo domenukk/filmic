@@ -121,10 +121,7 @@ Future<void> _captureProHudAndShutterDeck(
 
   // Turn OFF Scopes HUD and close HUDs before taking sample shots & aspect tour
   if (scopesBtn.evaluate().isNotEmpty) {
-    await Scrollable.ensureVisible(
-      scopesBtn.evaluate().first,
-      alignment: 0.15,
-    );
+    await Scrollable.ensureVisible(scopesBtn.evaluate().first, alignment: 0.15);
     await tester.pumpAndSettle();
     await tester.tap(scopesBtn);
     await tester.pumpAndSettle();
@@ -212,8 +209,9 @@ Future<void> _captureDarkroomAndDiagnostics(
     ..selectWorkspace(WorkspaceTab.darkroom)
     ..selectCapturedFrame(0);
   await prewarmAndSettle();
-  final rollControlsBtn =
-      find.byKey(const Key('darkroom_toggle_roll_controls_button'));
+  final rollControlsBtn = find.byKey(
+    const Key('darkroom_toggle_roll_controls_button'),
+  );
   if (rollControlsBtn.evaluate().isNotEmpty) {
     await tester.tap(rollControlsBtn);
     await prewarmAndSettle();
@@ -321,123 +319,130 @@ void main() {
   });
 
   testWidgets(
-      'Captures high-DPI desktop Linux GTK screenshots across geometries and workspaces',
-      (WidgetTester tester) async {
-    final boundaryKey = GlobalKey();
-    final outDir = Directory(
-      Platform.environment['FILMIC_SCREENSHOTS_DIR'] ??
-          '${Directory.systemTemp.path}/filmic_desktop_tour',
-    );
-    if (!outDir.existsSync()) {
-      outDir.createSync(recursive: true);
-    }
-
-    final container = createTestContainer();
-
-    // 1. Phone Window Geometry (480x900 logical @ 2.0x = 960x1800 px)
-    tester.view.physicalSize = const Size(960, 1800);
-    tester.view.devicePixelRatio = 2.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: RepaintBoundary(
-          key: boundaryKey,
-          child: const FilmicCameraApp(),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final shellContext = tester.element(find.byType(FilmicStudioShell));
-    final controller = container.read(filmicStudioControllerProvider.notifier);
-
-    Future<void> precacheCurrentImages({bool settle = true}) async {
-      await tester.runAsync(() async {
-        final state = container.read(filmicStudioControllerProvider);
-        final liveFrame = state.liveFrame;
-        if (liveFrame != null) {
-          await GaplessBmpImage.prewarmCache(liveFrame.gradedBmpBytes);
-          await GaplessBmpImage.prewarmCache(liveFrame.ungradedBmpBytes);
-          await precacheImage(
-            MemoryImage(liveFrame.gradedBmpBytes),
-            shellContext,
-          );
-          await precacheImage(
-            MemoryImage(liveFrame.ungradedBmpBytes),
-            shellContext,
-          );
-        }
-        for (final entry in state.capturedRoll) {
-          await GaplessBmpImage.prewarmCache(entry.summary.previewBmpBytes);
-          await precacheImage(
-            MemoryImage(entry.summary.previewBmpBytes),
-            shellContext,
-          );
-          await precacheImage(
-            MemoryImage(entry.developedResult.previewBmpBytes),
-            shellContext,
-          );
-          await precacheImage(
-            MemoryImage(entry.developedResult.ungradedBmpBytes),
-            shellContext,
-          );
-          await precacheImage(
-            ResizeImage(
-              MemoryImage(entry.summary.previewBmpBytes),
-              width: LayoutConstants.contactSheetThumbCacheWidth,
-            ),
-            shellContext,
-          );
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 30));
-      });
-      if (settle) {
-        await tester.pumpAndSettle();
+    'Captures high-DPI desktop Linux GTK screenshots across geometries and workspaces',
+    (WidgetTester tester) async {
+      final boundaryKey = GlobalKey();
+      final outDir = Directory(
+        Platform.environment['FILMIC_SCREENSHOTS_DIR'] ??
+            '${Directory.systemTemp.path}/filmic_desktop_tour',
+      );
+      if (!outDir.existsSync()) {
+        outDir.createSync(recursive: true);
       }
-    }
 
-    Future<void> captureScreen(String filename) async {
-      await precacheCurrentImages();
-      await tester.runAsync(() async {
-        final boundary = boundaryKey.currentContext!.findRenderObject()!
-            as RenderRepaintBoundary;
-        final image = await boundary.toImage(pixelRatio: 2.0);
-        final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-        image.dispose();
-        final pngBytes = byteData!.buffer.asUint8List();
-        await File('${outDir.path}/$filename').writeAsBytes(pngBytes);
-      });
-    }
+      final container = createTestContainer();
 
-    Future<void> prewarmAndSettle() => precacheCurrentImages(settle: true);
+      // 1. Phone Window Geometry (480x900 logical @ 2.0x = 960x1800 px)
+      tester.view.physicalSize = const Size(960, 1800);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    await _captureViewfinderGeometries(
-      tester,
-      controller,
-      prewarmAndSettle,
-      captureScreen,
-    );
-    await _captureProHudAndShutterDeck(
-      tester,
-      container,
-      controller,
-      prewarmAndSettle,
-      captureScreen,
-    );
-    await _captureFilmLabSuite(
-      tester,
-      controller,
-      prewarmAndSettle,
-      captureScreen,
-    );
-    await _captureDarkroomAndDiagnostics(
-      tester,
-      controller,
-      prewarmAndSettle,
-      captureScreen,
-    );
-  }, timeout: const Timeout(Duration(minutes: 3)));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: RepaintBoundary(
+            key: boundaryKey,
+            child: const FilmicCameraApp(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final shellContext = tester.element(find.byType(FilmicStudioShell));
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
+
+      Future<void> precacheCurrentImages({bool settle = true}) async {
+        await tester.runAsync(() async {
+          final state = container.read(filmicStudioControllerProvider);
+          final liveFrame = state.liveFrame;
+          if (liveFrame != null) {
+            await GaplessBmpImage.prewarmCache(liveFrame.gradedBmpBytes);
+            await GaplessBmpImage.prewarmCache(liveFrame.ungradedBmpBytes);
+            await precacheImage(
+              MemoryImage(liveFrame.gradedBmpBytes),
+              shellContext,
+            );
+            await precacheImage(
+              MemoryImage(liveFrame.ungradedBmpBytes),
+              shellContext,
+            );
+          }
+          for (final entry in state.capturedRoll) {
+            await GaplessBmpImage.prewarmCache(entry.summary.previewBmpBytes);
+            await precacheImage(
+              MemoryImage(entry.summary.previewBmpBytes),
+              shellContext,
+            );
+            await precacheImage(
+              MemoryImage(entry.developedResult.previewBmpBytes),
+              shellContext,
+            );
+            await precacheImage(
+              MemoryImage(entry.developedResult.ungradedBmpBytes),
+              shellContext,
+            );
+            await precacheImage(
+              ResizeImage(
+                MemoryImage(entry.summary.previewBmpBytes),
+                width: LayoutConstants.contactSheetThumbCacheWidth,
+              ),
+              shellContext,
+            );
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+        });
+        if (settle) {
+          await tester.pumpAndSettle();
+        }
+      }
+
+      Future<void> captureScreen(String filename) async {
+        await precacheCurrentImages();
+        await tester.runAsync(() async {
+          final boundary =
+              boundaryKey.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary;
+          final image = await boundary.toImage(pixelRatio: 2.0);
+          final byteData = await image.toByteData(
+            format: ui.ImageByteFormat.png,
+          );
+          image.dispose();
+          final pngBytes = byteData!.buffer.asUint8List();
+          await File('${outDir.path}/$filename').writeAsBytes(pngBytes);
+        });
+      }
+
+      Future<void> prewarmAndSettle() => precacheCurrentImages(settle: true);
+
+      await _captureViewfinderGeometries(
+        tester,
+        controller,
+        prewarmAndSettle,
+        captureScreen,
+      );
+      await _captureProHudAndShutterDeck(
+        tester,
+        container,
+        controller,
+        prewarmAndSettle,
+        captureScreen,
+      );
+      await _captureFilmLabSuite(
+        tester,
+        controller,
+        prewarmAndSettle,
+        captureScreen,
+      );
+      await _captureDarkroomAndDiagnostics(
+        tester,
+        controller,
+        prewarmAndSettle,
+        captureScreen,
+      );
+    },
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
 }

@@ -75,11 +75,13 @@ class _QuickFilmStockStripState extends State<QuickFilmStockStrip> {
   @override
   void initState() {
     super.initState();
-    final hasMatchingSavedScroll = _persistedScrollOffset != null &&
+    final hasMatchingSavedScroll =
+        _persistedScrollOffset != null &&
         _persistedActiveStockId == widget.activeStockId;
     _scrollController = ScrollController(
-      initialScrollOffset:
-          hasMatchingSavedScroll ? _persistedScrollOffset! : 0.0,
+      initialScrollOffset: hasMatchingSavedScroll
+          ? _persistedScrollOffset!
+          : 0.0,
     )..addListener(_recordPersistedScrollOffset);
     _scheduleScrollToActive(animate: false);
   }
@@ -133,8 +135,8 @@ class _QuickFilmStockStripState extends State<QuickFilmStockStrip> {
           !_scrollController.hasClients) {
         return;
       }
-      final targetObj =
-          _itemKeys[widget.activeStockId]?.currentContext?.findRenderObject();
+      final targetObj = _itemKeys[widget.activeStockId]?.currentContext
+          ?.findRenderObject();
       final viewportObj = _stockViewportKey.currentContext?.findRenderObject();
       if (targetObj is! RenderBox ||
           !targetObj.hasSize ||
@@ -152,9 +154,9 @@ class _QuickFilmStockStripState extends State<QuickFilmStockStrip> {
       final position = _scrollController.position;
       final targetOffset =
           (_scrollController.offset + (itemCenterDx - viewportCenterDx)).clamp(
-        position.minScrollExtent,
-        position.maxScrollExtent,
-      );
+            position.minScrollExtent,
+            position.maxScrollExtent,
+          );
       _didCenterInitialStock = true;
       if ((targetOffset - _scrollController.offset).abs() <= 0.5) {
         return;
@@ -170,17 +172,17 @@ class _QuickFilmStockStripState extends State<QuickFilmStockStrip> {
       unawaited(
         _scrollController
             .animateTo(
-          targetOffset,
-          duration: const Duration(
-            milliseconds: LayoutConstants.quickStockStripSnapDurationMs,
-          ),
-          curve: Curves.easeOutCubic,
-        )
+              targetOffset,
+              duration: const Duration(
+                milliseconds: LayoutConstants.quickStockStripSnapDurationMs,
+              ),
+              curve: Curves.easeOutCubic,
+            )
             .whenComplete(() {
-          if (token == _programmaticScrollToken) {
-            _isProgrammaticScroll = false;
-          }
-        }),
+              if (token == _programmaticScrollToken) {
+                _isProgrammaticScroll = false;
+              }
+            }),
       );
     });
   }
@@ -298,9 +300,10 @@ class _QuickFilmStockStripState extends State<QuickFilmStockStrip> {
     }
     final useHorizontal =
         event.scrollDelta.dx.abs() >= event.scrollDelta.dy.abs() &&
-            event.scrollDelta.dx != 0.0;
-    final rawDelta =
-        useHorizontal ? event.scrollDelta.dx : event.scrollDelta.dy;
+        event.scrollDelta.dx != 0.0;
+    final rawDelta = useHorizontal
+        ? event.scrollDelta.dx
+        : event.scrollDelta.dy;
     if (rawDelta == 0.0) {
       return;
     }
@@ -312,9 +315,9 @@ class _QuickFilmStockStripState extends State<QuickFilmStockStrip> {
       }
       final resolvedDelta =
           resolved.scrollDelta.dx.abs() >= resolved.scrollDelta.dy.abs() &&
-                  resolved.scrollDelta.dx != 0.0
-              ? resolved.scrollDelta.dx
-              : resolved.scrollDelta.dy;
+              resolved.scrollDelta.dx != 0.0
+          ? resolved.scrollDelta.dx
+          : resolved.scrollDelta.dy;
       if (resolvedDelta != 0.0) {
         _stepStockFromWheelDelta(resolvedDelta);
       }
@@ -344,9 +347,7 @@ class _QuickFilmStockStripState extends State<QuickFilmStockStrip> {
 
   double get _innerStripHeight => math.max(0.0, widget.stripHeight);
 
-  Widget _buildStockScroller(
-    List<SavedFilmicRecipeEntry> customSavedRecipes,
-  ) {
+  Widget _buildStockScroller(List<SavedFilmicRecipeEntry> customSavedRecipes) {
     return HorizontalEdgeFadeMask(
       stops: LayoutConstants.quickStockStripEdgeFadeStops,
       child: LayoutBuilder(
@@ -484,8 +485,9 @@ class _QuickFilmStockStripState extends State<QuickFilmStockStrip> {
     String text, {
     required bool isActive,
   }) {
-    final baseStyle =
-        DefaultTextStyle.of(context).style.merge(FilmicTheme.captionMonoStyle);
+    final baseStyle = DefaultTextStyle.of(
+      context,
+    ).style.merge(FilmicTheme.captionMonoStyle);
     return SizedBox(
       width: _measureStableLabelWidth(context, baseStyle, text),
       child: Center(
@@ -585,7 +587,9 @@ class _QuickFilmStockStripState extends State<QuickFilmStockStrip> {
             constraints: BoxConstraints(
               minWidth: LayoutConstants.minTouchTargetSize,
               minHeight: math.min(
-                  LayoutConstants.minTouchTargetSize, _innerStripHeight),
+                LayoutConstants.minTouchTargetSize,
+                _innerStripHeight,
+              ),
             ),
             child: Center(
               child: Padding(
@@ -733,10 +737,7 @@ class _OpticalFilterChipStripState extends State<_OpticalFilterChipStrip> {
           padding: const EdgeInsets.symmetric(
             horizontal: LayoutConstants.space4,
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: widget.children,
-          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: widget.children),
         ),
       ),
     );
@@ -749,7 +750,8 @@ class _OpticalFilterChipStripState extends State<_OpticalFilterChipStrip> {
           listenable: _scrollController,
           child: scrollChild,
           builder: (context, child) {
-            final hasClients = _scrollController.hasClients &&
+            final hasClients =
+                _scrollController.hasClients &&
                 _scrollController.position.hasContentDimensions;
             final maxExtent = hasClients
                 ? _scrollController.position.maxScrollExtent
@@ -757,7 +759,7 @@ class _OpticalFilterChipStripState extends State<_OpticalFilterChipStrip> {
             final offset = hasClients ? _scrollController.offset : 0.0;
             final fadeLeft =
                 maxExtent > LayoutConstants.floatComparisonEpsilon &&
-                    offset > LayoutConstants.floatComparisonEpsilon;
+                offset > LayoutConstants.floatComparisonEpsilon;
             final fadeRight =
                 (maxExtent - offset) > LayoutConstants.floatComparisonEpsilon;
             return HorizontalEdgeFadeMask(
@@ -765,11 +767,11 @@ class _OpticalFilterChipStripState extends State<_OpticalFilterChipStrip> {
                 0.0,
                 fadeLeft
                     ? LayoutConstants
-                        .quickStockStripEdgeFadeStops[_leftFadeStopIndex]
+                          .quickStockStripEdgeFadeStops[_leftFadeStopIndex]
                     : 0.0,
                 fadeRight
                     ? LayoutConstants
-                        .quickStockStripEdgeFadeStops[_rightFadeStopIndex]
+                          .quickStockStripEdgeFadeStops[_rightFadeStopIndex]
                     : 1.0,
                 1.0,
               ],
@@ -841,8 +843,9 @@ class _OpticalFilterChip extends StatelessWidget {
                         color: isActive
                             ? FilmicColors.silverHalidePrimary
                             : FilmicColors.seleniumSecondary,
-                        fontWeight:
-                            isActive ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: isActive
+                            ? FontWeight.w700
+                            : FontWeight.w500,
                       ),
                     ),
                   ],

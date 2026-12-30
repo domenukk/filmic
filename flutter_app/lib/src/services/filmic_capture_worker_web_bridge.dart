@@ -270,8 +270,8 @@ final class FilmicWebWasmWorkerHost {
 
   static JSArrayBuffer? _copyBufferOrNull(Uint8List? bytes) =>
       (bytes == null || bytes.isEmpty)
-          ? null
-          : Uint8List.fromList(bytes).buffer.toJS;
+      ? null
+      : Uint8List.fromList(bytes).buffer.toJS;
 
   static JSArrayBuffer _packFrameLengthsBuffer(List<Uint8List> frames) {
     final lengths = Uint32List(frames.length);
@@ -337,7 +337,8 @@ final class FilmicWebWasmWorkerHost {
     if (_permanentlyDisabled) return SynchronousFuture<JSObject?>(null);
     if (_inFlightLanes.contains(lane)) {
       final prev = _queuedTicks[lane];
-      final merged = (bytes == null || bytes.isEmpty) &&
+      final merged =
+          (bytes == null || bytes.isEmpty) &&
               prev?.bytes != null &&
               prev!.bytes!.isNotEmpty
           ? prev.bytes
@@ -391,8 +392,10 @@ final class FilmicWebWasmWorkerHost {
             requestJson: next.requestJson,
             recipeJson: next.recipeJson,
             bytes: next.bytes,
-          ).then(next.completer.complete,
-              onError: next.completer.completeError),
+          ).then(
+            next.completer.complete,
+            onError: next.completer.completeError,
+          ),
         );
       }
     }
@@ -532,11 +535,13 @@ final class FilmicWebWasmWorkerHost {
   /// Dispatches a simulated Calibration Bench viewfinder frame, rangefinder patch,
   /// and optional AF subject tracking pass off the browser UI thread.
   Future<
-      ({
-        rust_api.LiveViewfinderFrame liveFrame,
-        RangefinderPatchState patchState,
-        AfTrackingUpdate? afTrackingUpdate,
-      })?> renderSimulatedViewfinder({
+    ({
+      rust_api.LiveViewfinderFrame liveFrame,
+      RangefinderPatchState patchState,
+      AfTrackingUpdate? afTrackingUpdate,
+    })?
+  >
+  renderSimulatedViewfinder({
     required FilmicBridgeService bridge,
     required SyntheticScenePreset scene,
     required int width,
@@ -584,7 +589,8 @@ final class FilmicWebWasmWorkerHost {
           );
     if (reply == null) return null;
     final decoded = _decodePhotoReplyWithViewfinderMeta(reply);
-    final patch = decoded.patchState ??
+    final patch =
+        decoded.patchState ??
         const RangefinderPatchState(
           offsetNorm: 0.0,
           currentSharpness: 0.0,
@@ -608,11 +614,13 @@ final class FilmicWebWasmWorkerHost {
 
   /// Dispatches a live RGB camera frame develop + optional rangefinder/AF pass off the UI thread.
   Future<
-      ({
-        rust_api.DevelopedPhotoResult developed,
-        RangefinderPatchState? computedPatch,
-        AfTrackingUpdate? afTrackingUpdate,
-      })?> developLiveViewfinder({
+    ({
+      rust_api.DevelopedPhotoResult developed,
+      RangefinderPatchState? computedPatch,
+      AfTrackingUpdate? afTrackingUpdate,
+    })?
+  >
+  developLiveViewfinder({
     required FilmicBridgeService bridge,
     required Uint8List rgbBytes,
     required int width,
@@ -723,7 +731,8 @@ final class FilmicWebWasmWorkerHost {
       'inspect_metadata': inspectMetadata,
     });
     final recipeJson = bridge.toJson(recipe);
-    final coalesce = op == FilmicWebWorkerOp.developEncoded &&
+    final coalesce =
+        op == FilmicWebWorkerOp.developEncoded &&
         isLivePreviewQuality(quality) &&
         !inspectMetadata;
     final reply = coalesce
@@ -905,9 +914,11 @@ final class FilmicWebWasmWorkerHost {
     WorkerPhotoAndMeta photo,
     RangefinderPatchState? patchState,
     AfTrackingUpdate? afTrackingUpdate,
-  }) _decodePhotoReplyWithViewfinderMeta(JSObject reply) {
-    final metaJsonVal =
-        reply.getProperty<JSAny?>(_WorkerWireKeys.metaJson.toJS);
+  })
+  _decodePhotoReplyWithViewfinderMeta(JSObject reply) {
+    final metaJsonVal = reply.getProperty<JSAny?>(
+      _WorkerWireKeys.metaJson.toJS,
+    );
     final metaMap = requireJsonObject(
       jsonDecode((metaJsonVal! as JSString).toDart),
       'worker photo metaJson',
@@ -923,10 +934,14 @@ final class FilmicWebWasmWorkerHost {
           width: (metaMap['width'] as num).toInt(),
           height: (metaMap['height'] as num).toInt(),
           jpegBytes: _extractBytes(reply, _WorkerWireKeys.jpegBytes),
-          previewBmpBytes:
-              _extractBytes(reply, _WorkerWireKeys.previewBmpBytes),
-          ungradedBmpBytes:
-              _extractBytes(reply, _WorkerWireKeys.ungradedBmpBytes),
+          previewBmpBytes: _extractBytes(
+            reply,
+            _WorkerWireKeys.previewBmpBytes,
+          ),
+          ungradedBmpBytes: _extractBytes(
+            reply,
+            _WorkerWireKeys.ungradedBmpBytes,
+          ),
           dngBytes: hasDng ? rawDngBytes : null,
           scopes: decodeScopesMap(
             requireJsonObject(metaMap['scopes'], 'worker photo scopes'),
@@ -956,13 +971,13 @@ final class FilmicWebWasmWorkerHost {
   }
 
   static RangefinderPatchState _decodeRangefinderPatch(
-          Map<String, Object?> m) =>
-      RangefinderPatchState(
-        offsetNorm: (m['offset_norm']! as num).toDouble(),
-        currentSharpness: (m['current_sharpness']! as num).toDouble(),
-        peakSharpness: (m['peak_sharpness']! as num).toDouble(),
-        aligned: m['aligned'] == true,
-      );
+    Map<String, Object?> m,
+  ) => RangefinderPatchState(
+    offsetNorm: (m['offset_norm']! as num).toDouble(),
+    currentSharpness: (m['current_sharpness']! as num).toDouble(),
+    peakSharpness: (m['peak_sharpness']! as num).toDouble(),
+    aligned: m['aligned'] == true,
+  );
 
   static AfTrackingUpdate decodeAfTrackingUpdate(Map<String, Object?> m) =>
       AfTrackingUpdate(
@@ -1084,8 +1099,8 @@ final class FilmicWebWasmWorkerHost {
       blueHistogram: _toUint32List(m['blue_histogram']),
       waveformColumns: cols,
       shadowClippingRatio: (m['shadow_clipping_ratio']! as num).toDouble(),
-      highlightClippingRatio:
-          (m['highlight_clipping_ratio']! as num).toDouble(),
+      highlightClippingRatio: (m['highlight_clipping_ratio']! as num)
+          .toDouble(),
       meanLumaIre: (m['mean_luma_ire']! as num).toDouble(),
       dynamicRangeStops: (m['dynamic_range_stops']! as num).toDouble(),
       focusSharpnessScore: (m['focus_sharpness_score']! as num).toDouble(),
@@ -1109,20 +1124,20 @@ final class FilmicWebWasmWorkerHost {
       );
 
   static String? stockIdToRustSerde(FilmStockId? stockId) => switch (stockId) {
-        null => null,
-        FilmStockId.standard => 'Standard',
-        FilmStockId.fadedNewsprint => 'FadedNewsprint',
-        FilmStockId.sundayMorning => 'SundayMorning',
-        FilmStockId.ironAndSilver => 'IronAndSilver',
-        FilmStockId.nostalgicSun => 'NostalgicSun',
-        FilmStockId.vivid400 => 'Vivid400',
-        FilmStockId.golden200 => 'Golden200',
-        FilmStockId.classicBw => 'ClassicBw',
-        FilmStockId.chrome64 => 'Chrome64',
-        FilmStockId.tungsten800T => 'Tungsten800T',
-        FilmStockId.compactCcd => 'CompactCcd',
-        FilmStockId.streetNeg => 'StreetNeg',
-      };
+    null => null,
+    FilmStockId.standard => 'Standard',
+    FilmStockId.fadedNewsprint => 'FadedNewsprint',
+    FilmStockId.sundayMorning => 'SundayMorning',
+    FilmStockId.ironAndSilver => 'IronAndSilver',
+    FilmStockId.nostalgicSun => 'NostalgicSun',
+    FilmStockId.vivid400 => 'Vivid400',
+    FilmStockId.golden200 => 'Golden200',
+    FilmStockId.classicBw => 'ClassicBw',
+    FilmStockId.chrome64 => 'Chrome64',
+    FilmStockId.tungsten800T => 'Tungsten800T',
+    FilmStockId.compactCcd => 'CompactCcd',
+    FilmStockId.streetNeg => 'StreetNeg',
+  };
 
   static String _formatToRustSerde(PhotoDeliveryFormat format) =>
       switch (format) {

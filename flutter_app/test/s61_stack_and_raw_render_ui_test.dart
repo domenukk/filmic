@@ -87,10 +87,7 @@ Future<void> _pumpAfterRealIo(
 File _rollFile(StorageLocations locations, String folderId, String fileName) =>
     File(<String>[folderId, fileName].fold(locations.rollDir, joinStoragePath));
 
-Future<Uint8List> _rasterizeIconWidget(
-  WidgetTester tester,
-  Widget icon,
-) async {
+Future<Uint8List> _rasterizeIconWidget(WidgetTester tester, Widget icon) async {
   final boundaryKey = GlobalKey();
   await tester.pumpWidget(
     MaterialApp(
@@ -174,17 +171,11 @@ void main() {
           ),
           (
             'UnsaveExport',
-            UnsaveExportVectorIcon(
-              size: _renderIconSize,
-              color: Colors.white,
-            ),
+            UnsaveExportVectorIcon(size: _renderIconSize, color: Colors.white),
           ),
           (
             'PlusHairline',
-            PlusHairlineVectorIcon(
-              size: _renderIconSize,
-              color: Colors.white,
-            ),
+            PlusHairlineVectorIcon(size: _renderIconSize, color: Colors.white),
           ),
         ];
 
@@ -272,8 +263,9 @@ void main() {
         );
 
         // DarkroomDevelopingStatusPill shows stage description and queued count (`… (3 queued)`).
-        final developingBadge =
-            find.byKey(DarkroomDevelopingStatusPill.badgeKey);
+        final developingBadge = find.byKey(
+          DarkroomDevelopingStatusPill.badgeKey,
+        );
         expect(developingBadge, findsOneWidget);
         expect(
           find.descendant(
@@ -325,10 +317,7 @@ void main() {
         });
         await tester.pumpAndSettle();
 
-        expect(
-          find.byKey(DarkroomDevelopingStatusPill.badgeKey),
-          findsNothing,
-        );
+        expect(find.byKey(DarkroomDevelopingStatusPill.badgeKey), findsNothing);
         expect(
           container.read(filmicStudioControllerProvider).capturedRoll.length,
           equals(_twoCount),
@@ -451,7 +440,8 @@ void main() {
               tester
                   .getSemantics(
                     find.byKey(
-                        DarkroomStackSwitcherPill.renderChipKey(render.id)),
+                      DarkroomStackSwitcherPill.renderChipKey(render.id),
+                    ),
                   )
                   .label,
               equals(render.stockPreset.name),
@@ -464,8 +454,9 @@ void main() {
             _frame1R2Id,
             _frame1R3Id,
           ]) {
-            final chipFinder =
-                find.byKey(DarkroomStackSwitcherPill.renderChipKey(renderId));
+            final chipFinder = find.byKey(
+              DarkroomStackSwitcherPill.renderChipKey(renderId),
+            );
             await tester.ensureVisible(chipFinder);
             await tester.tap(chipFinder);
             // Pump a single frame (WITHOUT pumpAndSettle) to verify 0.0dp immediate in-place swap!
@@ -511,8 +502,9 @@ void main() {
           }
 
           // Tap trailing `+` ('New Version') button on DarkroomStackSwitcherPill -> creates 4th stacked variant!
-          final addRenderFinder =
-              find.byKey(DarkroomStackSwitcherPill.addRenderButtonKey);
+          final addRenderFinder = find.byKey(
+            DarkroomStackSwitcherPill.addRenderButtonKey,
+          );
           expect(
             tester.getSemantics(addRenderFinder).label,
             equals(FilmicDarkroomStrings.darkroomStackAddRenderTooltip),
@@ -624,8 +616,9 @@ void main() {
           await _pumpAfterRealIo(tester, container);
 
           // Open Details -> Original File -> tap Remove Render (Keep RAW).
-          await tester
-              .tap(find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton));
+          await tester.tap(
+            find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton),
+          );
           await tester.pumpAndSettle();
           final removeRenderFinder = find.byKey(_removeRenderItemKey);
           await tester.ensureVisible(removeRenderFinder);
@@ -638,8 +631,9 @@ void main() {
           await tester.tap(removeRenderFinder);
           await _pumpAfterRealIo(tester, container);
           // Close Details sheet so RAW-only CTA is fully visible.
-          await tester
-              .tap(find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton));
+          await tester.tap(
+            find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton),
+          );
           await tester.pumpAndSettle();
 
           var state = container.read(filmicStudioControllerProvider);
@@ -752,8 +746,9 @@ void main() {
         await tester.pumpAndSettle();
 
         // Select stacked FRM-0001_r2 and tap Delete DNG in Details -> Original File.
-        await tester
-            .tap(find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton));
+        await tester.tap(
+          find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton),
+        );
         await tester.pumpAndSettle();
         final pruneItemFinder = find.byKey(_pruneRawItemKey);
         await tester.ensureVisible(pruneItemFinder);
@@ -761,8 +756,9 @@ void main() {
         expect(pruneItemFinder, findsOneWidget);
         await tester.tap(pruneItemFinder);
         await _pumpAfterRealIo(tester, container);
-        await tester
-            .tap(find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton));
+        await tester.tap(
+          find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton),
+        );
         await tester.pumpAndSettle();
 
         // Both FRM-0001 and FRM-0001_r2 have hasNegative == false AND hasRenderedOutput == true!
@@ -774,7 +770,9 @@ void main() {
         expect(stackMembers.every((r) => !r.summary.hasNegative), isTrue);
         expect(stackMembers.every((r) => r.hasRenderedOutput), isTrue);
         expect(
-            state.storageBreakdown.tempAndCacheBytes, greaterThan(_zeroCount));
+          state.storageBreakdown.tempAndCacheBytes,
+          greaterThan(_zeroCount),
+        );
 
         // Reclaim pruned space cleanly via controller (global Storage action lives in Settings)!
         await tester.runAsync(ctrl.reclaimPrunedRawSpaceNow);
@@ -808,18 +806,17 @@ void main() {
         expect(
           find.descendant(
             of: clearBtn,
-            matching: find
-                .textContaining(StringConstants.settingsClearTempCacheLabel),
+            matching: find.textContaining(
+              StringConstants.settingsClearTempCacheLabel,
+            ),
           ),
           findsOneWidget,
         );
-        final cleanupRowFinder =
-            find.byKey(const Key('settings_raw_storage_row'));
+        final cleanupRowFinder = find.byKey(
+          const Key('settings_raw_storage_row'),
+        );
         final cleanupLabelBox = find
-            .descendant(
-              of: cleanupRowFinder,
-              matching: find.byType(SizedBox),
-            )
+            .descendant(of: cleanupRowFinder, matching: find.byType(SizedBox))
             .first;
         expect(
           tester.getSize(cleanupLabelBox).width,
@@ -832,8 +829,10 @@ void main() {
         await _pumpAfterRealIo(tester, container);
 
         final postCleanupState = container.read(filmicStudioControllerProvider);
-        expect(postCleanupState.storageBreakdown.tempAndCacheBytes,
-            equals(_zeroCount));
+        expect(
+          postCleanupState.storageBreakdown.tempAndCacheBytes,
+          equals(_zeroCount),
+        );
         expect(postCleanupState.captureStatus, isA<CaptureStatusSucceeded>());
         final cleanupSummary =
             (postCleanupState.captureStatus as CaptureStatusSucceeded).summary;
@@ -894,8 +893,9 @@ void main() {
         );
 
         // Perform a deliberately slow drag left (-110dp over 300ms -> ~0 release velocity) on DarkroomVideoPreview.
-        final center =
-            tester.getCenter(find.byKey(DarkroomVideoPreview.posterKey));
+        final center = tester.getCenter(
+          find.byKey(DarkroomVideoPreview.posterKey),
+        );
         final gesture = await tester.startGesture(center);
         for (var i = 0; i < _slowDragSteps; i++) {
           await gesture.moveBy(

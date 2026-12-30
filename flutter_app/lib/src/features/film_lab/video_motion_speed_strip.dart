@@ -5,15 +5,13 @@ const double kVideoMotionDrawerHeight = LayoutConstants.minTouchTargetSize;
 
 /// Tracks whether [_VideoMotionAndSpeedDrawer] is currently expanded so phone
 /// portrait Film Lab can reserve exact canvas clearance above the sheet.
-final ValueNotifier<bool> videoMotionDrawerOpenNotifier =
-    ValueNotifier<bool>(false);
+final ValueNotifier<bool> videoMotionDrawerOpenNotifier = ValueNotifier<bool>(
+  false,
+);
 
 /// Active single-row submode inside [_VideoMotionAndSpeedDrawer] so the control
 /// strip stays a clean single row over the preview.
-enum _VideoMotionSubmode {
-  speed,
-  crop,
-}
+enum _VideoMotionSubmode { speed, crop }
 
 /// Compact single-row (`44dp`) borderless drawer below
 /// [VideoTimelineScrubberBar] for non-destructive playback speed (`0.5×`..`2×`),
@@ -30,7 +28,7 @@ class _VideoMotionAndSpeedDrawer extends StatefulWidget {
   final VideoRollItem clip;
   final ValueChanged<double>? onSelectSpeed;
   final void Function({double? cropZoom, double? panX, double? panY})?
-      onUpdateReframe;
+  onUpdateReframe;
   final ValueChanged<bool>? onScrubbingChanged;
   final List<Widget> compactTrimActions;
 
@@ -58,7 +56,8 @@ class _VideoMotionAndSpeedDrawerState
 
   void _handleActiveDialScrubChanged() {
     final active = activeDialScrubNotifier.value;
-    final canCrop = widget.onUpdateReframe != null &&
+    final canCrop =
+        widget.onUpdateReframe != null &&
         (_submode == _VideoMotionSubmode.crop || widget.onSelectSpeed == null);
     final isZoomScrubbing =
         canCrop && active?.label == FilmicFilmLabStrings.videoZoomRowLabel;
@@ -83,7 +82,8 @@ class _VideoMotionAndSpeedDrawerState
   @override
   void didUpdateWidget(covariant _VideoMotionAndSpeedDrawer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final canShowCrop = widget.onUpdateReframe != null &&
+    final canShowCrop =
+        widget.onUpdateReframe != null &&
         (_submode == _VideoMotionSubmode.crop || widget.onSelectSpeed == null);
     if (!canShowCrop) {
       _endSliderScrubIfActive();
@@ -114,9 +114,7 @@ class _VideoMotionAndSpeedDrawerState
 
     return Padding(
       key: FilmicFilmLabKeys.videoMotionSpeedStrip,
-      padding: const EdgeInsets.symmetric(
-        horizontal: LayoutConstants.space8,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: LayoutConstants.space8),
       child: SizedBox(
         height: _stripRowHeight,
         child: Row(
@@ -189,8 +187,9 @@ class _VideoMotionAndSpeedDrawerState
                                   ? FilmicColors.brassDialAccent
                                   : FilmicColors.silverHalidePrimary,
                               showsAlignmentGridOnScrub: true,
-                              formatted:
-                                  DialReadoutFormat.multiplier(clampedZoom),
+                              formatted: DialReadoutFormat.multiplier(
+                                clampedZoom,
+                              ),
                               formatValue: DialReadoutFormat.multiplier,
                               onChanged: (v) =>
                                   widget.onUpdateReframe?.call(cropZoom: v),
@@ -260,8 +259,8 @@ class _VideoMotionAndSpeedDrawerState
     final color = hasModification
         ? FilmicColors.brassDialAccent
         : (selected
-            ? FilmicColors.silverHalidePrimary
-            : FilmicColors.seleniumSecondary);
+              ? FilmicColors.silverHalidePrimary
+              : FilmicColors.seleniumSecondary);
     return Semantics(
       button: true,
       selected: selected,
@@ -306,7 +305,8 @@ class _VideoMotionAndSpeedDrawerState
   }
 
   Widget _buildSpeedChoice(VideoPlaybackSpeedPreset preset) {
-    final isSelected = (widget.clip.playbackSpeed - preset.multiplier).abs() <=
+    final isSelected =
+        (widget.clip.playbackSpeed - preset.multiplier).abs() <=
         VideoPlaybackSpeedPreset.identityEpsilon;
     return Semantics(
       button: true,
@@ -335,8 +335,8 @@ class _VideoMotionAndSpeedDrawerState
                 style: FilmicTheme.microEngravedStyle.copyWith(
                   color: isSelected
                       ? (preset == VideoPlaybackSpeedPreset.normal
-                          ? FilmicColors.silverHalidePrimary
-                          : FilmicColors.brassDialAccent)
+                            ? FilmicColors.silverHalidePrimary
+                            : FilmicColors.brassDialAccent)
                       : FilmicColors.seleniumSecondary,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   fontFeatures: const <FontFeature>[
@@ -551,8 +551,9 @@ class _KeyframeEasingSelectorStrip extends StatelessWidget {
                       color: isSelected
                           ? FilmicColors.silverHalidePrimary
                           : FilmicColors.seleniumSecondary,
-                      fontWeight:
-                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: LayoutConstants.proToolsTallyGap),
@@ -655,8 +656,10 @@ class _VideoTimelineRulerPainter extends CustomPainter {
       return;
     }
     final midY = size.height * 0.5;
-    final playX =
-        (size.width * fraction.clamp(0.0, 1.0)).clamp(0.0, size.width);
+    final playX = (size.width * fraction.clamp(0.0, 1.0)).clamp(
+      0.0,
+      size.width,
+    );
     final trimIn = trimStartFraction.clamp(0.0, 1.0);
     final trimOut = trimEndFraction.clamp(trimIn, 1.0);
 
@@ -671,8 +674,9 @@ class _VideoTimelineRulerPainter extends CustomPainter {
           midY + _trimBracketHalfHeight,
         ),
         Paint()
-          ..color = FilmicColors.brassDialAccent
-              .withValues(alpha: _trimBandFillAlpha),
+          ..color = FilmicColors.brassDialAccent.withValues(
+            alpha: _trimBandFillAlpha,
+          ),
       );
     }
 

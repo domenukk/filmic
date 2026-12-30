@@ -78,8 +78,10 @@ class _FilmLabHistoryPanelState extends State<FilmLabHistoryPanel> {
           LayoutConstants.minTouchTargetSize + LayoutConstants.space2;
       final itemCenter =
           LayoutConstants.space6 + idx * rowExtent + rowExtent * 0.5;
-      final target = (itemCenter - pos.viewportDimension * 0.5)
-          .clamp(0.0, pos.maxScrollExtent);
+      final target = (itemCenter - pos.viewportDimension * 0.5).clamp(
+        0.0,
+        pos.maxScrollExtent,
+      );
       _scrollController.jumpTo(target);
     });
   }
@@ -201,7 +203,7 @@ class _HistoryStepList extends StatelessWidget {
         vertical: LayoutConstants.space6,
       ),
       itemCount: entries.length,
-      separatorBuilder: (_, __) =>
+      separatorBuilder: (_, _) =>
           const SizedBox(height: LayoutConstants.space2),
       itemBuilder: (context, index) {
         final entry = entries[index];
@@ -229,8 +231,8 @@ class _HistoryStepList extends StatelessWidget {
         color: isCurrent
             ? FilmicColors.brassDialAccent
             : (isUndoneFuture
-                ? FilmicColors.engravingMuted
-                : FilmicColors.seleniumSecondary),
+                  ? FilmicColors.engravingMuted
+                  : FilmicColors.seleniumSecondary),
       ),
     );
   }
@@ -245,9 +247,7 @@ class _HistoryStepList extends StatelessWidget {
               ? FilmicColors.silverHalidePrimary
               : FilmicColors.seleniumSecondary,
           fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
-          fontFeatures: const <FontFeature>[
-            FontFeature.tabularFigures(),
-          ],
+          fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
         ),
       ),
     );

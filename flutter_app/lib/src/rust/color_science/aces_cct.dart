@@ -13,7 +13,6 @@ enum LutHeaderProfile {
 
   /// Emits `#LUMIXPHOTOSTYLE VLOG` for Panasonic Lumix Real-Time LUT camera ingest.
   lumixRealTimeVLog,
-  ;
 }
 
 /// Input color encoding evaluated across `[0.0, 1.0]^3` when exporting a 3D `.cube` look LUT.
@@ -56,5 +55,4 @@ enum LutInputSpace {
 
   /// `FilmLight T-Log` in `E-Gamut (D65)`.
   filmLightTLog,
-  ;
 }

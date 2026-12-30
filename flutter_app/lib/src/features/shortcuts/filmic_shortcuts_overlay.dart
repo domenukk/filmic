@@ -53,7 +53,9 @@ class _FilmicShortcutsOverlayState extends State<FilmicShortcutsOverlay> {
 
   static const List<ShortcutItem> _workspaceNavigationItems = <ShortcutItem>[
     ShortcutItem(
-        keys: <String>['C', 'V'], label: StringConstants.cameraNavLabel),
+      keys: <String>['C', 'V'],
+      label: StringConstants.cameraNavLabel,
+    ),
     ShortcutItem(keys: <String>['L'], label: StringConstants.filmLabTitle),
     ShortcutItem(
       keys: <String>['D'],
@@ -74,8 +76,10 @@ class _FilmicShortcutsOverlayState extends State<FilmicShortcutsOverlay> {
     ),
   ];
 
-  static const ShortcutItem _rawSingleItem =
-      ShortcutItem(keys: <String>['1'], label: 'Single RAW DNG');
+  static const ShortcutItem _rawSingleItem = ShortcutItem(
+    keys: <String>['1'],
+    label: 'Single RAW DNG',
+  );
   static const ShortcutItem _burstStackItem = ShortcutItem(
     keys: <String>['3'],
     label: StringConstants.formatMenuLowLightStackLabel,
@@ -84,10 +88,14 @@ class _FilmicShortcutsOverlayState extends State<FilmicShortcutsOverlay> {
     keys: <String>['4'],
     label: StringConstants.formatMenuHdrBracketLabel,
   );
-  static const ShortcutItem _bayerRawToggleItem =
-      ShortcutItem(keys: <String>['R'], label: 'Sensor Grid');
-  static const ShortcutItem _focusActionItem =
-      ShortcutItem(keys: <String>['F'], label: 'Auto-Focus');
+  static const ShortcutItem _bayerRawToggleItem = ShortcutItem(
+    keys: <String>['R'],
+    label: 'Sensor Grid',
+  );
+  static const ShortcutItem _focusActionItem = ShortcutItem(
+    keys: <String>['F'],
+    label: 'Auto-Focus',
+  );
   static const ShortcutItem _horizonLevelItem = ShortcutItem(
     keys: <String>['H'],
     label: StringConstants.proToolHorizonLevelSemantics,
@@ -95,142 +103,131 @@ class _FilmicShortcutsOverlayState extends State<FilmicShortcutsOverlay> {
 
   static List<ShortcutItem> _captureDriveItemsFor({
     required bool canUseRawCaptureModes,
-  }) =>
-      <ShortcutItem>[
-        ShortcutItem(
-          keys: <String>[
-            'Space',
-            if (_showsMobileVolumeShutterBadge) 'Vol',
-          ],
-          label: 'Shutter',
-        ),
-        if (canUseRawCaptureModes) _rawSingleItem,
-        const ShortcutItem(keys: <String>['2'], label: 'Single JPEG'),
-        if (canUseRawCaptureModes) _burstStackItem,
-        if (canUseRawCaptureModes) _bracketHdrItem,
-        const ShortcutItem(
-          keys: <String>['5'],
-          label: StringConstants.formatMenuDoubleExposureLabel,
-        ),
-      ];
+  }) => <ShortcutItem>[
+    ShortcutItem(
+      keys: <String>['Space', if (_showsMobileVolumeShutterBadge) 'Vol'],
+      label: 'Shutter',
+    ),
+    if (canUseRawCaptureModes) _rawSingleItem,
+    const ShortcutItem(keys: <String>['2'], label: 'Single JPEG'),
+    if (canUseRawCaptureModes) _burstStackItem,
+    if (canUseRawCaptureModes) _bracketHdrItem,
+    const ShortcutItem(
+      keys: <String>['5'],
+      label: StringConstants.formatMenuDoubleExposureLabel,
+    ),
+  ];
 
   static List<ShortcutItem> _filmRecipeItemsFor({
     required bool canToggleBayerRawBench,
-  }) =>
-      <ShortcutItem>[
-        const ShortcutItem(
-          keys: <String>['Left', '['],
-          label: 'Previous Stock',
-        ),
-        const ShortcutItem(
-          keys: <String>['Right', ']'],
-          label: 'Next Stock',
-        ),
-        const ShortcutItem(keys: <String>['B'], label: 'Split Compare'),
-        if (canToggleBayerRawBench) _bayerRawToggleItem,
-        const ShortcutItem(
-          keys: <String>['Ctrl+R', 'Cmd+R'],
-          label: 'Reset Preset',
-        ),
-        const ShortcutItem(
-          keys: <String>['Ctrl+S', 'Cmd+S'],
-          label: StringConstants.savePresetLabel,
-        ),
-        const ShortcutItem(
-          keys: <String>[
-            StringConstants.shortcutsEditInFilmLabEnterKey,
-            StringConstants.shortcutsEditInFilmLabEKey,
-          ],
-          label: StringConstants.shortcutsEditInFilmLabLabel,
-        ),
-        const ShortcutItem(
-          keys: <String>['Ctrl+Shift+C', 'Cmd+Shift+C'],
-          label: StringConstants.shortcutsCopyLookLabel,
-        ),
-        const ShortcutItem(
-          keys: <String>['Ctrl+Shift+V', 'Cmd+Shift+V'],
-          label: StringConstants.shortcutsPasteLookLabel,
-        ),
-        const ShortcutItem(
-          keys: <String>[
-            StringConstants.shortcutsSelectivePasteCtrlKey,
-            StringConstants.shortcutsSelectivePasteCmdKey,
-          ],
-          label: StringConstants.shortcutsSelectivePasteLookLabel,
-        ),
-        const ShortcutItem(
-          keys: <String>['Ctrl+E', 'Cmd+E'],
-          label: FilmicDarkroomStrings.darkroomExportSaveLabel,
-        ),
-        const ShortcutItem(
-          keys: <String>['Ctrl+Z', 'Cmd+Z'],
-          label: StringConstants.shortcutsQuickUndoLabel,
-        ),
-        const ShortcutItem(
-          keys: <String>['Ctrl+Shift+Z', 'Cmd+Shift+Z'],
-          label: StringConstants.shortcutsRedoEditLabel,
-        ),
-        const ShortcutItem(
-          keys: <String>['Del', 'Bksp'],
-          label: StringConstants.shortcutsDarkroomTrashLabel,
-        ),
-        const ShortcutItem(keys: <String>['T'], label: 'Chemical Toner'),
-        const ShortcutItem(keys: <String>['I'], label: 'Infrared Filter'),
-        const ShortcutItem(keys: <String>['E'], label: 'Bleach Bypass'),
-      ];
+  }) => <ShortcutItem>[
+    const ShortcutItem(keys: <String>['Left', '['], label: 'Previous Stock'),
+    const ShortcutItem(keys: <String>['Right', ']'], label: 'Next Stock'),
+    const ShortcutItem(keys: <String>['B'], label: 'Split Compare'),
+    if (canToggleBayerRawBench) _bayerRawToggleItem,
+    const ShortcutItem(
+      keys: <String>['Ctrl+R', 'Cmd+R'],
+      label: 'Reset Preset',
+    ),
+    const ShortcutItem(
+      keys: <String>['Ctrl+S', 'Cmd+S'],
+      label: StringConstants.savePresetLabel,
+    ),
+    const ShortcutItem(
+      keys: <String>[
+        StringConstants.shortcutsEditInFilmLabEnterKey,
+        StringConstants.shortcutsEditInFilmLabEKey,
+      ],
+      label: StringConstants.shortcutsEditInFilmLabLabel,
+    ),
+    const ShortcutItem(
+      keys: <String>['Ctrl+Shift+C', 'Cmd+Shift+C'],
+      label: StringConstants.shortcutsCopyLookLabel,
+    ),
+    const ShortcutItem(
+      keys: <String>['Ctrl+Shift+V', 'Cmd+Shift+V'],
+      label: StringConstants.shortcutsPasteLookLabel,
+    ),
+    const ShortcutItem(
+      keys: <String>[
+        StringConstants.shortcutsSelectivePasteCtrlKey,
+        StringConstants.shortcutsSelectivePasteCmdKey,
+      ],
+      label: StringConstants.shortcutsSelectivePasteLookLabel,
+    ),
+    const ShortcutItem(
+      keys: <String>['Ctrl+E', 'Cmd+E'],
+      label: FilmicDarkroomStrings.darkroomExportSaveLabel,
+    ),
+    const ShortcutItem(
+      keys: <String>['Ctrl+Z', 'Cmd+Z'],
+      label: StringConstants.shortcutsQuickUndoLabel,
+    ),
+    const ShortcutItem(
+      keys: <String>['Ctrl+Shift+Z', 'Cmd+Shift+Z'],
+      label: StringConstants.shortcutsRedoEditLabel,
+    ),
+    const ShortcutItem(
+      keys: <String>['Del', 'Bksp'],
+      label: StringConstants.shortcutsDarkroomTrashLabel,
+    ),
+    const ShortcutItem(keys: <String>['T'], label: 'Chemical Toner'),
+    const ShortcutItem(keys: <String>['I'], label: 'Infrared Filter'),
+    const ShortcutItem(keys: <String>['E'], label: 'Bleach Bypass'),
+  ];
 
   static List<ShortcutItem> _manualDialItemsFor({
     required bool canControlAnyFocus,
     required bool canUseHorizonLevel,
-  }) =>
-      <ShortcutItem>[
-        if (canControlAnyFocus) _focusActionItem,
-        const ShortcutItem(
-          keys: <String>['Z'],
-          label: StringConstants.settingToastZebra,
-        ),
-        const ShortcutItem(
-          keys: <String>['W'],
-          label: StringConstants.proToolScopesLabel,
-        ),
-        const ShortcutItem(
-          keys: <String>['P'],
-          label: StringConstants.proToolFocusPeakingSemantics,
-        ),
-        if (canUseHorizonLevel) _horizonLevelItem,
-        const ShortcutItem(
-          keys: <String>[StringConstants.shortcutsCornerHistogramKey],
-          label: StringConstants.shortcutsCornerHistogramLabel,
-        ),
-        const ShortcutItem(keys: <String>['G'], label: 'Ghost Overlay'),
-        const ShortcutItem(keys: <String>['M'], label: 'Blend Mode'),
-        const ShortcutItem(
-          keys: <String>['A'],
-          label: StringConstants.deckPanelTitleAspectPicker,
-        ),
-        const ShortcutItem(
-          keys: <String>['X'],
-          label: FilmicFilmLabStrings.opticsDesqueezeLabel,
-        ),
-        const ShortcutItem(
-          keys: <String>['+', '-'],
-          label: StringConstants.shortcutsZoomInOutLabel,
-        ),
-        const ShortcutItem(
-          keys: <String>['0'],
-          label: StringConstants.shortcutsZoomResetLabel,
-        ),
-        const ShortcutItem(keys: <String>['Up', 'Right'], label: 'Dial Up'),
-        const ShortcutItem(keys: <String>['Down', 'Left'], label: 'Dial Down'),
-        const ShortcutItem(keys: <String>['Bksp', 'Del'], label: 'Reset Dial'),
-      ];
+  }) => <ShortcutItem>[
+    if (canControlAnyFocus) _focusActionItem,
+    const ShortcutItem(
+      keys: <String>['Z'],
+      label: StringConstants.settingToastZebra,
+    ),
+    const ShortcutItem(
+      keys: <String>['W'],
+      label: StringConstants.proToolScopesLabel,
+    ),
+    const ShortcutItem(
+      keys: <String>['P'],
+      label: StringConstants.proToolFocusPeakingSemantics,
+    ),
+    if (canUseHorizonLevel) _horizonLevelItem,
+    const ShortcutItem(
+      keys: <String>[StringConstants.shortcutsCornerHistogramKey],
+      label: StringConstants.shortcutsCornerHistogramLabel,
+    ),
+    const ShortcutItem(keys: <String>['G'], label: 'Ghost Overlay'),
+    const ShortcutItem(keys: <String>['M'], label: 'Blend Mode'),
+    const ShortcutItem(
+      keys: <String>['A'],
+      label: StringConstants.deckPanelTitleAspectPicker,
+    ),
+    const ShortcutItem(
+      keys: <String>['X'],
+      label: FilmicFilmLabStrings.opticsDesqueezeLabel,
+    ),
+    const ShortcutItem(
+      keys: <String>['+', '-'],
+      label: StringConstants.shortcutsZoomInOutLabel,
+    ),
+    const ShortcutItem(
+      keys: <String>['0'],
+      label: StringConstants.shortcutsZoomResetLabel,
+    ),
+    const ShortcutItem(keys: <String>['Up', 'Right'], label: 'Dial Up'),
+    const ShortcutItem(keys: <String>['Down', 'Left'], label: 'Dial Down'),
+    const ShortcutItem(keys: <String>['Bksp', 'Del'], label: 'Reset Dial'),
+  ];
 
   static ({
     bool canControlAnyFocus,
     bool canUseHorizonLevel,
     bool canUseRawCaptureModes,
     bool canToggleBayerRawBench,
-  }) _resolveCapabilities(BuildContext context) {
+  })
+  _resolveCapabilities(BuildContext context) {
     if (context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() ==
         null) {
       return (
@@ -240,8 +237,10 @@ class _FilmicShortcutsOverlayState extends State<FilmicShortcutsOverlay> {
         canToggleBayerRawBench: kDebugMode,
       );
     }
-    final state = ProviderScope.containerOf(context, listen: false)
-        .read(filmicStudioControllerProvider);
+    final state = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(filmicStudioControllerProvider);
     return (
       canControlAnyFocus: state.canControlAnyFocus,
       canUseHorizonLevel: state.canUseHorizonLevel,
@@ -259,10 +258,8 @@ class _FilmicShortcutsOverlayState extends State<FilmicShortcutsOverlay> {
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
         const SingleActivator(LogicalKeyboardKey.escape): dismiss,
-        const SingleActivator(
-          LogicalKeyboardKey.f1,
-          includeRepeats: false,
-        ): dismiss,
+        const SingleActivator(LogicalKeyboardKey.f1, includeRepeats: false):
+            dismiss,
         const SingleActivator(
           LogicalKeyboardKey.slash,
           shift: true,
@@ -379,7 +376,8 @@ class _FilmicShortcutsOverlayState extends State<FilmicShortcutsOverlay> {
           thumbVisibility: true,
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final useTwoColumns = constraints.maxWidth >=
+              final useTwoColumns =
+                  constraints.maxWidth >=
                   FilmicShortcutsOverlay._twoColumnBreakpointWidth;
               return SingleChildScrollView(
                 controller: _scrollController,

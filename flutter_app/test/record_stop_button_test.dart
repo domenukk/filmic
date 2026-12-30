@@ -91,8 +91,11 @@ void main() {
           tester.widget<QuickVideoRecordButton>(
             find.byType(QuickVideoRecordButton),
           ),
-          isA<QuickVideoRecordButton>()
-              .having((b) => b.isRecording, 'isRecording', isTrue),
+          isA<QuickVideoRecordButton>().having(
+            (b) => b.isRecording,
+            'isRecording',
+            isTrue,
+          ),
         );
 
         final body = _rect(tester, _bodyKey);
@@ -105,12 +108,21 @@ void main() {
           lessThan(_centerTolerance),
           reason: 'the stop button stays centered on the record button',
         );
-        expect(_rect(tester, _recordKey), idleSlot,
-            reason: 'the layout slot never changes');
-        expect(_rect(tester, _shutterKey), shutter,
-            reason: 'the shutter does not move');
-        expect(_rect(tester, _thumbKey), thumb,
-            reason: 'the roll thumbnail does not move');
+        expect(
+          _rect(tester, _recordKey),
+          idleSlot,
+          reason: 'the layout slot never changes',
+        );
+        expect(
+          _rect(tester, _shutterKey),
+          shutter,
+          reason: 'the shutter does not move',
+        );
+        expect(
+          _rect(tester, _thumbKey),
+          thumb,
+          reason: 'the roll thumbnail does not move',
+        );
         expect(
           body.inflate(_minClearance).overlaps(thumb),
           isFalse,
@@ -132,8 +144,10 @@ void main() {
           container.read(filmicStudioControllerProvider).recordingState,
           isA<RecordingSaved>(),
         );
-        expect(_rect(tester, _bodyKey).width,
-            LayoutConstants.secondaryDeckActionSize);
+        expect(
+          _rect(tester, _bodyKey).width,
+          LayoutConstants.secondaryDeckActionSize,
+        );
       },
     );
   }

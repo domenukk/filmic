@@ -134,10 +134,10 @@ Future<Object?> _simulateControlCallback(String method, Object? args) async {
   final completer = Completer<ByteData?>();
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .handlePlatformMessage(
-    HardwareCameraChannelName.control,
-    _standardCodec.encodeMethodCall(MethodCall(method, args)),
-    completer.complete,
-  );
+        HardwareCameraChannelName.control,
+        _standardCodec.encodeMethodCall(MethodCall(method, args)),
+        completer.complete,
+      );
   final reply = await completer.future;
   return reply == null ? null : _standardCodec.decodeEnvelope(reply);
 }
@@ -373,8 +373,9 @@ void main() {
             )
             .map((w) => w.painter! as ViewfinderGridPainter)
             .toList(growable: false);
-        final horizonPainters =
-            painters.where((p) => p.paintHorizonOnly).toList(growable: false);
+        final horizonPainters = painters
+            .where((p) => p.paintHorizonOnly)
+            .toList(growable: false);
         final painter = horizonPainters.isNotEmpty
             ? horizonPainters.single
             : painters.single;
@@ -389,189 +390,190 @@ void main() {
   });
 
   group(
-      'S90.3/4 P0-2: Per-Workspace Shortcut Isolation, Darkroom Enter/E, Viewfinder Esc & Cmd+Opt+V',
-      () {
-    testWidgets(
-      'Darkroom and Settings isolate viewfinder/recipe keys, Darkroom Enter/E opens Film Lab, Viewfinder Esc dismisses panels, and Cmd+Opt+V opens Selective Paste',
-      (tester) async {
-        tester.view.physicalSize = _desktopViewport;
-        tester.view.devicePixelRatio = 1.0;
-        await tester.binding.setSurfaceSize(_desktopViewport);
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-          tester.binding.setSurfaceSize(null);
-        });
+    'S90.3/4 P0-2: Per-Workspace Shortcut Isolation, Darkroom Enter/E, Viewfinder Esc & Cmd+Opt+V',
+    () {
+      testWidgets(
+        'Darkroom and Settings isolate viewfinder/recipe keys, Darkroom Enter/E opens Film Lab, Viewfinder Esc dismisses panels, and Cmd+Opt+V opens Selective Paste',
+        (tester) async {
+          tester.view.physicalSize = _desktopViewport;
+          tester.view.devicePixelRatio = 1.0;
+          await tester.binding.setSurfaceSize(_desktopViewport);
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+            tester.binding.setSurfaceSize(null);
+          });
 
-        final container = createTestContainer();
-        addTearDown(container.dispose);
-        await tester.runAsync(() => selectCalibrationBench(container));
-        final ctrl = container.read(filmicStudioControllerProvider.notifier);
-        await tester.runAsync(() async {
-          await ctrl.triggerShutterCapture();
-          await ctrl.waitForPendingCaptureFlushes();
-        });
+          final container = createTestContainer();
+          addTearDown(container.dispose);
+          await tester.runAsync(() => selectCalibrationBench(container));
+          final ctrl = container.read(filmicStudioControllerProvider.notifier);
+          await tester.runAsync(() async {
+            await ctrl.triggerShutterCapture();
+            await ctrl.waitForPendingCaptureFlushes();
+          });
 
-        await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: container,
-            child: const FilmicCameraApp(),
-          ),
-        );
-        await tester.pumpAndSettle();
+          await tester.pumpWidget(
+            UncontrolledProviderScope(
+              container: container,
+              child: const FilmicCameraApp(),
+            ),
+          );
+          await tester.pumpAndSettle();
 
-        // 1. Viewfinder Escape dismisses Manual Dials, Live Scopes, and Split Compare.
-        ctrl.setShowManualDials(true);
-        await tester.pumpAndSettle();
-        expect(
-          container.read(filmicStudioControllerProvider).showManualDials,
-          isTrue,
-        );
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-        await tester.pumpAndSettle();
-        expect(
-          container.read(filmicStudioControllerProvider).showManualDials,
-          isFalse,
-        );
+          // 1. Viewfinder Escape dismisses Manual Dials, Live Scopes, and Split Compare.
+          ctrl.setShowManualDials(true);
+          await tester.pumpAndSettle();
+          expect(
+            container.read(filmicStudioControllerProvider).showManualDials,
+            isTrue,
+          );
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+          expect(
+            container.read(filmicStudioControllerProvider).showManualDials,
+            isFalse,
+          );
 
-        ctrl.toggleSplitCompare();
-        await tester.pumpAndSettle();
-        expect(
-          container.read(filmicStudioControllerProvider).splitCompareEnabled,
-          isTrue,
-        );
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-        await tester.pumpAndSettle();
-        expect(
-          container.read(filmicStudioControllerProvider).splitCompareEnabled,
-          isFalse,
-        );
+          ctrl.toggleSplitCompare();
+          await tester.pumpAndSettle();
+          expect(
+            container.read(filmicStudioControllerProvider).splitCompareEnabled,
+            isTrue,
+          );
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+          expect(
+            container.read(filmicStudioControllerProvider).splitCompareEnabled,
+            isFalse,
+          );
 
-        // 2. Darkroom: hidden viewfinder & recipe keys must NOT mutate state.
-        ctrl.selectWorkspace(WorkspaceTab.darkroom);
-        await tester.pumpAndSettle();
-        final beforeDarkroom = container.read(filmicStudioControllerProvider);
-        for (final key in const <LogicalKeyboardKey>[
-          LogicalKeyboardKey.digit5,
-          LogicalKeyboardKey.numpad1,
-          LogicalKeyboardKey.numpad5,
-          LogicalKeyboardKey.keyT,
-          LogicalKeyboardKey.keyI,
-          LogicalKeyboardKey.keyX,
-          LogicalKeyboardKey.keyZ,
-          LogicalKeyboardKey.keyG,
-          LogicalKeyboardKey.keyM,
-          LogicalKeyboardKey.keyP,
-          LogicalKeyboardKey.bracketRight,
-        ]) {
-          await tester.sendKeyEvent(key);
+          // 2. Darkroom: hidden viewfinder & recipe keys must NOT mutate state.
+          ctrl.selectWorkspace(WorkspaceTab.darkroom);
+          await tester.pumpAndSettle();
+          final beforeDarkroom = container.read(filmicStudioControllerProvider);
+          for (final key in const <LogicalKeyboardKey>[
+            LogicalKeyboardKey.digit5,
+            LogicalKeyboardKey.numpad1,
+            LogicalKeyboardKey.numpad5,
+            LogicalKeyboardKey.keyT,
+            LogicalKeyboardKey.keyI,
+            LogicalKeyboardKey.keyX,
+            LogicalKeyboardKey.keyZ,
+            LogicalKeyboardKey.keyG,
+            LogicalKeyboardKey.keyM,
+            LogicalKeyboardKey.keyP,
+            LogicalKeyboardKey.bracketRight,
+          ]) {
+            await tester.sendKeyEvent(key);
+            await tester.pump();
+          }
+          final afterDarkroom = container.read(filmicStudioControllerProvider);
+          expect(afterDarkroom.captureMode, equals(beforeDarkroom.captureMode));
+          expect(
+            afterDarkroom.activeStockId,
+            equals(beforeDarkroom.activeStockId),
+          );
+          expect(
+            afterDarkroom.activeRecipe.darkroomToner,
+            equals(beforeDarkroom.activeRecipe.darkroomToner),
+          );
+          expect(
+            afterDarkroom.activeRecipe.infraredMode,
+            equals(beforeDarkroom.activeRecipe.infraredMode),
+          );
+          expect(
+            afterDarkroom.activeRecipe.zebraStripesEnabled,
+            equals(beforeDarkroom.activeRecipe.zebraStripesEnabled),
+          );
+
+          // 3. Darkroom Cmd+Option+V (`meta: true, alt: true`) opens Selective Paste Look dialog.
+          ctrl.copySelectedCaptureLook();
           await tester.pump();
-        }
-        final afterDarkroom = container.read(filmicStudioControllerProvider);
-        expect(afterDarkroom.captureMode, equals(beforeDarkroom.captureMode));
-        expect(
-          afterDarkroom.activeStockId,
-          equals(beforeDarkroom.activeStockId),
-        );
-        expect(
-          afterDarkroom.activeRecipe.darkroomToner,
-          equals(beforeDarkroom.activeRecipe.darkroomToner),
-        );
-        expect(
-          afterDarkroom.activeRecipe.infraredMode,
-          equals(beforeDarkroom.activeRecipe.infraredMode),
-        );
-        expect(
-          afterDarkroom.activeRecipe.zebraStripesEnabled,
-          equals(beforeDarkroom.activeRecipe.zebraStripesEnabled),
-        );
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+          await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(GradingToolsKeys.selectivePasteDialog),
+            findsOneWidget,
+          );
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
 
-        // 3. Darkroom Cmd+Option+V (`meta: true, alt: true`) opens Selective Paste Look dialog.
-        ctrl.copySelectedCaptureLook();
-        await tester.pump();
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
-        await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
-        await tester.pumpAndSettle();
-        expect(
-          find.byKey(GradingToolsKeys.selectivePasteDialog),
-          findsOneWidget,
-        );
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-        await tester.pumpAndSettle();
+          // 4. Darkroom Enter opens selected photo in Film Lab.
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pumpAndSettle();
+          expect(
+            container.read(filmicStudioControllerProvider).activeWorkspace,
+            equals(WorkspaceTab.filmLab),
+          );
+          expect(
+            container
+                .read(filmicStudioControllerProvider)
+                .filmLabGradesSelectedPhoto,
+            isTrue,
+          );
 
-        // 4. Darkroom Enter opens selected photo in Film Lab.
-        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-        await tester.pumpAndSettle();
-        expect(
-          container.read(filmicStudioControllerProvider).activeWorkspace,
-          equals(WorkspaceTab.filmLab),
-        );
-        expect(
-          container
+          // 5. Film Lab isolates Numpad 1..5 & digit 5 from CaptureMode.
+          final modeInLab = container
               .read(filmicStudioControllerProvider)
-              .filmLabGradesSelectedPhoto,
-          isTrue,
-        );
+              .captureMode;
+          await tester.sendKeyEvent(LogicalKeyboardKey.digit5);
+          await tester.sendKeyEvent(LogicalKeyboardKey.numpad5);
+          await tester.pump();
+          expect(
+            container.read(filmicStudioControllerProvider).captureMode,
+            equals(modeInLab),
+          );
 
-        // 5. Film Lab isolates Numpad 1..5 & digit 5 from CaptureMode.
-        final modeInLab =
-            container.read(filmicStudioControllerProvider).captureMode;
-        await tester.sendKeyEvent(LogicalKeyboardKey.digit5);
-        await tester.sendKeyEvent(LogicalKeyboardKey.numpad5);
-        await tester.pump();
-        expect(
-          container.read(filmicStudioControllerProvider).captureMode,
-          equals(modeInLab),
-        );
+          // 6. Return to Darkroom and test `E` opens Film Lab as well.
+          ctrl.finishPhotoEdit(keepChanges: false);
+          ctrl.selectWorkspace(WorkspaceTab.darkroom);
+          await tester.pumpAndSettle();
+          await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
+          await tester.pumpAndSettle();
+          expect(
+            container.read(filmicStudioControllerProvider).activeWorkspace,
+            equals(WorkspaceTab.filmLab),
+          );
 
-        // 6. Return to Darkroom and test `E` opens Film Lab as well.
-        ctrl.finishPhotoEdit(keepChanges: false);
-        ctrl.selectWorkspace(WorkspaceTab.darkroom);
-        await tester.pumpAndSettle();
-        await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
-        await tester.pumpAndSettle();
-        expect(
-          container.read(filmicStudioControllerProvider).activeWorkspace,
-          equals(WorkspaceTab.filmLab),
-        );
+          // 7. Settings (diagnostics) isolates Split Compare `B` and recipe/capture keys.
+          ctrl.finishPhotoEdit(keepChanges: false);
+          ctrl.selectWorkspace(WorkspaceTab.diagnostics);
+          await tester.pumpAndSettle();
+          final beforeSettings = container.read(filmicStudioControllerProvider);
+          await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+          await tester.sendKeyEvent(LogicalKeyboardKey.keyT);
+          await tester.sendKeyEvent(LogicalKeyboardKey.digit5);
+          await tester.pump();
+          final afterSettings = container.read(filmicStudioControllerProvider);
+          expect(
+            afterSettings.splitCompareEnabled,
+            equals(beforeSettings.splitCompareEnabled),
+          );
+          expect(afterSettings.captureMode, equals(beforeSettings.captureMode));
 
-        // 7. Settings (diagnostics) isolates Split Compare `B` and recipe/capture keys.
-        ctrl.finishPhotoEdit(keepChanges: false);
-        ctrl.selectWorkspace(WorkspaceTab.diagnostics);
-        await tester.pumpAndSettle();
-        final beforeSettings = container.read(filmicStudioControllerProvider);
-        await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
-        await tester.sendKeyEvent(LogicalKeyboardKey.keyT);
-        await tester.sendKeyEvent(LogicalKeyboardKey.digit5);
-        await tester.pump();
-        final afterSettings = container.read(filmicStudioControllerProvider);
-        expect(
-          afterSettings.splitCompareEnabled,
-          equals(beforeSettings.splitCompareEnabled),
-        );
-        expect(afterSettings.captureMode, equals(beforeSettings.captureMode));
+          // 8. Shortcuts overlay documents Darkroom `Edit in Film Lab` and `Cmd+Opt+V`.
+          await tester.sendKeyEvent(LogicalKeyboardKey.f1);
+          await tester.pumpAndSettle();
+          expect(find.byType(FilmicShortcutsOverlay), findsOneWidget);
+          expect(
+            find.text(StringConstants.shortcutsEditInFilmLabLabel),
+            findsOneWidget,
+          );
+          expect(
+            find.text(StringConstants.shortcutsSelectivePasteCmdKey),
+            findsOneWidget,
+          );
+        },
+      );
+    },
+  );
 
-        // 8. Shortcuts overlay documents Darkroom `Edit in Film Lab` and `Cmd+Opt+V`.
-        await tester.sendKeyEvent(LogicalKeyboardKey.f1);
-        await tester.pumpAndSettle();
-        expect(find.byType(FilmicShortcutsOverlay), findsOneWidget);
-        expect(
-          find.text(StringConstants.shortcutsEditInFilmLabLabel),
-          findsOneWidget,
-        );
-        expect(
-          find.text(StringConstants.shortcutsSelectivePasteCmdKey),
-          findsOneWidget,
-        );
-      },
-    );
-  });
-
-  group('S90.3/4 P0-3: Video Mid-Interval Auto-Pin Keyframe Coalescing & LOD',
-      () {
+  group('S90.3/4 P0-3: Video Mid-Interval Auto-Pin Keyframe Coalescing & LOD', () {
     testWidgets(
       'Speed-Key multi-tick drag between 2 keyframes auto-pins strictly 1 coalesced keyframe and updates preview',
       (tester) async {
@@ -588,10 +590,9 @@ void main() {
         addTearDown(container.dispose);
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
         final clip = _buildSeededTwoKeyframeVideoClip();
-        ctrl.seedVideoRollItemsForTest(
-          <VideoRollItem>[clip],
-          selectedClipId: clip.id,
-        );
+        ctrl.seedVideoRollItemsForTest(<VideoRollItem>[
+          clip,
+        ], selectedClipId: clip.id);
         ctrl.openSelectedPhotoInFilmLab();
 
         await tester.pumpWidget(
@@ -625,13 +626,16 @@ void main() {
         await tester.sendKeyUpEvent(LogicalKeyboardKey.digit1);
         await tester.pumpAndSettle();
 
-        final updatedClip =
-            container.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final updatedClip = container
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         // Strictly 1 auto-pinned keyframe added at 0.50 (2 -> 3, never duplicated across ticks).
         expect(updatedClip.gradeKeyframes.length, equals(3));
         final midKf = updatedClip.gradeKeyframes[1];
         expect(
-            midKf.clampedFraction, closeTo(_midIntervalFraction, _evTolerance));
+          midKf.clampedFraction,
+          closeTo(_midIntervalFraction, _evTolerance),
+        );
         expect(
           midKf.recipe.exposureCompensation,
           closeTo(
@@ -652,8 +656,9 @@ void main() {
               .copyWith(contrast: _editedContrast),
         );
         await tester.pumpAndSettle();
-        final afterSliderClip =
-            container.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final afterSliderClip = container
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         expect(afterSliderClip.gradeKeyframes.length, equals(3));
         expect(
           afterSliderClip.gradeKeyframes[1].recipe.exposureCompensation,
@@ -709,10 +714,9 @@ void main() {
             ),
           ],
         );
-        ctrl.seedVideoRollItemsForTest(
-          <VideoRollItem>[p3Clip],
-          selectedClipId: p3Clip.id,
-        );
+        ctrl.seedVideoRollItemsForTest(<VideoRollItem>[
+          p3Clip,
+        ], selectedClipId: p3Clip.id);
         ctrl.openSelectedPhotoInFilmLab();
         await tester.pump(_settlePump);
 
@@ -762,180 +766,176 @@ void main() {
   });
 
   group(
-      'S90.3/4 P0-4: Book & Tabletop Darkroom Video Transport & Center Play Visibility',
-      () {
-    for (final scenario in <(String, Size, DisplayPosture)>[
-      (
-        'Book split',
-        _unfoldedBookViewport,
-        const DisplayPosture(
-          hingeStatus: DisplayHingeStatus.partiallyOpen,
-          isFoldableDevice: true,
-          divisionRects: <Rect>[
-            Rect.fromLTWH(
-              _bookCreaseLeft,
-              0.0,
-              _bookCreaseWidth,
-              720.0,
-            ),
-          ],
+    'S90.3/4 P0-4: Book & Tabletop Darkroom Video Transport & Center Play Visibility',
+    () {
+      for (final scenario in <(String, Size, DisplayPosture)>[
+        (
+          'Book split',
+          _unfoldedBookViewport,
+          const DisplayPosture(
+            hingeStatus: DisplayHingeStatus.partiallyOpen,
+            isFoldableDevice: true,
+            divisionRects: <Rect>[
+              Rect.fromLTWH(_bookCreaseLeft, 0.0, _bookCreaseWidth, 720.0),
+            ],
+          ),
         ),
-      ),
-      (
-        'Tabletop split',
-        _unfoldedTabletopViewport,
-        const DisplayPosture(
-          hingeStatus: DisplayHingeStatus.partiallyOpen,
-          isFoldableDevice: true,
-          divisionRects: <Rect>[
-            Rect.fromLTWH(
-              0.0,
-              _tabletopCreaseTop,
-              720.0,
-              _tabletopCreaseHeight,
-            ),
-          ],
+        (
+          'Tabletop split',
+          _unfoldedTabletopViewport,
+          const DisplayPosture(
+            hingeStatus: DisplayHingeStatus.partiallyOpen,
+            isFoldableDevice: true,
+            divisionRects: <Rect>[
+              Rect.fromLTWH(
+                0.0,
+                _tabletopCreaseTop,
+                720.0,
+                _tabletopCreaseHeight,
+              ),
+            ],
+          ),
         ),
-      ),
-    ]) {
+      ]) {
+        testWidgets(
+          '${scenario.$1}: opening Info drawer preserves video transport and center play button',
+          (tester) async {
+            final viewport = scenario.$2;
+            tester.view.physicalSize = viewport;
+            tester.view.devicePixelRatio = 1.0;
+            await tester.binding.setSurfaceSize(viewport);
+            addTearDown(() {
+              tester.view.resetPhysicalSize();
+              tester.view.resetDevicePixelRatio();
+              tester.binding.setSurfaceSize(null);
+            });
+
+            final container = createTestContainer(
+              extraOverrides: <Override>[
+                displayPostureProvider.overrideWith(
+                  () => _FixedPostureNotifier(scenario.$3),
+                ),
+              ],
+            );
+            addTearDown(container.dispose);
+            final ctrl = container.read(
+              filmicStudioControllerProvider.notifier,
+            );
+            final clip = _buildSeededTwoKeyframeVideoClip();
+            ctrl.seedVideoRollItemsForTest(<VideoRollItem>[
+              clip,
+            ], selectedClipId: clip.id);
+            ctrl.selectWorkspace(WorkspaceTab.darkroom);
+
+            await tester.pumpWidget(
+              UncontrolledProviderScope(
+                container: container,
+                child: MaterialApp(
+                  theme: FilmicTheme.buildDarkTheme(),
+                  home: MediaQuery(
+                    data: MediaQueryData(size: viewport),
+                    child: const Scaffold(
+                      backgroundColor: FilmicColors.obsidianChassis,
+                      body: DarkroomWorkspace(),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.pump(_settlePump);
+
+            // Open the Info drawer.
+            final infoButton = find.byKey(
+              FilmicDarkroomKeys.darkroomToggleInfoButton,
+            );
+            expect(infoButton, findsOneWidget);
+            await tester.tap(infoButton);
+            await tester.pumpAndSettle();
+
+            // Transport progress track must remain mounted & visible.
+            expect(
+              find.byKey(FilmicDarkroomKeys.darkroomVideoTransportProgress),
+              findsOneWidget,
+            );
+
+            // Center play overlay must NOT be suppressed (opacity > 0.5).
+            final centerPlay = find.byKey(
+              FilmicDarkroomKeys.darkroomVideoCenterPlayButton,
+            );
+            expect(centerPlay, findsOneWidget);
+            final opacityWidget = tester.widget<AnimatedOpacity>(
+              find
+                  .ancestor(
+                    of: centerPlay,
+                    matching: find.byType(AnimatedOpacity),
+                  )
+                  .first,
+            );
+            expect(opacityWidget.opacity, equals(1.0));
+          },
+        );
+      }
+    },
+  );
+
+  group(
+    'S90.3/4 P1-4: Android Thermal Wire Event Updates TopThermalPressureIndicator',
+    () {
       testWidgets(
-        '${scenario.$1}: opening Info drawer preserves video transport and center play button',
+        'onThermalPressureChanged control callback surfaces TopThermalPressureIndicator',
         (tester) async {
-          final viewport = scenario.$2;
-          tester.view.physicalSize = viewport;
+          tester.view.physicalSize = _compactPhoneSize;
           tester.view.devicePixelRatio = 1.0;
-          await tester.binding.setSurfaceSize(viewport);
+          await tester.binding.setSurfaceSize(_compactPhoneSize);
           addTearDown(() {
             tester.view.resetPhysicalSize();
             tester.view.resetDevicePixelRatio();
             tester.binding.setSurfaceSize(null);
           });
 
+          final cameraService = CrossPlatformCameraService();
           final container = createTestContainer(
             extraOverrides: <Override>[
-              displayPostureProvider.overrideWith(
-                () => _FixedPostureNotifier(scenario.$3),
+              crossPlatformCameraServiceProvider.overrideWithValue(
+                cameraService,
               ),
             ],
           );
           addTearDown(container.dispose);
-          final ctrl = container.read(filmicStudioControllerProvider.notifier);
-          final clip = _buildSeededTwoKeyframeVideoClip();
-          ctrl.seedVideoRollItemsForTest(
-            <VideoRollItem>[clip],
-            selectedClipId: clip.id,
-          );
-          ctrl.selectWorkspace(WorkspaceTab.darkroom);
+          await tester.runAsync(() => selectCalibrationBench(container));
 
           await tester.pumpWidget(
             UncontrolledProviderScope(
               container: container,
-              child: MaterialApp(
-                theme: FilmicTheme.buildDarkTheme(),
-                home: MediaQuery(
-                  data: MediaQueryData(size: viewport),
-                  child: const Scaffold(
-                    backgroundColor: FilmicColors.obsidianChassis,
-                    body: DarkroomWorkspace(),
-                  ),
-                ),
-              ),
+              child: const FilmicCameraApp(),
             ),
           );
           await tester.pump(_settlePump);
 
-          // Open the Info drawer.
-          final infoButton =
-              find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton);
-          expect(infoButton, findsOneWidget);
-          await tester.tap(infoButton);
-          await tester.pumpAndSettle();
+          expect(find.byType(TopThermalPressureIndicator), findsNothing);
 
-          // Transport progress track must remain mounted & visible.
+          final ack = await _simulateControlCallback(
+            HardwareCameraMethod.onThermalPressureChanged.wire,
+            const <String, Object?>{
+              HardwareCameraKey.thermalState: 'serious',
+              HardwareCameraKey.systemPressureLevel: 'serious',
+              HardwareCameraKey.systemPressureFactors: <String>[
+                'systemTemperature',
+              ],
+            },
+          );
+          expect(ack, isTrue);
+          await tester.pump(_settlePump);
+
           expect(
-            find.byKey(FilmicDarkroomKeys.darkroomVideoTransportProgress),
-            findsOneWidget,
+            container.read(cameraThermalPressureProvider).level,
+            equals(ThermalPressureLevel.serious),
           );
-
-          // Center play overlay must NOT be suppressed (opacity > 0.5).
-          final centerPlay =
-              find.byKey(FilmicDarkroomKeys.darkroomVideoCenterPlayButton);
-          expect(centerPlay, findsOneWidget);
-          final opacityWidget = tester.widget<AnimatedOpacity>(
-            find
-                .ancestor(
-                  of: centerPlay,
-                  matching: find.byType(AnimatedOpacity),
-                )
-                .first,
-          );
-          expect(opacityWidget.opacity, equals(1.0));
+          expect(find.byType(TopThermalPressureIndicator), findsOneWidget);
         },
       );
-    }
-  });
-
-  group(
-      'S90.3/4 P1-4: Android Thermal Wire Event Updates TopThermalPressureIndicator',
-      () {
-    testWidgets(
-      'onThermalPressureChanged control callback surfaces TopThermalPressureIndicator',
-      (tester) async {
-        tester.view.physicalSize = _compactPhoneSize;
-        tester.view.devicePixelRatio = 1.0;
-        await tester.binding.setSurfaceSize(_compactPhoneSize);
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-          tester.binding.setSurfaceSize(null);
-        });
-
-        final cameraService = CrossPlatformCameraService();
-        final container = createTestContainer(
-          extraOverrides: <Override>[
-            crossPlatformCameraServiceProvider.overrideWithValue(cameraService),
-          ],
-        );
-        addTearDown(container.dispose);
-        await tester.runAsync(() => selectCalibrationBench(container));
-
-        await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: container,
-            child: const FilmicCameraApp(),
-          ),
-        );
-        await tester.pump(_settlePump);
-
-        expect(
-          find.byType(TopThermalPressureIndicator),
-          findsNothing,
-        );
-
-        final ack = await _simulateControlCallback(
-          HardwareCameraMethod.onThermalPressureChanged.wire,
-          const <String, Object?>{
-            HardwareCameraKey.thermalState: 'serious',
-            HardwareCameraKey.systemPressureLevel: 'serious',
-            HardwareCameraKey.systemPressureFactors: <String>[
-              'systemTemperature',
-            ],
-          },
-        );
-        expect(ack, isTrue);
-        await tester.pump(_settlePump);
-
-        expect(
-          container.read(cameraThermalPressureProvider).level,
-          equals(ThermalPressureLevel.serious),
-        );
-        expect(
-          find.byType(TopThermalPressureIndicator),
-          findsOneWidget,
-        );
-      },
-    );
-  });
+    },
+  );
 }
 
 final class _SpyVideoLodWorker implements FilmicCaptureWorker {
@@ -972,13 +972,12 @@ final class _SpyVideoLodWorker implements FilmicCaptureWorker {
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     int jpegQuality = AppConstants.defaultJpegQuality,
-  }) =>
-      _inner.developDngFileBytes(
-        dngBytes: dngBytes,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-      );
+  }) => _inner.developDngFileBytes(
+    dngBytes: dngBytes,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+  );
 
   @override
   Future<LiveFrameDevelopOutput> developLiveViewfinderFrame({
@@ -992,19 +991,18 @@ final class _SpyVideoLodWorker implements FilmicCaptureWorker {
     required double prevPeakSharpness,
     required double prevSharpness,
     required double dialDeltaM,
-  }) =>
-      _inner.developLiveViewfinderFrame(
-        rgbBytes: rgbBytes,
-        width: width,
-        height: height,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-        computeRangefinder: computeRangefinder,
-        prevPeakSharpness: prevPeakSharpness,
-        prevSharpness: prevSharpness,
-        dialDeltaM: dialDeltaM,
-      );
+  }) => _inner.developLiveViewfinderFrame(
+    rgbBytes: rgbBytes,
+    width: width,
+    height: height,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+    computeRangefinder: computeRangefinder,
+    prevPeakSharpness: prevPeakSharpness,
+    prevSharpness: prevSharpness,
+    dialDeltaM: dialDeltaM,
+  );
 
   @override
   Future<SyntheticRawCaptureOutput> captureSyntheticRawDng({
@@ -1016,17 +1014,16 @@ final class _SpyVideoLodWorker implements FilmicCaptureWorker {
     required double focusDistanceM,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      _inner.captureSyntheticRawDng(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => _inner.captureSyntheticRawDng(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<DevelopedPhotoResult> captureSyntheticFilmJpeg({
@@ -1039,18 +1036,17 @@ final class _SpyVideoLodWorker implements FilmicCaptureWorker {
     required double timeSec,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      _inner.captureSyntheticFilmJpeg(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        timeSec: timeSec,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => _inner.captureSyntheticFilmJpeg(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    timeSec: timeSec,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticBurstStack({
@@ -1062,17 +1058,16 @@ final class _SpyVideoLodWorker implements FilmicCaptureWorker {
     required double focusDistanceM,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      _inner.captureSyntheticBurstStack(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => _inner.captureSyntheticBurstStack(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticBracketHdr({
@@ -1083,16 +1078,15 @@ final class _SpyVideoLodWorker implements FilmicCaptureWorker {
     required double focusDistanceM,
     required FilmRecipe hdrRecipe,
     required FilmStockId? stockId,
-  }) =>
-      _inner.captureSyntheticBracketHdr(
-        scene: scene,
-        width: width,
-        height: height,
-        baseShutterSpeedS: baseShutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        hdrRecipe: hdrRecipe,
-        stockId: stockId,
-      );
+  }) => _inner.captureSyntheticBracketHdr(
+    scene: scene,
+    width: width,
+    height: height,
+    baseShutterSpeedS: baseShutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    hdrRecipe: hdrRecipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticMultiExposurePass2({
@@ -1106,19 +1100,18 @@ final class _SpyVideoLodWorker implements FilmicCaptureWorker {
     required double focusDistanceM,
     required FilmRecipe compositeRecipe,
     required FilmStockId? stockId,
-  }) =>
-      _inner.captureSyntheticMultiExposurePass2(
-        scene: scene,
-        width: width,
-        height: height,
-        pass1Iso: pass1Iso,
-        pass1ShutterSpeedS: pass1ShutterSpeedS,
-        pass2Iso: pass2Iso,
-        pass2ShutterSpeedS: pass2ShutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        compositeRecipe: compositeRecipe,
-        stockId: stockId,
-      );
+  }) => _inner.captureSyntheticMultiExposurePass2(
+    scene: scene,
+    width: width,
+    height: height,
+    pass1Iso: pass1Iso,
+    pass1ShutterSpeedS: pass1ShutterSpeedS,
+    pass2Iso: pass2Iso,
+    pass2ShutterSpeedS: pass2ShutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    compositeRecipe: compositeRecipe,
+    stockId: stockId,
+  );
 
   @override
   Future<InMemoryRawCaptureOutput> developInMemoryRawOrDng({
@@ -1131,16 +1124,15 @@ final class _SpyVideoLodWorker implements FilmicCaptureWorker {
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     required bool includeDng,
-  }) =>
-      _inner.developInMemoryRawOrDng(
-        bytes: bytes,
-        isTiff: isTiff,
-        sensorWidth: sensorWidth,
-        sensorHeight: sensorHeight,
-        deviceMake: deviceMake,
-        deviceModel: deviceModel,
-        recipe: recipe,
-        stockId: stockId,
-        includeDng: includeDng,
-      );
+  }) => _inner.developInMemoryRawOrDng(
+    bytes: bytes,
+    isTiff: isTiff,
+    sensorWidth: sensorWidth,
+    sensorHeight: sensorHeight,
+    deviceMake: deviceMake,
+    deviceModel: deviceModel,
+    recipe: recipe,
+    stockId: stockId,
+    includeDng: includeDng,
+  );
 }

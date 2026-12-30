@@ -47,13 +47,12 @@ Offset _worldUpScreenDragFor(CaptureOrientation orientation, double distance) =>
 Offset _worldLeftScreenDragFor(
   CaptureOrientation orientation,
   double distance,
-) =>
-    switch (orientation) {
-      CaptureOrientation.deg0 => Offset(-distance, 0.0),
-      CaptureOrientation.deg90 => Offset(0.0, distance),
-      CaptureOrientation.deg180 => Offset(distance, 0.0),
-      CaptureOrientation.deg270 => Offset(0.0, -distance),
-    };
+) => switch (orientation) {
+  CaptureOrientation.deg0 => Offset(-distance, 0.0),
+  CaptureOrientation.deg90 => Offset(0.0, distance),
+  CaptureOrientation.deg180 => Offset(distance, 0.0),
+  CaptureOrientation.deg270 => Offset(0.0, -distance),
+};
 
 Future<void> _pumpHud(
   WidgetTester tester, {
@@ -81,7 +80,7 @@ Future<void> _pumpHud(
               splitCompareEnabled: splitCompareEnabled,
               splitCompareRatio: splitCompareRatio,
               onUpdateSplitRatio: onUpdateSplitRatio,
-              onTapFocusAndMeter: (_, __) {},
+              onTapFocusAndMeter: (_, _) {},
               onDragEvThirdStops: onDragEvThirdStops,
               onLongPressAeAfLock: onLongPressAeAfLock ?? (_) {},
               onPinchScale: onPinchScale ?? (_) {},
@@ -103,56 +102,56 @@ void main() {
   });
 
   group('Rotation-aware world-upright brightness & horizontal swipes', () {
-    test(
-      'rotateScreenDeltaToUpright maps world-up/down/left/right accurately '
-      'across deg0, deg90, deg180, and deg270',
-      () {
-        for (final orientation in CaptureOrientation.values) {
-          final turns = orientation.counterRotationTurns;
-          final up = rotateScreenDeltaToUpright(
-            _worldUpScreenDragFor(orientation, _swipeTravelPx),
-            turns,
-          );
-          expect(up.dx, closeTo(0.0, orientTestEpsilon),
-              reason: '$orientation up.dx');
-          expect(
-            up.dy,
-            closeTo(-_swipeTravelPx, orientTestEpsilon),
-            reason: '$orientation up.dy',
-          );
+    test('rotateScreenDeltaToUpright maps world-up/down/left/right accurately '
+        'across deg0, deg90, deg180, and deg270', () {
+      for (final orientation in CaptureOrientation.values) {
+        final turns = orientation.counterRotationTurns;
+        final up = rotateScreenDeltaToUpright(
+          _worldUpScreenDragFor(orientation, _swipeTravelPx),
+          turns,
+        );
+        expect(
+          up.dx,
+          closeTo(0.0, orientTestEpsilon),
+          reason: '$orientation up.dx',
+        );
+        expect(
+          up.dy,
+          closeTo(-_swipeTravelPx, orientTestEpsilon),
+          reason: '$orientation up.dy',
+        );
 
-          final down = rotateScreenDeltaToUpright(
-            -_worldUpScreenDragFor(orientation, _swipeTravelPx),
-            turns,
-          );
-          expect(
-            down.dx,
-            closeTo(0.0, orientTestEpsilon),
-            reason: '$orientation down.dx',
-          );
-          expect(
-            down.dy,
-            closeTo(_swipeTravelPx, orientTestEpsilon),
-            reason: '$orientation down.dy',
-          );
+        final down = rotateScreenDeltaToUpright(
+          -_worldUpScreenDragFor(orientation, _swipeTravelPx),
+          turns,
+        );
+        expect(
+          down.dx,
+          closeTo(0.0, orientTestEpsilon),
+          reason: '$orientation down.dx',
+        );
+        expect(
+          down.dy,
+          closeTo(_swipeTravelPx, orientTestEpsilon),
+          reason: '$orientation down.dy',
+        );
 
-          final left = rotateScreenDeltaToUpright(
-            _worldLeftScreenDragFor(orientation, _swipeTravelPx),
-            turns,
-          );
-          expect(
-            left.dx,
-            closeTo(-_swipeTravelPx, orientTestEpsilon),
-            reason: '$orientation left.dx',
-          );
-          expect(
-            left.dy,
-            closeTo(0.0, orientTestEpsilon),
-            reason: '$orientation left.dy',
-          );
-        }
-      },
-    );
+        final left = rotateScreenDeltaToUpright(
+          _worldLeftScreenDragFor(orientation, _swipeTravelPx),
+          turns,
+        );
+        expect(
+          left.dx,
+          closeTo(-_swipeTravelPx, orientTestEpsilon),
+          reason: '$orientation left.dx',
+        );
+        expect(
+          left.dy,
+          closeTo(0.0, orientTestEpsilon),
+          reason: '$orientation left.dy',
+        );
+      }
+    });
 
     testWidgets(
       'swiping up/down in world space always adjusts brightness (EV) across '
@@ -245,10 +244,7 @@ void main() {
         );
 
         // 1. Wide 320px drag (more than 4x step distance) advances by exactly +1.
-        await tester.drag(
-          gestureArea,
-          const Offset(-_longSwipeTravelPx, 0.0),
-        );
+        await tester.drag(gestureArea, const Offset(-_longSwipeTravelPx, 0.0));
         await tester.pump(_postFlingSettle);
         expect(stockSteps, equals(const <int>[1]));
 
@@ -385,8 +381,10 @@ void main() {
         final second = await tester.startGesture(center + startOffset);
         await tester.pump(_slowPinchRest);
         for (var i = 1; i <= _slowPinchSteps; i++) {
-          final offset =
-              Offset(_slowPinchStartHalfSpan + i * _slowPinchStepPx, 0.0);
+          final offset = Offset(
+            _slowPinchStartHalfSpan + i * _slowPinchStepPx,
+            0.0,
+          );
           await first.moveTo(center - offset);
           await second.moveTo(center + offset);
           await tester.pump(_slowPinchMoveInterval);
@@ -417,7 +415,9 @@ void main() {
         expect(
           rotation.turns,
           closeTo(
-              CaptureOrientation.deg90.counterRotationTurns, orientTestEpsilon),
+            CaptureOrientation.deg90.counterRotationTurns,
+            orientTestEpsilon,
+          ),
         );
       },
     );

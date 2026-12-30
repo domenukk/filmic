@@ -1,13 +1,7 @@
 part of 'filmic_pro_tools_vector_icons.dart';
 
 /// Semantic vector icon kinds for video playback & transport controls.
-enum VideoTransportIconKind {
-  play,
-  pause,
-  replay,
-  volumeOn,
-  volumeMuted,
-}
+enum VideoTransportIconKind { play, pause, replay, volumeOn, volumeMuted }
 
 /// Canonical `<svg viewBox="0 0 24 24">` path specifications for video transport
 /// and auxiliary HUD actions.
@@ -113,20 +107,14 @@ class VideoTransportVectorIcon extends StatelessWidget {
     return RepaintBoundary(
       child: CustomPaint(
         size: Size.square(size),
-        painter: _VideoTransportVectorPainter(
-          kind: kind,
-          color: color,
-        ),
+        painter: _VideoTransportVectorPainter(kind: kind, color: color),
       ),
     );
   }
 }
 
 class _VideoTransportVectorPainter extends CustomPainter {
-  const _VideoTransportVectorPainter({
-    required this.kind,
-    required this.color,
-  });
+  const _VideoTransportVectorPainter({required this.kind, required this.color});
 
   final VideoTransportIconKind kind;
   final Color color;
@@ -163,7 +151,11 @@ class _VideoTransportVectorPainter extends CustomPainter {
         canvas.drawPath(triPath, stroke);
       case VideoTransportIconKind.pause:
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.pauseBarsPath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.pauseBarsPath,
+          stroke,
+        );
       case VideoTransportIconKind.replay:
         final cx = size.width * 0.5;
         final cy = size.height * 0.5;
@@ -191,14 +183,30 @@ class _VideoTransportVectorPainter extends CustomPainter {
         );
       case VideoTransportIconKind.volumeOn:
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.speakerHornPath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.speakerHornPath,
+          stroke,
+        );
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.speakerWavesPath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.speakerWavesPath,
+          stroke,
+        );
       case VideoTransportIconKind.volumeMuted:
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.speakerHornPath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.speakerHornPath,
+          stroke,
+        );
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.speakerMuteCrossPath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.speakerMuteCrossPath,
+          stroke,
+        );
     }
   }
 
@@ -243,20 +251,14 @@ class HudAuxiliaryVectorIcon extends StatelessWidget {
     return RepaintBoundary(
       child: CustomPaint(
         size: Size.square(size),
-        painter: _HudAuxiliaryVectorPainter(
-          kind: kind,
-          color: color,
-        ),
+        painter: _HudAuxiliaryVectorPainter(kind: kind, color: color),
       ),
     );
   }
 }
 
 class _HudAuxiliaryVectorPainter extends CustomPainter {
-  const _HudAuxiliaryVectorPainter({
-    required this.kind,
-    required this.color,
-  });
+  const _HudAuxiliaryVectorPainter({required this.kind, required this.color});
 
   final HudAuxiliaryVectorKind kind;
   final Color color;
@@ -281,13 +283,25 @@ class _HudAuxiliaryVectorPainter extends CustomPainter {
     switch (kind) {
       case HudAuxiliaryVectorKind.check:
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.checkMarkPath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.checkMarkPath,
+          stroke,
+        );
       case HudAuxiliaryVectorKind.close:
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.closeCrossPath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.closeCrossPath,
+          stroke,
+        );
       case HudAuxiliaryVectorKind.ghostEyeOn:
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.eyeContourPath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.eyeContourPath,
+          stroke,
+        );
         canvas.drawCircle(
           Offset(size.width * 0.5, size.height * 0.5),
           size.shortestSide * 0.14,
@@ -295,18 +309,38 @@ class _HudAuxiliaryVectorPainter extends CustomPainter {
         );
       case HudAuxiliaryVectorKind.ghostEyeOff:
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.eyeContourPath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.eyeContourPath,
+          stroke,
+        );
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.eyeSlashPath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.eyeSlashPath,
+          stroke,
+        );
       case HudAuxiliaryVectorKind.dropdownChevron:
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.dropdownChevronPath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.dropdownChevronPath,
+          stroke,
+        );
       case HudAuxiliaryVectorKind.keyboard:
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.keyboardFramePath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.keyboardFramePath,
+          stroke,
+        );
       case HudAuxiliaryVectorKind.damagedFrame:
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.damagedFramePath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.damagedFramePath,
+          stroke,
+        );
       case HudAuxiliaryVectorKind.radioChecked:
         final center = Offset(size.width * 0.5, size.height * 0.5);
         final r = size.shortestSide * 0.38;
@@ -326,13 +360,25 @@ class _HudAuxiliaryVectorPainter extends CustomPainter {
         );
       case HudAuxiliaryVectorKind.cameraShake:
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.cameraShakePath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.cameraShakePath,
+          stroke,
+        );
       case HudAuxiliaryVectorKind.alertTriangle:
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.alertTrianglePath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.alertTrianglePath,
+          stroke,
+        );
       case HudAuxiliaryVectorKind.swapCycle:
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.swapCyclePath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.swapCyclePath,
+          stroke,
+        );
     }
   }
 
@@ -360,10 +406,7 @@ class CompositeBlendModeVectorIcon extends StatelessWidget {
     return RepaintBoundary(
       child: CustomPaint(
         size: Size.square(size),
-        painter: _CompositeBlendModeVectorPainter(
-          mode: mode,
-          color: color,
-        ),
+        painter: _CompositeBlendModeVectorPainter(mode: mode, color: color),
       ),
     );
   }
@@ -403,13 +446,25 @@ class _CompositeBlendModeVectorPainter extends CustomPainter {
           stroke,
         );
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.blendPlusPath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.blendPlusPath,
+          stroke,
+        );
       case CompositeBlendMode.average:
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.blendWavePath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.blendWavePath,
+          stroke,
+        );
       case CompositeBlendMode.darken:
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.blendCrescentPath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.blendCrescentPath,
+          stroke,
+        );
       case CompositeBlendMode.lighten:
         canvas.drawCircle(
           Offset(size.width * 0.5, size.height * 0.5),
@@ -417,7 +472,11 @@ class _CompositeBlendModeVectorPainter extends CustomPainter {
           stroke,
         );
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.blendSunRaysPath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.blendSunRaysPath,
+          stroke,
+        );
       case CompositeBlendMode.screen:
         final r = size.shortestSide * 0.28;
         canvas.drawCircle(
@@ -432,10 +491,18 @@ class _CompositeBlendModeVectorPainter extends CustomPainter {
         );
       case CompositeBlendMode.multiply:
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.blendLayersPath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.blendLayersPath,
+          stroke,
+        );
       case CompositeBlendMode.photometric:
         _drawScaledPath(
-            canvas, size, _VideoAndHudSvgPaths.blendFlarePath, stroke);
+          canvas,
+          size,
+          _VideoAndHudSvgPaths.blendFlarePath,
+          stroke,
+        );
     }
   }
 

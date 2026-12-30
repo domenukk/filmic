@@ -13,8 +13,9 @@ void main() {
   });
 
   group('Filmic Desktop Keyboard Shortcuts', () {
-    testWidgets('cycles film stocks with bracketLeft and bracketRight keys',
-        (tester) async {
+    testWidgets('cycles film stocks with bracketLeft and bracketRight keys', (
+      tester,
+    ) async {
       final container = createTestContainer();
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -24,23 +25,26 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final initialStockId =
-          container.read(filmicStudioControllerProvider).activeStockId;
+      final initialStockId = container
+          .read(filmicStudioControllerProvider)
+          .activeStockId;
 
       // Send bracketRight (']') to cycle forward
       await tester.sendKeyEvent(LogicalKeyboardKey.bracketRight);
       await tester.pumpAndSettle();
 
-      final nextStockId =
-          container.read(filmicStudioControllerProvider).activeStockId;
+      final nextStockId = container
+          .read(filmicStudioControllerProvider)
+          .activeStockId;
       expect(nextStockId, isNot(equals(initialStockId)));
 
       // Send bracketLeft ('[') to cycle backward
       await tester.sendKeyEvent(LogicalKeyboardKey.bracketLeft);
       await tester.pumpAndSettle();
 
-      final returnedStockId =
-          container.read(filmicStudioControllerProvider).activeStockId;
+      final returnedStockId = container
+          .read(filmicStudioControllerProvider)
+          .activeStockId;
       expect(returnedStockId, equals(initialStockId));
     });
 
@@ -79,14 +83,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final initialScope =
-          container.read(filmicStudioControllerProvider).scopeDisplayMode;
+      final initialScope = container
+          .read(filmicStudioControllerProvider)
+          .scopeDisplayMode;
 
       await tester.sendKeyEvent(LogicalKeyboardKey.keyW);
       await tester.pumpAndSettle();
 
-      final nextScope =
-          container.read(filmicStudioControllerProvider).scopeDisplayMode;
+      final nextScope = container
+          .read(filmicStudioControllerProvider)
+          .scopeDisplayMode;
       expect(nextScope, isNot(equals(initialScope)));
     });
 
@@ -115,8 +121,9 @@ void main() {
       expect(nextPeakingSens, isNot(equals(initialPeakingSens)));
     });
 
-    testWidgets('switches workspace tabs with C, V, L, D, S keys',
-        (tester) async {
+    testWidgets('switches workspace tabs with C, V, L, D, S keys', (
+      tester,
+    ) async {
       final container = createTestContainer();
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -184,8 +191,9 @@ void main() {
       expect(nextToner, isNot(equals(initialToner)));
     });
 
-    testWidgets('toggles precision horizon level HUD with keyH',
-        (tester) async {
+    testWidgets('toggles precision horizon level HUD with keyH', (
+      tester,
+    ) async {
       final container = createTestContainer();
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -195,14 +203,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final initialLevel =
-          container.read(filmicStudioControllerProvider).showLevelIndicator;
+      final initialLevel = container
+          .read(filmicStudioControllerProvider)
+          .showLevelIndicator;
 
       await tester.sendKeyEvent(LogicalKeyboardKey.keyH);
       await tester.pumpAndSettle();
 
-      final nextLevel =
-          container.read(filmicStudioControllerProvider).showLevelIndicator;
+      final nextLevel = container
+          .read(filmicStudioControllerProvider)
+          .showLevelIndicator;
       expect(nextLevel, equals(!initialLevel));
     });
 
@@ -275,57 +285,59 @@ void main() {
     });
 
     testWidgets(
-        'cycles framing aspect ratio, anamorphic, and mask opacity with A, X, O keys',
-        (tester) async {
-      final container = createTestContainer();
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const FilmicCameraApp(),
-        ),
-      );
-      await tester.pumpAndSettle();
+      'cycles framing aspect ratio, anamorphic, and mask opacity with A, X, O keys',
+      (tester) async {
+        final container = createTestContainer();
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const FilmicCameraApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      final initialMask = container
-          .read(filmicStudioControllerProvider)
-          .activeRecipe
-          .framingMask;
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
-      await tester.pumpAndSettle();
-      final nextMask = container
-          .read(filmicStudioControllerProvider)
-          .activeRecipe
-          .framingMask;
-      expect(nextMask, isNot(equals(initialMask)));
+        final initialMask = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe
+            .framingMask;
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+        await tester.pumpAndSettle();
+        final nextMask = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe
+            .framingMask;
+        expect(nextMask, isNot(equals(initialMask)));
 
-      final initialDesqueeze = container
-          .read(filmicStudioControllerProvider)
-          .activeRecipe
-          .desqueezeRatio;
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
-      await tester.pumpAndSettle();
-      final nextDesqueeze = container
-          .read(filmicStudioControllerProvider)
-          .activeRecipe
-          .desqueezeRatio;
-      expect(nextDesqueeze, isNot(equals(initialDesqueeze)));
+        final initialDesqueeze = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe
+            .desqueezeRatio;
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+        await tester.pumpAndSettle();
+        final nextDesqueeze = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe
+            .desqueezeRatio;
+        expect(nextDesqueeze, isNot(equals(initialDesqueeze)));
 
-      // Undocumented KeyO shortcut was removed; pressing O leaves mask opacity untouched.
-      final initialOpacity = container
-          .read(filmicStudioControllerProvider)
-          .activeRecipe
-          .framingMaskMode;
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyO);
-      await tester.pumpAndSettle();
-      final nextOpacity = container
-          .read(filmicStudioControllerProvider)
-          .activeRecipe
-          .framingMaskMode;
-      expect(nextOpacity, equals(initialOpacity));
-    });
+        // Undocumented KeyO shortcut was removed; pressing O leaves mask opacity untouched.
+        final initialOpacity = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe
+            .framingMaskMode;
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyO);
+        await tester.pumpAndSettle();
+        final nextOpacity = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe
+            .framingMaskMode;
+        expect(nextOpacity, equals(initialOpacity));
+      },
+    );
 
-    testWidgets('toggles multi-exposure ghost overlay with keyG',
-        (tester) async {
+    testWidgets('toggles multi-exposure ghost overlay with keyG', (
+      tester,
+    ) async {
       final container = createTestContainer();
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -371,8 +383,9 @@ void main() {
       expect(nextBlend, isNot(equals(initialBlend)));
     });
 
-    testWidgets('resets recipe with Ctrl+R and saves with Ctrl+S',
-        (tester) async {
+    testWidgets('resets recipe with Ctrl+R and saves with Ctrl+S', (
+      tester,
+    ) async {
       final container = createTestContainer();
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -388,11 +401,9 @@ void main() {
           .setGrainAmount(0.95);
       await tester.pumpAndSettle();
       expect(
-          container
-              .read(filmicStudioControllerProvider)
-              .activeRecipe
-              .grainAmount,
-          closeTo(0.95, 0.001));
+        container.read(filmicStudioControllerProvider).activeRecipe.grainAmount,
+        closeTo(0.95, 0.001),
+      );
 
       // Trigger Ctrl+R to reset recipe to stock default
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
@@ -400,19 +411,19 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       await tester.pumpAndSettle();
       expect(
-          container
-              .read(filmicStudioControllerProvider)
-              .activeRecipe
-              .grainAmount,
-          isNot(closeTo(0.95, 0.001)));
+        container.read(filmicStudioControllerProvider).activeRecipe.grainAmount,
+        isNot(closeTo(0.95, 0.001)),
+      );
 
       // Trigger Ctrl+S to save recipe
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       await tester.pumpAndSettle();
-      expect(container.read(filmicStudioControllerProvider).lastSavedFilmicPath,
-          isNotNull);
+      expect(
+        container.read(filmicStudioControllerProvider).lastSavedFilmicPath,
+        isNotNull,
+      );
 
       // Trigger Ctrl+E to export selected capture
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
@@ -421,8 +432,9 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('resets active dial with Backspace or Delete key',
-        (tester) async {
+    testWidgets('resets active dial with Backspace or Delete key', (
+      tester,
+    ) async {
       final container = createTestContainer();
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -440,87 +452,86 @@ void main() {
           .setGrainAmount(0.88);
       await tester.pumpAndSettle();
       expect(
-          container
-              .read(filmicStudioControllerProvider)
-              .activeRecipe
-              .grainAmount,
-          closeTo(0.88, 0.001));
+        container.read(filmicStudioControllerProvider).activeRecipe.grainAmount,
+        closeTo(0.88, 0.001),
+      );
 
       await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
       await tester.pumpAndSettle();
       expect(
-          container
-              .read(filmicStudioControllerProvider)
-              .activeRecipe
-              .grainAmount,
-          isNot(closeTo(0.88, 0.001)));
+        container.read(filmicStudioControllerProvider).activeRecipe.grainAmount,
+        isNot(closeTo(0.88, 0.001)),
+      );
     });
 
     testWidgets(
-        'does not trigger single-character shortcuts while typing in EditableText',
-        (tester) async {
-      final container = createTestContainer();
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const FilmicCameraApp(),
-        ),
-      );
-      await tester.pumpAndSettle();
+      'does not trigger single-character shortcuts while typing in EditableText',
+      (tester) async {
+        final container = createTestContainer();
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const FilmicCameraApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      // Switch to Film Lab workspace
-      container
-          .read(filmicStudioControllerProvider.notifier)
-          .selectWorkspace(WorkspaceTab.filmLab);
-      await tester.pumpAndSettle();
-      expect(
-        container.read(filmicStudioControllerProvider).activeWorkspace,
-        equals(WorkspaceTab.filmLab),
-      );
+        // Switch to Film Lab workspace
+        container
+            .read(filmicStudioControllerProvider.notifier)
+            .selectWorkspace(WorkspaceTab.filmLab);
+        await tester.pumpAndSettle();
+        expect(
+          container.read(filmicStudioControllerProvider).activeWorkspace,
+          equals(WorkspaceTab.filmLab),
+        );
 
-      // Open inline Save Recipe shelf in Stocks.
-      container
-          .read(filmicStudioControllerProvider.notifier)
-          .selectFilmLabSection(FilmLabSection.filmStocks);
-      await tester.pumpAndSettle();
-      final saveRecipeButton =
-          find.byKey(const Key('stocks_quick_save_preset_button'));
-      await tester.ensureVisible(saveRecipeButton);
-      expect(saveRecipeButton, findsOneWidget);
-      await tester.tap(saveRecipeButton);
-      await tester.pumpAndSettle();
+        // Open inline Save Recipe shelf in Stocks.
+        container
+            .read(filmicStudioControllerProvider.notifier)
+            .selectFilmLabSection(FilmLabSection.filmStocks);
+        await tester.pumpAndSettle();
+        final saveRecipeButton = find.byKey(
+          const Key('stocks_quick_save_preset_button'),
+        );
+        await tester.ensureVisible(saveRecipeButton);
+        expect(saveRecipeButton, findsOneWidget);
+        await tester.tap(saveRecipeButton);
+        await tester.pumpAndSettle();
 
-      // Find the recipe name text field
-      final nameField = find.byKey(const Key('recipe_name_input'));
-      expect(nameField, findsOneWidget);
-      await tester.tap(nameField);
-      await tester.pumpAndSettle();
+        // Find the recipe name text field
+        final nameField = find.byKey(const Key('recipe_name_input'));
+        expect(nameField, findsOneWidget);
+        await tester.tap(nameField);
+        await tester.pumpAndSettle();
 
-      // Type characters 'L', 'S', 'D', 'C', '1' into the focused text field
-      await tester.enterText(nameField, 'Custom 1');
-      await tester.pumpAndSettle();
+        // Type characters 'L', 'S', 'D', 'C', '1' into the focused text field
+        await tester.enterText(nameField, 'Custom 1');
+        await tester.pumpAndSettle();
 
-      // Explicitly send physical hotkeys while focus remains in the editable text field
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
-      await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
-      await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.space);
-      await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.digit1);
-      await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.numpad1);
-      await tester.pumpAndSettle();
+        // Explicitly send physical hotkeys while focus remains in the editable text field
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.digit1);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.numpad1);
+        await tester.pumpAndSettle();
 
-      // Workspace should NOT have changed (should still be filmLab)
-      expect(
-        container.read(filmicStudioControllerProvider).activeWorkspace,
-        equals(WorkspaceTab.filmLab),
-      );
-    });
+        // Workspace should NOT have changed (should still be filmLab)
+        expect(
+          container.read(filmicStudioControllerProvider).activeWorkspace,
+          equals(WorkspaceTab.filmLab),
+        );
+      },
+    );
 
-    testWidgets('resets recipe with Meta+R and saves with Meta+S',
-        (tester) async {
+    testWidgets('resets recipe with Meta+R and saves with Meta+S', (
+      tester,
+    ) async {
       final container = createTestContainer();
       await tester.pumpWidget(
         UncontrolledProviderScope(

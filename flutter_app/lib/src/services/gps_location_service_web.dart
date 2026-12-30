@@ -41,12 +41,10 @@ class WebGpsLocationService implements GpsLocationService {
     final snapshot = await queryCurrentLocation();
     return switch (snapshot.status) {
       GpsFixStatus.locked ||
-      GpsFixStatus.acquiring =>
-        GpsPermissionOutcome.granted,
+      GpsFixStatus.acquiring => GpsPermissionOutcome.granted,
       GpsFixStatus.denied => GpsPermissionOutcome.denied,
       GpsFixStatus.unavailable ||
-      GpsFixStatus.off =>
-        GpsPermissionOutcome.unavailable,
+      GpsFixStatus.off => GpsPermissionOutcome.unavailable,
     };
   }
 
@@ -174,7 +172,7 @@ class WebGpsLocationService implements GpsLocationService {
       rawTimestampMs > 0
           ? rawTimestampMs ~/ Duration.millisecondsPerSecond
           : DateTime.now().millisecondsSinceEpoch ~/
-              Duration.millisecondsPerSecond,
+                Duration.millisecondsPerSecond,
     );
 
     final gpsCoords = GpsCoordinates(
@@ -193,11 +191,11 @@ class WebGpsLocationService implements GpsLocationService {
     return switch (code) {
       _w3cErrorPermissionDenied => GpsLocationSnapshot.denied(error.message),
       _w3cErrorPositionUnavailable => GpsLocationSnapshot.unavailable(
-          error.message.isNotEmpty ? error.message : 'Position unavailable',
-        ),
+        error.message.isNotEmpty ? error.message : 'Position unavailable',
+      ),
       _w3cErrorTimeout => GpsLocationSnapshot.unavailable(
-          error.message.isNotEmpty ? error.message : 'Geolocation timeout',
-        ),
+        error.message.isNotEmpty ? error.message : 'Geolocation timeout',
+      ),
       _ => GpsLocationSnapshot.unavailable(error.message),
     };
   }

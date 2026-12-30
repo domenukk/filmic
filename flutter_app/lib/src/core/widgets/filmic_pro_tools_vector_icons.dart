@@ -84,7 +84,8 @@ abstract final class _ProToolSvgPaths {
       'M 12.00 18.50 L 12.00 9.50 M 15.80 18.50 L 15.80 5.00 '
       'M 19.50 18.50 L 19.50 12.50';
 
-  static const String histogramCurvePath = 'M 2.50 18.80 L 4.00 18.80 '
+  static const String histogramCurvePath =
+      'M 2.50 18.80 L 4.00 18.80 '
       'C 5.40 18.80 6.00 10.20 7.80 10.20 '
       'C 9.40 10.20 10.20 14.40 11.70 14.40 '
       'C 13.20 14.40 13.90 5.40 15.80 5.40 '
@@ -121,7 +122,8 @@ abstract final class _ProToolSvgPaths {
       'M 4.50 4.50 L 19.50 4.50 L 19.50 19.50 L 4.50 19.50 Z '
       'M 12.00 4.50 L 12.00 19.50 M 4.50 12.00 L 19.50 12.00';
 
-  static const String afTrackingPath = 'M 4.50 8.50 L 4.50 4.50 L 8.50 4.50 '
+  static const String afTrackingPath =
+      'M 4.50 8.50 L 4.50 4.50 L 8.50 4.50 '
       'M 15.50 4.50 L 19.50 4.50 L 19.50 8.50 '
       'M 4.50 15.50 L 4.50 19.50 L 8.50 19.50 '
       'M 15.50 19.50 L 19.50 19.50 L 19.50 15.50 '
@@ -136,10 +138,12 @@ abstract final class _ProToolSvgPaths {
       'M 4.50 7.00 L 16.50 7.00 L 16.50 17.50 L 4.50 17.50 Z '
       'M 8.00 4.50 L 19.50 4.50 L 19.50 15.00';
 
-  static const String flashBoltPath = 'M 13.20 3.50 L 6.50 13.00 L 11.80 13.00 '
+  static const String flashBoltPath =
+      'M 13.20 3.50 L 6.50 13.00 L 11.80 13.00 '
       'L 10.80 20.50 L 17.50 11.00 L 12.20 11.00 Z';
 
-  static const String afAssistBeamPath = 'M 4.20 8.50 L 4.20 5.00 L 7.80 5.00 '
+  static const String afAssistBeamPath =
+      'M 4.20 8.50 L 4.20 5.00 L 7.80 5.00 '
       'M 4.20 15.50 L 4.20 19.00 L 7.80 19.00 '
       'M 13.80 6.80 L 10.20 12.20 L 13.60 12.20 '
       'L 12.60 17.20 L 16.60 11.60 L 13.20 11.60 Z '
@@ -200,7 +204,8 @@ class _ProToolChipVectorPainter extends CustomPainter {
   void _paintFalseColor(Canvas canvas, Size size, Paint stroke) {
     final bandFill = Paint()
       ..color = color.withValues(
-        alpha: _ProToolSvgPaths.falseColorBandFillBaseAlpha +
+        alpha:
+            _ProToolSvgPaths.falseColorBandFillBaseAlpha +
             _ProToolSvgPaths.falseColorBandFillActiveBoostAlpha * progress,
       )
       ..style = PaintingStyle.fill;
@@ -260,7 +265,10 @@ class _ProToolChipVectorPainter extends CustomPainter {
     final capHalfW = r * _ProToolSvgPaths.selfTimerCapHalfWidthRatio;
     final capY = size.height * _ProToolSvgPaths.selfTimerCapYFraction;
     canvas.drawLine(
-        Offset(cx - capHalfW, capY), Offset(cx + capHalfW, capY), stroke);
+      Offset(cx - capHalfW, capY),
+      Offset(cx + capHalfW, capY),
+      stroke,
+    );
   }
 
   void _paintGeometricGear(
@@ -289,7 +297,8 @@ class _ProToolChipVectorPainter extends CustomPainter {
   }
 
   void _paintToolsMenuDots(Canvas canvas, Size size, double cy, Paint fill) {
-    final dotR = size.width *
+    final dotR =
+        size.width *
         (_ProToolSvgPaths.toolsMenuDotRadiusFraction + 0.015 * progress);
     for (final dx in _ProToolSvgPaths.toolsMenuDotXFractions) {
       canvas.drawCircle(Offset(size.width * dx, cy), dotR, fill);
@@ -312,7 +321,8 @@ class _ProToolChipVectorPainter extends CustomPainter {
       ..style = PaintingStyle.fill;
     final cx = size.width * _ProToolSvgPaths.centerFraction;
     final cy = size.height * _ProToolSvgPaths.centerFraction;
-    final r = math.min(size.width, size.height) *
+    final r =
+        math.min(size.width, size.height) *
         _ProToolSvgPaths.outerRadiusFraction;
 
     switch (kind) {
@@ -337,7 +347,8 @@ class _ProToolChipVectorPainter extends CustomPainter {
             histPath,
             Paint()
               ..color = color.withValues(
-                alpha: _ProToolSvgPaths.histogramFillBaseAlpha +
+                alpha:
+                    _ProToolSvgPaths.histogramFillBaseAlpha +
                     _ProToolSvgPaths.histogramFillActiveBoostAlpha * progress,
               )
               ..style = PaintingStyle.fill,
@@ -364,7 +375,11 @@ class _ProToolChipVectorPainter extends CustomPainter {
         _paintBayerRaw(canvas, size, stroke, fill);
       case ProToolVectorKind.framingLines:
         _drawSvgPath(
-            canvas, size, _ProToolSvgPaths.framingBrightlinePath, stroke);
+          canvas,
+          size,
+          _ProToolSvgPaths.framingBrightlinePath,
+          stroke,
+        );
       case ProToolVectorKind.photoFrame:
         _drawSvgPath(
           canvas,
@@ -400,7 +415,10 @@ class _ProToolChipVectorPainter extends CustomPainter {
       case ProToolVectorKind.cameraSource:
         _drawSvgPath(canvas, size, FilmicEditorSvgPaths.diamondPath, stroke);
         canvas.drawCircle(
-            Offset(cx, cy), r * _ProToolSvgPaths.subCircleRadiusRatio, fill);
+          Offset(cx, cy),
+          r * _ProToolSvgPaths.subCircleRadiusRatio,
+          fill,
+        );
       case ProToolVectorKind.settings:
         _paintGeometricGear(canvas, cx, cy, r, stroke);
       case ProToolVectorKind.toolsMenu:
@@ -489,10 +507,7 @@ class ViewfinderPlateVectorIcon extends StatelessWidget {
     return RepaintBoundary(
       child: CustomPaint(
         size: Size.square(size),
-        painter: _ViewfinderPlateVectorPainter(
-          kind: kind,
-          color: color,
-        ),
+        painter: _ViewfinderPlateVectorPainter(kind: kind, color: color),
       ),
     );
   }

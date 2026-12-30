@@ -204,10 +204,7 @@ void main() {
         controller.selectWorkspace(WorkspaceTab.darkroom);
         await tester.pump();
 
-        expect(
-          find.byKey(const Key('darkroom_video_clip_card')),
-          findsNothing,
-        );
+        expect(find.byKey(const Key('darkroom_video_clip_card')), findsNothing);
         const clipReadouts = <String>['00:12', '1920×1080', '30fps'];
         expect(
           find.text(clipReadouts.join(StringConstants.readoutSeparator)),
@@ -218,10 +215,7 @@ void main() {
           find.byKey(DarkroomVideoPreview.transportPlayKey),
           findsOneWidget,
         );
-        expect(
-          find.byKey(const Key('video_clip_poster_image')),
-          findsNothing,
-        );
+        expect(find.byKey(const Key('video_clip_poster_image')), findsNothing);
         expect(
           scope
               .read(filmicStudioControllerProvider)
@@ -357,8 +351,10 @@ void main() {
         });
         await tester.pump();
 
-        final originalLogClip =
-            scope.read(filmicStudioControllerProvider).capturedVideoClips.first;
+        final originalLogClip = scope
+            .read(filmicStudioControllerProvider)
+            .capturedVideoClips
+            .first;
         expect(originalLogClip.is10BitLog, isTrue);
         final originalLogPath = originalLogClip.videoFilePath;
 
@@ -393,7 +389,9 @@ void main() {
         expect(developedClip.stockId, equals(FilmStockId.tungsten800T));
         expect(developedClip.videoFilePath, isNot(equals(originalLogPath)));
         expect(
-            developedClip.gradedClipPath, equals(developedClip.videoFilePath));
+          developedClip.gradedClipPath,
+          equals(developedClip.videoFilePath),
+        );
         expect(developedClip.posterFrameBmp, isNotEmpty);
         expect(File(developedClip.videoFilePath).existsSync(), isTrue);
 
@@ -401,8 +399,10 @@ void main() {
         expect(preservedLogClip.id, equals(originalLogClip.id));
         expect(preservedLogClip.is10BitLog, isTrue);
         expect(preservedLogClip.videoFilePath, equals(originalLogPath));
-        expect(preservedLogClip.gradedClipPath,
-            equals(developedClip.videoFilePath));
+        expect(
+          preservedLogClip.gradedClipPath,
+          equals(developedClip.videoFilePath),
+        );
         expect(preservedLogClip.stockId, equals(FilmStockId.chrome64));
         expect(File(originalLogPath).existsSync(), isTrue);
       },
@@ -416,14 +416,8 @@ void main() {
         expect(bridge.default180DegreeShutterDenominator(30), equals(60));
         expect(bridge.default180DegreeShutterDenominator(60), equals(120));
 
-        final seed0 = bridge.nextVideoGrainSeed(
-          baseSeed: 42,
-          frameIndex: 0,
-        );
-        final seed1 = bridge.nextVideoGrainSeed(
-          baseSeed: 42,
-          frameIndex: 1,
-        );
+        final seed0 = bridge.nextVideoGrainSeed(baseSeed: 42, frameIndex: 0);
+        final seed1 = bridge.nextVideoGrainSeed(baseSeed: 42, frameIndex: 1);
         expect(seed0, isNot(equals(seed1)));
 
         final recipe = bridge.defaultRecipe();
@@ -483,8 +477,9 @@ void main() {
           scope.read(filmicStudioControllerProvider).captureMode,
           equals(CaptureMode.photo),
         );
-        final quickVideoBtn =
-            find.byKey(const Key('quick_video_record_button'));
+        final quickVideoBtn = find.byKey(
+          const Key('quick_video_record_button'),
+        );
         expect(quickVideoBtn, findsOneWidget);
 
         // Tap quick_video_record_button to start video recording without switching modes.
@@ -529,8 +524,9 @@ void main() {
         });
         await tester.pump();
 
-        final duringVideoPhotoState =
-            scope.read(filmicStudioControllerProvider);
+        final duringVideoPhotoState = scope.read(
+          filmicStudioControllerProvider,
+        );
         expect(duringVideoPhotoState.recordingState, isA<RecordingActive>());
         expect(duringVideoPhotoState.capturedRoll, hasLength(1));
 
@@ -569,8 +565,9 @@ void main() {
         controller.selectWorkspace(WorkspaceTab.darkroom);
         await tester.pump();
 
-        final editBtn =
-            find.byKey(const Key('darkroom_open_in_film_lab_button'));
+        final editBtn = find.byKey(
+          const Key('darkroom_open_in_film_lab_button'),
+        );
         expect(editBtn, findsOneWidget);
 
         await tester.tap(editBtn);
@@ -621,8 +618,9 @@ void main() {
         final messenger =
             TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
         const channel = MethodChannel(HardwareCameraChannelName.methods);
-        const orientationChannel =
-            MethodChannel(HardwareCameraChannelName.orientation);
+        const orientationChannel = MethodChannel(
+          HardwareCameraChannelName.orientation,
+        );
         installDefaultMockCameraChannel();
         messenger.setMockMethodCallHandler(orientationChannel, (call) async {
           return null;
@@ -645,8 +643,9 @@ void main() {
         final container = createTestContainer(
           installCameraMock: false,
           extraOverrides: <Override>[
-            crossPlatformCameraServiceProvider
-                .overrideWithValue(androidCameraService),
+            crossPlatformCameraServiceProvider.overrideWithValue(
+              androidCameraService,
+            ),
           ],
         );
 
@@ -665,8 +664,9 @@ void main() {
             return null;
           }
           if (call.method == HardwareCameraMethod.startVideoRecording.wire) {
-            capturedStartVideoArgs =
-                Map<Object?, Object?>.from(call.arguments as Map);
+            capturedStartVideoArgs = Map<Object?, Object?>.from(
+              call.arguments as Map,
+            );
             return true;
           }
           if (call.method == HardwareCameraMethod.stopVideoRecording.wire) {
@@ -686,13 +686,15 @@ void main() {
             };
           }
           if (call.method == HardwareCameraMethod.developVideoClip.wire) {
-            capturedDevelopArgs =
-                Map<Object?, Object?>.from(call.arguments as Map);
+            capturedDevelopArgs = Map<Object?, Object?>.from(
+              call.arguments as Map,
+            );
             final outPath =
                 capturedDevelopArgs![HardwareCameraArg.outputClipPath]
                     as String;
-            File(outPath)
-                .writeAsBytesSync(<int>[0, 0, 0, 20, 0x66, 0x74, 0x79, 0x70]);
+            File(
+              outPath,
+            ).writeAsBytesSync(<int>[0, 0, 0, 20, 0x66, 0x74, 0x79, 0x70]);
             return <Object?, Object?>{
               HardwareCameraKey.videoFilePath: outPath,
               HardwareCameraKey.developedFrames: 120,
@@ -702,11 +704,13 @@ void main() {
           return true;
         });
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await tester.runAsync(() async {
-          await controller
-              .selectFeedSourceMode(CameraFeedSourceMode.webOrDeviceCamera);
+          await controller.selectFeedSourceMode(
+            CameraFeedSourceMode.webOrDeviceCamera,
+          );
         });
         await tester.pump();
 
@@ -723,14 +727,8 @@ void main() {
         await tester.pump();
 
         expect(capturedStartVideoArgs, isNotNull);
-        expect(
-          capturedStartVideoArgs![HardwareCameraArg.width],
-          equals(1920),
-        );
-        expect(
-          capturedStartVideoArgs![HardwareCameraArg.height],
-          equals(1080),
-        );
+        expect(capturedStartVideoArgs![HardwareCameraArg.width], equals(1920));
+        expect(capturedStartVideoArgs![HardwareCameraArg.height], equals(1080));
         expect(
           capturedStartVideoArgs![HardwareCameraArg.record10BitLog],
           isTrue,

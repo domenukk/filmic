@@ -16,5 +16,4 @@ enum SolarizationMode {
 
   /// Dramatic full tonal inflection with Mackie border lines.
   dramatic,
-  ;
 }

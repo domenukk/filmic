@@ -82,7 +82,6 @@ enum SpectralFilterShape {
 
   /// Attenuates a rejection band between `lo_nm` and `hi_nm` down to `floor`, passing elsewhere.
   notch,
-  ;
 }
 
 /// Physical optical glass filtration profiles integrated across `380..=780 nm`.
@@ -97,5 +96,4 @@ enum SpectralGlassFilter {
   didymiumSodiumNotch,
   orthochromatic550,
   yellowGreenFoliage,
-  ;
 }

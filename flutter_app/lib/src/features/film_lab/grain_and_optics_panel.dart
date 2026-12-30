@@ -44,8 +44,8 @@ const double _maxLensDistortion = 0.5;
 
 Color _modifiedOpticsAccent(double value, double defaultValue) =>
     (value - defaultValue).abs() > LayoutConstants.fineFloatComparisonEpsilon
-        ? FilmicColors.brassDialAccent
-        : FilmicColors.silverHalidePrimary;
+    ? FilmicColors.brassDialAccent
+    : FilmicColors.silverHalidePrimary;
 
 /// Compact film format gauge, grain, halation, atmosphere, lens corrections,
 /// anamorphic lens flare, framing, and photo/video perspective controls.
@@ -187,15 +187,9 @@ class GrainAndOpticsPanel extends StatelessWidget {
           onUpdateRecipe: onUpdateRecipe,
         ),
         const SizedBox(height: LayoutConstants.space8),
-        GraduatedNdSubSection(
-          recipe: recipe,
-          onUpdateRecipe: onUpdateRecipe,
-        ),
+        GraduatedNdSubSection(recipe: recipe, onUpdateRecipe: onUpdateRecipe),
         const SizedBox(height: LayoutConstants.space8),
-        LocalLaplacianSection(
-          recipe: recipe,
-          onUpdateRecipe: onUpdateRecipe,
-        ),
+        LocalLaplacianSection(recipe: recipe, onUpdateRecipe: onUpdateRecipe),
       ],
     );
   }
@@ -240,8 +234,10 @@ class _FilmAndGrainDials extends StatelessWidget {
             max: 1.0,
             step: _unitSliderStep,
             defaultValue: defaultGrain,
-            accentColor:
-                _modifiedOpticsAccent(recipe.grainAmount, defaultGrain),
+            accentColor: _modifiedOpticsAccent(
+              recipe.grainAmount,
+              defaultGrain,
+            ),
             formatted: DialReadoutFormat.percent(recipe.grainAmount),
             formatValue: DialReadoutFormat.percent,
             onChanged: (val) =>
@@ -388,7 +384,8 @@ class _AtmosphereAndLensDials extends StatelessWidget {
     final defaultVignetteFeather =
         base?.vignetteFeather ?? _defaultVignetteShape;
     const eps = LayoutConstants.fineFloatComparisonEpsilon;
-    final showVignetteShapeDials = recipe.vignetteAmount > eps ||
+    final showVignetteShapeDials =
+        recipe.vignetteAmount > eps ||
         (recipe.vignetteMidpoint - _defaultVignetteShape).abs() > eps ||
         (recipe.vignetteFeather - _defaultVignetteShape).abs() > eps;
     return <Widget>[
@@ -437,8 +434,10 @@ class _AtmosphereAndLensDials extends StatelessWidget {
           max: AppConstants.maxDehazeAmount,
           step: _coarseSliderStep,
           defaultValue: defaultDehaze,
-          accentColor:
-              _modifiedOpticsAccent(recipe.dehazeAmount, defaultDehaze),
+          accentColor: _modifiedOpticsAccent(
+            recipe.dehazeAmount,
+            defaultDehaze,
+          ),
           formatted: DialReadoutFormat.signedPercent(recipe.dehazeAmount),
           formatValue: DialReadoutFormat.signedPercent,
           onChanged: (val) => onUpdateRecipe(recipe.withDehazeAmount(val)),
@@ -447,10 +446,7 @@ class _AtmosphereAndLensDials extends StatelessWidget {
       if (recipe.dehazeAmount.abs() >
               LayoutConstants.fineFloatComparisonEpsilon ||
           recipe.dehazeMode != DehazeMode.localContrast)
-        DehazeModeSelectorRow(
-          recipe: recipe,
-          onUpdateRecipe: onUpdateRecipe,
-        ),
+        DehazeModeSelectorRow(recipe: recipe, onUpdateRecipe: onUpdateRecipe),
       FilmicDialRowPadding(
         child: TactileDialRow(
           dialKey: FilmicFilmLabKeys.opticDialVignette,
@@ -519,8 +515,9 @@ class _AtmosphereAndLensDials extends StatelessWidget {
   Widget _buildLensCorrectionRow() {
     final isAuto = recipe.lensCorrection == LensCorrectionMode.auto;
     return FilmicInlineCheckToggleRow(
-      toggleKey:
-          FilmicFilmLabKeys.lensCorrectionPill(LensCorrectionMode.auto.name),
+      toggleKey: FilmicFilmLabKeys.lensCorrectionPill(
+        LensCorrectionMode.auto.name,
+      ),
       label: S92UiPolishStrings.opticsLensFixTitle,
       svgPathData: FilmicSpectralAndLutSvgPaths.lensFixGridPath,
       isChecked: isAuto,
@@ -620,8 +617,9 @@ class _AtmosphereAndLensDials extends StatelessWidget {
             recipe.lensDistortionAmount,
             defaultK1,
           ),
-          formatted:
-              DialReadoutFormat.signedPercent(recipe.lensDistortionAmount),
+          formatted: DialReadoutFormat.signedPercent(
+            recipe.lensDistortionAmount,
+          ),
           formatValue: DialReadoutFormat.signedPercent,
           onChanged: (val) =>
               onUpdateRecipe(recipe.copyWith(lensDistortionAmount: val)),
@@ -637,8 +635,10 @@ class _AtmosphereAndLensDials extends StatelessWidget {
           max: _maxLensDistortion,
           step: _unitSliderStep,
           defaultValue: defaultK2,
-          accentColor:
-              _modifiedOpticsAccent(recipe.lensDistortionK2, defaultK2),
+          accentColor: _modifiedOpticsAccent(
+            recipe.lensDistortionK2,
+            defaultK2,
+          ),
           formatted: DialReadoutFormat.signedPercent(recipe.lensDistortionK2),
           formatValue: DialReadoutFormat.signedPercent,
           onChanged: (val) =>

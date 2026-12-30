@@ -26,123 +26,127 @@ void main() {
   });
 
   group('S66 brand-free FilmStockId & legacy import compatibility', () {
-    test('chrome64 and tungsten800T presets and legacy persisted name parsing',
-        () {
-      const bridge = FilmicBridgeService();
-      final chromePreset = bridge.presetForStock(FilmStockId.chrome64);
-      expect(chromePreset.id, equals(FilmStockId.chrome64));
-      expect(chromePreset.name, equals(_chrome64ExpectedName));
-      expect(chromePreset.slug, equals(_chrome64ExpectedSlug));
-      expect(chromePreset.recipe.filmStock, equals(FilmStockId.chrome64));
+    test(
+      'chrome64 and tungsten800T presets and legacy persisted name parsing',
+      () {
+        const bridge = FilmicBridgeService();
+        final chromePreset = bridge.presetForStock(FilmStockId.chrome64);
+        expect(chromePreset.id, equals(FilmStockId.chrome64));
+        expect(chromePreset.name, equals(_chrome64ExpectedName));
+        expect(chromePreset.slug, equals(_chrome64ExpectedSlug));
+        expect(chromePreset.recipe.filmStock, equals(FilmStockId.chrome64));
 
-      final tungstenPreset = bridge.presetForStock(FilmStockId.tungsten800T);
-      expect(tungstenPreset.id, equals(FilmStockId.tungsten800T));
-      expect(tungstenPreset.name, equals(_tungsten800TExpectedName));
-      expect(tungstenPreset.slug, equals(_tungsten800TExpectedSlug));
-      expect(
-        tungstenPreset.recipe.filmStock,
-        equals(FilmStockId.tungsten800T),
-      );
+        final tungstenPreset = bridge.presetForStock(FilmStockId.tungsten800T);
+        expect(tungstenPreset.id, equals(FilmStockId.tungsten800T));
+        expect(tungstenPreset.name, equals(_tungsten800TExpectedName));
+        expect(tungstenPreset.slug, equals(_tungsten800TExpectedSlug));
+        expect(
+          tungstenPreset.recipe.filmStock,
+          equals(FilmStockId.tungsten800T),
+        );
 
-      for (final stock in FilmStockId.values) {
-        expect(tryParseFilmStockId(stock.name), equals(stock));
-        expect(parseFilmStockId(stock.name), equals(stock));
-      }
-      expect(
-        tryParseFilmStockId(_legacyChromeEnumName),
-        equals(FilmStockId.chrome64),
-      );
-      expect(
-        tryParseFilmStockId(_legacyTungstenEnumName),
-        equals(FilmStockId.tungsten800T),
-      );
-      expect(tryParseFilmStockId('nonexistent_stock'), isNull);
-    });
+        for (final stock in FilmStockId.values) {
+          expect(tryParseFilmStockId(stock.name), equals(stock));
+          expect(parseFilmStockId(stock.name), equals(stock));
+        }
+        expect(
+          tryParseFilmStockId(_legacyChromeEnumName),
+          equals(FilmStockId.chrome64),
+        );
+        expect(
+          tryParseFilmStockId(_legacyTungstenEnumName),
+          equals(FilmStockId.tungsten800T),
+        );
+        expect(tryParseFilmStockId('nonexistent_stock'), isNull);
+      },
+    );
 
     test(
-        'legacy .filmic JSON stock aliases import into chrome64 and tungsten800T',
-        () {
-      const bridge = FilmicBridgeService();
-      final baseMap = jsonDecode(bridge.toJson(bridge.defaultRecipe()))
-          as Map<String, Object?>;
+      'legacy .filmic JSON stock aliases import into chrome64 and tungsten800T',
+      () {
+        const bridge = FilmicBridgeService();
+        final baseMap =
+            jsonDecode(bridge.toJson(bridge.defaultRecipe()))
+                as Map<String, Object?>;
 
-      final legacyChromeJson = jsonEncode(<String, Object?>{
-        ...baseMap,
-        'film_stock': _legacyChromeEnumName,
-      });
-      final decodedChrome = bridge.fromJson(legacyChromeJson);
-      expect(decodedChrome.filmStock, equals(FilmStockId.chrome64));
+        final legacyChromeJson = jsonEncode(<String, Object?>{
+          ...baseMap,
+          'film_stock': _legacyChromeEnumName,
+        });
+        final decodedChrome = bridge.fromJson(legacyChromeJson);
+        expect(decodedChrome.filmStock, equals(FilmStockId.chrome64));
 
-      final legacyTungstenJson = jsonEncode(<String, Object?>{
-        ...baseMap,
-        'film_stock': _tungsten800TExpectedName,
-      });
-      final decodedTungsten = bridge.fromJson(legacyTungstenJson);
-      expect(decodedTungsten.filmStock, equals(FilmStockId.tungsten800T));
+        final legacyTungstenJson = jsonEncode(<String, Object?>{
+          ...baseMap,
+          'film_stock': _tungsten800TExpectedName,
+        });
+        final decodedTungsten = bridge.fromJson(legacyTungstenJson);
+        expect(decodedTungsten.filmStock, equals(FilmStockId.tungsten800T));
 
-      final legacyAliasTungstenJson = jsonEncode(<String, Object?>{
-        ...baseMap,
-        'film_stock': _legacyTungstenDisplayAlias,
-      });
-      final decodedAliasTungsten = bridge.fromJson(legacyAliasTungstenJson);
-      expect(decodedAliasTungsten.filmStock, equals(FilmStockId.tungsten800T));
-    });
+        final legacyAliasTungstenJson = jsonEncode(<String, Object?>{
+          ...baseMap,
+          'film_stock': _legacyTungstenDisplayAlias,
+        });
+        final decodedAliasTungsten = bridge.fromJson(legacyAliasTungstenJson);
+        expect(
+          decodedAliasTungsten.filmStock,
+          equals(FilmStockId.tungsten800T),
+        );
+      },
+    );
 
     test(
-        'importing .filmic JSON with empty or custom film_stock produces null and preserves previousState.activeStockId',
-        () async {
-      const bridge = FilmicBridgeService();
-      final container = createTestContainer();
-      addTearDown(container.dispose);
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
+      'importing .filmic JSON with empty or custom film_stock produces null and preserves previousState.activeStockId',
+      () async {
+        const bridge = FilmicBridgeService();
+        final container = createTestContainer();
+        addTearDown(container.dispose);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
-      // Move off FilmStockId.standard and FilmStockId.chrome64 so any coercion
-      // to a default stock would be caught immediately.
-      controller.selectFilmStock(FilmStockId.vivid400);
-      expect(
-        container.read(filmicStudioControllerProvider).activeStockId,
-        equals(FilmStockId.vivid400),
-      );
+        // Move off FilmStockId.standard and FilmStockId.chrome64 so any coercion
+        // to a default stock would be caught immediately.
+        controller.selectFilmStock(FilmStockId.vivid400);
+        expect(
+          container.read(filmicStudioControllerProvider).activeStockId,
+          equals(FilmStockId.vivid400),
+        );
 
-      final baseMap = jsonDecode(bridge.toJson(bridge.defaultRecipe()))
-          as Map<String, Object?>;
+        final baseMap =
+            jsonDecode(bridge.toJson(bridge.defaultRecipe()))
+                as Map<String, Object?>;
 
-      final blankStockJson = jsonEncode(<String, Object?>{
-        ...baseMap,
-        'name': _emptyStockRecipeTitle,
-        'film_stock': '',
-      });
-      expect(bridge.fromJson(blankStockJson).filmStock, isNull);
-      expect(
-        controller.importRecipeDeepLinkOrJson(blankStockJson),
-        isTrue,
-      );
-      final afterBlank = container.read(filmicStudioControllerProvider);
-      expect(afterBlank.activeRecipe.name, equals(_emptyStockRecipeTitle));
-      expect(afterBlank.activeRecipe.filmStock, isNull);
-      expect(afterBlank.activeStockId, equals(FilmStockId.vivid400));
+        final blankStockJson = jsonEncode(<String, Object?>{
+          ...baseMap,
+          'name': _emptyStockRecipeTitle,
+          'film_stock': '',
+        });
+        expect(bridge.fromJson(blankStockJson).filmStock, isNull);
+        expect(controller.importRecipeDeepLinkOrJson(blankStockJson), isTrue);
+        final afterBlank = container.read(filmicStudioControllerProvider);
+        expect(afterBlank.activeRecipe.name, equals(_emptyStockRecipeTitle));
+        expect(afterBlank.activeRecipe.filmStock, isNull);
+        expect(afterBlank.activeStockId, equals(FilmStockId.vivid400));
 
-      final customStockJson = jsonEncode(<String, Object?>{
-        ...baseMap,
-        'name': _customRecipeTitle,
-        'film_stock': _customUnregisteredStockName,
-      });
-      expect(bridge.fromJson(customStockJson).filmStock, isNull);
-      expect(
-        controller.importRecipeDeepLinkOrJson(customStockJson),
-        isTrue,
-      );
-      final afterCustom = container.read(filmicStudioControllerProvider);
-      expect(afterCustom.activeRecipe.name, equals(_customRecipeTitle));
-      expect(afterCustom.activeRecipe.filmStock, isNull);
-      expect(afterCustom.activeStockId, equals(FilmStockId.vivid400));
+        final customStockJson = jsonEncode(<String, Object?>{
+          ...baseMap,
+          'name': _customRecipeTitle,
+          'film_stock': _customUnregisteredStockName,
+        });
+        expect(bridge.fromJson(customStockJson).filmStock, isNull);
+        expect(controller.importRecipeDeepLinkOrJson(customStockJson), isTrue);
+        final afterCustom = container.read(filmicStudioControllerProvider);
+        expect(afterCustom.activeRecipe.name, equals(_customRecipeTitle));
+        expect(afterCustom.activeRecipe.filmStock, isNull);
+        expect(afterCustom.activeStockId, equals(FilmStockId.vivid400));
 
-      final cleared = afterCustom.activeRecipe
-          .copyWith(filmStock: FilmStockId.tungsten800T)
-          .copyWith(clearFilmStock: true);
-      expect(cleared.filmStock, isNull);
-    });
+        final cleared = afterCustom.activeRecipe
+            .copyWith(filmStock: FilmStockId.tungsten800T)
+            .copyWith(clearFilmStock: true);
+        expect(cleared.filmStock, isNull);
+      },
+    );
   });
 
   group('S66 strong FilmRecipe mode enums & FocusPeakingColor alignment', () {
@@ -170,8 +174,9 @@ void main() {
         equals(FocusPeakingColor.yellow),
       );
 
-      final baseMap = jsonDecode(bridge.toJson(bridge.defaultRecipe()))
-          as Map<String, Object?>;
+      final baseMap =
+          jsonDecode(bridge.toJson(bridge.defaultRecipe()))
+              as Map<String, Object?>;
       final blueDecoded = bridge.fromJson(
         jsonEncode(<String, Object?>{
           ...baseMap,
@@ -198,88 +203,93 @@ void main() {
     });
 
     test(
-        'all 17 strong FilmRecipe enum fields round-trip across copyWith, Rust sync, JSON, and deep-link',
-        () {
-      const bridge = FilmicBridgeService();
-      final customized = bridge.defaultRecipe().copyWith(
-            filmStock: FilmStockId.tungsten800T,
-            peakingColor: FocusPeakingColor.blue.toRust(),
-            logMode: SensorLogMode.acesCct.toRust(),
-            tonemapMode: TonemapCurveMode.sigmoid.toRust(),
-            isRaw: rust_modes.RecipeInputDomain.rgb,
-            colorSpace: OutputColorSpace.displayP3.toRust(),
-            flareStreakTint: FlareAnamorphicTint.magentaSciFi.toRust(),
-            apertureBlades: ApertureBladeCount.blades7.toRust(),
-            desqueezeRatio: AnamorphicDesqueezeFactor.desqueeze1_60x.toRust(),
-            framingMask: FramingAspectRatio.ratio2_39x1.toRust(),
-            framingMaskMode: FramingMaskOpacity.matte75.toRust(),
-            darkroomToner: ChemicalTonerType.cyanotype.toRust(),
-            crossProcessMode: CrossProcessMode.colorChromeBlue.toRust(),
-            solarizationMode: SolarizationMode.dramatic.toRust(),
-            bleachBypassMode: BleachBypassMode.moderate50.toRust(),
-            infraredMode: InfraredMode.superColor590.toRust(),
-            filmFormatGauge: FilmFormatGaugeOption.medium6x7.toRust(),
+      'all 17 strong FilmRecipe enum fields round-trip across copyWith, Rust sync, JSON, and deep-link',
+      () {
+        const bridge = FilmicBridgeService();
+        final customized = bridge.defaultRecipe().copyWith(
+          filmStock: FilmStockId.tungsten800T,
+          peakingColor: FocusPeakingColor.blue.toRust(),
+          logMode: SensorLogMode.acesCct.toRust(),
+          tonemapMode: TonemapCurveMode.sigmoid.toRust(),
+          isRaw: rust_modes.RecipeInputDomain.rgb,
+          colorSpace: OutputColorSpace.displayP3.toRust(),
+          flareStreakTint: FlareAnamorphicTint.magentaSciFi.toRust(),
+          apertureBlades: ApertureBladeCount.blades7.toRust(),
+          desqueezeRatio: AnamorphicDesqueezeFactor.desqueeze1_60x.toRust(),
+          framingMask: FramingAspectRatio.ratio2_39x1.toRust(),
+          framingMaskMode: FramingMaskOpacity.matte75.toRust(),
+          darkroomToner: ChemicalTonerType.cyanotype.toRust(),
+          crossProcessMode: CrossProcessMode.colorChromeBlue.toRust(),
+          solarizationMode: SolarizationMode.dramatic.toRust(),
+          bleachBypassMode: BleachBypassMode.moderate50.toRust(),
+          infraredMode: InfraredMode.superColor590.toRust(),
+          filmFormatGauge: FilmFormatGaugeOption.medium6x7.toRust(),
+        );
+
+        final synced = bridge.syncActiveRecipe(customized);
+        final jsonRoundTrip = bridge.fromJson(bridge.toJson(synced));
+        final linkRoundTrip = bridge.decodeDeepLink(
+          bridge.encodeDeepLink(synced),
+        );
+
+        for (final candidate in <FilmRecipe>[
+          customized,
+          synced,
+          jsonRoundTrip,
+          linkRoundTrip,
+        ]) {
+          expect(candidate.filmStock, equals(FilmStockId.tungsten800T));
+          expect(candidate.typedPeakingColor, equals(FocusPeakingColor.blue));
+          expect(candidate.typedLogMode, equals(SensorLogMode.acesCct));
+          expect(candidate.typedTonemapMode, equals(TonemapCurveMode.sigmoid));
+          expect(candidate.isRaw, equals(rust_modes.RecipeInputDomain.rgb));
+          expect(candidate.typedColorSpace, equals(OutputColorSpace.displayP3));
+          expect(
+            candidate.typedFlareStreakTint,
+            equals(FlareAnamorphicTint.magentaSciFi),
           );
-
-      final synced = bridge.syncActiveRecipe(customized);
-      final jsonRoundTrip = bridge.fromJson(bridge.toJson(synced));
-      final linkRoundTrip = bridge.decodeDeepLink(
-        bridge.encodeDeepLink(synced),
-      );
-
-      for (final candidate in <FilmRecipe>[
-        customized,
-        synced,
-        jsonRoundTrip,
-        linkRoundTrip,
-      ]) {
-        expect(candidate.filmStock, equals(FilmStockId.tungsten800T));
-        expect(candidate.typedPeakingColor, equals(FocusPeakingColor.blue));
-        expect(candidate.typedLogMode, equals(SensorLogMode.acesCct));
-        expect(candidate.typedTonemapMode, equals(TonemapCurveMode.sigmoid));
-        expect(candidate.isRaw, equals(rust_modes.RecipeInputDomain.rgb));
-        expect(candidate.typedColorSpace, equals(OutputColorSpace.displayP3));
-        expect(
-          candidate.typedFlareStreakTint,
-          equals(FlareAnamorphicTint.magentaSciFi),
-        );
-        expect(
-            candidate.typedApertureBlades, equals(ApertureBladeCount.blades7));
-        expect(
-          candidate.typedDesqueezeRatio,
-          equals(AnamorphicDesqueezeFactor.desqueeze1_60x),
-        );
-        expect(
-            candidate.typedFramingMask, equals(FramingAspectRatio.ratio2_39x1));
-        expect(
-          candidate.typedFramingMaskMode,
-          equals(FramingMaskOpacity.matte75),
-        );
-        expect(
-          candidate.typedDarkroomToner,
-          equals(ChemicalTonerType.cyanotype),
-        );
-        expect(
-          candidate.typedCrossProcessMode,
-          equals(CrossProcessMode.colorChromeBlue),
-        );
-        expect(
-          candidate.typedSolarizationMode,
-          equals(SolarizationMode.dramatic),
-        );
-        expect(
-          candidate.typedBleachBypassMode,
-          equals(BleachBypassMode.moderate50),
-        );
-        expect(
-          candidate.typedInfraredMode,
-          equals(InfraredMode.superColor590),
-        );
-        expect(
-          candidate.typedFilmFormatGauge,
-          equals(FilmFormatGaugeOption.medium6x7),
-        );
-      }
-    });
+          expect(
+            candidate.typedApertureBlades,
+            equals(ApertureBladeCount.blades7),
+          );
+          expect(
+            candidate.typedDesqueezeRatio,
+            equals(AnamorphicDesqueezeFactor.desqueeze1_60x),
+          );
+          expect(
+            candidate.typedFramingMask,
+            equals(FramingAspectRatio.ratio2_39x1),
+          );
+          expect(
+            candidate.typedFramingMaskMode,
+            equals(FramingMaskOpacity.matte75),
+          );
+          expect(
+            candidate.typedDarkroomToner,
+            equals(ChemicalTonerType.cyanotype),
+          );
+          expect(
+            candidate.typedCrossProcessMode,
+            equals(CrossProcessMode.colorChromeBlue),
+          );
+          expect(
+            candidate.typedSolarizationMode,
+            equals(SolarizationMode.dramatic),
+          );
+          expect(
+            candidate.typedBleachBypassMode,
+            equals(BleachBypassMode.moderate50),
+          );
+          expect(
+            candidate.typedInfraredMode,
+            equals(InfraredMode.superColor590),
+          );
+          expect(
+            candidate.typedFilmFormatGauge,
+            equals(FilmFormatGaugeOption.medium6x7),
+          );
+        }
+      },
+    );
   });
 }

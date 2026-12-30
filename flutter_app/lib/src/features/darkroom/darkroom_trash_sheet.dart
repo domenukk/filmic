@@ -295,10 +295,7 @@ class DarkroomTrashSheet extends StatelessWidget {
 }
 
 class _TrashRollItemRow extends StatelessWidget {
-  const _TrashRollItemRow({
-    required this.item,
-    required this.controller,
-  });
+  const _TrashRollItemRow({required this.item, required this.controller});
 
   final RollItem item;
   final FilmicStudioController controller;
@@ -306,13 +303,13 @@ class _TrashRollItemRow extends StatelessWidget {
   String _resolveSubtitle() {
     return switch (item) {
       PhotoRollItem(:final photo) => <String>[
-          photo.stockPreset.name,
-          photo.archiveFormatBadge,
-        ].join(StringConstants.readoutSeparator),
+        photo.stockPreset.name,
+        photo.archiveFormatBadge,
+      ].join(StringConstants.readoutSeparator),
       final VideoRollItem clip => <String>[
-          clip.durationLabel,
-          clip.resolutionLabel,
-        ].join(StringConstants.readoutSeparator),
+        clip.durationLabel,
+        clip.resolutionLabel,
+      ].join(StringConstants.readoutSeparator),
     };
   }
 
@@ -391,8 +388,9 @@ class _TrashRollItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (item case PhotoRollItem(:final photo)
-        when !photo.hasLoadedPreview && !photo.isDeveloping) {
+    if (item case PhotoRollItem(
+      :final photo,
+    ) when !photo.hasLoadedPreview && !photo.isDeveloping) {
       unawaited(
         controller.ensureCapturePreviewLoaded(photo.id, hydrateScopes: false),
       );

@@ -42,10 +42,12 @@ extension FilmicControllerEditHistory on FilmicStudioController {
         isMonitoringOnlyRecipeDelta(previousRecipe, nextRecipe)) {
       return seededBase;
     }
-    final activeScrubId =
-        explicitLabel == null ? currentDialScrubSessionId : null;
+    final activeScrubId = explicitLabel == null
+        ? currentDialScrubSessionId
+        : null;
     final currentEntry = seededBase.currentEntry;
-    final canReuseScrubLabel = activeScrubId != null &&
+    final canReuseScrubLabel =
+        activeScrubId != null &&
         currentEntry != null &&
         currentEntry.scrubSessionId == activeScrubId &&
         currentEntry.label.isNotEmpty;
@@ -88,10 +90,8 @@ extension FilmicControllerEditHistory on FilmicStudioController {
       return;
     }
     _recipeBeforePushPull = base.copyWith(
-      exposureCompensation: changed(
-        previous.exposureCompensation,
-        sanitized.exposureCompensation,
-      )
+      exposureCompensation:
+          changed(previous.exposureCompensation, sanitized.exposureCompensation)
           ? sanitized.exposureCompensation - stop.exposureEvOffset
           : base.exposureCompensation,
       contrast: changed(previous.contrast, sanitized.contrast)
@@ -119,10 +119,9 @@ extension FilmicControllerEditHistory on FilmicStudioController {
     }
     unawaited(FilmicHapticService.instance.trigger(HapticPattern.dialDetent));
     final previousRecipe = _currentState.activeRecipe;
-    final base = _recipeBeforePushPull ??
-        _bridge.sanitize(
-          currentStop.removeFromRecipe(previousRecipe),
-        );
+    final base =
+        _recipeBeforePushPull ??
+        _bridge.sanitize(currentStop.removeFromRecipe(previousRecipe));
     _recipeBeforePushPull = stop == FilmPushPullStop.boxSpeed ? null : base;
     final unpushedCurrent = previousRecipe.copyWith(
       exposureCompensation: base.exposureCompensation,
@@ -192,8 +191,8 @@ extension FilmicControllerEditHistory on FilmicStudioController {
       minHudExposureBiasEv,
       maxHudExposureBiasEv,
     );
-    final evChanged = (nextRecipe.exposureCompensation -
-                    previousRecipe.exposureCompensation)
+    final evChanged =
+        (nextRecipe.exposureCompensation - previousRecipe.exposureCompensation)
                 .abs() >
             LayoutConstants.fineFloatComparisonEpsilon ||
         (_currentState.focusExposureHud.exposureBiasEv - clampedHudEv).abs() >
@@ -211,7 +210,8 @@ extension FilmicControllerEditHistory on FilmicStudioController {
     if (evChanged) {
       recomputeBoundedAutoExposure();
       unawaited(
-          _dispatchExposureBiasLatestWins(nextRecipe.exposureCompensation));
+        _dispatchExposureBiasLatestWins(nextRecipe.exposureCompensation),
+      );
     }
   }
 
@@ -284,9 +284,7 @@ extension FilmicControllerEditHistory on FilmicStudioController {
     final toneCurves = _bridge.evaluateToneCurves(sanitized);
     _recipeBeforePushPull = entry.pushPullStop == FilmPushPullStop.boxSpeed
         ? null
-        : _bridge.sanitize(
-            entry.pushPullStop.removeFromRecipe(sanitized),
-          );
+        : _bridge.sanitize(entry.pushPullStop.removeFromRecipe(sanitized));
     unawaited(FilmicHapticService.instance.trigger(HapticPattern.dialDetent));
     var updatedRoll = _currentState.capturedRoll;
     if (_currentState.filmLabGradesSelectedPhoto &&

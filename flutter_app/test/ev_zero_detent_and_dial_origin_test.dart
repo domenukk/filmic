@@ -53,22 +53,24 @@ void main() {
       expect(below.remainderPx, closeTo(stepPx - 1.0, tolerance));
     });
 
-    test('a drag that would cross 0 EV stops on it and drops the overshoot',
-        () {
-      final fromAbove = resolveEvDragThirdStops(
-        accumulatedPx: -stepPx * 5.0,
-        currentThirdStops: 2,
-      );
-      expect(fromAbove.thirdStops, -2);
-      expect(fromAbove.remainderPx, 0.0);
+    test(
+      'a drag that would cross 0 EV stops on it and drops the overshoot',
+      () {
+        final fromAbove = resolveEvDragThirdStops(
+          accumulatedPx: -stepPx * 5.0,
+          currentThirdStops: 2,
+        );
+        expect(fromAbove.thirdStops, -2);
+        expect(fromAbove.remainderPx, 0.0);
 
-      final fromBelow = resolveEvDragThirdStops(
-        accumulatedPx: stepPx * 1.5,
-        currentThirdStops: -1,
-      );
-      expect(fromBelow.thirdStops, 1);
-      expect(fromBelow.remainderPx, 0.0);
-    });
+        final fromBelow = resolveEvDragThirdStops(
+          accumulatedPx: stepPx * 1.5,
+          currentThirdStops: -1,
+        );
+        expect(fromBelow.thirdStops, 1);
+        expect(fromBelow.remainderPx, 0.0);
+      },
+    );
 
     test('a drag toward 0 EV that stops short keeps stepping', () {
       final partial = resolveEvDragThirdStops(

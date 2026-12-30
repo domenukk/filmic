@@ -40,7 +40,8 @@ class RangefinderAspectGateVectorIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isCropped = aspect != FramingAspectRatio.openGate;
-    final effectiveColor = color ??
+    final effectiveColor =
+        color ??
         (isCropped
             ? FilmicColors.silverHalidePrimary
             : FilmicColors.seleniumSecondary);
@@ -100,8 +101,9 @@ class _RangefinderAspectGatePainter extends CustomPainter {
     canvas.drawRRect(
       RRect.fromRectAndRadius(outerRect, outerRadius),
       Paint()
-        ..color =
-            isCropped ? color.withValues(alpha: _outerCroppedAlpha) : color
+        ..color = isCropped
+            ? color.withValues(alpha: _outerCroppedAlpha)
+            : color
         ..style = PaintingStyle.stroke
         ..strokeWidth = isCropped ? _fineStrokeWidth : _strokeWidth,
     );
@@ -148,11 +150,7 @@ class _RangefinderAspectGatePainter extends CustomPainter {
         ? outerRect.width / normalizedLandscapeRatio
         : outerRect.height;
     final innerRect = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: outerRect.center,
-        width: innerW,
-        height: innerH,
-      ),
+      Rect.fromCenter(center: outerRect.center, width: innerW, height: innerH),
       Radius.circular(w * (_cornerRadiusFrac * 0.7)),
     );
     canvas.drawRRect(
@@ -286,8 +284,8 @@ class RangefinderAspectPickerStrip extends StatelessWidget {
 
   static String _labelFor(FramingAspectRatio ratio) =>
       ratio == FramingAspectRatio.openGate
-          ? StringConstants.aspectFullSensorShortLabel
-          : ratio.shortLabel;
+      ? StringConstants.aspectFullSensorShortLabel
+      : ratio.shortLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -327,10 +325,7 @@ class RangefinderAspectPickerStrip extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                AspectFrameVectorIcon.forAspect(
-                  preset,
-                  color: glyphColor,
-                ),
+                AspectFrameVectorIcon.forAspect(preset, color: glyphColor),
                 const SizedBox(height: LayoutConstants.space2),
                 FilmicTallyChoice.text(label, isSelected: isSelected),
               ],

@@ -20,8 +20,8 @@ final class AdbTetherCameraBridge implements BinaryMessenger {
   AdbTetherCameraBridge._({
     required this.serial,
     required this.localPort,
-    required Directory cacheDir,
-  }) : _cacheDir = cacheDir;
+    required this._cacheDir,
+  });
 
   late final MethodChannel methodChannel = MethodChannel(
     HardwareCameraChannelName.methods,
@@ -87,18 +87,20 @@ final class AdbTetherCameraBridge implements BinaryMessenger {
     final rawSpec = Platform.environment[envKey]?.trim() ?? '';
     final explicitSerial =
         (rawSpec == _enabledFlag || rawSpec.toLowerCase() == _trueFlag)
-            ? null
-            : rawSpec;
+        ? null
+        : rawSpec;
     try {
       final resolvedSerial = explicitSerial ?? await _discoverFirstAdbSerial();
       if (resolvedSerial == null) {
         debugPrint('AdbTetherCameraBridge: no attached ADB device found');
         return null;
       }
-      final startRes = await Process.run(
-        _adbExecutable,
-        <String>['-s', resolvedSerial, 'shell', _tetherStartCommand],
-      ).timeout(_adbCommandTimeout);
+      final startRes = await Process.run(_adbExecutable, <String>[
+        '-s',
+        resolvedSerial,
+        'shell',
+        _tetherStartCommand,
+      ]).timeout(_adbCommandTimeout);
       if (startRes.exitCode != _exitSuccess) {
         debugPrint(
           'AdbTetherCameraBridge: launch failed (${startRes.exitCode}): ${startRes.stderr}',
@@ -106,16 +108,13 @@ final class AdbTetherCameraBridge implements BinaryMessenger {
         return null;
       }
       await Future<void>.delayed(_startupGraceDelay);
-      final fwdRes = await Process.run(
-        _adbExecutable,
-        <String>[
-          '-s',
-          resolvedSerial,
-          'forward',
-          'tcp:0',
-          _abstractSocketSpec,
-        ],
-      ).timeout(_adbCommandTimeout);
+      final fwdRes = await Process.run(_adbExecutable, <String>[
+        '-s',
+        resolvedSerial,
+        'forward',
+        'tcp:0',
+        _abstractSocketSpec,
+      ]).timeout(_adbCommandTimeout);
       final port = int.tryParse(fwdRes.stdout.toString().trim());
       if (fwdRes.exitCode != _exitSuccess || port == null || port <= 0) {
         debugPrint(
@@ -123,7 +122,8 @@ final class AdbTetherCameraBridge implements BinaryMessenger {
         );
         return null;
       }
-      final cacheDir = cacheDirOverride ??
+      final cacheDir =
+          cacheDirOverride ??
           await Directory.systemTemp.createTemp(_cacheDirPrefix);
       final bridge = AdbTetherCameraBridge._(
         serial: resolvedSerial,
@@ -142,10 +142,9 @@ final class AdbTetherCameraBridge implements BinaryMessenger {
   }
 
   static Future<String?> _discoverFirstAdbSerial() async {
-    final result = await Process.run(
-      _adbExecutable,
-      const <String>['devices'],
-    ).timeout(_adbCommandTimeout);
+    final result = await Process.run(_adbExecutable, const <String>[
+      'devices',
+    ]).timeout(_adbCommandTimeout);
     if (result.exitCode != _exitSuccess) {
       return null;
     }
@@ -170,8 +169,10 @@ final class AdbTetherCameraBridge implements BinaryMessenger {
   @override
   Future<ByteData?>? send(String channel, ByteData? message) {
     if (channel != HardwareCameraChannelName.methods) {
-      return ServicesBinding.instance.defaultBinaryMessenger
-          .send(channel, message);
+      return ServicesBinding.instance.defaultBinaryMessenger.send(
+        channel,
+        message,
+      );
     }
     return _handleOutgoingChannelMessage(message);
   }
@@ -228,10 +229,7 @@ final class AdbTetherCameraBridge implements BinaryMessenger {
         outNegs.add(entry);
       }
     }
-    return <Object?, Object?>{
-      ...decoded,
-      _negativesKey: outNegs,
-    };
+    return <Object?, Object?>{...decoded, _negativesKey: outNegs};
   }
 
   Future<ByteData> _sendFramedPayload(ByteData payload) {
@@ -373,10 +371,13 @@ final class AdbTetherCameraBridge implements BinaryMessenger {
     _closed = true;
     _resetSocket();
     try {
-      await Process.run(
-        _adbExecutable,
-        <String>['-s', serial, 'forward', '--remove', 'tcp:$localPort'],
-      ).timeout(_adbCommandTimeout);
+      await Process.run(_adbExecutable, <String>[
+        '-s',
+        serial,
+        'forward',
+        '--remove',
+        'tcp:$localPort',
+      ]).timeout(_adbCommandTimeout);
     } on Object catch (err) {
       debugPrint('AdbTetherCameraBridge: forward cleanup ignored: $err');
     }

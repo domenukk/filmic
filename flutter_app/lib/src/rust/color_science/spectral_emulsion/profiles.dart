@@ -19,7 +19,6 @@ enum NegativeEmulsionProfile {
 
   /// Wide-dynamic-range tungsten-balanced motion-picture color negative.
   tungstenCineNeg,
-  ;
 }
 
 /// Brand-free optical darkroom print paper profile (plus direct negative-scan bypass).
@@ -38,5 +37,4 @@ enum PrintPaperProfile {
 
   /// Direct optical negative scanner bypass (inverts negative densities without RA-4 S-curve).
   directNegativeScan,
-  ;
 }

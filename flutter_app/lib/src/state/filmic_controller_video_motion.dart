@@ -7,11 +7,11 @@ Uint8List Function() _buildDevelopLogPosterTask({
   required FilmStockId stockId,
 }) =>
     () => const FilmicBridgeService().developLogPosterBmp(
-          sourcePosterBmp: sourcePosterBmp,
-          recipe: recipe,
-          source: source,
-          stockId: stockId,
-        );
+      sourcePosterBmp: sourcePosterBmp,
+      recipe: recipe,
+      source: source,
+      stockId: stockId,
+    );
 
 List<Uint8List> Function() _buildDevelopLogFrameSequenceTask({
   required List<Uint8List> recordedFrameBmps,
@@ -19,44 +19,38 @@ List<Uint8List> Function() _buildDevelopLogFrameSequenceTask({
   required int fallbackHeight,
   required FilmRecipe recipe,
   required FilmStockId? stockId,
-}) =>
-    () {
-      final decodedFrames = <Uint16List>[];
-      var frameWidth = fallbackWidth;
-      var frameHeight = fallbackHeight;
-      for (final bmp in recordedFrameBmps) {
-        final decoded = decodeBmpTo10BitLogFrame(bmp);
-        if (decoded != null) {
-          decodedFrames.add(decoded.logFrame10Bit);
-          frameWidth = decoded.width;
-          frameHeight = decoded.height;
-        }
-      }
-      if (decodedFrames.isEmpty) {
-        return const <Uint8List>[];
-      }
-      // `decodeBmpTo10BitLogFrame` always encodes 24-bit sRGB BMPs into 10-bit
-      // ACEScct AP1; decode with the matching transfer curve instead of
-      // misinterpreting ACEScct as HLG10/AppleLog.
-      final gradedRgbFrames =
-          const FilmicBridgeService().developLogClipFramesSync(
-        logFrames10Bit: decodedFrames,
-        width: frameWidth,
-        height: frameHeight,
-        recipe: recipe,
-        source: HardwareLogSource.filmicLogFromRaw,
-        stockId: stockId,
-      );
-      return <Uint8List>[
-        for (final rgb in gradedRgbFrames)
-          if (rgb.isNotEmpty)
-            encodeRgb8ToBmp(
-              rgbBytes: rgb,
-              width: frameWidth,
-              height: frameHeight,
-            ),
-      ];
-    };
+}) => () {
+  final decodedFrames = <Uint16List>[];
+  var frameWidth = fallbackWidth;
+  var frameHeight = fallbackHeight;
+  for (final bmp in recordedFrameBmps) {
+    final decoded = decodeBmpTo10BitLogFrame(bmp);
+    if (decoded != null) {
+      decodedFrames.add(decoded.logFrame10Bit);
+      frameWidth = decoded.width;
+      frameHeight = decoded.height;
+    }
+  }
+  if (decodedFrames.isEmpty) {
+    return const <Uint8List>[];
+  }
+  // `decodeBmpTo10BitLogFrame` always encodes 24-bit sRGB BMPs into 10-bit
+  // ACEScct AP1; decode with the matching transfer curve instead of
+  // misinterpreting ACEScct as HLG10/AppleLog.
+  final gradedRgbFrames = const FilmicBridgeService().developLogClipFramesSync(
+    logFrames10Bit: decodedFrames,
+    width: frameWidth,
+    height: frameHeight,
+    recipe: recipe,
+    source: HardwareLogSource.filmicLogFromRaw,
+    stockId: stockId,
+  );
+  return <Uint8List>[
+    for (final rgb in gradedRgbFrames)
+      if (rgb.isNotEmpty)
+        encodeRgb8ToBmp(rgbBytes: rgb, width: frameWidth, height: frameHeight),
+  ];
+};
 
 Uint8List Function() _buildSimulatedPosterBmpTask({
   required SyntheticScenePreset scene,
@@ -68,22 +62,21 @@ Uint8List Function() _buildSimulatedPosterBmpTask({
   required double focusDistanceM,
   required double timeSec,
   required bool recordLog,
-}) =>
-    () {
-      final sim = const FilmicBridgeService().renderSimulatedViewfinderFrame(
-        scene: scene,
-        width: width,
-        height: height,
-        recipe: recipe,
-        stockId: stockId,
-        iso: recipe.iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        timeSec: timeSec,
-        useBayerRawPipeline: false,
-      );
-      return recordLog ? sim.ungradedBmpBytes : sim.gradedBmpBytes;
-    };
+}) => () {
+  final sim = const FilmicBridgeService().renderSimulatedViewfinderFrame(
+    scene: scene,
+    width: width,
+    height: height,
+    recipe: recipe,
+    stockId: stockId,
+    iso: recipe.iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    timeSec: timeSec,
+    useBayerRawPipeline: false,
+  );
+  return recordLog ? sim.ungradedBmpBytes : sim.gradedBmpBytes;
+};
 
 /// Non-destructive video timeline scrubbing, `◆` keyframe look + motion pinning,
 /// trim brackets, playback speed retiming, and Undo/Redo-aware zoom/pan reframe.
@@ -156,8 +149,9 @@ extension FilmicStudioControllerVideoMotionX on FilmicStudioController {
     VideoRollItem clip,
     VideoRollItem Function(VideoRollItem current) mutate,
   ) {
-    final baseline =
-        _videoClipBeforeEdit?.id == clip.id ? _videoClipBeforeEdit! : clip;
+    final baseline = _videoClipBeforeEdit?.id == clip.id
+        ? _videoClipBeforeEdit!
+        : clip;
     _updateVideoClip(clip.id, (c) {
       final drafted = mutate(c);
       return drafted.copyWith(
@@ -304,18 +298,15 @@ extension FilmicStudioControllerVideoMotionX on FilmicStudioController {
 
   /// Updates the active video clip's non-destructive crop & pan reframe, syncs
   /// any pinned `◆` keyframe at the playhead in-place, and records Undo/Redo.
-  void setVideoReframe({
-    double? cropZoom,
-    double? panX,
-    double? panY,
-  }) {
+  void setVideoReframe({double? cropZoom, double? panX, double? panY}) {
     final clip = _currentState.selectedVideoClip;
     if (clip == null) {
       return;
     }
     final prevReframe = clip.reframe;
-    final prevKeyframes =
-        List<VideoGradeKeyframe>.unmodifiable(clip.gradeKeyframes);
+    final prevKeyframes = List<VideoGradeKeyframe>.unmodifiable(
+      clip.gradeKeyframes,
+    );
     final next = VideoFrameReframe(
       cropZoom: cropZoom ?? clip.cropZoom,
       panX: panX ?? clip.panX,
@@ -341,8 +332,9 @@ extension FilmicStudioControllerVideoMotionX on FilmicStudioController {
             ),
           )
         : null;
-    final baseline =
-        _videoClipBeforeEdit?.id == clip.id ? _videoClipBeforeEdit! : clip;
+    final baseline = _videoClipBeforeEdit?.id == clip.id
+        ? _videoClipBeforeEdit!
+        : clip;
     final clips = <VideoRollItem>[
       for (final candidate in _currentState.capturedVideoClips)
         if (candidate.id == clip.id)
@@ -486,7 +478,8 @@ extension FilmicStudioControllerVideoMotionX on FilmicStudioController {
           : _currentState.activeStockPreset;
       nextStockId = nextStock.id;
       nextRecipe = eval.recipe;
-      final needImmediateCurves = _captureWorker.runsSynchronouslyInTests ||
+      final needImmediateCurves =
+          _captureWorker.runsSynchronouslyInTests ||
           _currentState.activeFilmLabSection == FilmLabSection.toneCurves;
       nextToneCurves = needImmediateCurves
           ? _bridge.evaluateToneCurves(eval.recipe)
@@ -508,7 +501,8 @@ extension FilmicStudioControllerVideoMotionX on FilmicStudioController {
     if (!_currentState.filmLabGradesSelectedPhoto) {
       return;
     }
-    final canDecodeExact = exactTimeMs != null &&
+    final canDecodeExact =
+        exactTimeMs != null &&
         _cameraService.supportsVideoDevelop &&
         originalClip.fileStatus == VideoClipFileStatus.recorded &&
         originalClip.videoFilePath.trim().isNotEmpty;
@@ -537,8 +531,9 @@ extension FilmicStudioControllerVideoMotionX on FilmicStudioController {
       return;
     }
     final clampedFrac = fraction.isFinite ? fraction.clamp(0.0, 1.0) : 0.0;
-    final originalClip =
-        _videoClipBeforeEdit?.id == clip.id ? _videoClipBeforeEdit! : clip;
+    final originalClip = _videoClipBeforeEdit?.id == clip.id
+        ? _videoClipBeforeEdit!
+        : clip;
     final totalMs = originalClip.duration.inMilliseconds;
     if (totalMs > 0) {
       seekVideoEditPreviewTimeMs((clampedFrac * totalMs).round());
@@ -563,8 +558,9 @@ extension FilmicStudioControllerVideoMotionX on FilmicStudioController {
     if (clip == null) {
       return;
     }
-    final originalClip =
-        _videoClipBeforeEdit?.id == clip.id ? _videoClipBeforeEdit! : clip;
+    final originalClip = _videoClipBeforeEdit?.id == clip.id
+        ? _videoClipBeforeEdit!
+        : clip;
     final totalMs = originalClip.duration.inMilliseconds;
     if (totalMs <= 0) {
       return;
@@ -639,53 +635,56 @@ extension FilmicStudioControllerVideoMotionX on FilmicStudioController {
     cache
       ..pendingExactFrameRequest = null
       ..exactFrameInFlight = true;
-    final maxEdge =
-        req.exactFrame ? _videoScrubSettleMaxEdgePx : _videoScrubDragMaxEdgePx;
+    final maxEdge = req.exactFrame
+        ? _videoScrubSettleMaxEdgePx
+        : _videoScrubDragMaxEdgePx;
     unawaited(
       _cameraService
           .extractVideoFrameAtMs(
-        videoPath: req.videoPath,
-        timeMs: req.timeMs,
-        maxEdge: maxEdge,
-        exactFrame: req.exactFrame,
-      )
+            videoPath: req.videoPath,
+            timeMs: req.timeMs,
+            maxEdge: maxEdge,
+            exactFrame: req.exactFrame,
+          )
           .then<void>((frameBmp) {
-        if (frameBmp == null || frameBmp.isEmpty || _session == null) {
-          return;
-        }
-        cache
-          ..exactFrameClipId = req.clipId
-          ..exactFrameTimeMs = req.timeMs
-          ..exactFrameIsAccurate = req.exactFrame
-          ..exactFrameBmp = frameBmp;
-        final active = _currentState.selectedVideoClip;
-        final activeBaseline = _videoClipBeforeEdit?.id == req.clipId
-            ? _videoClipBeforeEdit!
-            : active;
-        final activeTimeMs = active != null
-            ? _resolvedVideoPreviewTimeMs(active, activeBaseline ?? active)
-            : null;
-        if (_currentState.filmLabGradesSelectedPhoto &&
-            active != null &&
-            active.id == req.clipId &&
-            activeTimeMs == req.timeMs &&
-            cache.pendingExactFrameRequest == null) {
-          _gradeInteractiveVideoPreview(
-            active,
-            fromTimelineScrub: !req.exactFrame,
-          );
-        }
-      }).catchError((Object err) {
-        debugPrint(
-          'FilmicStudioController: exact video scrub frame decode failed: $err',
-        );
-      }).whenComplete(() {
-        if (cache.pendingExactFrameRequest != null && _session != null) {
-          _drainPendingExactFrameDecode();
-        } else {
-          cache.exactFrameInFlight = false;
-        }
-      }),
+            if (frameBmp == null || frameBmp.isEmpty || _session == null) {
+              return;
+            }
+            cache
+              ..exactFrameClipId = req.clipId
+              ..exactFrameTimeMs = req.timeMs
+              ..exactFrameIsAccurate = req.exactFrame
+              ..exactFrameBmp = frameBmp;
+            final active = _currentState.selectedVideoClip;
+            final activeBaseline = _videoClipBeforeEdit?.id == req.clipId
+                ? _videoClipBeforeEdit!
+                : active;
+            final activeTimeMs = active != null
+                ? _resolvedVideoPreviewTimeMs(active, activeBaseline ?? active)
+                : null;
+            if (_currentState.filmLabGradesSelectedPhoto &&
+                active != null &&
+                active.id == req.clipId &&
+                activeTimeMs == req.timeMs &&
+                cache.pendingExactFrameRequest == null) {
+              _gradeInteractiveVideoPreview(
+                active,
+                fromTimelineScrub: !req.exactFrame,
+              );
+            }
+          })
+          .catchError((Object err) {
+            debugPrint(
+              'FilmicStudioController: exact video scrub frame decode failed: $err',
+            );
+          })
+          .whenComplete(() {
+            if (cache.pendingExactFrameRequest != null && _session != null) {
+              _drainPendingExactFrameDecode();
+            } else {
+              cache.exactFrameInFlight = false;
+            }
+          }),
     );
   }
 
@@ -695,8 +694,9 @@ extension FilmicStudioControllerVideoMotionX on FilmicStudioController {
     if (clip == null) {
       return;
     }
-    final originalClip =
-        _videoClipBeforeEdit?.id == clip.id ? _videoClipBeforeEdit! : clip;
+    final originalClip = _videoClipBeforeEdit?.id == clip.id
+        ? _videoClipBeforeEdit!
+        : clip;
     final stopCount = originalClip.effectiveTimelineStopCount;
     final clamped = stopCount > 0 ? index.clamp(0, stopCount - 1) : 0;
     _applyVideoTimelineScrub(
@@ -737,8 +737,8 @@ extension FilmicStudioControllerVideoMotionX on FilmicStudioController {
       return null;
     }
     if (history.currentIndex > 0) {
-      cache.reframeByHistoryEntry[history.entries[history.currentIndex - 1]] ??=
-          _VideoReframeHistorySnapshot(
+      cache.reframeByHistoryEntry[history.entries[history.currentIndex -
+          1]] ??= _VideoReframeHistorySnapshot(
         reframe: clip.reframe,
         keyframes: keyframes,
       );
@@ -746,7 +746,7 @@ extension FilmicStudioControllerVideoMotionX on FilmicStudioController {
     final mods = _currentState.modifiersBypassed
         ? const <FrbRecipeModifier>[]
         : (_currentState.activeEditDocument?.modifiers ??
-            const <FrbRecipeModifier>[]);
+              const <FrbRecipeModifier>[]);
     final propagated = _bridge.applyClipLayerChangeToKeyframes(
       keyframes: keyframes,
       newStockRecipe: _currentState.activeStockPreset.recipe,
@@ -793,14 +793,16 @@ extension FilmicStudioControllerVideoMotionX on FilmicStudioController {
       return null;
     }
     final expectedStock = eval.stockId ?? clip.stockId;
-    final lookChanged = _currentState.activeStockId != expectedStock ||
+    final lookChanged =
+        _currentState.activeStockId != expectedStock ||
         !areFilmRecipesValueEqual(_currentState.activeRecipe, eval.recipe);
     if (!lookChanged) {
       return null;
     }
     final rf = clip.reframe.sanitized;
-    final clampedFraction =
-        currentFraction.isFinite ? currentFraction.clamp(0.0, 1.0) : 0.0;
+    final clampedFraction = currentFraction.isFinite
+        ? currentFraction.clamp(0.0, 1.0)
+        : 0.0;
     final pinned = List<VideoGradeKeyframe>.of(sourceKeyframes)
       ..add(
         VideoGradeKeyframe(

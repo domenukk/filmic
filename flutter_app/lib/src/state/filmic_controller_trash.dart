@@ -20,8 +20,10 @@ extension FilmicStudioControllerTrashX on FilmicStudioController {
   Future<void> trashSelectedRollItem() =>
       switch (_currentState.selectedRollItem) {
         null => SynchronousFuture<void>(null),
-        PhotoRollItem(:final stackId, :final photo) =>
-          trashRollItemById(stackId, renderId: photo.id),
+        PhotoRollItem(:final stackId, :final photo) => trashRollItemById(
+          stackId,
+          renderId: photo.id,
+        ),
         VideoRollItem(:final id) => trashRollItemById(id),
       };
 
@@ -74,8 +76,9 @@ extension FilmicStudioControllerTrashX on FilmicStudioController {
   /// and removes [frameId] immediately when `isDeveloping == true`) (`D-4`).
   Future<void> trashPhotoById(String frameId) {
     final current = _currentState;
-    final initialIdx =
-        current.capturedRoll.indexWhere((record) => record.id == frameId);
+    final initialIdx = current.capturedRoll.indexWhere(
+      (record) => record.id == frameId,
+    );
     if (initialIdx < 0) {
       if (current.inFlightCaptureFrameId == frameId) {
         return _cancelAndRemoveDevelopingPhoto(current, frameId, null);
@@ -96,8 +99,9 @@ extension FilmicStudioControllerTrashX on FilmicStudioController {
     }
 
     final postEditState = _currentState;
-    final idx =
-        postEditState.capturedRoll.indexWhere((record) => record.id == frameId);
+    final idx = postEditState.capturedRoll.indexWhere(
+      (record) => record.id == frameId,
+    );
     if (idx < 0) {
       return SynchronousFuture<void>(null);
     }
@@ -201,8 +205,9 @@ extension FilmicStudioControllerTrashX on FilmicStudioController {
     }
 
     final postEditState = _currentState;
-    final idx = postEditState.capturedVideoClips
-        .indexWhere((clip) => clip.id == clipId);
+    final idx = postEditState.capturedVideoClips.indexWhere(
+      (clip) => clip.id == clipId,
+    );
     if (idx < 0) {
       return SynchronousFuture<void>(null);
     }
@@ -475,13 +480,10 @@ extension FilmicStudioControllerTrashX on FilmicStudioController {
           clearQuickUndoStackLabel: topLabel == null,
         ),
       );
-      return _purgeVideoClipStorage(
-        clip,
-        <VideoRollItem>[
-          ..._currentState.capturedVideoClips,
-          ...nextTrashedVideos,
-        ],
-      ).whenComplete(() => unawaited(refreshStorageBreakdown()));
+      return _purgeVideoClipStorage(clip, <VideoRollItem>[
+        ..._currentState.capturedVideoClips,
+        ...nextTrashedVideos,
+      ]).whenComplete(() => unawaited(refreshStorageBreakdown()));
     }
     return SynchronousFuture<void>(null);
   }
@@ -517,12 +519,12 @@ extension FilmicStudioControllerTrashX on FilmicStudioController {
     );
 
     return _runSequentially<CapturedFrameRecord>(
-      photosToPurge,
-      (photo) => _afterInFlightCaptureFlush(
-        photo.id,
-        () => SynchronousFuture<void>(null),
-      ),
-    )
+          photosToPurge,
+          (photo) => _afterInFlightCaptureFlush(
+            photo.id,
+            () => SynchronousFuture<void>(null),
+          ),
+        )
         .then(
           (_) => _rollStore.deleteFramesPermanently(
             photosToPurge.map((photo) => photo.id),
@@ -545,26 +547,27 @@ extension FilmicStudioControllerTrashX on FilmicStudioController {
     DateTime? Function(T) timeOf,
   ) {
     final restoredId = idOf(restored);
-    final merged = <T>[
-      for (final item in existing)
-        if (idOf(item) != restoredId) item,
-      restored,
-    ]..sort((a, b) {
-        final aTime = timeOf(a);
-        final bTime = timeOf(b);
-        if (aTime != null && bTime != null) {
-          final cmp = bTime.compareTo(aTime);
-          if (cmp != 0) {
-            return cmp;
+    final merged =
+        <T>[
+          for (final item in existing)
+            if (idOf(item) != restoredId) item,
+          restored,
+        ]..sort((a, b) {
+          final aTime = timeOf(a);
+          final bTime = timeOf(b);
+          if (aTime != null && bTime != null) {
+            final cmp = bTime.compareTo(aTime);
+            if (cmp != 0) {
+              return cmp;
+            }
           }
-        }
-        final aNum = parseRollFrameNumber(idOf(a)) ?? 0;
-        final bNum = parseRollFrameNumber(idOf(b)) ?? 0;
-        if (aNum != bNum) {
-          return bNum.compareTo(aNum);
-        }
-        return idOf(b).compareTo(idOf(a));
-      });
+          final aNum = parseRollFrameNumber(idOf(a)) ?? 0;
+          final bNum = parseRollFrameNumber(idOf(b)) ?? 0;
+          if (aNum != bNum) {
+            return bNum.compareTo(aNum);
+          }
+          return idOf(b).compareTo(idOf(a));
+        });
     return merged;
   }
 }

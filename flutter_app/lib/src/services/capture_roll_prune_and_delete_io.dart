@@ -10,16 +10,15 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
   static RollFrameFiles _withNegativeFileKey(
     RollFrameFiles existing,
     String? negativeKey,
-  ) =>
-      RollFrameFiles(
-        negative: negativeKey,
-        originalJpeg: existing.originalJpeg,
-        developed: existing.developed,
-        preview: existing.preview,
-        ungraded: existing.ungraded,
-        recipe: existing.recipe,
-        manifest: existing.manifest,
-      );
+  ) => RollFrameFiles(
+    negative: negativeKey,
+    originalJpeg: existing.originalJpeg,
+    developed: existing.developed,
+    preview: existing.preview,
+    ungraded: existing.ungraded,
+    recipe: existing.recipe,
+    manifest: existing.manifest,
+  );
 
   static (int, Map<String, Object?>, RollIndexEntry)? _lookupValidEntry(
     List<Map<String, Object?>> entries,
@@ -40,7 +39,7 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
   }
 
   static List<(int, Map<String, Object?>, RollIndexEntry)>
-      _collectSiblingsForRawOwner(
+  _collectSiblingsForRawOwner(
     List<Map<String, Object?>> entries,
     String rawOwnerId,
     String caller,
@@ -122,8 +121,8 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
     final recipe = entry.recipeJson != null
         ? _bridge.resolveRecipeOrDefault(entry.recipeJson)
         : (entry.iso != null && entry.iso != preset.recipe.iso
-            ? preset.recipe.copyWith(iso: entry.iso)
-            : preset.recipe);
+              ? preset.recipe.copyWith(iso: entry.iso)
+              : preset.recipe);
     final manifest = _manifestFromIndexSummary(entry);
     return _buildRestoredRecord(
       entry: entry,
@@ -146,15 +145,14 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
   ///    sibling `RollIndexEntry` records sharing that `rawOwnerId`, commits
   ///    `roll_index.json` once, and updates all sibling `manifest.json` files.
   Future<({List<CapturedFrameRecord> prunedRecords, int reclaimedBytes})>
-      softPruneFrameNegatives({
+  softPruneFrameNegatives({
     required List<CapturedFrameRecord> records,
     required List<Map<String, Object?>> entries,
   }) {
     if (records.isEmpty) {
       return SynchronousFuture<
-          ({List<CapturedFrameRecord> prunedRecords, int reclaimedBytes})>(
-        (prunedRecords: const <CapturedFrameRecord>[], reclaimedBytes: 0),
-      );
+        ({List<CapturedFrameRecord> prunedRecords, int reclaimedBytes})
+      >((prunedRecords: const <CapturedFrameRecord>[], reclaimedBytes: 0));
     }
     return _ensureEntriesLoaded(entries).then((_) {
       final recordsById = <String, CapturedFrameRecord>{};
@@ -181,16 +179,15 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
   }
 
   Future<({List<CapturedFrameRecord> prunedRecords, int reclaimedBytes})>
-      _softPruneByOwnerIds({
+  _softPruneByOwnerIds({
     required List<String> orderedOwnerIds,
     required Map<String, CapturedFrameRecord> recordsById,
     required List<Map<String, Object?>> entries,
   }) {
     if (orderedOwnerIds.isEmpty) {
       return SynchronousFuture<
-          ({List<CapturedFrameRecord> prunedRecords, int reclaimedBytes})>(
-        (prunedRecords: const <CapturedFrameRecord>[], reclaimedBytes: 0),
-      );
+        ({List<CapturedFrameRecord> prunedRecords, int reclaimedBytes})
+      >((prunedRecords: const <CapturedFrameRecord>[], reclaimedBytes: 0));
     }
     final prunedRecords = <CapturedFrameRecord>[];
     final pendingManifestWrites = <({String key, Uint8List bytes})>[];
@@ -201,13 +198,16 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
         if (prunedRecords.isEmpty) {
           return SynchronousFuture<void>(null);
         }
-        return writeRollIndex(entries).then(
-          (_) => _writeManifestUpdatesSequentially(pendingManifestWrites),
-        );
+        return writeRollIndex(
+          entries,
+        ).then((_) => _writeManifestUpdatesSequentially(pendingManifestWrites));
       }
       final ownerId = orderedOwnerIds[cursor];
-      final siblings =
-          _collectSiblingsForRawOwner(entries, ownerId, _callerSoftPrune);
+      final siblings = _collectSiblingsForRawOwner(
+        entries,
+        ownerId,
+        _callerSoftPrune,
+      );
       if (siblings.isEmpty) {
         return processOwnerAt(cursor + 1);
       }
@@ -221,7 +221,8 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
       final hasRenderedSurvivor = siblings.any((s) {
         final entry = s.$3;
         final inMem = recordsById[entry.id];
-        final entryHasRender = !entry.isRawOnly &&
+        final entryHasRender =
+            !entry.isRawOnly &&
             entry.files.developed != null &&
             entry.developedSizeBytes > 0;
         if (!entryHasRender) {
@@ -236,7 +237,7 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
 
       final fromKey =
           siblings.map((s) => s.$3.files.negative).nonNulls.firstOrNull ??
-              CaptureRollPayloadIo.negativeBlobKey(ownerId);
+          CaptureRollPayloadIo.negativeBlobKey(ownerId);
       final toKey = CaptureRollPayloadIo.prunedNegativeBlobKey(ownerId);
 
       return _blobs.exists(fromKey).then((fromExists) {
@@ -264,7 +265,8 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
             return processOwnerAt(cursor + 1);
           }
           final (entryIdx, rawEntry, existingEntry) = siblings[sibIdx];
-          final baseRecord = recordsById[existingEntry.id] ??
+          final baseRecord =
+              recordsById[existingEntry.id] ??
               _synthesizeRecordFromIndexEntry(existingEntry, rawEntry);
           final prunedRecord = baseRecord.copyWith(
             developed: baseRecord.developed.withoutNegative(),
@@ -321,8 +323,11 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
       final snapshotsByOwner = <String, List<CapturedFrameRecord>>{};
       final orderedOwners = <String>[];
       for (final snapshot in prePruneSnapshots) {
-        final found =
-            _lookupValidEntry(entries, snapshot.id, _callerRestorePruned);
+        final found = _lookupValidEntry(
+          entries,
+          snapshot.id,
+          _callerRestorePruned,
+        );
         final ownerId =
             found?.$3.effectiveRawOwnerId ?? snapshot.effectiveRawOwnerId;
         final bucket = snapshotsByOwner.putIfAbsent(ownerId, () {
@@ -349,8 +354,10 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
           );
         }
         final move = stagedMoves[index];
-        return _moveBlobReplacing(move.prunedKey, move.negativeKey)
-            .then((_) => applyMovesAt(index + 1));
+        return _moveBlobReplacing(
+          move.prunedKey,
+          move.negativeKey,
+        ).then((_) => applyMovesAt(index + 1));
       }
 
       Future<void> stageOwnerAt(int cursor) {
@@ -362,8 +369,11 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
         }
         final ownerId = orderedOwners[cursor];
         final ownerSnapshots = snapshotsByOwner[ownerId]!;
-        final siblings =
-            _collectSiblingsForRawOwner(entries, ownerId, _callerRestorePruned);
+        final siblings = _collectSiblingsForRawOwner(
+          entries,
+          ownerId,
+          _callerRestorePruned,
+        );
         if (siblings.isEmpty) {
           return stageOwnerAt(cursor + 1);
         }
@@ -388,8 +398,10 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
               return stageOwnerAt(cursor + 1);
             }
             stagedMoves.add((prunedKey: prunedKey, negativeKey: negativeKey));
-            final sharedRawMeta =
-                ownerSnapshots.map((s) => s.rawMetadata).nonNulls.firstOrNull;
+            final sharedRawMeta = ownerSnapshots
+                .map((s) => s.rawMetadata)
+                .nonNulls
+                .firstOrNull;
 
             Future<void> stageSiblingAt(int sibIdx) {
               if (sibIdx >= siblings.length) {
@@ -399,16 +411,21 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
               final matchingSnapshot = ownerSnapshots
                   .where((s) => s.id == existingEntry.id)
                   .firstOrNull;
-              final baseSnapshot = matchingSnapshot ??
-                  _synthesizeRecordFromIndexEntry(existingEntry, rawEntry)
-                      .copyWith(rawMetadata: sharedRawMeta);
+              final baseSnapshot =
+                  matchingSnapshot ??
+                  _synthesizeRecordFromIndexEntry(
+                    existingEntry,
+                    rawEntry,
+                  ).copyWith(rawMetadata: sharedRawMeta);
               final restoredRecord = _rebuildRestoredRecord(
                 snapshot: baseSnapshot,
                 existingEntry: existingEntry,
                 resolvedNegSize: resolvedNegSize,
               );
-              final updatedFiles =
-                  _withNegativeFileKey(existingEntry.files, negativeKey);
+              final updatedFiles = _withNegativeFileKey(
+                existingEntry.files,
+                negativeKey,
+              );
               entries[entryIdx] = _buildPrunedOrRestoredIndexEntryJson(
                 existingEntry: existingEntry,
                 rawEntry: rawEntry,
@@ -434,9 +451,9 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
         });
       }
 
-      return stageOwnerAt(0).then(
-        (_) => List<CapturedFrameRecord>.unmodifiable(restoredRecords),
-      );
+      return stageOwnerAt(
+        0,
+      ).then((_) => List<CapturedFrameRecord>.unmodifiable(restoredRecords));
     });
   }
 
@@ -452,13 +469,15 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
             width: s.width,
             height: s.height,
             previewBmpBytes: s.previewBmpBytes,
-            ungradedBmpBytes:
-                s.hasInMemoryUngradedPreview ? s.ungradedBmpBytes : null,
+            ungradedBmpBytes: s.hasInMemoryUngradedPreview
+                ? s.ungradedBmpBytes
+                : null,
             scopes: s.scopes,
             executionBackend: s.executionBackend,
             processingTimeMs: s.processingTimeMs,
-            developedSizeBytes:
-                existingEntry.isRawOnly ? 0 : s.developedSizeBytes,
+            developedSizeBytes: existingEntry.isRawOnly
+                ? 0
+                : s.developedSizeBytes,
             negativeSizeBytes: resolvedNegSize,
           );
     return snapshot.copyWith(
@@ -534,7 +553,9 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
         return SynchronousFuture<void>(null);
       }
       final key = keys[index];
-      return _blobs.exists(key).then(
+      return _blobs
+          .exists(key)
+          .then(
             (present) => present
                 ? _blobs.delete(key).then((_) => sweepAt(index + 1))
                 : sweepAt(index + 1),
@@ -554,8 +575,9 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
     final entry = CaptureRollPayloadIo._serializeIndexEntryFromRecord(
       record: record,
       files: updatedFiles,
-      developedSizeBytes:
-          existingEntry.isRawOnly ? 0 : existingEntry.developedSizeBytes,
+      developedSizeBytes: existingEntry.isRawOnly
+          ? 0
+          : existingEntry.developedSizeBytes,
       negativeSizeBytes: negativeSizeBytes,
       width: existingEntry.width,
       height: existingEntry.height,
@@ -666,8 +688,9 @@ extension CaptureRollPruneAndDeleteIoX on CaptureRollPayloadIo {
         }
       }
 
-      return writeRollIndex(entries)
-          .then((_) => _deleteKeysSequentially(keysToDelete));
+      return writeRollIndex(
+        entries,
+      ).then((_) => _deleteKeysSequentially(keysToDelete));
     });
   }
 

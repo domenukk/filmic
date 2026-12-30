@@ -46,9 +46,9 @@ extension FilmicStudioStateCapabilitiesAndHandoffX on FilmicStudioState {
         !selected.summary.hasNegative) {
       return false;
     }
-    return computeDeduplicatedPrunableRawStats(capturedRoll)
-        .prunableRawOwnerIds
-        .contains(selected.effectiveRawOwnerId);
+    return computeDeduplicatedPrunableRawStats(
+      capturedRoll,
+    ).prunableRawOwnerIds.contains(selected.effectiveRawOwnerId);
   }
 
   /// Deduplicated count of active shared RAW `.dng` negatives eligible for pruning (`S61.2`).
@@ -93,8 +93,9 @@ extension FilmicStudioStateCapabilitiesAndHandoffX on FilmicStudioState {
     if (bundle == null) {
       return false;
     }
-    final safeStem =
-        AppConstants.safeFileStem(selected.effectiveExportBasename);
+    final safeStem = AppConstants.safeFileStem(
+      selected.effectiveExportBasename,
+    );
     return bundle.jpgPath.contains(safeStem) ||
         bundle.filmicSidecarPath.contains(safeStem) ||
         (bundle.dngPath?.contains(safeStem) ?? false);
@@ -106,7 +107,8 @@ extension FilmicStudioStateCapabilitiesAndHandoffX on FilmicStudioState {
       for (var i = 0; i < trashedRoll.length; i++)
         PhotoRollItem(
           photo: trashedRoll[i],
-          capturedAt: trashedRoll[i].capturedAt ??
+          capturedAt:
+              trashedRoll[i].capturedAt ??
               _legacyRollEpoch.add(Duration(seconds: trashedRoll.length - i)),
         ),
       ...trashedVideoClips,
@@ -119,13 +121,15 @@ extension FilmicStudioStateCapabilitiesAndHandoffX on FilmicStudioState {
   }
 
   /// Workspace-aware undo availability (`QuickUndo` stack in Darkroom / Settings, `EditHistory` elsewhere).
-  bool get canUndo => (activeWorkspace == WorkspaceTab.darkroom ||
+  bool get canUndo =>
+      (activeWorkspace == WorkspaceTab.darkroom ||
           (activeWorkspace == WorkspaceTab.diagnostics && canQuickUndo))
       ? quickUndoStackLabel != null
       : editHistory.canUndo;
 
   /// Human-readable label of the next undo target in the active workspace.
-  String? get undoTargetLabel => (activeWorkspace == WorkspaceTab.darkroom ||
+  String? get undoTargetLabel =>
+      (activeWorkspace == WorkspaceTab.darkroom ||
           (activeWorkspace == WorkspaceTab.diagnostics && canQuickUndo))
       ? quickUndoStackLabel
       : (editHistory.canUndo ? editHistory.currentEntry?.label : null);
@@ -166,8 +170,7 @@ extension FilmicStudioStateCapabilitiesAndHandoffX on FilmicStudioState {
           : LayoutConstants.unscaledCropFactor,
       onScreen: switch (activeWorkspace) {
         WorkspaceTab.viewfinder ||
-        WorkspaceTab.filmLab =>
-          captureStatus is! CaptureStatusInProgress,
+        WorkspaceTab.filmLab => captureStatus is! CaptureStatusInProgress,
         WorkspaceTab.darkroom || WorkspaceTab.diagnostics => false,
       },
     );
@@ -175,17 +178,17 @@ extension FilmicStudioStateCapabilitiesAndHandoffX on FilmicStudioState {
 
   /// Plate a live surface shows while [liveFrame] is `null`.
   ViewfinderPlateKind get missingFramePlate => switch (liveCameraStatus) {
-        LiveCameraConnecting() => ViewfinderPlateKind.connecting,
-        LiveCameraUnavailable() => ViewfinderPlateKind.noCamera,
-        LiveCameraStreaming() ||
-        LiveCameraIdle() =>
-          ViewfinderPlateKind.waitingForFrame,
-      };
+    LiveCameraConnecting() => ViewfinderPlateKind.connecting,
+    LiveCameraUnavailable() => ViewfinderPlateKind.noCamera,
+    LiveCameraStreaming() ||
+    LiveCameraIdle() => ViewfinderPlateKind.waitingForFrame,
+  };
 
   /// Whether the zero-copy hardware-graded `FlutterTexture` currently owns the
   /// live viewfinder surface (no split-compare, hold-original, or Log-flat BMP).
   bool get isHardwareFlutterTextureLive {
-    final isVideoLogFlat = (captureMode == CaptureMode.video ||
+    final isVideoLogFlat =
+        (captureMode == CaptureMode.video ||
             recordingState is RecordingActive) &&
         logFlatViewEnabled;
     return feedSourceMode == CameraFeedSourceMode.webOrDeviceCamera &&
@@ -229,7 +232,7 @@ extension FilmicStudioStateCapabilitiesAndHandoffX on FilmicStudioState {
     };
     final snappedDisplay =
         ((displayRotationDegrees % _fullCircleDegrees) + _fullCircleDegrees) %
-            _fullCircleDegrees;
+        _fullCircleDegrees;
     if (hardwareCapabilities.lensFacing == CameraLensFacing.front) {
       return (sensorDeg + snappedDisplay) % _fullCircleDegrees;
     }
@@ -361,7 +364,7 @@ extension FilmicStudioStateCapabilitiesAndHandoffX on FilmicStudioState {
     }
     final activeOrSession =
         hardwareCapabilities.activePhysicalCameraId == cameraId ||
-            hardwareCapabilities.cameraId == cameraId;
+        hardwareCapabilities.cameraId == cameraId;
     if (activeOrSession &&
         hardwareCapabilities.minFocusDistanceDiopters > 0.0) {
       return hardwareCapabilities.minFocusDistanceDiopters;
@@ -385,8 +388,9 @@ extension FilmicStudioStateCapabilitiesAndHandoffX on FilmicStudioState {
         availablePhysicalCameras.length < 2) {
       return null;
     }
-    final nativeStops =
-        focalStops.where((s) => s.isNativeStop).toList(growable: false);
+    final nativeStops = focalStops
+        .where((s) => s.isNativeStop)
+        .toList(growable: false);
     if (nativeStops.length < 2) {
       return null;
     }
@@ -394,7 +398,8 @@ extension FilmicStudioStateCapabilitiesAndHandoffX on FilmicStudioState {
       request: rust_ssot_camera.CloseFocusHandoffRequest(
         isRearCamera: hardwareCapabilities.lensFacing == CameraLensFacing.back,
         sourceCameraId: sourceCameraId,
-        defaultMainCameraId: defaultStopOverride?.physicalCameraId ??
+        defaultMainCameraId:
+            defaultStopOverride?.physicalCameraId ??
             hardwareCapabilities.cameraId,
         framedFocalMmOverride: framedFocalMmOverride,
         candidates: <rust_ssot_camera.CameraLensRoutingCandidate>[
@@ -403,8 +408,9 @@ extension FilmicStudioStateCapabilitiesAndHandoffX on FilmicStudioState {
               cameraId: stop.physicalCameraId,
               equivalentFocalMm: stop.equivalentFocalMm,
               effectiveMegapixels: stop.effectiveMegapixels,
-              minFocusDistanceDiopters:
-                  minFocusDioptersForCamera(stop.physicalCameraId),
+              minFocusDistanceDiopters: minFocusDioptersForCamera(
+                stop.physicalCameraId,
+              ),
             ),
         ],
         focusDistanceM: focusDistanceM,

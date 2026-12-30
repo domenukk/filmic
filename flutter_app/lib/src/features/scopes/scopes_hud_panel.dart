@@ -158,13 +158,15 @@ class _ScopesHudPanelState extends State<ScopesHudPanel> {
     }
     final hasScope =
         context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
-                null ||
-            context.findAncestorWidgetOfExactType<ProviderScope>() != null;
+            null ||
+        context.findAncestorWidgetOfExactType<ProviderScope>() != null;
     if (!hasScope) {
       return null;
     }
-    return ProviderScope.containerOf(context, listen: false)
-        .read(filmicStudioControllerProvider.notifier);
+    return ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(filmicStudioControllerProvider.notifier);
   }
 
   VoidCallback? _resolveToggleFalseColor(BuildContext context) {
@@ -250,18 +252,10 @@ class _ScopesHudPanelState extends State<ScopesHudPanel> {
     );
   }
 
-  Widget _buildPaddedScopeRow({
-    required double height,
-    required Widget child,
-  }) {
+  Widget _buildPaddedScopeRow({required double height, required Widget child}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: LayoutConstants.space12,
-      ),
-      child: SizedBox(
-        height: height,
-        child: child,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: LayoutConstants.space12),
+      child: SizedBox(height: height, child: child),
     );
   }
 
@@ -280,48 +274,46 @@ class _ScopesHudPanelState extends State<ScopesHudPanel> {
         : LayoutConstants.vectorscopeCanvasHeight;
 
     return switch (displayMode) {
-      ScopeDisplayMode.dualScopes => compact
-          ? <Widget>[
-              _buildPaddedScopeRow(
-                height: histHeight,
-                child: _buildHistogramCanvas(),
-              ),
-            ]
-          : <Widget>[
-              _buildPaddedScopeRow(
-                height: histHeight,
-                child: _buildHistogramCanvas(),
-              ),
-              const SizedBox(height: LayoutConstants.space4),
-              _buildPaddedScopeRow(
-                height: waveHeight,
-                child: _buildWaveformCanvas(),
-              ),
-            ],
+      ScopeDisplayMode.dualScopes =>
+        compact
+            ? <Widget>[
+                _buildPaddedScopeRow(
+                  height: histHeight,
+                  child: _buildHistogramCanvas(),
+                ),
+              ]
+            : <Widget>[
+                _buildPaddedScopeRow(
+                  height: histHeight,
+                  child: _buildHistogramCanvas(),
+                ),
+                const SizedBox(height: LayoutConstants.space4),
+                _buildPaddedScopeRow(
+                  height: waveHeight,
+                  child: _buildWaveformCanvas(),
+                ),
+              ],
       ScopeDisplayMode.rgbParadeHistogram => <Widget>[
-          _buildPaddedScopeRow(
-            height: histHeight,
-            child: _buildHistogramCanvas(),
-          ),
-        ],
+        _buildPaddedScopeRow(
+          height: histHeight,
+          child: _buildHistogramCanvas(),
+        ),
+      ],
       ScopeDisplayMode.lumaWaveformIre => <Widget>[
-          _buildPaddedScopeRow(
-            height: waveHeight,
-            child: _buildWaveformCanvas(),
-          ),
-        ],
+        _buildPaddedScopeRow(height: waveHeight, child: _buildWaveformCanvas()),
+      ],
       ScopeDisplayMode.rgbParade => <Widget>[
-          _buildPaddedScopeRow(
-            height: paradeHeight,
-            child: _buildRgbParadeCanvas(),
-          ),
-        ],
+        _buildPaddedScopeRow(
+          height: paradeHeight,
+          child: _buildRgbParadeCanvas(),
+        ),
+      ],
       ScopeDisplayMode.vectorscope => <Widget>[
-          _buildPaddedScopeRow(
-            height: vectorHeight,
-            child: _buildVectorscopeCanvas(),
-          ),
-        ],
+        _buildPaddedScopeRow(
+          height: vectorHeight,
+          child: _buildVectorscopeCanvas(),
+        ),
+      ],
       ScopeDisplayMode.minimalHud => const <Widget>[],
     };
   }
@@ -345,21 +337,21 @@ class _ScopesHudPanelState extends State<ScopesHudPanel> {
 
   ScopeDisplayMode get _effectiveCompactSelectedMode =>
       compact && displayMode == ScopeDisplayMode.dualScopes
-          ? ScopeDisplayMode.rgbParadeHistogram
-          : displayMode;
+      ? ScopeDisplayMode.rgbParadeHistogram
+      : displayMode;
 
   ScopeDisplayMode get _effectiveLiveSelectedMode =>
       displayMode == ScopeDisplayMode.rgbParadeHistogram ||
-              displayMode == ScopeDisplayMode.lumaWaveformIre
-          ? ScopeDisplayMode.dualScopes
-          : displayMode;
+          displayMode == ScopeDisplayMode.lumaWaveformIre
+      ? ScopeDisplayMode.dualScopes
+      : displayMode;
 
   List<ScopeDisplayMode> get _visibleModes => <ScopeDisplayMode>[
-        ...(compact && !_isLiveViewfinderPanel
-            ? ScopesHudPanel.compactDetailModes
-            : ScopesHudPanel.coreModes),
-        if (onClose != null) ScopeDisplayMode.minimalHud,
-      ];
+    ...(compact && !_isLiveViewfinderPanel
+        ? ScopesHudPanel.compactDetailModes
+        : ScopesHudPanel.coreModes),
+    if (onClose != null) ScopeDisplayMode.minimalHud,
+  ];
 
   String _activeScopeHeaderLabel() {
     if (compact && !_isLiveViewfinderPanel) {
@@ -393,9 +385,7 @@ class _ScopesHudPanelState extends State<ScopesHudPanel> {
       style: FilmicTheme.captionMonoStyle.copyWith(
         color: FilmicColors.silverHalidePrimary,
         fontWeight: FontWeight.w600,
-        fontFeatures: const <FontFeature>[
-          FontFeature.tabularFigures(),
-        ],
+        fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
       ),
     );
   }
@@ -410,7 +400,8 @@ class _ScopesHudPanelState extends State<ScopesHudPanel> {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final canFitSingleRow = constraints.maxWidth >=
+          final canFitSingleRow =
+              constraints.maxWidth >=
               buttonsWidth + LayoutConstants.scopesHeaderMinInlineLabelWidth;
           if (canFitSingleRow) {
             return Row(
@@ -459,12 +450,12 @@ class _ScopesHudPanelState extends State<ScopesHudPanel> {
   static const String _channelCompactLumaLabel = 'Y';
 
   static String _compactGamutBadge(GamutWarningSpace space) => switch (space) {
-        GamutWarningSpace.off => '',
-        GamutWarningSpace.rec709 => S79GradingStrings.gamutSrgbLabel,
-        GamutWarningSpace.displayP3 => _gamutCompactP3Label,
-        GamutWarningSpace.rec2020 => _gamutCompactRec2020Label,
-        GamutWarningSpace.spectralLocus => _gamutCompactSpectralLabel,
-      };
+    GamutWarningSpace.off => '',
+    GamutWarningSpace.rec709 => S79GradingStrings.gamutSrgbLabel,
+    GamutWarningSpace.displayP3 => _gamutCompactP3Label,
+    GamutWarningSpace.rec2020 => _gamutCompactRec2020Label,
+    GamutWarningSpace.spectralLocus => _gamutCompactSpectralLabel,
+  };
 
   static String _compactChannelBadge(ChannelIsolationMode mode) =>
       switch (mode) {
@@ -792,10 +783,7 @@ class _ScopesHudPanelState extends State<ScopesHudPanel> {
                 padding: EdgeInsets.symmetric(
                   horizontal: isActive ? LayoutConstants.space4 : 0.0,
                 ),
-                child: FilmicTallyChoice(
-                  isSelected: isActive,
-                  child: content,
-                ),
+                child: FilmicTallyChoice(isSelected: isActive, child: content),
               ),
             ),
           ),

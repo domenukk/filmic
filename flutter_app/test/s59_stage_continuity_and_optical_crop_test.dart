@@ -130,66 +130,68 @@ void main() {
 
   group('S59.2 StudioStageGeometry & 0.0dp Spatial Continuity', () {
     test(
-        'StudioStageGeometry.solve exact coordinates across canonical viewports',
-        () {
-      final p390 = StudioStageGeometry.solve(_portraitPhone390x844);
-      expect(p390.isLandscape, isFalse);
-      _expectRectCloseTo(
-        p390.sensorStageRect,
-        const Rect.fromLTWH(
-          0.0,
-          _expectedPortrait390Top,
-          390.0,
-          _expectedPortrait390Height,
-        ),
-        reason: '390x844 portrait stage',
-      );
-      _expectRectCloseTo(
-        p390.contentRectForAspect(1.0),
-        const Rect.fromLTWH(0.0, 117.0, 390.0, 390.0),
-        reason: '390x844 1:1 crop sub-rect',
-      );
+      'StudioStageGeometry.solve exact coordinates across canonical viewports',
+      () {
+        final p390 = StudioStageGeometry.solve(_portraitPhone390x844);
+        expect(p390.isLandscape, isFalse);
+        _expectRectCloseTo(
+          p390.sensorStageRect,
+          const Rect.fromLTWH(
+            0.0,
+            _expectedPortrait390Top,
+            390.0,
+            _expectedPortrait390Height,
+          ),
+          reason: '390x844 portrait stage',
+        );
+        _expectRectCloseTo(
+          p390.contentRectForAspect(1.0),
+          const Rect.fromLTWH(0.0, 117.0, 390.0, 390.0),
+          reason: '390x844 1:1 crop sub-rect',
+        );
 
-      final l844 = StudioStageGeometry.solve(_landscapePhone844x390);
-      expect(l844.isLandscape, isTrue);
-      _expectRectCloseTo(
-        l844.sensorStageRect,
-        const Rect.fromLTWH(
-          _expectedLandscape844Left,
-          0.0,
-          _expectedLandscape844Width,
-          390.0,
-        ),
-        reason: '844x390 landscape stage',
-      );
+        final l844 = StudioStageGeometry.solve(_landscapePhone844x390);
+        expect(l844.isLandscape, isTrue);
+        _expectRectCloseTo(
+          l844.sensorStageRect,
+          const Rect.fromLTWH(
+            _expectedLandscape844Left,
+            0.0,
+            _expectedLandscape844Width,
+            390.0,
+          ),
+          reason: '844x390 landscape stage',
+        );
 
-      final t1024 = StudioStageGeometry.solve(_tablet1024x768);
-      _expectRectCloseTo(
-        t1024.sensorStageRect,
-        const Rect.fromLTWH(0.0, 0.0, 1024.0, 768.0),
-        reason: '1024x768 tablet full-bleed stage',
-      );
+        final t1024 = StudioStageGeometry.solve(_tablet1024x768);
+        _expectRectCloseTo(
+          t1024.sensorStageRect,
+          const Rect.fromLTWH(0.0, 0.0, 1024.0, 768.0),
+          reason: '1024x768 tablet full-bleed stage',
+        );
 
-      final d1440 = StudioStageGeometry.solve(_desktop1440x900);
-      _expectRectCloseTo(
-        d1440.sensorStageRect,
-        const Rect.fromLTWH(
-          _expectedDesktop1440Left,
-          0.0,
-          _expectedDesktop1440Width,
-          _expectedDesktop1440Height,
-        ),
-        reason: '1440x900 desktop full-bleed stage',
-      );
-    });
+        final d1440 = StudioStageGeometry.solve(_desktop1440x900);
+        _expectRectCloseTo(
+          d1440.sensorStageRect,
+          const Rect.fromLTWH(
+            _expectedDesktop1440Left,
+            0.0,
+            _expectedDesktop1440Width,
+            _expectedDesktop1440Height,
+          ),
+          reason: '1440x900 desktop full-bleed stage',
+        );
+      },
+    );
 
     testWidgets(
       'Viewfinder <-> Darkroom <-> FilmLab maintain <= 0.5dp (0.0dp) jump across 390x844, 360x616, 844x390, 1024x768 & 1440x900 for Open Gate, 1:1 & 65:24',
       (tester) async {
         for (final viewport in _s59Viewports) {
           final container = await _pumpBenchStudio(tester, viewport);
-          final controller =
-              container.read(filmicStudioControllerProvider.notifier);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
           final expectedStage = StudioStageGeometry.solve(viewport);
 
           for (final ratio in const <FramingAspectRatio>[
@@ -225,8 +227,9 @@ void main() {
             await tester.pump(_settlePump);
             await tester.pumpAndSettle();
 
-            final darkroomPhotoRect =
-                tester.getRect(find.byKey(_aspectFrameKey));
+            final darkroomPhotoRect = tester.getRect(
+              find.byKey(_aspectFrameKey),
+            );
             _expectRectCloseTo(
               darkroomPhotoRect,
               vfActiveGateRect,
@@ -301,7 +304,8 @@ void main() {
             } else {
               // S88 Phase 3: portrait phone Film Lab fits 100% unobstructed above the resting bottom sheet.
               final sheetRect = tester.getRect(
-                  find.byKey(FilmicFilmLabKeys.filmLabSheetDragHandle));
+                find.byKey(FilmicFilmLabKeys.filmLabSheetDragHandle),
+              );
               expect(
                 filmLabFrameRect.center.dx,
                 closeTo(viewport.width * 0.5, _zeroJumpToleranceDp),
@@ -330,12 +334,13 @@ void main() {
           (_portraitPhone390x844, Size(390.0, _expectedPortrait390Height)),
           (
             _desktop1440x900,
-            Size(_expectedDesktop1440Width, _expectedDesktop1440Height)
+            Size(_expectedDesktop1440Width, _expectedDesktop1440Height),
           ),
         ]) {
           final container = await _pumpBenchStudio(tester, viewport);
-          final controller =
-              container.read(filmicStudioControllerProvider.notifier);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
 
           for (final ratio in const <FramingAspectRatio>[
             FramingAspectRatio.ratio1x1,
@@ -375,8 +380,10 @@ void main() {
     testWidgets(
       'TopTelemetryPlate unified Aspect Picker switches Full, 3:2, 1:1, 4:5, 16:9, 65:24 and Scopes HUD avoids lens-pill center collision',
       (tester) async {
-        final portraitContainer =
-            await _pumpBenchStudio(tester, _portraitPhone390x844);
+        final portraitContainer = await _pumpBenchStudio(
+          tester,
+          _portraitPhone390x844,
+        );
         expect(find.byKey(_topAspectSelectorKey), findsOneWidget);
         expect(find.byKey(_topAspectPickerStripKey), findsNothing);
 
@@ -435,7 +442,8 @@ void main() {
               vfRect.top + vfRect.height * _centerZoneMinFraction;
           final centerBandBottom =
               vfRect.top + vfRect.height * _centerZoneMaxFraction;
-          final collidesWithCenter = lensRect.center.dy >= centerBandTop &&
+          final collidesWithCenter =
+              lensRect.center.dy >= centerBandTop &&
               lensRect.center.dy <= centerBandBottom;
           expect(
             collidesWithCenter,
@@ -504,8 +512,11 @@ void main() {
             Key('assist_open_settings_button'),
           ]) {
             final finder = find.byKey(toolKey);
-            expect(finder, findsOneWidget,
-                reason: '$toolKey mounted on $viewport');
+            expect(
+              finder,
+              findsOneWidget,
+              reason: '$toolKey mounted on $viewport',
+            );
             final rect = tester.getRect(finder);
             expect(
               rect.left,
@@ -551,11 +562,13 @@ void main() {
               'Pixel Fold cover stage (${solved.sensorStageRect}) must not extend under resting bottom deck',
         );
 
-        final container =
-            await _pumpBenchStudio(tester, pixelFoldCoverSafeViewport);
-        final controller = container
-            .read(filmicStudioControllerProvider.notifier)
-          ..selectFilmStock(FilmStockId.chrome64);
+        final container = await _pumpBenchStudio(
+          tester,
+          pixelFoldCoverSafeViewport,
+        );
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        )..selectFilmStock(FilmStockId.chrome64);
         await tester.pumpAndSettle();
 
         expect(
@@ -579,8 +592,9 @@ void main() {
               'Manual EV override is displayed in TopTelemetryPlate and must not float redundantly at rest',
         );
 
-        final hudArea =
-            find.byKey(FilmicViewfinderKeys.focusExposureHudGestureArea);
+        final hudArea = find.byKey(
+          FilmicViewfinderKeys.focusExposureHudGestureArea,
+        );
         final evSwipe = await tester.startGesture(tester.getCenter(hudArea));
         await evSwipe.moveBy(const Offset(0.0, -48.0));
         await tester.pump();

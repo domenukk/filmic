@@ -28,5 +28,4 @@ enum MultiExposureBlendMode {
 
   /// Radiance-weighted irradiance estimation using Gaussian confidence hat weighting.
   photometric,
-  ;
 }

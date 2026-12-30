@@ -75,8 +75,9 @@ final class _DynamicLiveCameraService extends RecordingCameraService {
 
   final StreamController<CapturedRgbCameraFrame> _frames =
       StreamController<CapturedRgbCameraFrame>.broadcast();
-  Uint8List currentRgb =
-      _solidRgb(_spotMeterUnderexposedU8); // ~1 stop below Zone V (117)
+  Uint8List currentRgb = _solidRgb(
+    _spotMeterUnderexposedU8,
+  ); // ~1 stop below Zone V (117)
   final List<Uint8List> queuedInMemoryJpegs = <Uint8List>[];
 
   void emitFrame() {
@@ -96,9 +97,9 @@ final class _DynamicLiveCameraService extends RecordingCameraService {
 
   @override
   LiveStreamState get liveStreamState => const LiveStreamState(
-        started: true,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
+    started: true,
+    previewRenderMode: PreviewRenderMode.engineFrameStream,
+  );
 
   @override
   Stream<CapturedRgbCameraFrame> get previewFrames => _frames.stream;
@@ -108,23 +109,18 @@ final class _DynamicLiveCameraService extends RecordingCameraService {
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   Future<LiveStreamState> startLiveStream({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      liveStreamState;
+  }) async => liveStreamState;
 
   @override
-  CapturedRgbCameraFrame? pollLiveCameraRgbFrame() => CapturedRgbCameraFrame(
-        width: _imgW,
-        height: _imgH,
-        rgbBytes: currentRgb,
-      );
+  CapturedRgbCameraFrame? pollLiveCameraRgbFrame() =>
+      CapturedRgbCameraFrame(width: _imgW, height: _imgH, rgbBytes: currentRgb);
 
   @override
   Future<HardwareCameraPhotoPayload?> captureStillPhoto(
@@ -161,8 +157,7 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group('Release end-to-end codecs, sharing, Settings gating, spot-meter & UX',
-      () {
+  group('Release end-to-end codecs, sharing, Settings gating, spot-meter & UX', () {
     test(
       'imports JPEG, WebP & DNG, preserves WebP bundle extensions, and round-trips compact + clickable Web Film Sim URLs with grain & denoise',
       () async {
@@ -170,8 +165,9 @@ void main() {
         final container = createTestContainer();
         addTearDown(container.dispose);
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         // Build real JPEG, WebP (with embedded XMP), and 16-bit Bayer DNG payloads.
         final simFrame = bridge.renderSimulatedViewfinderFrame(
@@ -186,14 +182,16 @@ void main() {
           width: _imgW,
           height: _imgH,
         );
-        final customSim =
-            bridge.presetForStock(FilmStockId.golden200).recipe.copyWith(
-                  name: 'Golden Street 35',
-                  grainAmount: _sampleGrain35mmAmount,
-                  grainRoughness: _sampleGrain35mmRoughness,
-                  denoiseChroma: _sampleDenoiseBalancedChroma,
-                  denoiseLuma: _sampleDenoiseBalancedLuma,
-                );
+        final customSim = bridge
+            .presetForStock(FilmStockId.golden200)
+            .recipe
+            .copyWith(
+              name: 'Golden Street 35',
+              grainAmount: _sampleGrain35mmAmount,
+              grainRoughness: _sampleGrain35mmRoughness,
+              denoiseChroma: _sampleDenoiseBalancedChroma,
+              denoiseLuma: _sampleDenoiseBalancedLuma,
+            );
         final jpegDev = bridge.developRgbFrame(
           rgbBytes: _solidRgb(132),
           width: _imgW,
@@ -218,13 +216,15 @@ void main() {
 
         // Container magic sniffing detects WebP vs JPEG vs BMP accurately.
         expect(
-          FilmicRecipeIoService.sniffEncodedImageContainer(webpDev.jpegBytes)
-              .ext,
+          FilmicRecipeIoService.sniffEncodedImageContainer(
+            webpDev.jpegBytes,
+          ).ext,
           equals('.webp'),
         );
         expect(
-          FilmicRecipeIoService.sniffEncodedImageContainer(jpegDev.jpegBytes)
-              .ext,
+          FilmicRecipeIoService.sniffEncodedImageContainer(
+            jpegDev.jpegBytes,
+          ).ext,
           equals('.jpg'),
         );
         expect(
@@ -270,8 +270,9 @@ void main() {
           ),
           isTrue,
         );
-        final afterWebpXmp =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final afterWebpXmp = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(afterWebpXmp.name, equals('Golden Street 35'));
         expect(
           afterWebpXmp.denoiseChroma,
@@ -300,13 +301,11 @@ void main() {
           ),
           isTrue,
         );
-        final restored =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final restored = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(restored.name, equals('Golden Street 35'));
-        expect(
-          restored.grainAmount,
-          closeTo(_sampleGrain35mmAmount, _eps),
-        );
+        expect(restored.grainAmount, closeTo(_sampleGrain35mmAmount, _eps));
         expect(
           restored.denoiseChroma,
           closeTo(_sampleDenoiseBalancedChroma, _eps),
@@ -375,8 +374,9 @@ void main() {
         await tester.pump(_pumpStep);
         await tester.pumpAndSettle();
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         // 1. 8-bit webcam must set canEnableLogRecording == false (restored when switching to bench).
         expect(
@@ -395,9 +395,9 @@ void main() {
         expect(homeEv, closeTo(_nostalgicSunDefaultEv, _eps));
         final expectedQuantizedTap1Ev =
             ((_spotMeterUnderexposedDeltaEv + 2.0 * homeEv) *
-                        _evThirdStopDivisor)
-                    .round() /
-                _evThirdStopDivisor;
+                    _evThirdStopDivisor)
+                .round() /
+            _evThirdStopDivisor;
         await controller.tapFocusAndMeterAt(
           const Offset(0.5, 0.5),
           viewportSize: _desktopSize,
@@ -487,8 +487,10 @@ void main() {
           await Future<void>.delayed(const Duration(milliseconds: 80));
         });
         await tester.pumpAndSettle();
-        final blended =
-            container.read(filmicStudioControllerProvider).capturedRoll.first;
+        final blended = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll
+            .first;
         // Blended mean luma must sit strictly between dark (20 -> ~8 IRE) and bright (230 -> ~90 IRE)!
         expect(blended.developed.scopes.meanLumaIre, greaterThan(20.0));
         expect(blended.developed.scopes.meanLumaIre, lessThan(80.0));
@@ -496,8 +498,9 @@ void main() {
         // 5. Film Lab exposes single-source Grain & Denoise dials (without duplicate preset rows), and ArrowRight steps Film Stock.
         controller.selectWorkspace(WorkspaceTab.filmLab);
         await tester.pumpAndSettle();
-        final stockBeforeArrow =
-            container.read(filmicStudioControllerProvider).activeStockId;
+        final stockBeforeArrow = container
+            .read(filmicStudioControllerProvider)
+            .activeStockId;
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
         await tester.pumpAndSettle();
         expect(
@@ -512,14 +515,8 @@ void main() {
         );
         controller.selectFilmLabSection(FilmLabSection.rawSensorPreDemosaic);
         await tester.pumpAndSettle();
-        expect(
-          find.byKey(FilmicFilmLabKeys.opticDialLumaNr),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(FilmicFilmLabKeys.opticDialChromaNr),
-          findsOneWidget,
-        );
+        expect(find.byKey(FilmicFilmLabKeys.opticDialLumaNr), findsOneWidget);
+        expect(find.byKey(FilmicFilmLabKeys.opticDialChromaNr), findsOneWidget);
         // 6. Camera Settings hides unsupported rows on 8-bit 720p non-RAW non-AF webcam.
         controller.selectWorkspace(WorkspaceTab.diagnostics);
         await tester.pumpAndSettle();
@@ -566,14 +563,14 @@ void main() {
         const bridge = FilmicBridgeService();
         // 1. Hardware-SIMD JPEG XL round-trip, XMP recipe recovery, and container sniffing.
         final customOpticsSim = bridge.defaultRecipe().copyWith(
-              name: 'Glass Mist Slide',
-              defringeAmount: 0.55,
-              moireSuppression: 0.35,
-              diffusionAmount: 0.25,
-              dehazeAmount: 0.20,
-              hdrHeadroom: 0.5,
-              lensCorrection: LensCorrectionMode.off,
-            );
+          name: 'Glass Mist Slide',
+          defringeAmount: 0.55,
+          moireSuppression: 0.35,
+          diffusionAmount: 0.25,
+          dehazeAmount: 0.20,
+          hdrHeadroom: 0.5,
+          lensCorrection: LensCorrectionMode.off,
+        );
         final jpegSeed = bridge.developRgbFrame(
           rgbBytes: _solidRgb(220),
           width: _imgW,
@@ -589,13 +586,15 @@ void main() {
           jpegQuality: 95,
         );
         expect(jxlOut.jpegBytes, isNotEmpty);
-        final sniffed =
-            FilmicRecipeIoService.sniffEncodedImageContainer(jxlOut.jpegBytes);
+        final sniffed = FilmicRecipeIoService.sniffEncodedImageContainer(
+          jxlOut.jpegBytes,
+        );
         expect(sniffed.ext, equals('.jxl'));
         expect(sniffed.mimeType, equals('image/jxl'));
 
-        final recoveredFromJxl =
-            bridge.extractRecipeFromPhotoBytes(jxlOut.jpegBytes);
+        final recoveredFromJxl = bridge.extractRecipeFromPhotoBytes(
+          jxlOut.jpegBytes,
+        );
         expect(recoveredFromJxl.defringeAmount, closeTo(0.55, _eps));
         expect(recoveredFromJxl.moireSuppression, closeTo(0.35, _eps));
         expect(recoveredFromJxl.diffusionAmount, closeTo(0.25, _eps));
@@ -604,18 +603,19 @@ void main() {
         expect(recoveredFromJxl.lensCorrection, equals(LensCorrectionMode.off));
 
         // 2. Layer-1 per-image RAW fields (shadowLift, defringe, moire, lensCorrection) strip on extractFilmSim and preserve on apply.
-        final extracted =
-            customOpticsSim.copyWith(shadowLift: 0.4).extractFilmSim();
+        final extracted = customOpticsSim
+            .copyWith(shadowLift: 0.4)
+            .extractFilmSim();
         expect(extracted.shadowLift, closeTo(0.0, _eps));
         expect(extracted.hdrHeadroom, closeTo(0.5, _eps));
         expect(extracted.defringeAmount, closeTo(0.0, _eps));
         expect(extracted.lensCorrection, equals(LensCorrectionMode.auto));
         final applied = extracted.applyFilmSimPreservingRawDevelop(
           bridge.defaultRecipe().copyWith(
-                shadowLift: 0.28,
-                defringeAmount: 0.55,
-                lensCorrection: LensCorrectionMode.off,
-              ),
+            shadowLift: 0.28,
+            defringeAmount: 0.55,
+            lensCorrection: LensCorrectionMode.off,
+          ),
         );
         expect(applied.shadowLift, closeTo(0.28, _eps));
         expect(applied.defringeAmount, closeTo(0.55, _eps));
@@ -651,8 +651,9 @@ void main() {
         await tester.pump(_pumpStep);
         await tester.pumpAndSettle();
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         // Default stock starts at pure 0.0 EV Print headroom (never over-HDR by default!).
         expect(
           container
@@ -674,8 +675,9 @@ void main() {
         expect(find.byKey(FilmicFilmLabKeys.opticDialDehaze), findsOneWidget);
         // Manual Defringe & Moire stay cleanly collapsed under Lens Geometry until tapped.
         expect(find.byKey(FilmicFilmLabKeys.opticDialDefringe), findsNothing);
-        final lensGeo =
-            find.byKey(S92UiPolishKeys.opticsLensGeometryDisclosure);
+        final lensGeo = find.byKey(
+          S92UiPolishKeys.opticsLensGeometryDisclosure,
+        );
         await tester.ensureVisible(lensGeo);
         await tester.tap(lensGeo);
         await tester.pumpAndSettle();
@@ -683,8 +685,9 @@ void main() {
         expect(find.byKey(FilmicFilmLabKeys.opticDialMoire), findsOneWidget);
         controller.selectFilmLabSection(FilmLabSection.rawSensorPreDemosaic);
         await tester.pumpAndSettle();
-        final headroomDialFinder =
-            find.byKey(FilmicFilmLabKeys.opticDialHdrHeadroom);
+        final headroomDialFinder = find.byKey(
+          FilmicFilmLabKeys.opticDialHdrHeadroom,
+        );
         await tester.ensureVisible(headroomDialFinder);
         tester
             .widget<TactileDialRow>(
@@ -725,8 +728,9 @@ void main() {
           await Future<void>.delayed(const Duration(milliseconds: 220));
         });
         await tester.pumpAndSettle();
-        final roll =
-            container.read(filmicStudioControllerProvider).capturedRoll;
+        final roll = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(roll, isNotEmpty);
         expect(roll.first.photoFormat, equals(PhotoFileFormat.jxl));
       },

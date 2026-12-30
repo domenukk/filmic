@@ -106,14 +106,15 @@ void _expectPhotoDeadCenteredOnViewport(
 }) {
   expect(frameFinder, findsOneWidget, reason: contextReason);
   final rect = tester.getRect(frameFinder);
-  final isLandscapeDrawerOpen = !isChromeHidden &&
+  final isLandscapeDrawerOpen =
+      !isChromeHidden &&
       hasTallRightDrawer &&
       StudioLayoutGeometry.isLandscapeStudio(BoxConstraints.tight(viewport));
   final rightClearance = isLandscapeDrawerOpen
       ? StudioLayoutGeometry.resolveSideDockWidth(viewport.width) +
-          (boundsLeftOfRightDock
-              ? 0.0
-              : 2 * LayoutConstants.studioFloatingEdgeMargin)
+            (boundsLeftOfRightDock
+                ? 0.0
+                : 2 * LayoutConstants.studioFloatingEdgeMargin)
       : 0.0;
   if (isLandscapeDrawerOpen && boundsLeftOfRightDock) {
     final previewViewport = Size(
@@ -141,12 +142,13 @@ void _expectPhotoDeadCenteredOnViewport(
   final baseStage = StudioStageGeometry.solve(viewport).sensorStageRect;
   final expectedStage =
       StudioStagePositionedFrame.shiftStageIntoUnusedLeftSpace(
-    viewport: viewport,
-    baseRect: baseStage,
-    rightClearance: rightClearance,
-  );
-  final expectedCenterDx =
-      isChromeHidden ? viewport.width * 0.5 : expectedStage.center.dx;
+        viewport: viewport,
+        baseRect: baseStage,
+        rightClearance: rightClearance,
+      );
+  final expectedCenterDx = isChromeHidden
+      ? viewport.width * 0.5
+      : expectedStage.center.dx;
   expect(
     rect.center.dx,
     closeTo(expectedCenterDx, _centerToleranceDp),
@@ -244,7 +246,8 @@ void _assertZeroOpaqueChildBoxesBlockingBlur(
     expect(
       paintColor.a,
       lessThan(_minOpaqueBlockAlpha),
-      reason: '$contextReason found near-opaque ${element.widget.runtimeType} '
+      reason:
+          '$contextReason found near-opaque ${element.widget.runtimeType} '
           '(${renderObj.size}, alpha=${paintColor.a}) blocking frosted blur',
     );
   }
@@ -271,15 +274,15 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group('S51.1 Full-Bleed Centered Stage, Frosted Overlays & Hidable Chrome',
-      () {
+  group('S51.1 Full-Bleed Centered Stage, Frosted Overlays & Hidable Chrome', () {
     testWidgets(
       '1. Dead-center full-bleed photo stage across 360x640, 390x844, 640x360, 844x390, 1024x768 & 1440x900 in Darkroom and Film Lab',
       (tester) async {
         for (final viewport in _studioAuditViewports) {
           final container = await _pumpStudioWithTwoCaptures(tester, viewport);
-          final controller =
-              container.read(filmicStudioControllerProvider.notifier);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
 
           controller.selectWorkspace(WorkspaceTab.darkroom);
           await tester.pumpAndSettle();
@@ -430,8 +433,9 @@ void main() {
           tester,
           _tabletLandscape1024x768,
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         controller.selectWorkspace(WorkspaceTab.darkroom);
         await tester.pump(_settlePump);
@@ -456,8 +460,9 @@ void main() {
             findsOneWidget,
             reason: drawerLabel,
           );
-          final frostedWidget =
-              tester.widget<FilmicFrostedOverlaySurface>(frostedSurfaceFinder);
+          final frostedWidget = tester.widget<FilmicFrostedOverlaySurface>(
+            frostedSurfaceFinder,
+          );
           expect(
             frostedWidget.surfaceAlpha,
             lessThan(_maxAllowedFrostedAlpha),
@@ -519,9 +524,7 @@ void main() {
         );
 
         // (3/4) DarkroomActiveDrawer.info (Scopes-first Overview: Scopes, Metadata, Film Sim, collapsible Caption/DateTime/Location)
-        await tester.tap(
-          find.byKey(const Key('darkroom_toggle_info_button')),
-        );
+        await tester.tap(find.byKey(const Key('darkroom_toggle_info_button')));
         await tester.pump(_settlePump);
         expect(find.byType(DarkroomOverviewInfoSheet), findsOneWidget);
         expect(find.byType(ScopesHudPanel), findsOneWidget);
@@ -530,22 +533,25 @@ void main() {
         expectDarkroomDrawerFrostedSurface('Darkroom info frosted inspector');
 
         // Expand DateTime editor, Recipe Link panel, and Location editor inside Overview Info and re-audit translucency!
-        final editDtBtn =
-            find.byKey(DarkroomOverviewInfoSheet.editDateTimeButtonKey);
+        final editDtBtn = find.byKey(
+          DarkroomOverviewInfoSheet.editDateTimeButtonKey,
+        );
         await tester.ensureVisible(editDtBtn);
         await tester.pump();
         await tester.tap(editDtBtn);
         await tester.pump(_settlePump);
         expect(find.byType(DarkroomLocationMapCard), findsOneWidget);
-        final deepLinkBtn =
-            find.byKey(DarkroomFilmSimQuickEditor.toggleDeepLinkButtonKey);
+        final deepLinkBtn = find.byKey(
+          DarkroomFilmSimQuickEditor.toggleDeepLinkButtonKey,
+        );
         await tester.ensureVisible(deepLinkBtn);
         await tester.pump();
         await tester.tap(deepLinkBtn);
         await tester.pump(_settlePump);
         expect(find.byType(DarkroomDeepLinkPanel), findsOneWidget);
-        final editLocBtn =
-            find.byKey(DarkroomLocationMapCard.editLocationButtonKey);
+        final editLocBtn = find.byKey(
+          DarkroomLocationMapCard.editLocationButtonKey,
+        );
         await tester.ensureVisible(editLocBtn);
         await tester.pump();
         await tester.tap(editLocBtn);
@@ -573,10 +579,11 @@ void main() {
         await tester.pump(_settlePump);
 
         // Also audit bottom EXIF action bar frosted surface in Darkroom.
-        for (final darkroomFrosted in find
-            .byType(FilmicFrostedOverlaySurface)
-            .evaluate()
-            .map((e) => find.byWidget(e.widget))) {
+        for (final darkroomFrosted
+            in find
+                .byType(FilmicFrostedOverlaySurface)
+                .evaluate()
+                .map((e) => find.byWidget(e.widget))) {
           _assertZeroOpaqueChildBoxesBlockingBlur(
             tester,
             darkroomFrosted,
@@ -621,8 +628,9 @@ void main() {
           ),
           findsOneWidget,
         );
-        final filmLabSurface =
-            tester.widget<FilmicFrostedOverlaySurface>(filmLabFrosted);
+        final filmLabSurface = tester.widget<FilmicFrostedOverlaySurface>(
+          filmLabFrosted,
+        );
         expect(filmLabSurface.surfaceAlpha, lessThan(_maxAllowedFrostedAlpha));
 
         for (final section in FilmLabSection.values) {
@@ -648,9 +656,7 @@ void main() {
           filmLabFrosted,
           contextReason: 'Film Lab Save Recipe shelf frosted sidebar',
         );
-        await tester.tap(
-          find.byKey(FilmicFilmLabKeys.stocksQuickImportButton),
-        );
+        await tester.tap(find.byKey(FilmicFilmLabKeys.stocksQuickImportButton));
         await tester.pump(_settlePump);
         expect(find.byType(FilmRecipeImportShelf), findsOneWidget);
         _assertZeroOpaqueChildBoxesBlockingBlur(
@@ -658,17 +664,13 @@ void main() {
           filmLabFrosted,
           contextReason: 'Film Lab Import shelf frosted sidebar',
         );
-        await tester.tap(
-          find.byKey(FilmicFilmLabKeys.stocksQuickImportButton),
-        );
+        await tester.tap(find.byKey(FilmicFilmLabKeys.stocksQuickImportButton));
         await tester.pump(_settlePump);
 
         // Push an edit, long-press Undo to open FilmLabHistoryPanel, and audit smoked glass
         controller.selectFilmStock(FilmStockId.tungsten800T);
         await tester.pump(_settlePump);
-        await tester.longPress(
-          find.byKey(FilmicFilmLabKeys.filmLabUndoButton),
-        );
+        await tester.longPress(find.byKey(FilmicFilmLabKeys.filmLabUndoButton));
         await tester.pump(_settlePump);
         expect(find.byType(FilmLabHistoryPanel), findsOneWidget);
         _assertZeroOpaqueChildBoxesBlockingBlur(
@@ -697,8 +699,9 @@ void main() {
           tester,
           _tabletLandscape1024x768,
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         controller.selectWorkspace(WorkspaceTab.darkroom);
         await tester.pump(_settlePump);
@@ -751,8 +754,9 @@ void main() {
         );
         expect(isStudioChromeHidden(), isFalse);
 
-        final rectBeforeTapHide =
-            tester.getRect(find.byType(InteractiveViewer));
+        final rectBeforeTapHide = tester.getRect(
+          find.byType(InteractiveViewer),
+        );
         await tester.tapAt(safePhotoTapPoint);
         await tester.pump(_singleTapConfirmPump);
         await tester.pump(_settlePump);
@@ -839,8 +843,9 @@ void main() {
         await tester.pump();
         await tester.tap(deepLinkToggle);
         await tester.pump(_settlePump);
-        final deepLinkField =
-            find.byKey(const Key('recipe_deep_link_text_field'));
+        final deepLinkField = find.byKey(
+          const Key('recipe_deep_link_text_field'),
+        );
         await tester.ensureVisible(deepLinkField);
         await tester.pump();
         await tester.tap(deepLinkField);
@@ -866,9 +871,7 @@ void main() {
         expect(isStudioChromeHidden(), isFalse);
 
         // Open Import shelf in Stocks -> 1st single-tap on canvas closes shelf, 2nd hides chrome, 3rd restores!
-        await tester.tap(
-          find.byKey(FilmicFilmLabKeys.stocksQuickImportButton),
-        );
+        await tester.tap(find.byKey(FilmicFilmLabKeys.stocksQuickImportButton));
         await tester.pump(_settlePump);
         expect(find.byType(FilmRecipeImportShelf), findsOneWidget);
 
@@ -924,10 +927,7 @@ void main() {
     testWidgets(
       '5. Floating Viewfinder tablet deck keeps translucent film-stock strip & crisp low blur',
       (tester) async {
-        await _pumpStudioWithTwoCaptures(
-          tester,
-          _tabletLandscape1024x768,
-        );
+        await _pumpStudioWithTwoCaptures(tester, _tabletLandscape1024x768);
         final deckFinder = find.byKey(
           const Key('viewfinder_tablet_control_deck'),
         );
@@ -937,8 +937,9 @@ void main() {
           matching: find.byType(FilmicFrostedOverlaySurface),
         );
         expect(frostedFinder, findsOneWidget);
-        final frosted =
-            tester.widget<FilmicFrostedOverlaySurface>(frostedFinder);
+        final frosted = tester.widget<FilmicFrostedOverlaySurface>(
+          frostedFinder,
+        );
         expect(frosted.surfaceAlpha, lessThan(_maxAllowedFrostedAlpha));
         expect(frosted.surfaceAlpha, greaterThan(_minExpectedFrostedAlpha));
         expect(

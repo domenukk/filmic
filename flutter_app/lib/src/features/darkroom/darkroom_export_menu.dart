@@ -71,25 +71,24 @@ enum DarkroomExportAction {
   /// Output paths for a selected photo with an archived 16-bit RAW `.dng` negative.
   static const List<DarkroomExportAction> rawPhotoActions =
       <DarkroomExportAction>[
-    saveToLibrary,
-    saveCopy,
-    duplicateNewRender,
-    exportRawDng,
-    sharePhoto,
-    shareRawDng,
-    removeRender,
-    pruneRawNegative,
-  ];
+        saveToLibrary,
+        saveCopy,
+        duplicateNewRender,
+        exportRawDng,
+        sharePhoto,
+        shareRawDng,
+        removeRender,
+        pruneRawNegative,
+      ];
 
   /// Resolves full output paths for a selected photo.
   static List<DarkroomExportAction> photoActionsFor({
     required bool hasRawNegative,
     bool hasSavedExport = false,
-  }) =>
-      <DarkroomExportAction>[
-        ...(hasRawNegative ? rawPhotoActions : photoActions),
-        if (hasSavedExport) removeExport,
-      ];
+  }) => <DarkroomExportAction>[
+    ...(hasRawNegative ? rawPhotoActions : photoActions),
+    if (hasSavedExport) removeExport,
+  ];
 
   /// Secondary menu actions when 1-tap Share and 1-tap Save sit on the Darkroom bar.
   static List<DarkroomExportAction> secondaryPhotoActionsFor({
@@ -106,7 +105,8 @@ enum DarkroomExportAction {
     }
     final effectiveHasRendered =
         hasRenderedOutput ?? (!isRawOnly && !isDeveloping);
-    final effectiveCanPruneRaw = canPruneRawNegative ??
+    final effectiveCanPruneRaw =
+        canPruneRawNegative ??
         (hasRawNegative && effectiveHasRendered && !isRawOnly);
     final canRemoveRender =
         effectiveHasRendered && (isStacked || hasRawNegative);
@@ -131,13 +131,12 @@ enum DarkroomExportAction {
   static List<DarkroomExportAction> videoActionsFor({
     required bool hasSavedExport,
     bool hasLogMaster = false,
-  }) =>
-      <DarkroomExportAction>[
-        ...videoActions,
-        if (hasLogMaster && !kIsWeb) exportLogVideo,
-        if (hasLogMaster) shareLogVideo,
-        if (hasSavedExport && !kIsWeb) removeExport,
-      ];
+  }) => <DarkroomExportAction>[
+    ...videoActions,
+    if (hasLogMaster && !kIsWeb) exportLogVideo,
+    if (hasLogMaster) shareLogVideo,
+    if (hasSavedExport && !kIsWeb) removeExport,
+  ];
 
   /// Secondary video menu actions (new version, save copy, original Log master
   /// save/share, remove grade keeping Log, and remove library copy).

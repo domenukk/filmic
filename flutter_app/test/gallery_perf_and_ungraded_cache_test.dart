@@ -112,9 +112,7 @@ void main() {
         expect(first, hasLength(1));
         expect(identical(first, second), isTrue);
 
-        final mutated = baseState.copyWith(
-          selectedRollItemId: _testFrameId,
-        );
+        final mutated = baseState.copyWith(selectedRollItemId: _testFrameId);
         expect(identical(first, mutated.unifiedRollItems), isFalse);
       },
     );
@@ -224,12 +222,14 @@ void main() {
 
         final container = createTestContainer(locations: locations);
         addTearDown(container.dispose);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await selectCalibrationBench(container);
         await _awaitCondition(
-          () => container.read(filmicStudioControllerProvider).rollRestore
-              is RollRestored,
+          () =>
+              container.read(filmicStudioControllerProvider).rollRestore
+                  is RollRestored,
         );
         expect(
           container.read(filmicStudioControllerProvider).rollRestore,
@@ -245,10 +245,8 @@ void main() {
 
         await Future.wait<void>(
           unloaded.map(
-            (id) => controller.ensureCapturePreviewLoaded(
-              id,
-              hydrateScopes: false,
-            ),
+            (id) =>
+                controller.ensureCapturePreviewLoaded(id, hydrateScopes: false),
           ),
         );
 
@@ -348,13 +346,12 @@ final class _SpyDngWorker implements FilmicCaptureWorker {
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     int jpegQuality = AppConstants.defaultJpegQuality,
-  }) =>
-      _inner.developEncodedPhoto(
-        encodedBytes: encodedBytes,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-      );
+  }) => _inner.developEncodedPhoto(
+    encodedBytes: encodedBytes,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+  );
 
   @override
   Future<LiveFrameDevelopOutput> developLiveViewfinderFrame({
@@ -368,19 +365,18 @@ final class _SpyDngWorker implements FilmicCaptureWorker {
     required double prevPeakSharpness,
     required double prevSharpness,
     required double dialDeltaM,
-  }) =>
-      _inner.developLiveViewfinderFrame(
-        rgbBytes: rgbBytes,
-        width: width,
-        height: height,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-        computeRangefinder: computeRangefinder,
-        prevPeakSharpness: prevPeakSharpness,
-        prevSharpness: prevSharpness,
-        dialDeltaM: dialDeltaM,
-      );
+  }) => _inner.developLiveViewfinderFrame(
+    rgbBytes: rgbBytes,
+    width: width,
+    height: height,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+    computeRangefinder: computeRangefinder,
+    prevPeakSharpness: prevPeakSharpness,
+    prevSharpness: prevSharpness,
+    dialDeltaM: dialDeltaM,
+  );
 
   @override
   Future<SyntheticRawCaptureOutput> captureSyntheticRawDng({
@@ -392,17 +388,16 @@ final class _SpyDngWorker implements FilmicCaptureWorker {
     required double focusDistanceM,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      _inner.captureSyntheticRawDng(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => _inner.captureSyntheticRawDng(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<DevelopedPhotoResult> captureSyntheticFilmJpeg({
@@ -415,18 +410,17 @@ final class _SpyDngWorker implements FilmicCaptureWorker {
     required double timeSec,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      _inner.captureSyntheticFilmJpeg(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        timeSec: timeSec,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => _inner.captureSyntheticFilmJpeg(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    timeSec: timeSec,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticBurstStack({
@@ -438,17 +432,16 @@ final class _SpyDngWorker implements FilmicCaptureWorker {
     required double focusDistanceM,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      _inner.captureSyntheticBurstStack(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => _inner.captureSyntheticBurstStack(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticBracketHdr({
@@ -459,16 +452,15 @@ final class _SpyDngWorker implements FilmicCaptureWorker {
     required double focusDistanceM,
     required FilmRecipe hdrRecipe,
     required FilmStockId? stockId,
-  }) =>
-      _inner.captureSyntheticBracketHdr(
-        scene: scene,
-        width: width,
-        height: height,
-        baseShutterSpeedS: baseShutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        hdrRecipe: hdrRecipe,
-        stockId: stockId,
-      );
+  }) => _inner.captureSyntheticBracketHdr(
+    scene: scene,
+    width: width,
+    height: height,
+    baseShutterSpeedS: baseShutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    hdrRecipe: hdrRecipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticMultiExposurePass2({
@@ -482,19 +474,18 @@ final class _SpyDngWorker implements FilmicCaptureWorker {
     required double focusDistanceM,
     required FilmRecipe compositeRecipe,
     required FilmStockId? stockId,
-  }) =>
-      _inner.captureSyntheticMultiExposurePass2(
-        scene: scene,
-        width: width,
-        height: height,
-        pass1Iso: pass1Iso,
-        pass1ShutterSpeedS: pass1ShutterSpeedS,
-        pass2Iso: pass2Iso,
-        pass2ShutterSpeedS: pass2ShutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        compositeRecipe: compositeRecipe,
-        stockId: stockId,
-      );
+  }) => _inner.captureSyntheticMultiExposurePass2(
+    scene: scene,
+    width: width,
+    height: height,
+    pass1Iso: pass1Iso,
+    pass1ShutterSpeedS: pass1ShutterSpeedS,
+    pass2Iso: pass2Iso,
+    pass2ShutterSpeedS: pass2ShutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    compositeRecipe: compositeRecipe,
+    stockId: stockId,
+  );
 
   @override
   Future<InMemoryRawCaptureOutput> developInMemoryRawOrDng({
@@ -507,16 +498,15 @@ final class _SpyDngWorker implements FilmicCaptureWorker {
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     required bool includeDng,
-  }) =>
-      _inner.developInMemoryRawOrDng(
-        bytes: bytes,
-        isTiff: isTiff,
-        sensorWidth: sensorWidth,
-        sensorHeight: sensorHeight,
-        deviceMake: deviceMake,
-        deviceModel: deviceModel,
-        recipe: recipe,
-        stockId: stockId,
-        includeDng: includeDng,
-      );
+  }) => _inner.developInMemoryRawOrDng(
+    bytes: bytes,
+    isTiff: isTiff,
+    sensorWidth: sensorWidth,
+    sensorHeight: sensorHeight,
+    deviceMake: deviceMake,
+    deviceModel: deviceModel,
+    recipe: recipe,
+    stockId: stockId,
+    includeDng: includeDng,
+  );
 }

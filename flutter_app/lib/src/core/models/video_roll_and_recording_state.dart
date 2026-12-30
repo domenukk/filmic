@@ -32,10 +32,10 @@ final class PhotoRollItem extends RollItem {
     required this.capturedAt,
     List<CapturedFrameRecord>? stackRenders,
   }) : stackRenders = List<CapturedFrameRecord>.unmodifiable(
-          (stackRenders != null && stackRenders.isNotEmpty)
-              ? stackRenders
-              : <CapturedFrameRecord>[photo],
-        );
+         (stackRenders != null && stackRenders.isNotEmpty)
+             ? stackRenders
+             : <CapturedFrameRecord>[photo],
+       );
 
   final CapturedFrameRecord photo;
 
@@ -130,24 +130,25 @@ final class VideoRollItem extends RollItem {
     double panX = 0.0,
     double panY = 0.0,
     List<VideoRollItem>? stackRenders,
-  })  : userCaption = CapturedFrameRecord.normalizeUserCaption(userCaption),
-        savedCubeLutId =
-            CapturedFrameRecord.normalizeUserCaption(savedCubeLutId),
-        customLutMixStrength =
-            customLutMixStrength != null && customLutMixStrength.isFinite
-                ? customLutMixStrength.clamp(
-                    ProStudioPreferences.minCustomLutMixStrength,
-                    ProStudioPreferences.maxCustomLutMixStrength,
-                  )
-                : null,
-        gradeKeyframes = List<VideoGradeKeyframe>.unmodifiable(gradeKeyframes),
-        playbackSpeed = VideoPlaybackSpeedPreset.sanitize(playbackSpeed),
-        cropZoom = VideoFrameReframe(cropZoom: cropZoom).sanitized.cropZoom,
-        panX = VideoFrameReframe(panX: panX).sanitized.panX,
-        panY = VideoFrameReframe(panY: panY).sanitized.panY,
-        _stackRenders = stackRenders != null && stackRenders.isNotEmpty
-            ? List<VideoRollItem>.unmodifiable(stackRenders)
-            : null;
+  }) : userCaption = CapturedFrameRecord.normalizeUserCaption(userCaption),
+       savedCubeLutId = CapturedFrameRecord.normalizeUserCaption(
+         savedCubeLutId,
+       ),
+       customLutMixStrength =
+           customLutMixStrength != null && customLutMixStrength.isFinite
+           ? customLutMixStrength.clamp(
+               ProStudioPreferences.minCustomLutMixStrength,
+               ProStudioPreferences.maxCustomLutMixStrength,
+             )
+           : null,
+       gradeKeyframes = List<VideoGradeKeyframe>.unmodifiable(gradeKeyframes),
+       playbackSpeed = VideoPlaybackSpeedPreset.sanitize(playbackSpeed),
+       cropZoom = VideoFrameReframe(cropZoom: cropZoom).sanitized.cropZoom,
+       panX = VideoFrameReframe(panX: panX).sanitized.panX,
+       panY = VideoFrameReframe(panY: panY).sanitized.panY,
+       _stackRenders = stackRenders != null && stackRenders.isNotEmpty
+           ? List<VideoRollItem>.unmodifiable(stackRenders)
+           : null;
 
   @override
   final String id;
@@ -220,11 +221,8 @@ final class VideoRollItem extends RollItem {
   final double panY;
 
   /// Current active [VideoFrameReframe] transform.
-  VideoFrameReframe get reframe => VideoFrameReframe(
-        cropZoom: cropZoom,
-        panX: panX,
-        panY: panY,
-      ).sanitized;
+  VideoFrameReframe get reframe =>
+      VideoFrameReframe(cropZoom: cropZoom, panX: panX, panY: panY).sanitized;
 
   /// True when [playbackSpeed] differs from `1.0×`.
   bool get hasCustomSpeed => VideoPlaybackSpeedPreset.isCustom(playbackSpeed);
@@ -244,9 +242,10 @@ final class VideoRollItem extends RollItem {
   int get singleFrameStepMs {
     const maxNominalFps = 240;
     final safeFps = fps.clamp(1, maxNominalFps);
-    return (Duration.millisecondsPerSecond / safeFps)
-        .round()
-        .clamp(1, Duration.millisecondsPerSecond);
+    return (Duration.millisecondsPerSecond / safeFps).round().clamp(
+      1,
+      Duration.millisecondsPerSecond,
+    );
   }
 
   /// True when this clip represents a real recorded file with valid duration & FPS
@@ -417,11 +416,11 @@ final class VideoRollItem extends RollItem {
   /// Resolved `FMC_YYYYMMDD_HHMMSS` basename, falling back to [capturedAt] for v1 entries.
   String get effectiveExportBasename =>
       (exportBasename != null && exportBasename!.isNotEmpty)
-          ? exportBasename!
-          : FmcMediaNaming.formatBasename(
-              capturedAt,
-              utcOffsetMinutes: utcOffsetMinutes,
-            );
+      ? exportBasename!
+      : FmcMediaNaming.formatBasename(
+          capturedAt,
+          utcOffsetMinutes: utcOffsetMinutes,
+        );
 
   /// True when saved to the system library / disk.
   bool get isSavedToLibrary =>
@@ -465,39 +464,36 @@ final class VideoRollItem extends RollItem {
     required String posterKey,
     String? rawLogPosterKey,
     required String Function(FilmRecipe recipe) encodeRecipe,
-  }) =>
-      _videoRollItemToJson(
-        this,
-        posterKey: posterKey,
-        rawLogPosterKey: rawLogPosterKey,
-        encodeRecipe: encodeRecipe,
-      );
+  }) => _videoRollItemToJson(
+    this,
+    posterKey: posterKey,
+    rawLogPosterKey: rawLogPosterKey,
+    encodeRecipe: encodeRecipe,
+  );
 
   static VideoRollItem? fromJson(
     Map<String, Object?> json, {
     required Uint8List posterBmpBytes,
     Uint8List? rawLogPosterBmpBytes,
     required FilmRecipe Function(String recipeJson) decodeRecipe,
-  }) =>
-      tryFromJson(
-        json,
-        posterBmpBytes: posterBmpBytes,
-        rawLogPosterBmpBytes: rawLogPosterBmpBytes,
-        decodeRecipe: decodeRecipe,
-      );
+  }) => tryFromJson(
+    json,
+    posterBmpBytes: posterBmpBytes,
+    rawLogPosterBmpBytes: rawLogPosterBmpBytes,
+    decodeRecipe: decodeRecipe,
+  );
 
   static VideoRollItem? tryFromJson(
     Map<String, Object?> json, {
     required Uint8List posterBmpBytes,
     Uint8List? rawLogPosterBmpBytes,
     required FilmRecipe Function(String recipeJson) decodeRecipe,
-  }) =>
-      _videoRollItemTryFromJson(
-        json,
-        posterBmpBytes: posterBmpBytes,
-        rawLogPosterBmpBytes: rawLogPosterBmpBytes,
-        decodeRecipe: decodeRecipe,
-      );
+  }) => _videoRollItemTryFromJson(
+    json,
+    posterBmpBytes: posterBmpBytes,
+    rawLogPosterBmpBytes: rawLogPosterBmpBytes,
+    decodeRecipe: decodeRecipe,
+  );
 
   VideoRollItem copyWith({
     String? id,
@@ -600,8 +596,9 @@ final class VideoRollItem extends RollItem {
       developProgress: clearDevelopProgress
           ? null
           : (developProgress ?? this.developProgress),
-      developError:
-          clearDevelopError ? null : (developError ?? this.developError),
+      developError: clearDevelopError
+          ? null
+          : (developError ?? this.developError),
       exportBasename: exportBasename ?? this.exportBasename,
       savedVideoLibraryUri: clearSavedVideoLibraryUri
           ? null
@@ -613,8 +610,8 @@ final class VideoRollItem extends RollItem {
       userCaption: clearUserCaption
           ? null
           : (userCaption != null
-              ? CapturedFrameRecord.normalizeUserCaption(userCaption)
-              : this.userCaption),
+                ? CapturedFrameRecord.normalizeUserCaption(userCaption)
+                : this.userCaption),
       utcOffsetMinutes: clearUtcOffsetMinutes
           ? null
           : (utcOffsetMinutes ?? this.utcOffsetMinutes),
@@ -633,8 +630,9 @@ final class VideoRollItem extends RollItem {
           : (selectedPreviewTimeMs ?? this.selectedPreviewTimeMs),
       stackId: stackId ?? this.stackId,
       renderOrdinal: renderOrdinal ?? this.renderOrdinal,
-      savedCubeLutId:
-          clearSavedCubeLutId ? null : (savedCubeLutId ?? this.savedCubeLutId),
+      savedCubeLutId: clearSavedCubeLutId
+          ? null
+          : (savedCubeLutId ?? this.savedCubeLutId),
       customLutMixStrength: clearCustomLutMixStrength
           ? null
           : (customLutMixStrength ?? this.customLutMixStrength),
@@ -733,57 +731,57 @@ final class VideoRollItem extends RollItem {
 
   @override
   int get hashCode => Object.hashAll(<Object?>[
-        id,
-        capturedAt,
-        videoFilePath,
-        fileStatus,
-        xmpSidecarPath,
-        posterBmpBytes.length,
-        width,
-        height,
-        fps,
-        duration,
-        droppedFrames,
-        orientationDegrees,
-        is10BitLog,
-        logSourceLabel,
-        logSource,
-        stockId,
-        recipeSnapshot,
-        pushPullStop,
-        isPlayingInline,
-        developedFromLogClipId,
-        recordedFrameBmps.length,
-        developedVideoPath,
-        pendingDevelopJobId,
-        developProgress,
-        developError,
-        exportBasename,
-        savedVideoLibraryUri,
-        pendingLibraryAutoSave,
-        hasUnsavedEdits,
-        trashedAt,
-        userCaption,
-        utcOffsetMinutes,
-        gps,
-        scopes,
-        ungradedPosterBmpBytes?.length,
-        rawLogPosterBmpBytes?.length,
-        selectedPreviewFrameIndex,
-        selectedPreviewTimeMs,
-        stackId,
-        renderOrdinal,
-        savedCubeLutId,
-        customLutMixStrength,
-        Object.hashAll(gradeKeyframes),
-        trimStartMs,
-        trimEndMs,
-        playbackSpeed,
-        cropZoom,
-        panX,
-        panY,
-        _stackRenders?.length,
-      ]);
+    id,
+    capturedAt,
+    videoFilePath,
+    fileStatus,
+    xmpSidecarPath,
+    posterBmpBytes.length,
+    width,
+    height,
+    fps,
+    duration,
+    droppedFrames,
+    orientationDegrees,
+    is10BitLog,
+    logSourceLabel,
+    logSource,
+    stockId,
+    recipeSnapshot,
+    pushPullStop,
+    isPlayingInline,
+    developedFromLogClipId,
+    recordedFrameBmps.length,
+    developedVideoPath,
+    pendingDevelopJobId,
+    developProgress,
+    developError,
+    exportBasename,
+    savedVideoLibraryUri,
+    pendingLibraryAutoSave,
+    hasUnsavedEdits,
+    trashedAt,
+    userCaption,
+    utcOffsetMinutes,
+    gps,
+    scopes,
+    ungradedPosterBmpBytes?.length,
+    rawLogPosterBmpBytes?.length,
+    selectedPreviewFrameIndex,
+    selectedPreviewTimeMs,
+    stackId,
+    renderOrdinal,
+    savedCubeLutId,
+    customLutMixStrength,
+    Object.hashAll(gradeKeyframes),
+    trimStartMs,
+    trimEndMs,
+    playbackSpeed,
+    cropZoom,
+    panX,
+    panY,
+    _stackRenders?.length,
+  ]);
 }
 
 /// Enforces a fixed-capacity clip count and byte-budget LRU across [clips]'

@@ -77,9 +77,7 @@ class _ChemistryOptionChip extends StatelessWidget {
                 fontSize: LayoutConstants.chemistryOptionChipFontSize,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 letterSpacing: LayoutConstants.chipLetterSpacing,
-                fontFeatures: const <FontFeature>[
-                  FontFeature.tabularFigures(),
-                ],
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
               ),
             ),
           ],
@@ -204,10 +202,7 @@ class _ChemistryChipSection extends StatelessWidget {
               padding: const EdgeInsets.symmetric(
                 horizontal: LayoutConstants.space12,
               ),
-              child: Wrap(
-                spacing: chipSpacing,
-                children: chips,
-              ),
+              child: Wrap(spacing: chipSpacing, children: chips),
             ),
           if (trailingDials != null) ...<Widget>[
             const SizedBox(height: LayoutConstants.space2),
@@ -232,11 +227,11 @@ class PushPullProcessSelectorRow extends StatelessWidget {
   final ValueChanged<FilmPushPullStop> onSelectStop;
 
   static String _shortStopGlyph(FilmPushPullStop stop) => switch (stop) {
-        FilmPushPullStop.pull1 => StringConstants.pushPullPull1Short,
-        FilmPushPullStop.boxSpeed => StringConstants.pushPullNormalShort,
-        FilmPushPullStop.push1 => StringConstants.pushPullPush1Short,
-        FilmPushPullStop.push2 => StringConstants.pushPullPush2Short,
-      };
+    FilmPushPullStop.pull1 => StringConstants.pushPullPull1Short,
+    FilmPushPullStop.boxSpeed => StringConstants.pushPullNormalShort,
+    FilmPushPullStop.push1 => StringConstants.pushPullPush1Short,
+    FilmPushPullStop.push2 => StringConstants.pushPullPush2Short,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -317,18 +312,17 @@ class MonoContrastFilterSelectorRow extends StatelessWidget {
         MonoContrastFilter.green => MonoContrastGlassFilter.green,
       };
 
-  static String _wrattenFilterLabel(MonoContrastGlassFilter filter) =>
-      switch (filter) {
-        MonoContrastGlassFilter.none =>
-          FilmicFilmLabStrings.monoFilterNoneLabel,
-        MonoContrastGlassFilter.yellow =>
-          FilmicFilmLabStrings.monoFilterYellowLabel,
-        MonoContrastGlassFilter.orange =>
-          FilmicFilmLabStrings.monoFilterOrangeLabel,
-        MonoContrastGlassFilter.red => FilmicFilmLabStrings.monoFilterRedLabel,
-        MonoContrastGlassFilter.green =>
-          FilmicFilmLabStrings.monoFilterGreenLabel,
-      };
+  static String _wrattenFilterLabel(
+    MonoContrastGlassFilter filter,
+  ) => switch (filter) {
+    MonoContrastGlassFilter.none => FilmicFilmLabStrings.monoFilterNoneLabel,
+    MonoContrastGlassFilter.yellow =>
+      FilmicFilmLabStrings.monoFilterYellowLabel,
+    MonoContrastGlassFilter.orange =>
+      FilmicFilmLabStrings.monoFilterOrangeLabel,
+    MonoContrastGlassFilter.red => FilmicFilmLabStrings.monoFilterRedLabel,
+    MonoContrastGlassFilter.green => FilmicFilmLabStrings.monoFilterGreenLabel,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -342,9 +336,7 @@ class MonoContrastFilterSelectorRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           const Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: LayoutConstants.space12,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: LayoutConstants.space12),
             child: _ChemistrySectionHeader(
               title: FilmicFilmLabStrings.chemistryMonoFilterSectionTitle,
             ),
@@ -378,8 +370,8 @@ class MonoContrastFilterSelectorRow extends StatelessWidget {
                         horizontalPadding: LayoutConstants.space6,
                         trailingMargin:
                             filter == MonoContrastGlassFilter.values.last
-                                ? 0.0
-                                : LayoutConstants.space2,
+                            ? 0.0
+                            : LayoutConstants.space2,
                         onTap: () => onSelectFilter(filter),
                       ),
                     ),
@@ -415,29 +407,34 @@ class ChemicalTonerSelectorRow extends StatelessWidget {
     final activeRecipe = recipe;
     final update = onUpdateRecipe;
     final base = baselineRecipe;
-    final showTonerDials = activeRecipe != null &&
+    final showTonerDials =
+        activeRecipe != null &&
         update != null &&
         selectedToner != ChemicalTonerType.none;
     final defaultDensity =
         base != null && base.typedDarkroomToner == selectedToner
-            ? base.tonerIntensity
-            : AppConstants.defaultTonerIntensity;
+        ? base.tonerIntensity
+        : AppConstants.defaultTonerIntensity;
     final defaultBalance = base?.tonerBalance ?? 0.0;
     return _ChemistryChipSection(
       title: FilmicFilmLabStrings.chemistryTonersSectionTitle,
       chipSpacing: LayoutConstants.space4,
       singleRowScrollable: true,
-      chips: ChemicalTonerType.values.map((toner) {
-        return _ChemistryOptionChip(
-          chipKey: FilmicFilmLabKeys.chemicalTonerChip(toner.name),
-          label: toner.shortLabel,
-          isSelected: toner == selectedToner,
-          isOffOption: toner == ChemicalTonerType.none,
-          dotColor: toner == ChemicalTonerType.none ? null : toner.accentColor,
-          horizontalPadding: LayoutConstants.space4,
-          onTap: () => onSelectToner(toner),
-        );
-      }).toList(growable: false),
+      chips: ChemicalTonerType.values
+          .map((toner) {
+            return _ChemistryOptionChip(
+              chipKey: FilmicFilmLabKeys.chemicalTonerChip(toner.name),
+              label: toner.shortLabel,
+              isSelected: toner == selectedToner,
+              isOffOption: toner == ChemicalTonerType.none,
+              dotColor: toner == ChemicalTonerType.none
+                  ? null
+                  : toner.accentColor,
+              horizontalPadding: LayoutConstants.space4,
+              onTap: () => onSelectToner(toner),
+            );
+          })
+          .toList(growable: false),
       trailingDials: showTonerDials
           ? Column(
               mainAxisSize: MainAxisSize.min,
@@ -449,8 +446,9 @@ class ChemicalTonerSelectorRow extends StatelessWidget {
                   min: 0.0,
                   max: 1.0,
                   defaultValue: defaultDensity,
-                  formatted:
-                      DialReadoutFormat.percent(activeRecipe.tonerIntensity),
+                  formatted: DialReadoutFormat.percent(
+                    activeRecipe.tonerIntensity,
+                  ),
                   formatValue: DialReadoutFormat.percent,
                   accentColor: FilmicColors.brassDialAccent,
                   onChanged: (val) =>
@@ -513,17 +511,19 @@ class CrossProcessSelectorRow extends StatelessWidget {
       title: sectionTitle,
       chipSpacing: LayoutConstants.space4,
       singleRowScrollable: true,
-      chips: visibleModes.map((mode) {
-        return _ChemistryOptionChip(
-          chipKey: FilmicFilmLabKeys.crossProcessChip(mode.label),
-          label: mode.shortLabel,
-          isSelected: mode == selectedMode,
-          isOffOption: mode == CrossProcessMode.none,
-          dotColor: mode == CrossProcessMode.none ? null : mode.accentColor,
-          horizontalPadding: LayoutConstants.space4,
-          onTap: () => onSelectMode(mode),
-        );
-      }).toList(growable: false),
+      chips: visibleModes
+          .map((mode) {
+            return _ChemistryOptionChip(
+              chipKey: FilmicFilmLabKeys.crossProcessChip(mode.label),
+              label: mode.shortLabel,
+              isSelected: mode == selectedMode,
+              isOffOption: mode == CrossProcessMode.none,
+              dotColor: mode == CrossProcessMode.none ? null : mode.accentColor,
+              horizontalPadding: LayoutConstants.space4,
+              onTap: () => onSelectMode(mode),
+            );
+          })
+          .toList(growable: false),
     );
   }
 }
@@ -634,15 +634,17 @@ class SolarizationDials extends StatelessWidget {
 
     return _ChemistryChipSection(
       title: FilmicFilmLabStrings.chemistrySolarizationSectionTitle,
-      chips: SolarizationMode.values.map((mode) {
-        return _ChemistryOptionChip(
-          chipKey: FilmicFilmLabKeys.solarizationModeChip(mode.label),
-          label: mode.shortLabel,
-          isSelected: mode == selectedMode,
-          isOffOption: mode == SolarizationMode.none,
-          onTap: () => onUpdateRecipe(recipe.withSolarizationMode(mode)),
-        );
-      }).toList(growable: false),
+      chips: SolarizationMode.values
+          .map((mode) {
+            return _ChemistryOptionChip(
+              chipKey: FilmicFilmLabKeys.solarizationModeChip(mode.label),
+              label: mode.shortLabel,
+              isSelected: mode == selectedMode,
+              isOffOption: mode == SolarizationMode.none,
+              onTap: () => onUpdateRecipe(recipe.withSolarizationMode(mode)),
+            );
+          })
+          .toList(growable: false),
       trailingDials: isSolarized ? _buildDials(selectedMode) : null,
     );
   }
@@ -651,8 +653,8 @@ class SolarizationDials extends StatelessWidget {
     final base = baselineRecipe;
     final defaultIntensity =
         base != null && base.typedSolarizationMode == selectedMode
-            ? base.solarizationIntensity
-            : AppConstants.defaultSolarizationIntensity;
+        ? base.solarizationIntensity
+        : AppConstants.defaultSolarizationIntensity;
     final defaultThreshold =
         base?.solarizationThreshold ?? _defaultSolarizationThreshold;
     return Column(
@@ -758,7 +760,8 @@ class SensitometryDials extends StatelessWidget {
     final defaultGamma = baselineRecipe?.hdGamma ?? _defaultHdGamma;
     final defaultToe = baselineRecipe?.hdToe ?? 0.0;
     final defaultShoulder = baselineRecipe?.hdShoulder ?? 0.0;
-    final gammaAccent = (recipe.hdGamma - defaultGamma).abs() <=
+    final gammaAccent =
+        (recipe.hdGamma - defaultGamma).abs() <=
             LayoutConstants.fineFloatComparisonEpsilon
         ? FilmicColors.silverHalidePrimary
         : FilmicColors.brassDialAccent;

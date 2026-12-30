@@ -23,10 +23,7 @@ extension FilmicStudioControllerFocusExposureX on FilmicStudioController {
     _userPinnedNonDefaultLens =
         defaultStop == null || !isExactFocalStopMatch(defaultStop, target);
     _userPinnedCustomZoom = _isPinchGestureActive || !target.isNativeStop;
-    await _routeLensCoalesced(
-      target,
-      isManualUserSelection: true,
-    );
+    await _routeLensCoalesced(target, isManualUserSelection: true);
   }
 
   Future<void> _routeLensCoalesced(
@@ -110,17 +107,18 @@ extension FilmicStudioControllerFocusExposureX on FilmicStudioController {
         _currentState.focusExposureHud.activePhysicalCameraId;
     final committedHardwareCameraId =
         _currentState.feedSourceMode == CameraFeedSourceMode.webOrDeviceCamera
-            ? _hardwareActivePhysicalCameraId
-            : null;
+        ? _hardwareActivePhysicalCameraId
+        : null;
     final rawPreviousCameraId =
         committedHardwareCameraId ?? hudPreviousCameraId;
     final effectivePreviousCameraId =
         rawPreviousCameraId ?? previousRoute?.physicalCameraId;
     final previousEquivMm =
         _currentState.equivalentFocalMmForCamera(effectivePreviousCameraId) ??
-            previousRoute?.equivalentFocalMm ??
-            _currentState.effectiveLensFocalMm;
-    final isCrossCameraSwitch = effectivePreviousCameraId != null &&
+        previousRoute?.equivalentFocalMm ??
+        _currentState.effectiveLensFocalMm;
+    final isCrossCameraSwitch =
+        effectivePreviousCameraId != null &&
         target.physicalCameraId != effectivePreviousCameraId;
 
     final updatedDof = _currentState.computeActiveSensorDofZone(
@@ -150,18 +148,20 @@ extension FilmicStudioControllerFocusExposureX on FilmicStudioController {
           hardwareAfState: hud.aeAfLocked
               ? hud.hardwareAfState
               : (hud.focusReticleNormalized != null && _currentState.isAutoFocus
-                  ? HardwareAfState.activeScan
-                  : HardwareAfState.inactive),
+                    ? HardwareAfState.activeScan
+                    : HardwareAfState.inactive),
           dofZone: updatedDof,
           cameraShakeWarning: shakeWarning,
           isPinchZooming: isLiveContinuousPinch,
         ),
       ),
     );
-    final isCameraIdChanging = target.physicalCameraId != rawPreviousCameraId ||
+    final isCameraIdChanging =
+        target.physicalCameraId != rawPreviousCameraId ||
         (committedHardwareCameraId == null &&
             target.physicalCameraId != hudPreviousCameraId);
-    final isRecordingClip = _cameraService.isRecordingVideo ||
+    final isRecordingClip =
+        _cameraService.isRecordingVideo ||
         _currentState.recordingState is RecordingActive;
     final canSwitchCamera =
         !isRecordingClip || _cameraService.supportsCameraSwitchWhileRecording;
@@ -228,12 +228,13 @@ extension FilmicStudioControllerFocusExposureX on FilmicStudioController {
         );
       }
       try {
-        switched =
-            await _cameraService.selectPhysicalCamera(target.physicalCameraId);
+        switched = await _cameraService.selectPhysicalCamera(
+          target.physicalCameraId,
+        );
         if (switched) {
           _hardwareActivePhysicalCameraId =
               _cameraService.capabilities.activePhysicalCameraId ??
-                  target.physicalCameraId;
+              target.physicalCameraId;
         }
       } catch (err, st) {
         debugPrint(
@@ -250,12 +251,14 @@ extension FilmicStudioControllerFocusExposureX on FilmicStudioController {
     }
     final isBenchMode =
         _currentState.feedSourceMode == CameraFeedSourceMode.calibrationBench;
-    final stayingOnSwitchedCamera = switched &&
+    final stayingOnSwitchedCamera =
+        switched &&
         _pendingLensTarget?.physicalCameraId == target.physicalCameraId;
     if ((switched || isBenchMode) &&
         (routeEpoch == _lensRouteCallEpoch || stayingOnSwitchedCamera) &&
-        _currentState.availablePhysicalCameras
-            .any((cam) => cam.cameraId == target.physicalCameraId)) {
+        _currentState.availablePhysicalCameras.any(
+          (cam) => cam.cameraId == target.physicalCameraId,
+        )) {
       _lastSentNativeZoomFactor = LayoutConstants.unscaledCropFactor;
       final nextCaps = _cameraService.capabilities;
       final mergedApertures = nextCaps.hasCameraHardware
@@ -266,7 +269,7 @@ extension FilmicStudioControllerFocusExposureX on FilmicStudioController {
           : _currentState.cameraApertureFNumbers;
       final targetAperture =
           (nextCaps.hasCameraHardware ? nextCaps.apertureFNumber : null) ??
-              mergedApertures[target.physicalCameraId];
+          mergedApertures[target.physicalCameraId];
       _setState(
         _withCurrentLivePreviewSurface(
           _currentState.copyWith(
@@ -346,8 +349,8 @@ extension FilmicStudioControllerFocusExposureX on FilmicStudioController {
     var nextExposureBiasEv = _currentState.focusExposureHud.exposureBiasEv;
     var evWasClamped = false;
     if (!_currentState.isAutoExposure) {
-      final requestedNs =
-          (_currentState.shutterSpeedS * nanosecondsPerSecond).round();
+      final requestedNs = (_currentState.shutterSpeedS * nanosecondsPerSecond)
+          .round();
       final hwExpRange = caps.exposureTimeRangeNs;
       final clampedNs = hwExpRange.isSupported
           ? requestedNs.clamp(hwExpRange.minNs, hwExpRange.maxNs)
@@ -470,17 +473,19 @@ extension FilmicStudioControllerFocusExposureX on FilmicStudioController {
   }) async {
     _deferredNativeZoomTimer?.cancel();
     _deferredNativeZoomTimer = null;
-    final isRecordingClip = _cameraService.isRecordingVideo ||
+    final isRecordingClip =
+        _cameraService.isRecordingVideo ||
         _currentState.recordingState is RecordingActive;
     final holdUnscaledForPinch = _isPinchGestureActive && !isRecordingClip;
     // Crop relative to the camera actually streaming: equals the stop's own crop after a
     // successful switch, and a digital crop of the current camera while recording.
     final targetZoom =
         _currentState.framingViewMode == FramingViewMode.cropView &&
-                !holdUnscaledForPinch
-            ? _currentState.effectiveViewfinderCropFactor
-            : LayoutConstants.unscaledCropFactor;
-    final shouldDeferSameCameraZoomIn = sameCameraZoomInDeferAllowed &&
+            !holdUnscaledForPinch
+        ? _currentState.effectiveViewfinderCropFactor
+        : LayoutConstants.unscaledCropFactor;
+    final shouldDeferSameCameraZoomIn =
+        sameCameraZoomInDeferAllowed &&
         !immediate &&
         !isRecordingClip &&
         !_isPinchGestureActive &&
@@ -532,9 +537,7 @@ extension FilmicStudioControllerFocusExposureX on FilmicStudioController {
         previousRoute != null &&
         previousRoute.cropFactor > LayoutConstants.unscaledCropFactor) {
       try {
-        await _cameraService.setZoomFactor(
-          LayoutConstants.unscaledCropFactor,
-        );
+        await _cameraService.setZoomFactor(LayoutConstants.unscaledCropFactor);
       } catch (err, st) {
         debugPrint(
           'FilmicStudioController: pre-switch zoom-out setZoomFactor failed: $err\n$st',
@@ -563,16 +566,18 @@ extension FilmicStudioControllerFocusExposureX on FilmicStudioController {
       if (exactIdx >= 0) {
         targetIdx = (exactIdx + 1).clamp(0, stops.length - 1);
       } else {
-        final nextIdx =
-            stops.indexWhere((stop) => stop.framedFocalMm > currentFocal);
+        final nextIdx = stops.indexWhere(
+          (stop) => stop.framedFocalMm > currentFocal,
+        );
         targetIdx = nextIdx >= 0 ? nextIdx : stops.length - 1;
       }
     } else if (scaleFactor < pinchStepWiderThreshold) {
       if (exactIdx >= 0) {
         targetIdx = (exactIdx - 1).clamp(0, stops.length - 1);
       } else {
-        final prevIdx =
-            stops.lastIndexWhere((stop) => stop.framedFocalMm < currentFocal);
+        final prevIdx = stops.lastIndexWhere(
+          (stop) => stop.framedFocalMm < currentFocal,
+        );
         targetIdx = prevIdx >= 0 ? prevIdx : 0;
       }
     } else {
@@ -620,7 +625,8 @@ extension FilmicStudioControllerFocusExposureX on FilmicStudioController {
         ),
       );
     }
-    final isRecordingClip = _cameraService.isRecordingVideo ||
+    final isRecordingClip =
+        _cameraService.isRecordingVideo ||
         _currentState.recordingState is RecordingActive;
     if (!isRecordingClip &&
         _lastSentNativeZoomFactor >
@@ -640,9 +646,11 @@ extension FilmicStudioControllerFocusExposureX on FilmicStudioController {
     }
 
     final prevRoute = _pendingLensTarget ?? _currentState.activeLensRoute;
-    final currentCameraId = prevRoute?.physicalCameraId ??
+    final currentCameraId =
+        prevRoute?.physicalCameraId ??
         _currentState.focusExposureHud.activePhysicalCameraId;
-    final isRecordingClip = _cameraService.isRecordingVideo ||
+    final isRecordingClip =
+        _cameraService.isRecordingVideo ||
         _currentState.recordingState is RecordingActive;
     final lockedRecordingCamera =
         isRecordingClip && !_cameraService.supportsCameraSwitchWhileRecording;
@@ -660,7 +668,8 @@ extension FilmicStudioControllerFocusExposureX on FilmicStudioController {
     final prevFocalMm =
         prevRoute?.framedFocalMm ?? _currentState.effectiveLensFocalMm;
     final nextFocalMm = nextRoute.framedFocalMm;
-    final cameraChanged = prevRoute != null &&
+    final cameraChanged =
+        prevRoute != null &&
         nextRoute.physicalCameraId != prevRoute.physicalCameraId;
     if (!cameraChanged &&
         prevFocalMm > 0.0 &&
@@ -799,8 +808,9 @@ extension FilmicStudioControllerFocusExposureX on FilmicStudioController {
     if (!scrollDeltaDy.isFinite || scrollDeltaDy == 0.0) {
       return;
     }
-    final scaleFactor = math
-        .exp(-scrollDeltaDy * LayoutConstants.viewfinderWheelZoomSensitivity);
+    final scaleFactor = math.exp(
+      -scrollDeltaDy * LayoutConstants.viewfinderWheelZoomSensitivity,
+    );
     beginPinchZoom();
     updatePinchZoom(scaleFactor);
     endPinchZoom();

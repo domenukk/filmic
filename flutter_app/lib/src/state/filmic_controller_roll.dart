@@ -12,24 +12,24 @@ final captureRollStoreProvider = Provider<CaptureRollStore>((ref) {
   return CaptureRollStore(
     blobs: openCaptureRollBlobs(ref.watch(storageLocationsProvider)),
     bridge: ref.watch(filmicBridgeServiceProvider),
-    developUngradedPreview: ({
-      required Uint8List bytes,
-      required bool isDng,
-      required FilmRecipe recipe,
-    }) =>
-        isDng
-            ? worker.developDngFileBytes(
-                dngBytes: bytes,
-                recipe: recipe,
-                stockId: null,
-                jpegQuality: AppConstants.livePreviewJpegQuality,
-              )
-            : worker.developEncodedPhoto(
-                encodedBytes: bytes,
-                recipe: recipe,
-                stockId: null,
-                jpegQuality: AppConstants.livePreviewJpegQuality,
-              ),
+    developUngradedPreview:
+        ({
+          required Uint8List bytes,
+          required bool isDng,
+          required FilmRecipe recipe,
+        }) => isDng
+        ? worker.developDngFileBytes(
+            dngBytes: bytes,
+            recipe: recipe,
+            stockId: null,
+            jpegQuality: AppConstants.livePreviewJpegQuality,
+          )
+        : worker.developEncodedPhoto(
+            encodedBytes: bytes,
+            recipe: recipe,
+            stockId: null,
+            jpegQuality: AppConstants.livePreviewJpegQuality,
+          ),
   );
 });
 
@@ -51,14 +51,15 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
     }
     final adjustedNumber =
         (_unshiftedPreRestoreNumbers.remove(preallocatedFrameNumber) &&
-                _preRestoreFrameOffset > 0)
-            ? preallocatedFrameNumber + _preRestoreFrameOffset
-            : preallocatedFrameNumber;
+            _preRestoreFrameOffset > 0)
+        ? preallocatedFrameNumber + _preRestoreFrameOffset
+        : preallocatedFrameNumber;
     final adjustedId = formatRollFrameId(adjustedNumber);
     // A developing placeholder owns its id and is replaced in place by the
     // developed record; only a finished or trashed frame forces a fresh number.
-    if (_currentState.capturedRoll
-            .any((r) => r.id == adjustedId && !r.isDeveloping) ||
+    if (_currentState.capturedRoll.any(
+          (r) => r.id == adjustedId && !r.isDeveloping,
+        ) ||
         _currentState.trashedRoll.any((r) => r.id == adjustedId)) {
       final assigned = _captureCounter;
       _captureCounter += 1;
@@ -104,8 +105,9 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
     if (gate != null) {
       final deferredFlush = gate.then((_) {
         final shiftedId = _shiftedRecordIds.remove(record);
-        final effectiveRecord =
-            shiftedId != null ? record.copyWith(id: shiftedId) : record;
+        final effectiveRecord = shiftedId != null
+            ? record.copyWith(id: shiftedId)
+            : record;
         if (_cancelledOrTrashedFrameIds.contains(effectiveRecord.id)) {
           if (pendingPhotoJobId != null) {
             return _discardPendingPhotoJob(
@@ -133,8 +135,9 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
       return SynchronousFuture<void>(null);
     }
     final shiftedId = _shiftedRecordIds.remove(record);
-    final effectiveRecord =
-        shiftedId != null ? record.copyWith(id: shiftedId) : record;
+    final effectiveRecord = shiftedId != null
+        ? record.copyWith(id: shiftedId)
+        : record;
     final persistFuture = _persistCaptureNow(
       effectiveRecord,
       developed,
@@ -176,59 +179,63 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
           : SynchronousFuture<void>(null);
       return prepareWal
           .then(
-        (_) => _rollStore.persist(
-          record,
-          developed,
-          writeNegativeFile: writeNegativeFile,
-          writeDevelopedJpegFile: writeDevelopedJpegFile,
-          writeOriginalJpegFile: writeOriginalJpegFile,
-          hasExternalOriginalJpeg: hasExternalOriginalJpeg,
-          originalJpegBytes: originalJpegBytes,
-        ),
-      )
+            (_) => _rollStore.persist(
+              record,
+              developed,
+              writeNegativeFile: writeNegativeFile,
+              writeDevelopedJpegFile: writeDevelopedJpegFile,
+              writeOriginalJpegFile: writeOriginalJpegFile,
+              hasExternalOriginalJpeg: hasExternalOriginalJpeg,
+              originalJpegBytes: originalJpegBytes,
+            ),
+          )
           .then<void>(
-        (_) {
-          final cur = _currentStateOrNull;
-          if (cur == null) {
-            return null;
-          }
-          if (_cancelledOrTrashedFrameIds.contains(record.id)) {
-            unawaited(_rollStore.deleteFramePermanently(record.id));
-            return pendingPhotoJobId != null
-                ? _discardPendingPhotoJob(pendingPhotoJobId, frameId: record.id)
-                : null;
-          }
-          unawaited(refreshStorageBreakdown());
-          final isActiveInRoll = cur.capturedRoll.any(
-            (r) => r.id == record.id && !r.isTrashed,
+            (_) {
+              final cur = _currentStateOrNull;
+              if (cur == null) {
+                return null;
+              }
+              if (_cancelledOrTrashedFrameIds.contains(record.id)) {
+                unawaited(_rollStore.deleteFramePermanently(record.id));
+                return pendingPhotoJobId != null
+                    ? _discardPendingPhotoJob(
+                        pendingPhotoJobId,
+                        frameId: record.id,
+                      )
+                    : null;
+              }
+              unawaited(refreshStorageBreakdown());
+              final isActiveInRoll = cur.capturedRoll.any(
+                (r) => r.id == record.id && !r.isTrashed,
+              );
+              final Future<void> autoSaveFuture =
+                  (autoSaveToLibrary &&
+                      isActiveInRoll &&
+                      !record.isImported &&
+                      !cur.filmRollSession.arePreviewsHidden)
+                  ? _autoSaveRecordToSystemLibrary(
+                      record,
+                      cleanJpegBytes: developed.jpegBytes,
+                      developedDngBytes: developed.dngBytes,
+                    )
+                  : SynchronousFuture<void>(null);
+              if (pendingPhotoJobId == null) {
+                return autoSaveFuture;
+              }
+              return autoSaveFuture.then<void>((_) {
+                if (_session == null || _currentStateOrNull == null) {
+                  return SynchronousFuture<void>(null);
+                }
+                return _completePendingPhotoJob(
+                  pendingPhotoJobId,
+                  frameId: record.id,
+                );
+              });
+            },
+            onError: (Object err, StackTrace st) {
+              _reportPersistFailure(record.id, err, st);
+            },
           );
-          final Future<void> autoSaveFuture = (autoSaveToLibrary &&
-                  isActiveInRoll &&
-                  !record.isImported &&
-                  !cur.filmRollSession.arePreviewsHidden)
-              ? _autoSaveRecordToSystemLibrary(
-                  record,
-                  cleanJpegBytes: developed.jpegBytes,
-                  developedDngBytes: developed.dngBytes,
-                )
-              : SynchronousFuture<void>(null);
-          if (pendingPhotoJobId == null) {
-            return autoSaveFuture;
-          }
-          return autoSaveFuture.then<void>((_) {
-            if (_session == null || _currentStateOrNull == null) {
-              return SynchronousFuture<void>(null);
-            }
-            return _completePendingPhotoJob(
-              pendingPhotoJobId,
-              frameId: record.id,
-            );
-          });
-        },
-        onError: (Object err, StackTrace st) {
-          _reportPersistFailure(record.id, err, st);
-        },
-      );
     } on Object catch (err, st) {
       _reportPersistFailure(record.id, err, st);
       return SynchronousFuture<void>(null);
@@ -272,11 +279,8 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
     }
   }
 
-  ({
-    int? rollNumber,
-    int rollFrameNumber,
-    FilmRollSession updatedSession,
-  }) _advanceRollSessionForCapture(
+  ({int? rollNumber, int rollFrameNumber, FilmRollSession updatedSession})
+  _advanceRollSessionForCapture(
     int frameNumber, {
     FilmRollSession? baseSession,
   }) {
@@ -285,8 +289,9 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
     final rollNumber = isRollActive
         ? session.rollNumber
         : (session.rollNumber > 0 ? session.rollNumber : null);
-    final rollFrameNumber =
-        isRollActive ? (session.exposuresTaken + 1) : frameNumber;
+    final rollFrameNumber = isRollActive
+        ? (session.exposuresTaken + 1)
+        : frameNumber;
     final FilmRollSession updatedSession;
     if (!isRollActive) {
       updatedSession = session;
@@ -364,12 +369,12 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
             updatedSession: session,
           )
         : (reserved != null && reserved.trySettle()
-            ? (
-                rollNumber: reserved.rollNumber,
-                rollFrameNumber: reserved.rollFrameNumber,
-                updatedSession: session,
-              )
-            : _advanceRollSessionForCapture(frameNumber));
+              ? (
+                  rollNumber: reserved.rollNumber,
+                  rollFrameNumber: reserved.rollFrameNumber,
+                  updatedSession: session,
+                )
+              : _advanceRollSessionForCapture(frameNumber));
     final effectiveShutter = _resolveShutterInstantForFrame(
       frameId,
       shutterInstant,
@@ -379,7 +384,8 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
       effectiveShutter.timestamp,
       _allExistingExportBasenames(),
     );
-    final effectivePhotoFormat = photoFormatOverride ??
+    final effectivePhotoFormat =
+        photoFormatOverride ??
         pendingMetadata?.photoFormat ??
         current.photoFileFormat;
     final tierPrefix = captureTier != null
@@ -391,14 +397,15 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
     final resolvedGps = isImported
         ? gpsOverride
         : (gpsOverride ??
-            pendingMetadata?.finishing.gps ??
-            (current.gpsTaggingMode == GpsTaggingMode.on &&
-                    current.gpsFixStatus == GpsFixStatus.locked
-                ? current.lastGpsCoordinates
-                : null));
+              pendingMetadata?.finishing.gps ??
+              (current.gpsTaggingMode == GpsTaggingMode.on &&
+                      current.gpsFixStatus == GpsFixStatus.locked
+                  ? current.lastGpsCoordinates
+                  : null));
     final record = CapturedFrameRecord(
       id: frameId,
-      timestampIso: '$tierPrefix${mode.code}${StringConstants.readoutSeparator}'
+      timestampIso:
+          '$tierPrefix${mode.code}${StringConstants.readoutSeparator}'
           '${stockPreset.code}${StringConstants.readoutSeparator}'
           '${StringConstants.isoPrefix}${recipe.iso}',
       captureMode: mode,
@@ -406,7 +413,8 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
       recipeSnapshot: recipe,
       baseRecipeSnapshot: baseRecipe ?? stockPreset.recipe,
       developed: DevelopedFrameSummary.of(developed),
-      shutterSpeedS: shutterSpeedOverride ??
+      shutterSpeedS:
+          shutterSpeedOverride ??
           pendingMetadata?.shutterSpeedS ??
           current.shutterSpeedS,
       focusDistanceM: pendingMetadata?.focusDistanceM ?? current.focusDistanceM,
@@ -416,22 +424,26 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
       hasCalibratedFocalLength: isImported
           ? (lensFocalMm != null && lensFocalMm > 0.0)
           : (pendingMetadata?.hasCalibratedFocalLength ??
-              current.hasCalibratedFocalLength),
+                current.hasCalibratedFocalLength),
       lensApertureF: resolvedApertureF,
-      cropFactor: cropFactor ??
+      cropFactor:
+          cropFactor ??
           (isImported
               ? LayoutConstants.unscaledCropFactor
               : current.effectiveViewfinderCropFactor),
       capturedAt: capturedAt,
       utcOffsetMinutes: effectiveShutter.timestamp.utcOffsetMinutes,
-      cameraMake: _nonEmptyCameraIdentity(cameraMake) ??
+      cameraMake:
+          _nonEmptyCameraIdentity(cameraMake) ??
           _nonEmptyCameraIdentity(rawMetadata?.make),
-      cameraModel: _nonEmptyCameraIdentity(cameraModel) ??
+      cameraModel:
+          _nonEmptyCameraIdentity(cameraModel) ??
           _nonEmptyCameraIdentity(rawMetadata?.model),
       rawMetadata: rawMetadata,
       captureTier: captureTier,
       fallbackReason: fallbackReason,
-      captureOrientation: captureOrientation ??
+      captureOrientation:
+          captureOrientation ??
           (isImported ? CaptureOrientation.deg0 : current.captureOrientation),
       rollNumber: rollNumber,
       rollFrameNumber: rollFrameNumber,
@@ -444,16 +456,16 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
       savedCubeLutId: isImported
           ? null
           : (pendingMetadata != null
-              ? pendingMetadata.savedCubeLutId
-              : current.activeSavedCubeLutId),
+                ? pendingMetadata.savedCubeLutId
+                : current.activeSavedCubeLutId),
       customLutMixStrength: isImported
           ? null
           : (pendingMetadata != null
-              ? pendingMetadata.customLutMixStrength
-              : ((current.activeSavedCubeLutId != null ||
-                      current.customLutSummary != null)
-                  ? current.proStudioPrefs.customLutMixStrength
-                  : null)),
+                ? pendingMetadata.customLutMixStrength
+                : ((current.activeSavedCubeLutId != null ||
+                          current.customLutSummary != null)
+                      ? current.proStudioPrefs.customLutMixStrength
+                      : null)),
     );
     _commitCapturedRecordToState(
       record: record,
@@ -471,8 +483,9 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
     );
     if (!identical(updatedSession, session) ||
         (reserved?.didAdvanceActiveRoll ?? false)) {
-      return persistCaptureFuture
-          .then((_) => _rollStore.persistRollSession(updatedSession));
+      return persistCaptureFuture.then(
+        (_) => _rollStore.persistRollSession(updatedSession),
+      );
     }
     return persistCaptureFuture;
   }
@@ -515,23 +528,23 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
     final pushPullStop = _effectivePersistedPushPullStop(current);
     return _rollStore
         .persistCameraSession(
-      PersistedCameraSession(
-        activeStockId: stockId,
-        activeRecipe: recipe,
-        activePushPullStop: pushPullStop,
-        showLevelIndicator: current.showLevelIndicator,
-        autoExposureGuardrails: current.autoExposureGuardrails,
-        photoFrameConfig: current.photoFrameConfig,
-      ),
-    )
+          PersistedCameraSession(
+            activeStockId: stockId,
+            activeRecipe: recipe,
+            activePushPullStop: pushPullStop,
+            showLevelIndicator: current.showLevelIndicator,
+            autoExposureGuardrails: current.autoExposureGuardrails,
+            photoFrameConfig: current.photoFrameConfig,
+          ),
+        )
         .then<void>(
-      (_) {},
-      onError: (Object err, StackTrace st) {
-        debugPrint(
-          'FilmicStudioController: persistCameraSession failed: $err\n$st',
+          (_) {},
+          onError: (Object err, StackTrace st) {
+            debugPrint(
+              'FilmicStudioController: persistCameraSession failed: $err\n$st',
+            );
+          },
         );
-      },
-    );
   }
 
   void _markCaptureSavedInRollState(
@@ -582,7 +595,8 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
       return;
     }
     final safeStem = AppConstants.safeFileStem(record.effectiveExportBasename);
-    final includeRawDng = cur.saveRawDngToLibrary &&
+    final includeRawDng =
+        cur.saveRawDngToLibrary &&
         (record.developed.hasNegative ||
             (developedDngBytes != null && developedDngBytes.isNotEmpty));
     final savePaths = await _rollStore.loadSavePaths(
@@ -609,13 +623,14 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
           : null;
       final effectiveJpegBytes = effectiveJpegPath == null
           ? (framedBytes ??
-              (cleanJpegBytes != null && cleanJpegBytes.isNotEmpty
-                  ? cleanJpegBytes
-                  : await _rollStore.readDevelopedJpeg(record.id)))
+                (cleanJpegBytes != null && cleanJpegBytes.isNotEmpty
+                    ? cleanJpegBytes
+                    : await _rollStore.readDevelopedJpeg(record.id)))
           : null;
       if (_isFrameCancelledOrTrashed(record.id) ||
-          !(_currentStateOrNull?.capturedRoll
-                  .any((r) => r.id == record.id && !r.isTrashed) ??
+          !(_currentStateOrNull?.capturedRoll.any(
+                (r) => r.id == record.id && !r.isTrashed,
+              ) ??
               false)) {
         return;
       }
@@ -660,8 +675,9 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
     if (kIsWeb ||
         session == null ||
         clip.fileStatus != VideoClipFileStatus.recorded ||
-        !(_currentStateOrNull?.capturedVideoClips
-                .any((c) => c.id == clip.id && !c.isTrashed) ??
+        !(_currentStateOrNull?.capturedVideoClips.any(
+              (c) => c.id == clip.id && !c.isTrashed,
+            ) ??
             false)) {
       return SynchronousFuture<String?>(null);
     }
@@ -676,43 +692,44 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
     }
     late final Future<String?> future;
     bool isSuperseded() => !identical(
-          _inFlightVideoLibraryAutoSavesByClipId[clip.id]?.future,
-          future,
-        );
-    future = (existing != null
-            ? existing.future.then((_) {
-                if (!identical(_session, session)) {
-                  return null;
-                }
-                final latest = _currentStateOrNull?.capturedVideoClips
-                    .where((c) => c.id == clip.id && !c.isTrashed)
-                    .firstOrNull;
-                if (latest == null ||
-                    !latest.pendingLibraryAutoSave ||
-                    _currentState.filmRollSession.arePreviewsHidden) {
-                  return null;
-                }
-                return _autoSaveVideoClipToSystemLibraryImpl(
-                  latest,
-                  targetPath: targetPath,
-                  session: session,
-                  isSuperseded: isSuperseded,
-                );
-              })
-            : _autoSaveVideoClipToSystemLibraryImpl(
-                clip,
-                targetPath: targetPath,
-                session: session,
-                isSuperseded: isSuperseded,
-              ))
-        .whenComplete(() {
-      if (identical(
-        _inFlightVideoLibraryAutoSavesByClipId[clip.id]?.future,
-        future,
-      )) {
-        _inFlightVideoLibraryAutoSavesByClipId.remove(clip.id);
-      }
-    });
+      _inFlightVideoLibraryAutoSavesByClipId[clip.id]?.future,
+      future,
+    );
+    future =
+        (existing != null
+                ? existing.future.then((_) {
+                    if (!identical(_session, session)) {
+                      return null;
+                    }
+                    final latest = _currentStateOrNull?.capturedVideoClips
+                        .where((c) => c.id == clip.id && !c.isTrashed)
+                        .firstOrNull;
+                    if (latest == null ||
+                        !latest.pendingLibraryAutoSave ||
+                        _currentState.filmRollSession.arePreviewsHidden) {
+                      return null;
+                    }
+                    return _autoSaveVideoClipToSystemLibraryImpl(
+                      latest,
+                      targetPath: targetPath,
+                      session: session,
+                      isSuperseded: isSuperseded,
+                    );
+                  })
+                : _autoSaveVideoClipToSystemLibraryImpl(
+                    clip,
+                    targetPath: targetPath,
+                    session: session,
+                    isSuperseded: isSuperseded,
+                  ))
+            .whenComplete(() {
+              if (identical(
+                _inFlightVideoLibraryAutoSavesByClipId[clip.id]?.future,
+                future,
+              )) {
+                _inFlightVideoLibraryAutoSavesByClipId.remove(clip.id);
+              }
+            });
     _inFlightVideoLibraryAutoSavesByClipId[clip.id] = (
       targetPath: targetPath,
       future: future,
@@ -767,7 +784,8 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
       final liveClip = _currentStateOrNull?.capturedVideoClips
           .where((c) => c.id == clip.id)
           .firstOrNull;
-      final exportCancelledOrTrashed = liveClip == null ||
+      final exportCancelledOrTrashed =
+          liveClip == null ||
           liveClip.isTrashed ||
           (!liveClip.pendingLibraryAutoSave &&
               liveClip.savedVideoLibraryUri == null &&
@@ -781,31 +799,32 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
         _sessionPhotosLibraryUris[clip.id] = result.savedPhotosLocation!;
       }
       if (result.saved && savedUri.isNotEmpty) {
-        _updateVideoClip(
-          clip.id,
-          (c) {
-            if (c.isTrashed ||
-                (!c.pendingLibraryAutoSave &&
-                    c.savedVideoLibraryUri == null &&
-                    clip.pendingLibraryAutoSave)) {
-              return c;
-            }
-            final hasNewerPendingWork = isSuperseded() ||
-                c.pendingDevelopJobId != null ||
-                (c.developedVideoPath ?? c.videoFilePath) != targetPath;
-            final editedWhileSaving =
-                _hasVideoClipEditedSinceAutoSaveStart(c, clip);
-            final keepPendingAutoSave =
-                hasNewerPendingWork && c.pendingLibraryAutoSave;
-            return c.copyWith(
-              savedVideoLibraryUri: savedUri,
-              pendingLibraryAutoSave: keepPendingAutoSave,
-              hasUnsavedEdits: keepPendingAutoSave ||
-                  (c.hasUnsavedEdits &&
-                      (hasNewerPendingWork || editedWhileSaving)),
-            );
-          },
-        );
+        _updateVideoClip(clip.id, (c) {
+          if (c.isTrashed ||
+              (!c.pendingLibraryAutoSave &&
+                  c.savedVideoLibraryUri == null &&
+                  clip.pendingLibraryAutoSave)) {
+            return c;
+          }
+          final hasNewerPendingWork =
+              isSuperseded() ||
+              c.pendingDevelopJobId != null ||
+              (c.developedVideoPath ?? c.videoFilePath) != targetPath;
+          final editedWhileSaving = _hasVideoClipEditedSinceAutoSaveStart(
+            c,
+            clip,
+          );
+          final keepPendingAutoSave =
+              hasNewerPendingWork && c.pendingLibraryAutoSave;
+          return c.copyWith(
+            savedVideoLibraryUri: savedUri,
+            pendingLibraryAutoSave: keepPendingAutoSave,
+            hasUnsavedEdits:
+                keepPendingAutoSave ||
+                (c.hasUnsavedEdits &&
+                    (hasNewerPendingWork || editedWhileSaving)),
+          );
+        });
         if (_currentStateOrNull != null) {
           await _rollStore.persistVideoRoll(_currentState.capturedVideoClips);
         }
@@ -828,8 +847,9 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
     if (current == null) {
       return;
     }
-    final idx =
-        current.capturedRoll.indexWhere((r) => r.id == updatedRecord.id);
+    final idx = current.capturedRoll.indexWhere(
+      (r) => r.id == updatedRecord.id,
+    );
     if (idx < 0) {
       return;
     }
@@ -911,14 +931,17 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
     final reserved = preallocatedFrameNumber != null
         ? _reservedRollExposures.remove(preallocatedFrameNumber)
         : null;
-    final (:rollNumber, :rollFrameNumber, :updatedSession) =
-        (reserved != null && reserved.trySettle())
-            ? (
-                rollNumber: reserved.rollNumber,
-                rollFrameNumber: reserved.rollFrameNumber,
-                updatedSession: session,
-              )
-            : _advanceRollSessionForCapture(frameNumber);
+    final (
+      :rollNumber,
+      :rollFrameNumber,
+      :updatedSession,
+    ) = (reserved != null && reserved.trySettle())
+        ? (
+            rollNumber: reserved.rollNumber,
+            rollFrameNumber: reserved.rollFrameNumber,
+            updatedSession: session,
+          )
+        : _advanceRollSessionForCapture(frameNumber);
     final record = _buildDevelopedFrameRecord(
       frameId: frameId,
       mode: mode,
@@ -959,7 +982,8 @@ extension FilmicStudioControllerRollX on FilmicStudioController {
       developedFile: developedFile,
       negativePath: negativePath,
       originalJpegPath: originalJpegPath,
-      persistRollSession: !identical(updatedSession, session) ||
+      persistRollSession:
+          !identical(updatedSession, session) ||
           (reserved?.didAdvanceActiveRoll ?? false),
       updatedSession: updatedSession,
       pendingPhotoJobId: pendingPhotoJobId,

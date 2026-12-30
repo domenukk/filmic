@@ -223,10 +223,7 @@ class PresetBookmarkVectorIcon extends StatelessWidget {
 }
 
 class _PresetBookmarkPainter extends CustomPainter {
-  const _PresetBookmarkPainter({
-    required this.color,
-    required this.isActive,
-  });
+  const _PresetBookmarkPainter({required this.color, required this.isActive});
 
   final Color color;
   final bool isActive;

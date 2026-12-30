@@ -65,7 +65,10 @@ class TargetedColorEditorSection extends StatelessWidget {
   }
 
   static Color _swatchColorForSlice(TargetedColorSlice slice) => _oklchToSrgb(
-      slice.targetLightness, slice.targetChroma, slice.targetHueDeg);
+    slice.targetLightness,
+    slice.targetChroma,
+    slice.targetHueDeg,
+  );
 
   static Color _shiftedColorForSlice(TargetedColorSlice slice) {
     final shiftedHue = (slice.targetHueDeg + slice.hueShiftDeg) % 360.0;
@@ -88,10 +91,7 @@ class TargetedColorEditorSection extends StatelessWidget {
     onUpdateRecipe(recipe.copyWith(colorSlices: list));
   }
 
-  void _removeSlice(
-    ValueNotifier<FilmLabCanvasToolState> notifier,
-    int index,
-  ) {
+  void _removeSlice(ValueNotifier<FilmLabCanvasToolState> notifier, int index) {
     final list = List<TargetedColorSlice>.of(recipe.colorSlices);
     if (index < 0 || index >= list.length) {
       return;
@@ -246,8 +246,8 @@ class TargetedColorEditorSection extends StatelessWidget {
                         color: _swatchColorForSlice(slices[i]),
                         hueDeg: slices[i].targetHueDeg,
                         isSelected: i == selectedIndex,
-                        onSelect: () => notifier.value =
-                            notifier.value.copyWith(selectedSliceIndex: i),
+                        onSelect: () => notifier.value = notifier.value
+                            .copyWith(selectedSliceIndex: i),
                         onDelete: () => _removeSlice(notifier, i),
                       ),
                     if (slices.length > 1)
@@ -258,8 +258,9 @@ class TargetedColorEditorSection extends StatelessWidget {
                         child: InkWell(
                           key: GradingToolsKeys.colorSliceClearButton,
                           canRequestFocus: false,
-                          borderRadius:
-                              BorderRadius.circular(LayoutConstants.radiusPill),
+                          borderRadius: BorderRadius.circular(
+                            LayoutConstants.radiusPill,
+                          ),
                           onTap: () => onUpdateRecipe(
                             recipe.copyWith(
                               colorSlices: const <TargetedColorSlice>[],
@@ -278,10 +279,10 @@ class TargetedColorEditorSection extends StatelessWidget {
                                 widthFactor: LayoutConstants.unscaledCropFactor,
                                 child: Text(
                                   GradingToolsStrings.clearSpotsLabel,
-                                  style:
-                                      FilmicTheme.microEngravedStyle.copyWith(
-                                    color: FilmicColors.seleniumSecondary,
-                                  ),
+                                  style: FilmicTheme.microEngravedStyle
+                                      .copyWith(
+                                        color: FilmicColors.seleniumSecondary,
+                                      ),
                                 ),
                               ),
                             ),
@@ -318,10 +319,7 @@ class TargetedColorEditorSection extends StatelessWidget {
     );
   }
 
-  List<Widget> _buildSliceDials(
-    int index,
-    TargetedColorSlice slice,
-  ) {
+  List<Widget> _buildSliceDials(int index, TargetedColorSlice slice) {
     return <Widget>[
       FilmicDialRowPadding(
         verticalPadding: 0.0,
@@ -486,8 +484,9 @@ class _SliceSwatchChip extends StatelessWidget {
                       color: isSelected
                           ? FilmicColors.silverHalidePrimary
                           : FilmicColors.seleniumSecondary,
-                      fontWeight:
-                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                       fontFeatures: const <FontFeature>[
                         FontFeature.tabularFigures(),
                       ],
@@ -593,9 +592,7 @@ class _TargetedHueRangeBarState extends State<_TargetedHueRangeBar> {
         FilmLabInteractiveEditKind.hueRangeBar,
       );
     } else {
-      FilmLabInteractiveEditTracker.end(
-        FilmLabInteractiveEditKind.hueRangeBar,
-      );
+      FilmLabInteractiveEditTracker.end(FilmLabInteractiveEditKind.hueRangeBar);
     }
   }
 
@@ -636,7 +633,8 @@ class _TargetedHueRangeBarState extends State<_TargetedHueRangeBar> {
       final step = HardwareKeyboard.instance.isShiftPressed
           ? _wheelFineStepDeg
           : _wheelStepDeg;
-      final wrapped = ((widget.targetHueDeg + (delta > 0.0 ? step : -step)) %
+      final wrapped =
+          ((widget.targetHueDeg + (delta > 0.0 ? step : -step)) %
                   _fullCircleDeg +
               _fullCircleDeg) %
           _fullCircleDeg;
@@ -655,7 +653,8 @@ class _TargetedHueRangeBarState extends State<_TargetedHueRangeBar> {
     final now = _latestPointerDownStamp;
     final prevStamp = _lastTapDownStamp;
     final prevPos = _lastTapDownLocalPos;
-    final isDoubleTap = now != null &&
+    final isDoubleTap =
+        now != null &&
         prevStamp != null &&
         prevPos != null &&
         (now - prevStamp) <= kDoubleTapTimeout &&
@@ -722,8 +721,9 @@ class _TargetedHueRangeBarState extends State<_TargetedHueRangeBar> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(_swatchRadiusDp),
             border: Border.all(
-              color: FilmicColors.silverHalidePrimary
-                  .withValues(alpha: _swatchBorderAlpha),
+              color: FilmicColors.silverHalidePrimary.withValues(
+                alpha: _swatchBorderAlpha,
+              ),
               width: LayoutConstants.fineHairlineThickness,
             ),
           ),
@@ -781,7 +781,8 @@ class _TargetedHueRangePainter extends CustomPainter {
   final double smoothnessDeg;
 
   static double _angularDistanceDeg(double a, double b) {
-    final diff = ((b - a + _halfCircleDeg) % _fullCircleDeg + _fullCircleDeg) %
+    final diff =
+        ((b - a + _halfCircleDeg) % _fullCircleDeg + _fullCircleDeg) %
             _fullCircleDeg -
         _halfCircleDeg;
     return diff.abs();
@@ -793,10 +794,7 @@ class _TargetedHueRangePainter extends CustomPainter {
     final radius = Radius.circular(size.height * _trackCornerFraction);
     canvas.save();
     canvas.clipRRect(RRect.fromRectAndRadius(rect, radius));
-    canvas.drawRect(
-      rect,
-      Paint()..color = FilmicColors.vulcaniteSurface,
-    );
+    canvas.drawRect(rect, Paint()..color = FilmicColors.vulcaniteSurface);
 
     final segW = size.width / _segmentCount;
     final target = targetHueDeg;
@@ -830,8 +828,9 @@ class _TargetedHueRangePainter extends CustomPainter {
       final normTarget =
           ((target % _fullCircleDeg) + _fullCircleDeg) % _fullCircleDeg;
       final edgePaint = Paint()
-        ..color =
-            FilmicColors.silverHalidePrimary.withValues(alpha: _edgeTickAlpha)
+        ..color = FilmicColors.silverHalidePrimary.withValues(
+          alpha: _edgeTickAlpha,
+        )
         ..strokeWidth = _edgeTickWidthDp;
       for (final edgeDeg in <double>[
         (normTarget - range + _fullCircleDeg) % _fullCircleDeg,
@@ -849,8 +848,9 @@ class _TargetedHueRangePainter extends CustomPainter {
         Offset(needleX, 0.0),
         Offset(needleX, size.height),
         Paint()
-          ..color =
-              FilmicColors.obsidianChassis.withValues(alpha: _needleHaloAlpha)
+          ..color = FilmicColors.obsidianChassis.withValues(
+            alpha: _needleHaloAlpha,
+          )
           ..strokeWidth = _needleHaloWidthDp,
       );
       canvas.drawLine(

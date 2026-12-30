@@ -83,23 +83,22 @@ HardwareCameraCapabilities _capabilities({
   required bool supportsSwitchWhileRecording,
   bool supportsCameraFlip = true,
   CameraLensFacing lensFacing = CameraLensFacing.back,
-}) =>
-    HardwareCameraCapabilities(
-      hasCameraHardware: true,
-      supportsRawSensor: true,
-      deviceMake: _testDeviceMake,
-      deviceModel: _testDeviceModel,
-      cfaPattern: HardwareCameraCapabilities.noCfaPattern,
-      lensFacing: lensFacing,
-      sensorOrientation: SensorMountOrientation.deg90,
-      rawResolutionMode: RawResolutionMode.standard,
-      supportsCameraFlip: supportsCameraFlip,
-      supportsStillCaptureWhileRecording: supportsStillWhileRecording,
-      supportsCameraSwitchWhileRecording: supportsSwitchWhileRecording,
-      maxVideoFps: _sampleMaxVideoFps,
-      supportsOpticalStabilization: true,
-      supportsVideoStabilization: true,
-    );
+}) => HardwareCameraCapabilities(
+  hasCameraHardware: true,
+  supportsRawSensor: true,
+  deviceMake: _testDeviceMake,
+  deviceModel: _testDeviceModel,
+  cfaPattern: HardwareCameraCapabilities.noCfaPattern,
+  lensFacing: lensFacing,
+  sensorOrientation: SensorMountOrientation.deg90,
+  rawResolutionMode: RawResolutionMode.standard,
+  supportsCameraFlip: supportsCameraFlip,
+  supportsStillCaptureWhileRecording: supportsStillWhileRecording,
+  supportsCameraSwitchWhileRecording: supportsSwitchWhileRecording,
+  maxVideoFps: _sampleMaxVideoFps,
+  supportsOpticalStabilization: true,
+  supportsVideoStabilization: true,
+);
 
 void _expectLockedHudChip(
   WidgetTester tester, {
@@ -111,8 +110,11 @@ void _expectLockedHudChip(
   expect(chipFinder, findsOneWidget);
 
   final inkWell = tester.widget<InkWell>(chipFinder);
-  expect(inkWell.onTap, isNull,
-      reason: '$chipKey must be locked (onTap: null)');
+  expect(
+    inkWell.onTap,
+    isNull,
+    reason: '$chipKey must be locked (onTap: null)',
+  );
   expect(inkWell.mouseCursor, equals(SystemMouseCursors.basic));
 
   final tooltip = tester.widget<Tooltip>(
@@ -180,10 +182,7 @@ void main() {
             _iphoneLandscapeViewport,
             ShutterControlDeck.phoneLandscapeShutterDockKey,
           ),
-          (
-            _desktopWideViewport,
-            ShutterControlDeck.tabletSideShutterDockKey,
-          ),
+          (_desktopWideViewport, ShutterControlDeck.tabletSideShutterDockKey),
         ];
 
         for (final (viewport, dockKey) in cases) {
@@ -194,7 +193,8 @@ void main() {
           final shutterRect = tester.getRect(
             find.byKey(FilmicViewfinderKeys.shutterReleaseButton),
           );
-          final leverTipRightX = shutterRect.center.dx +
+          final leverTipRightX =
+              shutterRect.center.dx +
               LayoutConstants.compactThumbLeverMaxRightReach;
 
           expect(
@@ -225,8 +225,9 @@ void main() {
         final container = createTestContainer();
         addTearDown(container.dispose);
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final state = container.read(filmicStudioControllerProvider);
 
         await tester.pumpWidget(
@@ -244,7 +245,7 @@ void main() {
                   showToolsBar: false,
                   showManualDials: false,
                   showSideZoomDock: true,
-                  viewfinderBuilder: (_, __, ___) => const SizedBox.expand(),
+                  viewfinderBuilder: (_, _, _) => const SizedBox.expand(),
                   sideShutter: ShutterControlDeck(
                     studioState: state,
                     axis: Axis.vertical,
@@ -254,10 +255,10 @@ void main() {
                   ),
                   sideZoomDock:
                       ViewfinderSideDockAndBanners.buildTabletSideZoomDock(
-                    studioState: state,
-                    controller: controller,
-                    dofBadge: null,
-                  ),
+                        studioState: state,
+                        controller: controller,
+                        dofBadge: null,
+                      ),
                   sideControls: const SizedBox.shrink(),
                 ),
               ),
@@ -273,7 +274,8 @@ void main() {
         final shutterRect = tester.getRect(
           find.byKey(FilmicViewfinderKeys.shutterReleaseButton),
         );
-        final leverTipRightX = shutterRect.center.dx +
+        final leverTipRightX =
+            shutterRect.center.dx +
             LayoutConstants.compactThumbLeverMaxRightReach;
 
         expect(
@@ -345,8 +347,9 @@ void main() {
           tester,
           _pixelFoldCoverPortraitViewport,
         );
-        final rollController =
-            rollContainer.read(filmicStudioControllerProvider.notifier);
+        final rollController = rollContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await rollController.loadFilmRoll(
           capacity: FilmRollCapacity.exp24,
           noPeeking: false,
@@ -384,8 +387,9 @@ void main() {
         final container = createTestContainer();
         addTearDown(container.dispose);
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller
           ..setCaptureMode(CaptureMode.video)
           ..setProVideoFrameRate(ProVideoFrameRate.fps60)
@@ -441,8 +445,9 @@ void main() {
 
         // Active recording inside VideoRecordingHudBar: FPS, OIS, and Mic become read-only locked.
         final recordingState = idleState.copyWith(
-          recordingState:
-              const RecordingActive(elapsed: _sampleRecordingElapsed),
+          recordingState: const RecordingActive(
+            elapsed: _sampleRecordingElapsed,
+          ),
         );
         await tester.pumpWidget(
           MaterialApp(
@@ -523,8 +528,9 @@ void main() {
           _pixelFoldUnfoldedViewport,
         ]) {
           final container = await _pumpLiveBenchApp(tester, viewport);
-          final controller =
-              container.read(filmicStudioControllerProvider.notifier);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
           controller.setCaptureMode(CaptureMode.video);
           await tester.pump();
 
@@ -610,8 +616,9 @@ void main() {
             supportsSwitchWhileRecording: false,
             lensFacing: CameraLensFacing.front,
           ),
-          recordingState:
-              const RecordingActive(elapsed: _sampleRecordingElapsed),
+          recordingState: const RecordingActive(
+            elapsed: _sampleRecordingElapsed,
+          ),
         );
 
         await tester.pumpWidget(
@@ -750,10 +757,7 @@ void main() {
         );
         await tester.pump();
 
-        expect(
-          find.byType(QuickVideoRecordButton),
-          findsOneWidget,
-        );
+        expect(find.byType(QuickVideoRecordButton), findsOneWidget);
         expect(
           tester
               .widget<QuickVideoRecordButton>(

@@ -14,10 +14,7 @@ enum _VectorscopeTarget {
   green(angleDeg: 240.7, color: FilmicColors.hslGreenSwatch),
   yellow(angleDeg: 167.1, color: FilmicColors.hslYellowSwatch);
 
-  const _VectorscopeTarget({
-    required this.angleDeg,
-    required this.color,
-  });
+  const _VectorscopeTarget({required this.angleDeg, required this.color});
 
   final double angleDeg;
   final Color color;
@@ -174,8 +171,10 @@ class VectorscopePainter extends CustomPainter {
       ..addOval(Rect.fromCircle(center: center, radius: radius));
     const tickCount = LayoutConstants.vectorscopePerimeterTickCount;
     const stepRad = LayoutConstants.fullCircleRadians / tickCount;
-    final innerTickRadius =
-        math.max(0.0, radius - LayoutConstants.vectorscopeDegreeTickLengthPx);
+    final innerTickRadius = math.max(
+      0.0,
+      radius - LayoutConstants.vectorscopeDegreeTickLengthPx,
+    );
     for (var i = 0; i < tickCount; i++) {
       final angle = i * stepRad;
       final cosA = math.cos(angle);
@@ -185,10 +184,7 @@ class VectorscopePainter extends CustomPainter {
           center.dx + (innerTickRadius * cosA),
           center.dy - (innerTickRadius * sinA),
         )
-        ..lineTo(
-          center.dx + (radius * cosA),
-          center.dy - (radius * sinA),
-        );
+        ..lineTo(center.dx + (radius * cosA), center.dy - (radius * sinA));
     }
     canvas.drawPath(_outerGridPath, _outerRingPaint);
 
@@ -258,8 +254,10 @@ class VectorscopePainter extends CustomPainter {
           continue;
         }
         final energy = raw.clamp(0.0, 1.0);
-        final bucket = ((energy * _densityBucketCount).ceil() - 1)
-            .clamp(0, _densityBucketCount - 1);
+        final bucket = ((energy * _densityBucketCount).ceil() - 1).clamp(
+          0,
+          _densityBucketCount - 1,
+        );
         _densityBucketPaths[bucket].addRect(
           Rect.fromLTWH(
             leftOrigin + (gx * cellSize),

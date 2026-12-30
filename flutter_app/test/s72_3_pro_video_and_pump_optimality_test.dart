@@ -59,28 +59,28 @@ const String _pumpChannelName = 'co.dmnk.filmic.test/pump_s72_3';
 
 const HardwareCameraCapabilities _proVideoCapabilities =
     HardwareCameraCapabilities(
-  hasCameraHardware: true,
-  supportsRawSensor: true,
-  cameraId: _testCameraId,
-  deviceMake: _testDeviceMake,
-  deviceModel: _testDeviceModel,
-  cfaPattern: _testCfaPattern,
-  sensorWidth: _testSensorWidth,
-  sensorHeight: _testSensorHeight,
-  lensFacing: CameraLensFacing.back,
-  sensorOrientation: SensorMountOrientation.deg90,
-  rawResolutionMode: RawResolutionMode.standard,
-  supportedLogSource: HardwareLogSource.appleLog,
-  supports10BitHdrEncode: true,
-  exposureTimeRangeNs: ExposureTimeRange(
-    minNs: _testMinExpNs,
-    maxNs: _testMaxExpNs,
-  ),
-  isoRange: IsoRange(minIso: _testMinIso, maxIso: _testMaxIso),
-  maxVideoFps: _testMaxVideoFps,
-  supportsOpticalStabilization: true,
-  supportsVideoStabilization: true,
-);
+      hasCameraHardware: true,
+      supportsRawSensor: true,
+      cameraId: _testCameraId,
+      deviceMake: _testDeviceMake,
+      deviceModel: _testDeviceModel,
+      cfaPattern: _testCfaPattern,
+      sensorWidth: _testSensorWidth,
+      sensorHeight: _testSensorHeight,
+      lensFacing: CameraLensFacing.back,
+      sensorOrientation: SensorMountOrientation.deg90,
+      rawResolutionMode: RawResolutionMode.standard,
+      supportedLogSource: HardwareLogSource.appleLog,
+      supports10BitHdrEncode: true,
+      exposureTimeRangeNs: ExposureTimeRange(
+        minNs: _testMinExpNs,
+        maxNs: _testMaxExpNs,
+      ),
+      isoRange: IsoRange(minIso: _testMinIso, maxIso: _testMaxIso),
+      maxVideoFps: _testMaxVideoFps,
+      supportsOpticalStabilization: true,
+      supportsVideoStabilization: true,
+    );
 
 typedef _ConfiguredVideoModeCall = ({
   bool record10BitLog,
@@ -122,9 +122,9 @@ final class _RecordingSpyCameraService extends CrossPlatformCameraService {
 
   @override
   LiveStreamState get liveStreamState => const LiveStreamState(
-        started: true,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
+    started: true,
+    previewRenderMode: PreviewRenderMode.engineFrameStream,
+  );
 
   @override
   Stream<CapturedRgbCameraFrame> get previewFrames => _frames.stream;
@@ -132,23 +132,20 @@ final class _RecordingSpyCameraService extends CrossPlatformCameraService {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      _proVideoCapabilities;
+  }) async => _proVideoCapabilities;
 
   @override
   Future<bool> enableLiveCamera({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   Future<bool> setManualExposure({
     required int exposureTimeNs,
     required int iso,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   Future<bool> configureVideoMode({
@@ -224,17 +221,15 @@ Future<(ProviderContainer, FilmicStudioController)> _mountLiveController(
 CapturedRgbCameraFrame _makeSampleRgbFrame({
   double? audioRmsLinear,
   double? audioPeakLinear,
-}) =>
-    CapturedRgbCameraFrame(
-      width: _frameWidth,
-      height: _frameHeight,
-      rgbBytes: Uint8List.fromList(
-        List<int>.filled(
-            _frameWidth * _frameHeight * _rgbChannels, _midGrayLuma),
-      ),
-      audioRmsLinear: audioRmsLinear,
-      audioPeakLinear: audioPeakLinear,
-    );
+}) => CapturedRgbCameraFrame(
+  width: _frameWidth,
+  height: _frameHeight,
+  rgbBytes: Uint8List.fromList(
+    List<int>.filled(_frameWidth * _frameHeight * _rgbChannels, _midGrayLuma),
+  ),
+  audioRmsLinear: audioRmsLinear,
+  audioPeakLinear: audioPeakLinear,
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -294,8 +289,9 @@ void main() {
     test(
       'entering video mode and changing ProVideoFrameRate sync exact chosen fps to native configureVideoMode',
       () async {
-        final tempDir =
-            Directory.systemTemp.createTempSync('filmic_s72_3_fps_sync_');
+        final tempDir = Directory.systemTemp.createTempSync(
+          'filmic_s72_3_fps_sync_',
+        );
         addTearDown(() => tempDir.deleteSync(recursive: true));
         final camera = _RecordingSpyCameraService(
           clipPath: '${tempDir.path}/$_palClipFilename',
@@ -376,7 +372,7 @@ void main() {
             }
             return null;
           },
-          invokeMap: (_, __) async => const <Object?, Object?>{},
+          invokeMap: (_, _) async => const <Object?, Object?>{},
           resolveCaptureCacheDir: () async => Directory.systemTemp,
           grabCurrentRgbFrame: () => null,
         );
@@ -398,8 +394,9 @@ void main() {
         recorder.cancelActiveRecording();
 
         // 4. Controller live path: Auto+AE -> Auto+Manual -> 180deg -> 90deg / 270deg / 360deg.
-        final tempDir =
-            Directory.systemTemp.createTempSync('filmic_s72_3_shutter_wire_');
+        final tempDir = Directory.systemTemp.createTempSync(
+          'filmic_s72_3_shutter_wire_',
+        );
         addTearDown(() => tempDir.deleteSync(recursive: true));
         final camera = _RecordingSpyCameraService(
           clipPath: '${tempDir.path}/$_palClipFilename',
@@ -477,8 +474,9 @@ void main() {
       test(
         'live video frame with audio telemetry emits ONE atomic state update and preserves audioMutedByPermission',
         () async {
-          final tempDir =
-              Directory.systemTemp.createTempSync('filmic_s72_3_atomic_rec_');
+          final tempDir = Directory.systemTemp.createTempSync(
+            'filmic_s72_3_atomic_rec_',
+          );
           addTearDown(() => tempDir.deleteSync(recursive: true));
           final camera = _RecordingSpyCameraService(
             clipPath: '${tempDir.path}/$_palClipFilename',
@@ -489,16 +487,19 @@ void main() {
           controller.setCaptureMode(CaptureMode.video);
           await controller.startVideoCapture();
 
-          final startedRec =
-              container.read(filmicStudioControllerProvider).recordingState;
+          final startedRec = container
+              .read(filmicStudioControllerProvider)
+              .recordingState;
           expect(startedRec, isA<RecordingActive>());
           expect(
-              (startedRec as RecordingActive).audioMutedByPermission, isTrue);
+            (startedRec as RecordingActive).audioMutedByPermission,
+            isTrue,
+          );
 
           var stateEmissionCount = 0;
           final sub = container.listen<FilmicStudioState>(
             filmicStudioControllerProvider,
-            (_, __) => stateEmissionCount += 1,
+            (_, _) => stateEmissionCount += 1,
           );
           addTearDown(sub.close);
 
@@ -549,9 +550,9 @@ void main() {
           );
 
           controller.advanceRecordingElapsed(_manualElapsedOverride);
-          final afterOverride = container
-              .read(filmicStudioControllerProvider)
-              .recordingState as RecordingActive;
+          final afterOverride =
+              container.read(filmicStudioControllerProvider).recordingState
+                  as RecordingActive;
           expect(afterOverride.elapsed, _manualElapsedOverride);
           expect(afterOverride.audioMutedByPermission, isTrue);
 
@@ -561,8 +562,7 @@ void main() {
     },
   );
 
-  group('Track S72.3 — EngineFrameStreamPump Zero-Spin Offscreen Pause Gate',
-      () {
+  group('Track S72.3 — EngineFrameStreamPump Zero-Spin Offscreen Pause Gate', () {
     testWidgets(
       'setPausedOffscreen(true) parks pump on Completer with 0 polls and 0 scheduled timers, resuming immediately on unpause or stop',
       (tester) async {

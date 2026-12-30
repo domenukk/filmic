@@ -44,8 +44,8 @@ class RangefinderVulcaniteTexturePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(
-          covariant RangefinderVulcaniteTexturePainter oldDelegate) =>
-      false;
+    covariant RangefinderVulcaniteTexturePainter oldDelegate,
+  ) => false;
 }
 
 /// Downsamples 256-bin luminance & RGB histograms into a compact 64-bin
@@ -161,6 +161,6 @@ class RangefinderTopPlateHistogramPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(
-          covariant RangefinderTopPlateHistogramPainter oldDelegate) =>
-      oldDelegate.scopes != scopes;
+    covariant RangefinderTopPlateHistogramPainter oldDelegate,
+  ) => oldDelegate.scopes != scopes;
 }

@@ -187,10 +187,12 @@ class _FilmLabHeaderBarState extends State<FilmLabHeaderBar> {
   }
 
   int _countScrollableActions(FilmicStudioState studioState) {
-    final isGradingItem = studioState.filmLabGradesSelectedPhoto &&
+    final isGradingItem =
+        studioState.filmLabGradesSelectedPhoto &&
         (studioState.selectedCapture != null ||
             studioState.selectedVideoClip != null);
-    final showUndoRedo = isGradingItem ||
+    final showUndoRedo =
+        isGradingItem ||
         studioState.editHistory.entries.length > 1 ||
         widget.showHistoryPanel;
     final showHistoryStack = widget.showHistoryPanel;
@@ -205,24 +207,27 @@ class _FilmLabHeaderBarState extends State<FilmLabHeaderBar> {
   Widget build(BuildContext context) {
     final studioState = widget.studioState;
     final controller = widget.controller;
-    final activeTitle = (widget.activeSectionTitle != null &&
+    final activeTitle =
+        (widget.activeSectionTitle != null &&
             widget.activeSectionTitle!.trim().isNotEmpty)
         ? widget.activeSectionTitle!
         : (widget.showHistoryPanel
-            ? FilmicFilmLabStrings.filmLabHistorySheetTitle
-            : studioState.activeFilmLabSection.title);
+              ? FilmicFilmLabStrings.filmLabHistorySheetTitle
+              : studioState.activeFilmLabSection.title);
     final selectedVideo = studioState.filmLabGradesSelectedPhoto
         ? studioState.selectedVideoClip
         : null;
     final selectedPhoto =
         studioState.filmLabGradesSelectedPhoto && selectedVideo == null
-            ? studioState.selectedCapture
-            : null;
+        ? studioState.selectedCapture
+        : null;
     final isGradingPhoto = selectedPhoto != null || selectedVideo != null;
-    final showLiveReset = !isGradingPhoto &&
+    final showLiveReset =
+        !isGradingPhoto &&
         FilmLabHeaderBar.hasLiveStockModifications(studioState);
     final showTrailingReset = isGradingPhoto || showLiveReset;
-    final canSaveAsNewRender = (selectedVideo != null &&
+    final canSaveAsNewRender =
+        (selectedVideo != null &&
             !selectedVideo.isLogOnly &&
             !selectedVideo.isDeveloping) ||
         (selectedPhoto != null &&
@@ -233,46 +238,50 @@ class _FilmLabHeaderBarState extends State<FilmLabHeaderBar> {
       builder: (context, constraints) {
         final localWidth =
             constraints.maxWidth.isFinite && constraints.maxWidth > 0.0
-                ? constraints.maxWidth
-                : MediaQuery.sizeOf(context).width;
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
         final trailingCommitCount =
             (isGradingPhoto ? 1 : 0) + (canSaveAsNewRender ? 1 : 0);
         final isCompactHeader =
             localWidth < FilmLabHeaderBar._compactHeaderWidthThreshold;
-        final isDenseEditHeader = trailingCommitCount >= 1 &&
+        final isDenseEditHeader =
+            trailingCommitCount >= 1 &&
             localWidth < FilmLabHeaderBar._denseEditHeaderWidthThreshold;
         final isUltraNarrow =
             localWidth < AppConstants.compactDialRowBreakpoint320;
-        final horizontalPad =
-            isCompactHeader ? LayoutConstants.space4 : LayoutConstants.space6;
+        final horizontalPad = isCompactHeader
+            ? LayoutConstants.space4
+            : LayoutConstants.space6;
         final backTargetWidth = isDenseEditHeader
             ? FilmLabHeaderBar._denseEditBackTargetWidth
             : (isCompactHeader
-                ? FilmLabHeaderBar._compactBackTargetWidth
-                : LayoutConstants.minTouchTargetSize);
+                  ? FilmLabHeaderBar._compactBackTargetWidth
+                  : LayoutConstants.minTouchTargetSize);
         final compactSlotWidth = isDenseEditHeader
             ? FilmLabHeaderBar._denseEditActionSlotWidth
             : (isCompactHeader
-                ? FilmLabHeaderBar._compactActionSlotWidth
-                : LayoutConstants.minTouchTargetSize);
+                  ? FilmLabHeaderBar._compactActionSlotWidth
+                  : LayoutConstants.minTouchTargetSize);
         final pinnedResetWidth = isDenseEditHeader
             ? FilmLabHeaderBar._pinnedTrailingCompactWidth
             : compactSlotWidth;
         final minTitleW = isUltraNarrow
             ? FilmLabHeaderBar._ultraNarrowTitleTapWidth
             : (trailingCommitCount >= 1
-                ? FilmLabHeaderBar._denseEditTitleTapWidth
-                : FilmLabHeaderBar._minTitleTapWidth);
+                  ? FilmLabHeaderBar._denseEditTitleTapWidth
+                  : FilmLabHeaderBar._minTitleTapWidth);
         final innerWidth = math.max(0.0, localWidth - (horizontalPad * 2.0));
         const labeledCommitMinWidth = 560.0;
         const labeledCommitSlotWidth = 76.0;
         final showLabeledCommitPills = localWidth >= labeledCommitMinWidth;
-        final commitUnitWidth =
-            showLabeledCommitPills ? labeledCommitSlotWidth : pinnedResetWidth;
+        final commitUnitWidth = showLabeledCommitPills
+            ? labeledCommitSlotWidth
+            : pinnedResetWidth;
         final resetReserve = showTrailingReset
             ? (pinnedResetWidth + LayoutConstants.space2)
             : 0.0;
-        final pinnedTrailingReserve = resetReserve +
+        final pinnedTrailingReserve =
+            resetReserve +
             trailingCommitCount * (commitUnitWidth + LayoutConstants.space2);
         final minActionsFloor = widget.onToggleSideDockOverlay != null
             ? math.max(compactSlotWidth, LayoutConstants.minTouchTargetSize)
@@ -292,7 +301,8 @@ class _FilmLabHeaderBarState extends State<FilmLabHeaderBar> {
                 LayoutConstants.minTouchTargetSize - compactSlotWidth,
               )
             : 0.0;
-        final estimatedActionsWidth = (actionCount * compactSlotWidth) +
+        final estimatedActionsWidth =
+            (actionCount * compactSlotWidth) +
             overlayToggleExtraWidth +
             LayoutConstants.space2;
         final needsScrollFade = estimatedActionsWidth > maxActionsWidth;
@@ -429,7 +439,8 @@ class _FilmLabHeaderBarState extends State<FilmLabHeaderBar> {
     FilmicStudioState studioState, {
     required double minWidth,
   }) {
-    final returnsToDarkroom = studioState.filmLabGradesSelectedPhoto &&
+    final returnsToDarkroom =
+        studioState.filmLabGradesSelectedPhoto &&
         (studioState.selectedCapture != null ||
             studioState.selectedVideoClip != null);
     final label = returnsToDarkroom
@@ -478,10 +489,12 @@ class _FilmLabHeaderBarState extends State<FilmLabHeaderBar> {
     FilmicStudioController controller, {
     required double compactMinWidth,
   }) {
-    final isGradingPhoto = studioState.filmLabGradesSelectedPhoto &&
+    final isGradingPhoto =
+        studioState.filmLabGradesSelectedPhoto &&
         (studioState.selectedCapture != null ||
             studioState.selectedVideoClip != null);
-    final showUndoRedo = isGradingPhoto ||
+    final showUndoRedo =
+        isGradingPhoto ||
         studioState.editHistory.entries.length > 1 ||
         widget.showHistoryPanel;
     final showHistoryStack = widget.showHistoryPanel;
@@ -501,10 +514,7 @@ class _FilmLabHeaderBarState extends State<FilmLabHeaderBar> {
           ),
         ],
         if (showHistoryStack)
-          _buildHistoryButton(
-            studioState,
-            compactMinWidth: compactMinWidth,
-          ),
+          _buildHistoryButton(studioState, compactMinWidth: compactMinWidth),
         _buildSplitCompareButton(
           studioState,
           controller,
@@ -541,78 +551,68 @@ class _FilmLabHeaderBarState extends State<FilmLabHeaderBar> {
     required Widget Function(Color color) iconBuilder,
     required VoidCallback onStep,
     VoidCallback? onLongPress,
-  }) =>
-      _HeaderAdaptiveActionButton(
-        buttonKey: buttonKey,
-        tooltip: tooltip,
-        isActive: false,
-        compactMinWidth: compactMinWidth,
-        icon: iconBuilder(
-          canStep
-              ? FilmicColors.seleniumSecondary
-              : FilmicColors.engravingMuted,
-        ),
-        onTap: () {
-          if (canStep) {
-            onStep();
-          }
-        },
-        onLongPress: onLongPress,
-      );
+  }) => _HeaderAdaptiveActionButton(
+    buttonKey: buttonKey,
+    tooltip: tooltip,
+    isActive: false,
+    compactMinWidth: compactMinWidth,
+    icon: iconBuilder(
+      canStep ? FilmicColors.seleniumSecondary : FilmicColors.engravingMuted,
+    ),
+    onTap: () {
+      if (canStep) {
+        onStep();
+      }
+    },
+    onLongPress: onLongPress,
+  );
 
   Widget _buildUndoButton(
     FilmicStudioState studioState,
     FilmicStudioController controller, {
     required double compactMinWidth,
-  }) =>
-      _buildHistoryStepButton(
-        buttonKey: FilmicFilmLabKeys.filmLabUndoButton,
-        tooltip: FilmicFilmLabStrings.editHistoryUndoTooltip,
-        canStep: studioState.canUndoEdit,
-        compactMinWidth: compactMinWidth,
-        iconBuilder: (color) => UndoVectorIcon(
-          size: LayoutConstants.toolbarIconSize,
-          color: color,
-        ),
-        onStep: controller.undoEdit,
-        onLongPress: widget.onToggleHistoryPanel,
-      );
+  }) => _buildHistoryStepButton(
+    buttonKey: FilmicFilmLabKeys.filmLabUndoButton,
+    tooltip: FilmicFilmLabStrings.editHistoryUndoTooltip,
+    canStep: studioState.canUndoEdit,
+    compactMinWidth: compactMinWidth,
+    iconBuilder: (color) =>
+        UndoVectorIcon(size: LayoutConstants.toolbarIconSize, color: color),
+    onStep: controller.undoEdit,
+    onLongPress: widget.onToggleHistoryPanel,
+  );
 
   Widget _buildRedoButton(
     FilmicStudioState studioState,
     FilmicStudioController controller, {
     required double compactMinWidth,
-  }) =>
-      _buildHistoryStepButton(
-        buttonKey: FilmicFilmLabKeys.filmLabRedoButton,
-        tooltip: FilmicFilmLabStrings.editHistoryRedoTooltip,
-        canStep: studioState.canRedoEdit,
-        compactMinWidth: compactMinWidth,
-        iconBuilder: (color) => RedoVectorIcon(
-          size: LayoutConstants.toolbarIconSize,
-          color: color,
-        ),
-        onStep: controller.redoEdit,
-      );
+  }) => _buildHistoryStepButton(
+    buttonKey: FilmicFilmLabKeys.filmLabRedoButton,
+    tooltip: FilmicFilmLabStrings.editHistoryRedoTooltip,
+    canStep: studioState.canRedoEdit,
+    compactMinWidth: compactMinWidth,
+    iconBuilder: (color) =>
+        RedoVectorIcon(size: LayoutConstants.toolbarIconSize, color: color),
+    onStep: controller.redoEdit,
+  );
 
   Widget _buildHistoryButton(
     FilmicStudioState studioState, {
     required double compactMinWidth,
-  }) =>
-      _HeaderAdaptiveActionButton(
-        buttonKey: FilmicFilmLabKeys.filmLabHistoryButton,
-        tooltip: FilmicFilmLabStrings.editHistoryListTooltip,
-        isActive: widget.showHistoryPanel,
-        suppressTooltip: widget.showHistoryPanel,
-        compactMinWidth: compactMinWidth,
-        icon: HistoryStackVectorIcon(
-          size: LayoutConstants.toolbarIconSize,
-          color: widget.showHistoryPanel
-              ? FilmicColors.silverHalidePrimary
-              : FilmicColors.seleniumSecondary,
-        ),
-        onTap: widget.onToggleHistoryPanel,
-      );
+  }) => _HeaderAdaptiveActionButton(
+    buttonKey: FilmicFilmLabKeys.filmLabHistoryButton,
+    tooltip: FilmicFilmLabStrings.editHistoryListTooltip,
+    isActive: widget.showHistoryPanel,
+    suppressTooltip: widget.showHistoryPanel,
+    compactMinWidth: compactMinWidth,
+    icon: HistoryStackVectorIcon(
+      size: LayoutConstants.toolbarIconSize,
+      color: widget.showHistoryPanel
+          ? FilmicColors.silverHalidePrimary
+          : FilmicColors.seleniumSecondary,
+    ),
+    onTap: widget.onToggleHistoryPanel,
+  );
 
   Widget _buildRevertPhotoButton(
     FilmicStudioState studioState,

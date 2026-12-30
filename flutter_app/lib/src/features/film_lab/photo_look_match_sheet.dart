@@ -166,12 +166,12 @@ class _PhotoLookMatchControlsState
         });
         return;
       }
-      final cubeText =
-          await const FilmicBridgeService().fitCubeLutFromBeforeAfterPhotos(
-        beforeBytes: before.bytes,
-        afterBytes: after.bytes,
-        title: GradingToolsStrings.matchedPairLookDefaultTitle,
-      );
+      final cubeText = await const FilmicBridgeService()
+          .fitCubeLutFromBeforeAfterPhotos(
+            beforeBytes: before.bytes,
+            afterBytes: after.bytes,
+            title: GradingToolsStrings.matchedPairLookDefaultTitle,
+          );
       if (!mounted) {
         return;
       }
@@ -323,8 +323,9 @@ class _PhotoLookMatchControlsState
                 Container(
                   width: _paletteSwatchDiameter,
                   height: _paletteSwatchDiameter,
-                  margin:
-                      const EdgeInsets.only(right: _paletteSwatchTrailingGap),
+                  margin: const EdgeInsets.only(
+                    right: _paletteSwatchTrailingGap,
+                  ),
                   decoration: BoxDecoration(
                     color: _parseHexSwatch(hex),
                     shape: BoxShape.circle,

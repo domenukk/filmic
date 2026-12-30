@@ -5,10 +5,9 @@ part of '../camera_feed_web.dart';
 extension PlatformWebCameraControlsX on PlatformWebCameraController {
   Future<bool> _onActiveTrack(
     Future<bool> Function(web.MediaStreamTrack? track) action,
-  ) =>
-      _driverOverride != null
-          ? Future<bool>.value(true)
-          : action(_activeVideoTrack());
+  ) => _driverOverride != null
+      ? Future<bool>.value(true)
+      : action(_activeVideoTrack());
 
   void _disarmWebAfAssistPulse() {
     final hadTimer = _afAssistPulseTimer != null;
@@ -24,7 +23,8 @@ extension PlatformWebCameraControlsX on PlatformWebCameraController {
   }
 
   Future<void> _pulseWebAfAssistIfEligible(web.MediaStreamTrack? track) async {
-    final eligible = !_videoRecorderService.isRecording &&
+    final eligible =
+        !_videoRecorderService.isRecording &&
         _afAssistLight.isEnabled &&
         _flashMode != FlashMode.torch &&
         _capabilities.supportsTorch;
@@ -53,33 +53,32 @@ extension PlatformWebCameraControlsX on PlatformWebCameraController {
     required int sensorRight,
     required int sensorBottom,
     bool continuousTracking = false,
-  }) =>
-      _onActiveTrack((t) async {
-        final clampedX = normX.clamp(
-          WebCameraConstraintsService.minNormalizedCoord,
-          WebCameraConstraintsService.maxNormalizedCoord,
-        );
-        final clampedY = normY.clamp(
-          WebCameraConstraintsService.minNormalizedCoord,
-          WebCameraConstraintsService.maxNormalizedCoord,
-        );
-        _pinnedTapFocusPoint = continuousTracking ? null : (clampedX, clampedY);
-        if (!continuousTracking) {
-          _aeAfExplicitlyLocked = false;
-          _halfPressTransientLock = false;
-          if (!_manualExposureActive) {
-            _boundedAeTracker.resetTrackState();
-          }
-          await _pulseWebAfAssistIfEligible(t);
-        }
-        return _constraintsService.setFocusMeteringPoint(
-          t,
-          normX: clampedX,
-          normY: clampedY,
-          continuousTracking: continuousTracking,
-          preserveManualExposure: _manualExposureActive,
-        );
-      });
+  }) => _onActiveTrack((t) async {
+    final clampedX = normX.clamp(
+      WebCameraConstraintsService.minNormalizedCoord,
+      WebCameraConstraintsService.maxNormalizedCoord,
+    );
+    final clampedY = normY.clamp(
+      WebCameraConstraintsService.minNormalizedCoord,
+      WebCameraConstraintsService.maxNormalizedCoord,
+    );
+    _pinnedTapFocusPoint = continuousTracking ? null : (clampedX, clampedY);
+    if (!continuousTracking) {
+      _aeAfExplicitlyLocked = false;
+      _halfPressTransientLock = false;
+      if (!_manualExposureActive) {
+        _boundedAeTracker.resetTrackState();
+      }
+      await _pulseWebAfAssistIfEligible(t);
+    }
+    return _constraintsService.setFocusMeteringPoint(
+      t,
+      normX: clampedX,
+      normY: clampedY,
+      continuousTracking: continuousTracking,
+      preserveManualExposure: _manualExposureActive,
+    );
+  });
 
   /// Applies W3C Image Capture `exposureCompensation` constraint (`S5`).
   Future<bool> setExposureBias(double evStops) =>
@@ -205,46 +204,45 @@ extension PlatformWebCameraControlsX on PlatformWebCameraController {
   /// Feeds a live ungraded preview luma sample (`[0.0, 255.0]`) into `_boundedAeTracker` (`S31.2`).
   Future<bool> sampleWebPreviewLuma(double meanLumaY) =>
       (_driverOverride != null ||
-              !_streaming ||
-              _manualExposureActive ||
-              _aeAfExplicitlyLocked ||
-              _pinnedTapFocusPoint != null)
-          ? Future<bool>.value(false)
-          : _constraintsService.sampleBoundedTrackLuma(
-              _activeVideoTrack(),
-              tracker: _boundedAeTracker,
-              meanLumaY: meanLumaY,
-              expRange: _capabilities.exposureTimeRangeNs,
-              isoRange: _capabilities.isoRange,
-              defaultExposureNs:
-                  PlatformWebCameraController._defaultWebMeteredExposureNs,
-              defaultIso: PlatformWebCameraController._defaultWebMeteredIso,
-              restoreContinuous: _restoreContinuousWebExposure,
-            );
+          !_streaming ||
+          _manualExposureActive ||
+          _aeAfExplicitlyLocked ||
+          _pinnedTapFocusPoint != null)
+      ? Future<bool>.value(false)
+      : _constraintsService.sampleBoundedTrackLuma(
+          _activeVideoTrack(),
+          tracker: _boundedAeTracker,
+          meanLumaY: meanLumaY,
+          expRange: _capabilities.exposureTimeRangeNs,
+          isoRange: _capabilities.isoRange,
+          defaultExposureNs:
+              PlatformWebCameraController._defaultWebMeteredExposureNs,
+          defaultIso: PlatformWebCameraController._defaultWebMeteredIso,
+          restoreContinuous: _restoreContinuousWebExposure,
+        );
 
   /// Half-presses the shutter on web by pulsing AF-assist (if enabled) and triggering AF lock (`S6`).
   Future<bool> prepareShutterHalfPress() async => switch (_driverOverride) {
-        final ZslTextureCameraDriver zsl => zsl.prepareShutterHalfPress(),
-        final HardwareCameraDriver _ => Future<bool>.value(true),
-        null => () async {
-            final track = _activeVideoTrack();
-            await _pulseWebAfAssistIfEligible(track);
-            if (_aeAfExplicitlyLocked) return true;
-            if (!_capabilities.supportsAeLock &&
-                !_capabilities.supportsAfLock) {
-              debugPrint(
-                '[PlatformWebCameraController] prepareShutterHalfPress skipped: track lacks AE/AF lock capability',
-              );
-              return false;
-            }
-            _halfPressTransientLock = true;
-            return _constraintsService.setAeAfLock(
-              track,
-              locked: true,
-              preserveManualExposure: _manualExposureActive,
-            );
-          }(),
-      };
+    final ZslTextureCameraDriver zsl => zsl.prepareShutterHalfPress(),
+    final HardwareCameraDriver _ => Future<bool>.value(true),
+    null => () async {
+      final track = _activeVideoTrack();
+      await _pulseWebAfAssistIfEligible(track);
+      if (_aeAfExplicitlyLocked) return true;
+      if (!_capabilities.supportsAeLock && !_capabilities.supportsAfLock) {
+        debugPrint(
+          '[PlatformWebCameraController] prepareShutterHalfPress skipped: track lacks AE/AF lock capability',
+        );
+        return false;
+      }
+      _halfPressTransientLock = true;
+      return _constraintsService.setAeAfLock(
+        track,
+        locked: true,
+        preserveManualExposure: _manualExposureActive,
+      );
+    }(),
+  };
 
   /// Cancels an aborted shutter half-press AF/AE/AWB lock on web (`AF-15`).
   Future<bool> cancelShutterHalfPress() async {
@@ -280,12 +278,10 @@ extension PlatformWebCameraControlsX on PlatformWebCameraController {
   /// Releases the shutter on web (`S6`).
   Future<CapturedPhotoBatch?> releaseShutterFromZslRing(
     HardwareCaptureRequest request,
-  ) =>
-      switch (_driverOverride) {
-        final ZslTextureCameraDriver zsl =>
-          zsl.releaseShutterFromZslRing(request),
-        _ => captureStillPhoto(request),
-      };
+  ) => switch (_driverOverride) {
+    final ZslTextureCameraDriver zsl => zsl.releaseShutterFromZslRing(request),
+    _ => captureStillPhoto(request),
+  };
 
   /// Broadcasts an externally provided RGB preview frame to active subscribers
   /// and samples ungraded luma via Rust [computeLiveScopes] for bounded-AE recovery.
@@ -329,8 +325,8 @@ extension PlatformWebCameraControlsX on PlatformWebCameraController {
       currentWidth: _width,
       currentHeight: _height,
       cropFactor: 1.0,
-      sensorFocusDistanceDiopters:
-          _constraintsService.readTrackFocusDistanceDiopters(track),
+      sensorFocusDistanceDiopters: _constraintsService
+          .readTrackFocusDistanceDiopters(track),
     );
     if (frame != null && (_width != frame.width || _height != frame.height)) {
       _width = frame.width;
@@ -361,9 +357,10 @@ extension PlatformWebCameraControlsX on PlatformWebCameraController {
         await _constraintsService.applyBoundedStillCaptureClamp(
           track,
           tracker: _boundedAeTracker,
-          exposureTimeNs: (request.shutterSpeedS *
-                  PlatformWebCameraController._nanosecondsPerSecond)
-              .round(),
+          exposureTimeNs:
+              (request.shutterSpeedS *
+                      PlatformWebCameraController._nanosecondsPerSecond)
+                  .round(),
           iso: request.iso,
           defaultExposureNs:
               PlatformWebCameraController._defaultWebMeteredExposureNs,

@@ -1,9 +1,6 @@
 part of 'filmic_controller.dart';
 
-typedef _ShutterInstant = ({
-  DateTime instant,
-  CaptureTimestamp timestamp,
-});
+typedef _ShutterInstant = ({DateTime instant, CaptureTimestamp timestamp});
 
 /// Delivery-aware capture development, lossless archival DNG compression,
 /// shutter-fire timestamp snapshotting, and temporary burst/multi-exposure
@@ -13,10 +10,7 @@ extension FilmicStudioControllerDeliveryX on FilmicStudioController {
   /// `utcOffsetMinutes`) at the moment the shutter fires.
   _ShutterInstant _snapshotShutterInstant() {
     final now = _clockNow();
-    return (
-      instant: now,
-      timestamp: FmcMediaNaming.captureTimestampFrom(now),
-    );
+    return (instant: now, timestamp: FmcMediaNaming.captureTimestampFrom(now));
   }
 
   /// Builds Rust [CaptureDeliveryOptions] for [format], [quality], and optional [timestamp].
@@ -24,12 +18,11 @@ extension FilmicStudioControllerDeliveryX on FilmicStudioController {
     required PhotoFileFormat format,
     required int quality,
     CaptureTimestamp? timestamp,
-  }) =>
-      CaptureDeliveryOptions(
-        format: format.toRust,
-        quality: quality,
-        captureTimestamp: timestamp,
-      );
+  }) => CaptureDeliveryOptions(
+    format: format.toRust,
+    quality: quality,
+    captureTimestamp: timestamp,
+  );
 
   /// Deletes temporary `cache/captures/*` or OS scratch files excluding [keepPaths].
   void _deleteTempCaptureFiles(
@@ -58,19 +51,18 @@ extension FilmicStudioControllerDeliveryX on FilmicStudioController {
     required PhotoFileFormat format,
     required int quality,
     CaptureTimestamp? captureTimestamp,
-  }) =>
-      developCaptureFileWithDelivery(
-        inputPath: inputPath,
-        outputPhotoPath: outputPhotoPath,
-        recipe: recipe,
-        stockId: stockId,
-        finishing: finishing,
-        delivery: _buildDeliveryOptions(
-          format: format,
-          quality: quality,
-          timestamp: captureTimestamp,
-        ),
-      ).then((delivered) => delivered.developed);
+  }) => developCaptureFileWithDelivery(
+    inputPath: inputPath,
+    outputPhotoPath: outputPhotoPath,
+    recipe: recipe,
+    stockId: stockId,
+    finishing: finishing,
+    delivery: _buildDeliveryOptions(
+      format: format,
+      quality: quality,
+      timestamp: captureTimestamp,
+    ),
+  ).then((delivered) => delivered.developed);
 
   /// Merges and develops a RAW burst or multi-exposure stack via Rust
   /// [`mergeAndDevelopBurstDngFilesWithDelivery`], unconditionally deleting
@@ -86,10 +78,7 @@ extension FilmicStudioControllerDeliveryX on FilmicStudioController {
     required int quality,
     CaptureTimestamp? captureTimestamp,
   }) async {
-    final keep = <String>{
-      outputPhotoPath,
-      if (outputDngPath != null) outputDngPath,
-    };
+    final keep = <String>{outputPhotoPath, ?outputDngPath};
     try {
       final delivered = await mergeAndDevelopBurstDngFilesWithDelivery(
         inputPaths: inputPaths,
@@ -110,11 +99,10 @@ extension FilmicStudioControllerDeliveryX on FilmicStudioController {
     }
   }
 
-  int get _clampedMultiExposureTargetFrames =>
-      _currentState.multiExposureSession.targetFrames.clamp(
-        _minMultiExposureTargetFrames,
-        _maxMultiExposureTargetFrames,
-      );
+  int get _clampedMultiExposureTargetFrames => _currentState
+      .multiExposureSession
+      .targetFrames
+      .clamp(_minMultiExposureTargetFrames, _maxMultiExposureTargetFrames);
 
   bool get _isHardwareLatentMultiExposurePass =>
       _currentState.multiExposureSession.latentFrames.length + 1 <

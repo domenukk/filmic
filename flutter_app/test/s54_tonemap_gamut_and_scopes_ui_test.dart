@@ -60,9 +60,9 @@ class _BracketBurstHardwareDriver implements HardwareCameraDriver {
   static final CapturedRgbCameraFrame _preview = CapturedRgbCameraFrame(
     width: _livePreviewW,
     height: _livePreviewH,
-    rgbBytes: Uint8List(_livePreviewW * _livePreviewH * _rgbChannels)
-      ..fillRange(
-          0, _livePreviewW * _livePreviewH * _rgbChannels, _midGrayByte),
+    rgbBytes: Uint8List(
+      _livePreviewW * _livePreviewH * _rgbChannels,
+    )..fillRange(0, _livePreviewW * _livePreviewH * _rgbChannels, _midGrayByte),
   );
 
   static Uint8List _buildBayerBytes() {
@@ -88,16 +88,14 @@ class _BracketBurstHardwareDriver implements HardwareCameraDriver {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      _caps;
+  }) async => _caps;
 
   @override
   Future<bool> startLiveStream({
     required int targetWidth,
     required int targetHeight,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   CapturedRgbCameraFrame? grabCurrentRgbFrame() => _preview;
@@ -120,7 +118,9 @@ class _BracketBurstHardwareDriver implements HardwareCameraDriver {
     final negatives = List<CapturedNegative>.generate(
       _bracketBurstCount,
       (_) => InMemoryNegative(
-          bytes: Uint8List.fromList(frameBytes), kind: NegativeKind.dng),
+        bytes: Uint8List.fromList(frameBytes),
+        kind: NegativeKind.dng,
+      ),
     );
     return HardwareCameraPhotoPayload(
       tier: HardwareCameraCaptureTier.hardwareBayerBurst16,
@@ -138,12 +138,12 @@ class _BracketBurstHardwareDriver implements HardwareCameraDriver {
 }
 
 Color? _extractBoxColor(Widget widget) => switch (widget) {
-      ColoredBox(:final color) => color,
-      DecoratedBox(decoration: BoxDecoration(:final color)) => color,
-      Container(:final color?) => color,
-      Container(decoration: BoxDecoration(:final color)) => color,
-      _ => null,
-    };
+  ColoredBox(:final color) => color,
+  DecoratedBox(decoration: BoxDecoration(:final color)) => color,
+  Container(:final color?) => color,
+  Container(decoration: BoxDecoration(:final color)) => color,
+  _ => null,
+};
 
 Future<Uint8List> _rasterizePainter(
   WidgetTester tester,
@@ -299,7 +299,9 @@ void _assertLiveScopeModePills(WidgetTester tester) {
     expect(find.byKey(pillKey), findsOneWidget);
     final rect = tester.getRect(find.byKey(pillKey));
     expect(
-        rect.width, greaterThanOrEqualTo(LayoutConstants.minTouchTargetSize));
+      rect.width,
+      greaterThanOrEqualTo(LayoutConstants.minTouchTargetSize),
+    );
     expect(
       rect.height,
       greaterThanOrEqualTo(LayoutConstants.minTouchTargetSize),
@@ -320,10 +322,7 @@ void _assertLiveScopeModePills(WidgetTester tester) {
         matching: find.byType(ScopeModeVectorIcon),
       ),
     );
-    expect(
-      iconWidget.color,
-      equals(FilmicColors.seleniumSecondary),
-    );
+    expect(iconWidget.color, equals(FilmicColors.seleniumSecondary));
   }
 }
 
@@ -407,103 +406,115 @@ Future<void> _verifyScopesViewport(WidgetTester tester, Size viewport) async {
 }
 
 void _registerTonemapTests() {
-  group('S54.2 TonemapCurveMode.sigmoid & Bracket HDR tonemapMode Preservation',
-      () {
-    testWidgets(
-      '1. TonemapCurveMode.sigmoid (id == 3) round-trips fromId and updates recipe.tonemapMode == 3 in RawSensorPanel',
-      (tester) async {
-        expect(TonemapCurveMode.sigmoid.id, equals(_expectedSigmoidId));
-        expect(
-            TonemapCurveMode.sigmoid.code, StringConstants.tonemapSigmoidCode);
-        expect(
-          TonemapCurveMode.sigmoid.label,
-          StringConstants.tonemapSigmoidLabel,
-        );
-        expect(
-          TonemapCurveMode.sigmoid.dynamicRangeEv,
-          _expectedSigmoidDynamicRangeEv,
-        );
-        expect(
-          TonemapCurveMode.fromId(_expectedSigmoidId),
-          TonemapCurveMode.sigmoid,
-        );
+  group(
+    'S54.2 TonemapCurveMode.sigmoid & Bracket HDR tonemapMode Preservation',
+    () {
+      testWidgets(
+        '1. TonemapCurveMode.sigmoid (id == 3) round-trips fromId and updates recipe.tonemapMode == 3 in RawSensorPanel',
+        (tester) async {
+          expect(TonemapCurveMode.sigmoid.id, equals(_expectedSigmoidId));
+          expect(
+            TonemapCurveMode.sigmoid.code,
+            StringConstants.tonemapSigmoidCode,
+          );
+          expect(
+            TonemapCurveMode.sigmoid.label,
+            StringConstants.tonemapSigmoidLabel,
+          );
+          expect(
+            TonemapCurveMode.sigmoid.dynamicRangeEv,
+            _expectedSigmoidDynamicRangeEv,
+          );
+          expect(
+            TonemapCurveMode.fromId(_expectedSigmoidId),
+            TonemapCurveMode.sigmoid,
+          );
 
-        const bridge = FilmicBridgeService();
-        var currentRecipe = bridge.defaultRecipe();
-        expect(currentRecipe.tonemapMode, TonemapCurveMode.agxDefault.toRust());
+          const bridge = FilmicBridgeService();
+          var currentRecipe = bridge.defaultRecipe();
+          expect(
+            currentRecipe.tonemapMode,
+            TonemapCurveMode.agxDefault.toRust(),
+          );
 
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: StatefulBuilder(
-                builder: (context, setState) => SingleChildScrollView(
-                  child: RawSensorPanel(
-                    recipe: currentRecipe,
-                    onUpdateRecipe: (updated) =>
-                        setState(() => currentRecipe = updated),
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: StatefulBuilder(
+                  builder: (context, setState) => SingleChildScrollView(
+                    child: RawSensorPanel(
+                      recipe: currentRecipe,
+                      onUpdateRecipe: (updated) =>
+                          setState(() => currentRecipe = updated),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        );
-        await tester.pump();
+          );
+          await tester.pump();
 
-        final pipelineRow =
-            find.byKey(const Key('s92_sensor_color_pipeline_disclosure'));
-        await tester.ensureVisible(pipelineRow);
-        await tester.tap(pipelineRow);
-        await tester.pump();
-        final sigmoidPill = find.byKey(const Key('raw_tonemap_Sigmoid'));
-        await tester.ensureVisible(sigmoidPill);
-        await tester.pumpAndSettle();
-        await tester.tap(sigmoidPill);
-        await tester.pump();
+          final pipelineRow = find.byKey(
+            const Key('s92_sensor_color_pipeline_disclosure'),
+          );
+          await tester.ensureVisible(pipelineRow);
+          await tester.tap(pipelineRow);
+          await tester.pump();
+          final sigmoidPill = find.byKey(const Key('raw_tonemap_Sigmoid'));
+          await tester.ensureVisible(sigmoidPill);
+          await tester.pumpAndSettle();
+          await tester.tap(sigmoidPill);
+          await tester.pump();
 
-        expect(
-          currentRecipe.tonemapMode,
-          equals(TonemapCurveMode.sigmoid.toRust()),
-        );
-        expect(
-          currentRecipe.typedTonemapMode,
-          equals(TonemapCurveMode.sigmoid),
-        );
-      },
-    );
-
-    test(
-      '2. CaptureMode.bracketHdr3x preserves non-default tonemapMode (ACES, Reinhard & Sigmoid) across synthetic and hardware captures instead of clobbering to 0',
-      () async {
-        final benchContainer = createTestContainer();
-        await selectCalibrationBench(benchContainer);
-        final benchCtrl =
-            benchContainer.read(filmicStudioControllerProvider.notifier);
-
-        for (final expectedMode in const <TonemapCurveMode>[
-          TonemapCurveMode.acesFilmic,
-          TonemapCurveMode.reinhardExtended,
-        ]) {
-          final base =
-              benchContainer.read(filmicStudioControllerProvider).activeRecipe;
-          benchCtrl
-            ..updateRecipe(base.copyWith(tonemapMode: expectedMode.toRust()))
-            ..selectCaptureMode(CaptureMode.bracketHdr3x);
-          await benchCtrl.triggerShutterCapture();
-          await benchCtrl.waitForPendingCaptureFlushes();
-
-          final shot = benchContainer
-              .read(filmicStudioControllerProvider)
-              .capturedRoll
-              .first;
           expect(
-              shot.recipeSnapshot.tonemapMode, equals(expectedMode.toRust()));
-          expect(shot.recipeSnapshot.typedTonemapMode, equals(expectedMode));
-        }
+            currentRecipe.tonemapMode,
+            equals(TonemapCurveMode.sigmoid.toRust()),
+          );
+          expect(
+            currentRecipe.typedTonemapMode,
+            equals(TonemapCurveMode.sigmoid),
+          );
+        },
+      );
 
-        await _verifySigmoidAndHardwareBracketPreservation();
-      },
-    );
-  });
+      test(
+        '2. CaptureMode.bracketHdr3x preserves non-default tonemapMode (ACES, Reinhard & Sigmoid) across synthetic and hardware captures instead of clobbering to 0',
+        () async {
+          final benchContainer = createTestContainer();
+          await selectCalibrationBench(benchContainer);
+          final benchCtrl = benchContainer.read(
+            filmicStudioControllerProvider.notifier,
+          );
+
+          for (final expectedMode in const <TonemapCurveMode>[
+            TonemapCurveMode.acesFilmic,
+            TonemapCurveMode.reinhardExtended,
+          ]) {
+            final base = benchContainer
+                .read(filmicStudioControllerProvider)
+                .activeRecipe;
+            benchCtrl
+              ..updateRecipe(base.copyWith(tonemapMode: expectedMode.toRust()))
+              ..selectCaptureMode(CaptureMode.bracketHdr3x);
+            await benchCtrl.triggerShutterCapture();
+            await benchCtrl.waitForPendingCaptureFlushes();
+
+            final shot = benchContainer
+                .read(filmicStudioControllerProvider)
+                .capturedRoll
+                .first;
+            expect(
+              shot.recipeSnapshot.tonemapMode,
+              equals(expectedMode.toRust()),
+            );
+            expect(shot.recipeSnapshot.typedTonemapMode, equals(expectedMode));
+          }
+
+          await _verifySigmoidAndHardwareBracketPreservation();
+        },
+      );
+    },
+  );
 }
 
 Future<void> _verifyDensityBinRasters(
@@ -525,12 +536,10 @@ Future<void> _verifyDensityBinRasters(
   );
   expect(vectorDensityRgba, isNot(equals(vectorColorRgba)));
 
-  final paradeDensity = List<double>.filled(
-    _paradeLanes * _paradeCols * _paradeRows,
-    0,
-  )
-    ..[4] = _peakDensity
-    ..[(_paradeCols * _paradeRows) + 9] = _peakDensity;
+  final paradeDensity =
+      List<double>.filled(_paradeLanes * _paradeCols * _paradeRows, 0)
+        ..[4] = _peakDensity
+        ..[(_paradeCols * _paradeRows) + 9] = _peakDensity;
   final paradeDensityRgba = await _rasterizePainter(
     tester,
     RgbParadePainter(
@@ -543,8 +552,7 @@ Future<void> _verifyDensityBinRasters(
 }
 
 void _registerScopesUiTests() {
-  group('S54.2 RgbParadePainter, VectorscopePainter & ScopesHudPanel UI Craft',
-      () {
+  group('S54.2 RgbParadePainter, VectorscopePainter & ScopesHudPanel UI Craft', () {
     testWidgets(
       '3. RgbParadePainter and VectorscopePainter render distinct live traces and precomputed density bins',
       (tester) async {

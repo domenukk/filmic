@@ -155,7 +155,8 @@ int _directoryFilesBytesSync(Directory dir) {
     }
   } on FileSystemException catch (err) {
     debugPrint(
-        'StorageMaintenanceIo: directory scan skipped ${dir.path}: $err');
+      'StorageMaintenanceIo: directory scan skipped ${dir.path}: $err',
+    );
   }
   return total;
 }
@@ -227,10 +228,7 @@ Future<RollStorageBreakdown> computePlatformStorageBreakdown({
   var developedPhotosBytes = diskDevelopedBytes;
   if (!sawDiskRollFiles &&
       (activePhotos.isNotEmpty || trashedPhotos.isNotEmpty)) {
-    final allPhotos = <CapturedFrameRecord>[
-      ...activePhotos,
-      ...trashedPhotos,
-    ];
+    final allPhotos = <CapturedFrameRecord>[...activePhotos, ...trashedPhotos];
     rawNegativesBytes = computeDeduplicatedRawNegativeBytes(allPhotos);
     for (final frame in allPhotos) {
       developedPhotosBytes += frame.developed.developedSizeBytes;
@@ -252,11 +250,11 @@ Future<RollStorageBreakdown> computePlatformStorageBreakdown({
   required List<String> cacheDirPaths,
 }) =>
     () => _scanStorageBreakdownSync(
-          rollDirPath: rollDirPath,
-          videoClipIds: videoClipIds,
-          videoCandidatePaths: videoCandidatePaths,
-          cacheDirPaths: cacheDirPaths,
-        );
+      rollDirPath: rollDirPath,
+      videoClipIds: videoClipIds,
+      videoCandidatePaths: videoCandidatePaths,
+      cacheDirPaths: cacheDirPaths,
+    );
 
 int Function() _buildReclaimPrunedTask(
   String rollDirPath,
@@ -273,13 +271,13 @@ int Function() _buildClearTempCachesTask({
   required Set<String> normalizedProtected,
 }) =>
     () => _clearTemporaryAndExportCachesSync(
-          rollDirPath: rollDirPath,
-          exportsNorm: exportsNorm,
-          rollNorm: rollNorm,
-          recipesNorm: recipesNorm,
-          cacheDirPaths: cacheDirPaths,
-          normalizedProtected: normalizedProtected,
-        );
+      rollDirPath: rollDirPath,
+      exportsNorm: exportsNorm,
+      rollNorm: rollNorm,
+      recipesNorm: recipesNorm,
+      cacheDirPaths: cacheDirPaths,
+      normalizedProtected: normalizedProtected,
+    );
 
 (bool, int, int, int, int) _scanStorageBreakdownSync({
   required String rollDirPath,

@@ -9,13 +9,13 @@ double Function() _buildSpotMeterTask({
   required double radiusNorm,
 }) =>
     () => const FilmicBridgeService().computeSpotMeterExposureEv(
-          rgbBytes: rgbBytes,
-          width: width,
-          height: height,
-          normX: normX,
-          normY: normY,
-          radiusNorm: radiusNorm,
-        );
+      rgbBytes: rgbBytes,
+      width: width,
+      height: height,
+      normX: normX,
+      normY: normY,
+      radiusNorm: radiusNorm,
+    );
 
 /// Manual exposure (`SS`/`ISO`/`EV`), `AE·AF L` lock, Manual Focus (`MF`) 5×/10×
 /// Focus Loupe, Zone Focusing hyperfocal snap, and bounded Auto-Exposure (`AE`)
@@ -36,8 +36,8 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
         : null;
     final liveCam =
         (polled != null && polled.rgbBytes.isNotEmpty && polled.width > 0)
-            ? polled
-            : _lastLiveCameraFrame;
+        ? polled
+        : _lastLiveCameraFrame;
     final liveFrame = _currentState.liveFrame;
 
     final Uint8List sourceBytes;
@@ -47,13 +47,14 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
     var sampledGradedFallback = false;
     final decodedLiveCam =
         (liveCam != null && liveCam.width > 0 && liveCam.height > 0)
-            ? BmpRgbDecoder.extractRgb8Frame(
-                liveCam.rgbBytes,
-                width: liveCam.width,
-                height: liveCam.height,
-              )
-            : null;
-    final decodedUngraded = (decodedLiveCam == null &&
+        ? BmpRgbDecoder.extractRgb8Frame(
+            liveCam.rgbBytes,
+            width: liveCam.width,
+            height: liveCam.height,
+          )
+        : null;
+    final decodedUngraded =
+        (decodedLiveCam == null &&
             liveFrame != null &&
             liveFrame.width > 0 &&
             liveFrame.height > 0)
@@ -63,7 +64,8 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
             height: liveFrame.height,
           )
         : null;
-    final decodedGraded = (decodedLiveCam == null &&
+    final decodedGraded =
+        (decodedLiveCam == null &&
             decodedUngraded == null &&
             liveFrame != null &&
             liveFrame.width > 0 &&
@@ -101,9 +103,9 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
         _currentState.hardwareCapabilities.lensFacing == CameraLensFacing.front;
     final unmirroredDx =
         FilmicStudioControllerAfAndManualExposureX._mirrorXForFrontRgb(
-      clampedOffset.dx,
-      isFront: isFront,
-    );
+          clampedOffset.dx,
+          isFront: isFront,
+        );
     final activeCrop = _currentState.framingViewMode == FramingViewMode.cropView
         ? _currentState.effectiveViewfinderCropFactor.clamp(
             LayoutConstants.unscaledCropFactor,
@@ -118,45 +120,51 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
       LayoutConstants.unscaledCropFactor,
       maxMeteringCropFactorClamp,
     );
-    final sampleX = (LayoutConstants.verticalCenterRatio +
-            (unmirroredDx - LayoutConstants.verticalCenterRatio) /
-                remainingCrop)
-        .clamp(0.0, 1.0);
-    final sampleY = (LayoutConstants.verticalCenterRatio +
-            (clampedOffset.dy - LayoutConstants.verticalCenterRatio) /
-                remainingCrop)
-        .clamp(0.0, 1.0);
-    final sampleRadius =
-        (AppConstants.spotMeterPatchRadiusNorm / remainingCrop).clamp(
-      AppConstants.spotMeterMinRadiusNorm,
-      AppConstants.spotMeterPatchRadiusNorm,
-    );
+    final sampleX =
+        (LayoutConstants.verticalCenterRatio +
+                (unmirroredDx - LayoutConstants.verticalCenterRatio) /
+                    remainingCrop)
+            .clamp(0.0, 1.0);
+    final sampleY =
+        (LayoutConstants.verticalCenterRatio +
+                (clampedOffset.dy - LayoutConstants.verticalCenterRatio) /
+                    remainingCrop)
+            .clamp(0.0, 1.0);
+    final sampleRadius = (AppConstants.spotMeterPatchRadiusNorm / remainingCrop)
+        .clamp(
+          AppConstants.spotMeterMinRadiusNorm,
+          AppConstants.spotMeterPatchRadiusNorm,
+        );
 
     if (!isNativeRustOffloadSynchronous &&
         !_captureWorker.runsSynchronouslyInTests) {
       unawaited(
         runNativeRustOffload(
-          _buildSpotMeterTask(
-            rgbBytes: sourceBytes,
-            width: sourceWidth,
-            height: sourceHeight,
-            normX: sampleX,
-            normY: sampleY,
-            radiusNorm: sampleRadius,
-          ),
-        ).then<void>((deltaEv) {
-          if (_session == null || tapEpoch != _focusTapEpoch) {
-            return;
-          }
-          _commitSpotMeterDeltaEv(
-            deltaEv: deltaEv,
-            sampledGradedFallback: sampledGradedFallback,
-            clampedOffset: clampedOffset,
-            tapEpoch: tapEpoch,
-          );
-        }).catchError((Object err) {
-          debugPrint('[FilmicStudioController] async spot-meter failed: $err');
-        }),
+              _buildSpotMeterTask(
+                rgbBytes: sourceBytes,
+                width: sourceWidth,
+                height: sourceHeight,
+                normX: sampleX,
+                normY: sampleY,
+                radiusNorm: sampleRadius,
+              ),
+            )
+            .then<void>((deltaEv) {
+              if (_session == null || tapEpoch != _focusTapEpoch) {
+                return;
+              }
+              _commitSpotMeterDeltaEv(
+                deltaEv: deltaEv,
+                sampledGradedFallback: sampledGradedFallback,
+                clampedOffset: clampedOffset,
+                tapEpoch: tapEpoch,
+              );
+            })
+            .catchError((Object err) {
+              debugPrint(
+                '[FilmicStudioController] async spot-meter failed: $err',
+              );
+            }),
       );
       return;
     }
@@ -188,19 +196,22 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
         _currentState.hardwareCapabilities.exposureCompensationRangeStops;
     final hwAppliesEv =
         _currentState.feedSourceMode != CameraFeedSourceMode.calibrationBench &&
-            !_currentState.filmLabGradesSelectedPhoto &&
-            _currentState.isAutoExposure &&
-            (_currentState.liveCameraStatus is LiveCameraStreaming ||
-                _currentState.hardwareCapabilities.hasCameraHardware) &&
-            hwEvRange.isSupported;
+        !_currentState.filmLabGradesSelectedPhoto &&
+        _currentState.isAutoExposure &&
+        (_currentState.liveCameraStatus is LiveCameraStreaming ||
+            _currentState.hardwareCapabilities.hasCameraHardware) &&
+        hwEvRange.isSupported;
     final alreadyBakedEv = sampledGradedFallback
         ? recipe.exposureCompensation
         : (hwAppliesEv
-            ? recipe.exposureCompensation
-                .clamp(hwEvRange.minEv, hwEvRange.maxEv)
-            : 0.0);
-    final stockDefaultEv =
-        recipe.defaultExposureEv.isFinite ? recipe.defaultExposureEv : 0.0;
+              ? recipe.exposureCompensation.clamp(
+                  hwEvRange.minEv,
+                  hwEvRange.maxEv,
+                )
+              : 0.0);
+    final stockDefaultEv = recipe.defaultExposureEv.isFinite
+        ? recipe.defaultExposureEv
+        : 0.0;
     final pushPullEv = _currentState.filmLabGradesSelectedPhoto
         ? 0.0
         : _currentState.activePushPullStop.exposureEvOffset;
@@ -209,14 +220,15 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
     final rawTargetEv = uncompensatedZoneV + homeEv;
     final quantizedEv =
         uncompensatedZoneV.abs() < LayoutConstants.fineFloatComparisonEpsilon
-            ? homeEv
-            : (rawTargetEv * evThirdStopDivisor).round() / evThirdStopDivisor;
-    final clampedEv = _snapEvToFilmSimHomeIfClose(quantizedEv)
-        .clamp(minHudExposureBiasEv, maxHudExposureBiasEv);
+        ? homeEv
+        : (rawTargetEv * evThirdStopDivisor).round() / evThirdStopDivisor;
+    final clampedEv = _snapEvToFilmSimHomeIfClose(
+      quantizedEv,
+    ).clamp(minHudExposureBiasEv, maxHudExposureBiasEv);
     final targetEv =
         clampedEv.abs() < LayoutConstants.fineFloatComparisonEpsilon
-            ? 0.0
-            : clampedEv;
+        ? 0.0
+        : clampedEv;
     _isSubjectTrackerLatched = false;
     _bridge.resetAfSubjectTracker();
     unawaited(FilmicHapticService.instance.trigger(HapticPattern.evThird));
@@ -364,10 +376,7 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
 
   /// Toggles `AE·AF L` lock on long-press, focusing and metering at [atPoint] first
   /// when locking a new target so the lock binds to the chosen subject (`S5`, `AF-04`).
-  Future<void> toggleAeAfLock({
-    Offset? atPoint,
-    Size? viewportSize,
-  }) async {
+  Future<void> toggleAeAfLock({Offset? atPoint, Size? viewportSize}) async {
     if (!_currentState.canLockAeOrAf) {
       debugPrint(
         '[FilmicStudioController] toggleAeAfLock skipped: camera lacks AE/AF lock capability',
@@ -388,7 +397,7 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
     final reticle = atPoint != null
         ? _clampNormalizedOffset(atPoint)
         : (_currentState.focusExposureHud.focusReticleNormalized ??
-            const Offset(0.5, 0.5));
+              const Offset(0.5, 0.5));
     unawaited(FilmicHapticService.instance.trigger(HapticPattern.afLock));
     final isCalibrationBench =
         _currentState.feedSourceMode == CameraFeedSourceMode.calibrationBench;
@@ -401,18 +410,21 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
         reticle,
         viewportSize: viewportSize,
       );
-      final isFront = _currentState.hardwareCapabilities.lensFacing ==
+      final isFront =
+          _currentState.hardwareCapabilities.lensFacing ==
           CameraLensFacing.front;
       final unmirroredDx =
           FilmicStudioControllerAfAndManualExposureX._mirrorXForFrontRgb(
-              reticle.dx,
-              isFront: isFront);
-      final benchCrop = (_currentState.activeLensRoute?.cropFactor ??
-              LayoutConstants.unscaledCropFactor)
-          .clamp(
-        LayoutConstants.unscaledCropFactor,
-        maxMeteringCropFactorClamp,
-      );
+            reticle.dx,
+            isFront: isFront,
+          );
+      final benchCrop =
+          (_currentState.activeLensRoute?.cropFactor ??
+                  LayoutConstants.unscaledCropFactor)
+              .clamp(
+                LayoutConstants.unscaledCropFactor,
+                maxMeteringCropFactorClamp,
+              );
       final benchScenePoint = Offset(
         (LayoutConstants.verticalCenterRatio +
                 (unmirroredDx - LayoutConstants.verticalCenterRatio) /
@@ -425,8 +437,8 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
       final nextFocusDistanceM = isCalibrationBench
           ? _sampleSyntheticSceneDepthMeters(benchScenePoint)
           : (hasLiveHardwareDiopters
-              ? _currentState.focusDistanceM
-              : _estimateLiveAnchorFocusDistanceMeters(reticle));
+                ? _currentState.focusDistanceM
+                : _estimateLiveAnchorFocusDistanceMeters(reticle));
       final knownHalDistanceM = (isCalibrationBench || hasLiveHardwareDiopters)
           ? nextFocusDistanceM
           : null;
@@ -489,7 +501,8 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
       return;
     }
 
-    final keepAfLocked = _currentState.canTapToFocus &&
+    final keepAfLocked =
+        _currentState.canTapToFocus &&
         (nextLocked || _currentState.focusExposureHud.afLocked);
     if (keepAfLocked) {
       _afLockedAt = _clockNow();
@@ -604,19 +617,21 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
     );
     final activeLoupe = loupe == FocusLoupeMagnification.off
         ? (_currentState.focusExposureHud.activeLoupe ==
-                FocusLoupeMagnification.x10
-            ? FocusLoupeMagnification.x10
-            : FocusLoupeMagnification.x5)
+                  FocusLoupeMagnification.x10
+              ? FocusLoupeMagnification.x10
+              : FocusLoupeMagnification.x5)
         : loupe;
     final caps = _currentState.hardwareCapabilities;
-    final focusScale =
-        FocusScaleMode.fromCalibration(caps.focusDistanceCalibration);
+    final focusScale = FocusScaleMode.fromCalibration(
+      caps.focusDistanceCalibration,
+    );
     final dofZone = _currentState.computeActiveSensorDofZone(
       _bridge,
       focusDistanceMOverride: clampedM,
     );
-    final rawDiopters =
-        AppConstants.isInfinityFocus(clampedM) ? 0.0 : (1.0 / clampedM);
+    final rawDiopters = AppConstants.isInfinityFocus(clampedM)
+        ? 0.0
+        : (1.0 / clampedM);
     final maxDiopters = caps.minFocusDistanceDiopters > 0.0
         ? caps.minFocusDistanceDiopters
         : (1.0 / minManualFocusDistanceM);
@@ -681,7 +696,8 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
   void endManualFocusGesture() {
     _mfLoupeAutoHideTimer?.cancel();
     _mfLoupeAutoHideTimer = null;
-    final restoredSensitivity = _peakingSensitivityBeforeLoupe ??
+    final restoredSensitivity =
+        _peakingSensitivityBeforeLoupe ??
         LayoutConstants.peakingDisabledSensitivity;
     final updatedRecipe = _bridge.sanitize(
       _currentState.activeRecipe.copyWith(
@@ -755,7 +771,8 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
     double? shutterSpeedSeconds,
     int? iso,
   }) async {
-    final requestedSeconds = shutterSpeedSeconds ??
+    final requestedSeconds =
+        shutterSpeedSeconds ??
         (shutterDenominator != null && shutterDenominator > 0
             ? 1.0 / shutterDenominator
             : _currentState.shutterSpeedS);
@@ -790,16 +807,18 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
 
     final isAdjustingShutterOnly =
         (shutterSpeedSeconds != null || shutterDenominator != null) &&
-            iso == null;
-    final isAdjustingIsoOnly = iso != null &&
+        iso == null;
+    final isAdjustingIsoOnly =
+        iso != null &&
         shutterSpeedSeconds == null &&
         shutterDenominator == null;
-    final keepShutterPriority = _currentState.exposureControlMode ==
+    final keepShutterPriority =
+        _currentState.exposureControlMode ==
             ExposureControlMode.shutterPriority &&
         isAdjustingShutterOnly;
     final keepIsoPriority =
         _currentState.exposureControlMode == ExposureControlMode.isoPriority &&
-            isAdjustingIsoOnly;
+        isAdjustingIsoOnly;
 
     _resetDisplayedAutoExposureTimers();
     final syncedEditDoc = _resolveUpdatedEditDocument(sanitized);
@@ -955,8 +974,8 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
     if (!enabled) {
       final nextDial =
           _currentState.activeDial == ManualDialParameter.exposureComp
-              ? ManualDialParameter.shutterSpeed
-              : _currentState.activeDial;
+          ? ManualDialParameter.shutterSpeed
+          : _currentState.activeDial;
       _resetDisplayedAutoExposureTimers();
       _setState(
         _currentState.copyWith(
@@ -983,8 +1002,8 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
     final maxEv = hwEvRange.maxEv > 0.0
         ? math.min(maxHudExposureBiasEv, hwEvRange.maxEv)
         : maxHudExposureBiasEv;
-    final nextExposureBiasEv =
-        _currentState.activeRecipe.exposureCompensation.clamp(minEv, maxEv);
+    final nextExposureBiasEv = _currentState.activeRecipe.exposureCompensation
+        .clamp(minEv, maxEv);
     final sanitized = _bridge.sanitize(
       _currentState.activeRecipe.copyWith(
         exposureTimeNs: BigInt.from(autoShutterNs),
@@ -999,9 +1018,9 @@ extension FilmicStudioControllerManualExposureX on FilmicStudioController {
     );
     final nextDial =
         (_currentState.activeDial == ManualDialParameter.shutterSpeed ||
-                _currentState.activeDial == ManualDialParameter.isoSensitivity)
-            ? ManualDialParameter.exposureComp
-            : _currentState.activeDial;
+            _currentState.activeDial == ManualDialParameter.isoSensitivity)
+        ? ManualDialParameter.exposureComp
+        : _currentState.activeDial;
     _resetDisplayedAutoExposureTimers();
     final syncedEditDoc = _resolveUpdatedEditDocument(sanitized);
     _setState(

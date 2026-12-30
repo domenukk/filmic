@@ -60,17 +60,13 @@ Future<void> runPersistenceWhileStreamingChecks(
 ) async {
   const section = 'persist-live';
   s.controller.setExposureCompensation(_persistedEv);
-  final evWritten = await waitUntil(
-    s.tester,
-    () {
-      final ev = _settingsDouble(
-        _readSettings(sandbox),
-        StorageConstants.exposureBiasEvKey,
-      );
-      return ev != null && (ev - _persistedEv).abs() < _evTolerance;
-    },
-    timeout: _persistTimeout,
-  );
+  final evWritten = await waitUntil(s.tester, () {
+    final ev = _settingsDouble(
+      _readSettings(sandbox),
+      StorageConstants.exposureBiasEvKey,
+    );
+    return ev != null && (ev - _persistedEv).abs() < _evTolerance;
+  }, timeout: _persistTimeout);
   r.check(
     evWritten,
     section,
@@ -177,8 +173,11 @@ Future<DeviceSession> runRestartChecks(
     section,
     'pinch zoom mode normalizes and restores cleanly (${state.pinchZoomMode.name})',
   );
-  r.check(state.gridMode == grid, section,
-      'grid restored (${state.gridMode.name})');
+  r.check(
+    state.gridMode == grid,
+    section,
+    'grid restored (${state.gridMode.name})',
+  );
   r.check(
     state.effectiveLiveOrCaptureRecipe.exposureCompensation.abs() <
             _evTolerance ||
@@ -303,21 +302,18 @@ Future<void> runDarkroomEditChecks(
     'editing the photo EV and crop leaves the live camera EV alone',
   );
   s.controller.finishPhotoEdit(keepChanges: true);
-  final committed = await waitUntil(
-    s.tester,
-    () {
-      final record =
-          s.state.capturedRoll.where((p) => p.id == photoId).firstOrNull;
-      return record != null &&
-          !record.isDeveloping &&
-          (record.cropFactor - editedCropFactor).abs() < _evTolerance &&
-          (record.recipeSnapshot.exposureCompensation -
-                      (photoEvBefore + _photoEditEvDelta))
-                  .abs() <
-              _evTolerance;
-    },
-    timeout: _editTimeout,
-  );
+  final committed = await waitUntil(s.tester, () {
+    final record = s.state.capturedRoll
+        .where((p) => p.id == photoId)
+        .firstOrNull;
+    return record != null &&
+        !record.isDeveloping &&
+        (record.cropFactor - editedCropFactor).abs() < _evTolerance &&
+        (record.recipeSnapshot.exposureCompensation -
+                    (photoEvBefore + _photoEditEvDelta))
+                .abs() <
+            _evTolerance;
+  }, timeout: _editTimeout);
   r.check(
     committed,
     section,
@@ -335,5 +331,8 @@ Future<void> runDarkroomEditChecks(
   s.controller.selectWorkspace(WorkspaceTab.viewfinder);
   await pumpFor(s.tester, _workspaceSettle);
   r.check(
-      await _framesFlow(s, meter), section, 'viewfinder resumes after editing');
+    await _framesFlow(s, meter),
+    section,
+    'viewfinder resumes after editing',
+  );
 }

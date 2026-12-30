@@ -97,10 +97,12 @@ extension FilmicStudioControllerExposureAndFramesX on FilmicStudioController {
     final slowestS = effectiveLimits.reciprocalFocalMinShutter
         ? _currentState.autoExposureGuardrails.effectiveSlowestShutterS(focalMm)
         : effectiveLimits.minShutterSpeedS;
-    final minExpNs =
-        fastestS > 0.0 ? (fastestS * nanosecondsPerSecond).round() : 0;
-    final maxExpNs =
-        slowestS > 0.0 ? (slowestS * nanosecondsPerSecond).round() : 0;
+    final minExpNs = fastestS > 0.0
+        ? (fastestS * nanosecondsPerSecond).round()
+        : 0;
+    final maxExpNs = slowestS > 0.0
+        ? (slowestS * nanosecondsPerSecond).round()
+        : 0;
     unawaited(
       _cameraService.setAutoExposureLimits(
         minExposureTimeNs: minExpNs,
@@ -144,7 +146,8 @@ extension FilmicStudioControllerExposureAndFramesX on FilmicStudioController {
     if (lastFrame != null &&
         ((lastFrame.sensorExposureTimeNs ?? 0) > 0 ||
             (lastFrame.sensorIso ?? 0) > 0)) {
-      final expNs = lastFrame.sensorExposureTimeNs ??
+      final expNs =
+          lastFrame.sensorExposureTimeNs ??
           (_currentState.shutterSpeedS * nanosecondsPerSecond).round();
       final iso = lastFrame.sensorIso ?? _currentState.activeRecipe.iso;
       _applyBoundedExposureSolution(
@@ -260,7 +263,8 @@ extension FilmicStudioControllerExposureAndFramesX on FilmicStudioController {
 
   CapturedFrameRecord? get _activeScopedFrameCapture {
     final s = _currentState;
-    final inPhotoScope = s.activeWorkspace == WorkspaceTab.darkroom ||
+    final inPhotoScope =
+        s.activeWorkspace == WorkspaceTab.darkroom ||
         s.filmLabGradesSelectedPhoto;
     if (!inPhotoScope || s.selectedVideoClip != null) {
       return null;
@@ -334,8 +338,9 @@ extension FilmicStudioControllerExposureAndFramesX on FilmicStudioController {
           ? currentConfig.lastActivePreset
           : preset,
     );
-    final nextRollSession =
-        _currentState.filmRollSession.copyWith(printWithBorders: enabled);
+    final nextRollSession = _currentState.filmRollSession.copyWith(
+      printWithBorders: enabled,
+    );
     _clearFramedPreviewCache();
     _setState(
       _currentState.copyWith(
@@ -377,12 +382,11 @@ extension FilmicStudioControllerExposureAndFramesX on FilmicStudioController {
     PhotoFrameConfig nextConfig, {
     bool recordQuickUndo = false,
     bool requireActiveFrameForDirty = false,
-  }) =>
-      _commitSelectedPhotoFrameOverride(
-        nextConfig,
-        recordQuickUndo: recordQuickUndo,
-        requireActiveFrameForDirty: requireActiveFrameForDirty,
-      );
+  }) => _commitSelectedPhotoFrameOverride(
+    nextConfig,
+    recordQuickUndo: recordQuickUndo,
+    requireActiveFrameForDirty: requireActiveFrameForDirty,
+  );
 
   void _applyFrameImprintToggle(
     PhotoFrameConfig Function(PhotoFrameConfig base) transform,
@@ -440,9 +444,9 @@ extension FilmicStudioControllerExposureAndFramesX on FilmicStudioController {
     PhotoFrameSpec spec,
   ) =>
       () => const FilmicBridgeService().renderFramedPreviewBmp(
-            previewBytes: rawPreview,
-            spec: spec,
-          );
+        previewBytes: rawPreview,
+        spec: spec,
+      );
 
   /// Returns memoized Rust-rendered framed preview BMP bytes for [record] in Darkroom,
   /// or `record.summary.previewBmpBytes` when framing is disabled.
@@ -507,44 +511,45 @@ extension FilmicStudioControllerExposureAndFramesX on FilmicStudioController {
       _inFlightFramedPreviewKeyByController[this] = cacheKey;
       final recordId = record.id;
       unawaited(
-        runNativeRustOffload(
-          _buildFramedPreviewTask(rawPreview, spec),
-        ).then((rendered) {
-          if (!identical(_session, session) ||
-              epoch != _framedPreviewEpoch ||
-              _inFlightFramedPreviewKeyByController[this] != cacheKey) {
-            return;
-          }
-          final selected = _currentState.selectedCapture;
-          if (selected != null && selected.id != recordId) {
-            _inFlightFramedPreviewKeyByController[this] = null;
-            return;
-          }
-          _inFlightFramedPreviewKeyByController[this] = null;
-          final prevBytes = _cachedFramedPreviewBytes;
-          _cachedFramedPreviewKey = cacheKey;
-          _cachedFramedPreviewBytes = rendered;
-          if (prevBytes != null &&
-              !identical(prevBytes, rendered) &&
-              !identical(prevBytes, rawPreview)) {
-            GaplessBmpImage.evict(prevBytes);
-          }
-          unawaited(GaplessBmpImage.prewarmCache(rendered));
-          _setState(
-            _currentState.copyWith(
-              framedPreviewRevision: _currentState.framedPreviewRevision + 1,
-            ),
-          );
-        }).catchError((Object err) {
-          if (identical(_session, session) &&
-              epoch == _framedPreviewEpoch &&
-              _inFlightFramedPreviewKeyByController[this] == cacheKey) {
-            _inFlightFramedPreviewKeyByController[this] = null;
-          }
-          debugPrint(
-            '[FilmicController] async renderFramedPreviewBmp fallback for $recordId: $err',
-          );
-        }),
+        runNativeRustOffload(_buildFramedPreviewTask(rawPreview, spec))
+            .then((rendered) {
+              if (!identical(_session, session) ||
+                  epoch != _framedPreviewEpoch ||
+                  _inFlightFramedPreviewKeyByController[this] != cacheKey) {
+                return;
+              }
+              final selected = _currentState.selectedCapture;
+              if (selected != null && selected.id != recordId) {
+                _inFlightFramedPreviewKeyByController[this] = null;
+                return;
+              }
+              _inFlightFramedPreviewKeyByController[this] = null;
+              final prevBytes = _cachedFramedPreviewBytes;
+              _cachedFramedPreviewKey = cacheKey;
+              _cachedFramedPreviewBytes = rendered;
+              if (prevBytes != null &&
+                  !identical(prevBytes, rendered) &&
+                  !identical(prevBytes, rawPreview)) {
+                GaplessBmpImage.evict(prevBytes);
+              }
+              unawaited(GaplessBmpImage.prewarmCache(rendered));
+              _setState(
+                _currentState.copyWith(
+                  framedPreviewRevision:
+                      _currentState.framedPreviewRevision + 1,
+                ),
+              );
+            })
+            .catchError((Object err) {
+              if (identical(_session, session) &&
+                  epoch == _framedPreviewEpoch &&
+                  _inFlightFramedPreviewKeyByController[this] == cacheKey) {
+                _inFlightFramedPreviewKeyByController[this] = null;
+              }
+              debugPrint(
+                '[FilmicController] async renderFramedPreviewBmp fallback for $recordId: $err',
+              );
+            }),
       );
     }
     return rawPreview;
@@ -601,8 +606,8 @@ extension FilmicStudioControllerExposureAndFramesX on FilmicStudioController {
         if (magnitude > gyroPanAccumulateThresholdRadS) {
           final dtSec = prevGyroAt != null
               ? (now.difference(prevGyroAt).inMicroseconds /
-                      gyroMicrosPerSecond)
-                  .clamp(gyroPanMinDtSec, gyroPanMaxDtSec)
+                        gyroMicrosPerSecond)
+                    .clamp(gyroPanMinDtSec, gyroPanMaxDtSec)
               : gyroPanDefaultDtSec;
           _accumulatedGyroPanAngleDeg +=
               magnitude * dtSec * LayoutConstants.radiansToDegrees;
@@ -613,13 +618,15 @@ extension FilmicStudioControllerExposureAndFramesX on FilmicStudioController {
         } else if (_accumulatedGyroPanAngleDeg > 0.0) {
           final decayDtSec = prevGyroAt != null
               ? (now.difference(prevGyroAt).inMicroseconds /
-                      gyroMicrosPerSecond)
-                  .clamp(0.0, gyroPanMaxDecayDtSec)
+                        gyroMicrosPerSecond)
+                    .clamp(0.0, gyroPanMaxDecayDtSec)
               : gyroPanDefaultDtSec;
-          final decayed = _accumulatedGyroPanAngleDeg *
+          final decayed =
+              _accumulatedGyroPanAngleDeg *
               math.exp(-decayDtSec / gyroPanDecayTimeConstantSec);
-          _accumulatedGyroPanAngleDeg =
-              decayed < gyroPanZeroSnapDeg ? 0.0 : decayed;
+          _accumulatedGyroPanAngleDeg = decayed < gyroPanZeroSnapDeg
+              ? 0.0
+              : decayed;
         }
       }
     } else {
@@ -630,7 +637,7 @@ extension FilmicStudioControllerExposureAndFramesX on FilmicStudioController {
     final shakeChanged = hud.cameraShakeWarning != shakeWarning;
     final magnitudeChanged =
         (magnitude - _currentState.gyroMotionMagnitude).abs() >=
-            gyroEmitEpsilonRadS;
+        gyroEmitEpsilonRadS;
     if (shakeChanged || magnitudeChanged) {
       _setState(
         _currentState.copyWith(
@@ -654,7 +661,8 @@ extension FilmicStudioControllerExposureAndFramesX on FilmicStudioController {
     required bool active,
     Offset? normalizedPosition,
   }) {
-    final effectivePos = normalizedPosition ??
+    final effectivePos =
+        normalizedPosition ??
         const Offset(
           LayoutConstants.verticalCenterRatio,
           LayoutConstants.verticalCenterRatio,
@@ -681,12 +689,15 @@ extension FilmicStudioControllerExposureAndFramesX on FilmicStudioController {
       return false;
     }
     final activeStillRecipe = _sanitizeStillPhotoRecipe(cur.activeRecipe);
-    final captureStillRecipe =
-        _sanitizeStillPhotoRecipe(capture.recipeSnapshot);
+    final captureStillRecipe = _sanitizeStillPhotoRecipe(
+      capture.recipeSnapshot,
+    );
     final baselineLut =
         _itemCustomLutBeforeEdit ?? CustomLutSessionSnapshot.none;
-    final lutChanged =
-        _hasCustomLutChanged(baselineLut, _snapshotActiveCustomLut());
+    final lutChanged = _hasCustomLutChanged(
+      baselineLut,
+      _snapshotActiveCustomLut(),
+    );
     if (lutChanged ||
         cur.editHistory.canUndo ||
         activeStillRecipe != captureStillRecipe ||
@@ -716,8 +727,10 @@ extension FilmicStudioControllerExposureAndFramesX on FilmicStudioController {
     if (capture.showFullNegative) {
       return (normX, normY);
     }
-    final crop =
-        math.max(LayoutConstants.unscaledCropFactor, capture.cropFactor);
+    final crop = math.max(
+      LayoutConstants.unscaledCropFactor,
+      capture.cropFactor,
+    );
     final targetAspect = recipe.typedFramingMask.targetAspect;
     var widthFraction = 1.0;
     var heightFraction = 1.0;
@@ -725,10 +738,10 @@ extension FilmicStudioControllerExposureAndFramesX on FilmicStudioController {
       final rawMeta = capture.rawMetadata;
       final sensorAr =
           (rawMeta != null && rawMeta.width > 0 && rawMeta.height > 0)
-              ? rawMeta.width / rawMeta.height
-              : (capture.summary.height > 0
-                  ? capture.summary.width / capture.summary.height
-                  : targetAspect);
+          ? rawMeta.width / rawMeta.height
+          : (capture.summary.height > 0
+                ? capture.summary.width / capture.summary.height
+                : targetAspect);
       if (sensorAr > 0.0) {
         if (targetAspect < sensorAr) {
           widthFraction = (targetAspect / sensorAr).clamp(0.0, 1.0);
@@ -756,14 +769,16 @@ extension FilmicStudioControllerExposureAndFramesX on FilmicStudioController {
   }) async {
     final effectiveRecipe = capture.showFullNegative
         ? targetRecipe.copyWith(
-            framingMask: FramingAspectRatio.openGate.toRust())
+            framingMask: FramingAspectRatio.openGate.toRust(),
+          )
         : targetRecipe;
     final effectiveCrop = capture.showFullNegative
         ? LayoutConstants.unscaledCropFactor
         : capture.cropFactor;
     final ownerId = capture.effectiveRawOwnerId;
     try {
-      final originalJpeg = await _rollStore.readOriginalJpeg(ownerId) ??
+      final originalJpeg =
+          await _rollStore.readOriginalJpeg(ownerId) ??
           (ownerId != capture.id
               ? await _rollStore.readOriginalJpeg(capture.id)
               : null);

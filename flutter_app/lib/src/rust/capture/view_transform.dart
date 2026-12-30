@@ -15,7 +15,6 @@ enum PreviewFit {
 
   /// Scales uniformly so the entire framed preview fits inside the viewport (letterbox/pillarbox).
   contain,
-  ;
 }
 
 /// Mapped AF/AE metering region in sensor active-array coordinates.
@@ -89,10 +88,7 @@ class ViewPoint {
   /// Vertical viewport coordinate (`0.0` = top edge, `1.0` = bottom edge).
   final double yNorm;
 
-  const ViewPoint({
-    required this.xNorm,
-    required this.yNorm,
-  });
+  const ViewPoint({required this.xNorm, required this.yNorm});
 
   @override
   int get hashCode => xNorm.hashCode ^ yNorm.hashCode;

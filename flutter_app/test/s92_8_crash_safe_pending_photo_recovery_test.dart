@@ -58,28 +58,28 @@ final class _RecoveryMockCameraService extends CrossPlatformCameraService {
 
   @override
   HardwareCameraCapabilities get capabilities => HardwareCameraCapabilities(
-        hasCameraHardware: true,
-        supportsRawSensor: true,
-        cameraId: _testCameraId,
-        activePhysicalCameraId: _testCameraId,
-        deviceMake: _testDeviceMake,
-        deviceModel: _testDeviceModel,
-        cfaPattern: _testCfaPattern,
-        sensorWidth: _testSensorWidth,
-        sensorHeight: _testSensorHeight,
-        lensFacing: CameraLensFacing.back,
-        sensorOrientation: SensorMountOrientation.deg90,
-        rawResolutionMode: RawResolutionMode.maximumResolution,
-      );
+    hasCameraHardware: true,
+    supportsRawSensor: true,
+    cameraId: _testCameraId,
+    activePhysicalCameraId: _testCameraId,
+    deviceMake: _testDeviceMake,
+    deviceModel: _testDeviceModel,
+    cfaPattern: _testCfaPattern,
+    sensorWidth: _testSensorWidth,
+    sensorHeight: _testSensorHeight,
+    lensFacing: CameraLensFacing.back,
+    sensorOrientation: SensorMountOrientation.deg90,
+    rawResolutionMode: RawResolutionMode.maximumResolution,
+  );
 
   @override
   bool get isLiveCameraStreaming => streaming;
 
   @override
   LiveStreamState get liveStreamState => LiveStreamState(
-        started: streaming,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
+    started: streaming,
+    previewRenderMode: PreviewRenderMode.engineFrameStream,
+  );
 
   @override
   Stream<CapturedRgbCameraFrame> get previewFrames =>
@@ -88,16 +88,14 @@ final class _RecoveryMockCameraService extends CrossPlatformCameraService {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      capabilities;
+  }) async => capabilities;
 
   @override
   Future<bool> enableLiveCamera({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      streaming;
+  }) async => streaming;
 
   @override
   Future<bool> setZoomFactor(double zoomFactor) async => true;
@@ -105,8 +103,7 @@ final class _RecoveryMockCameraService extends CrossPlatformCameraService {
   @override
   Future<HardwareCameraPhotoPayload?> captureStillPhoto(
     HardwareCaptureRequest request,
-  ) async =>
-      nextStillPayload;
+  ) async => nextStillPayload;
 
   @override
   void dispose() {
@@ -131,18 +128,15 @@ File _stageCaptureCacheFile(
 }
 
 File _pendingIndexFile(StorageLocations locations) => File(
-      joinStoragePath(
-        locations.rollDir,
-        StorageConstants.pendingCapturesIndexFileName,
-      ),
-    );
+  joinStoragePath(
+    locations.rollDir,
+    StorageConstants.pendingCapturesIndexFileName,
+  ),
+);
 
 Directory _pendingCapturesDir(StorageLocations locations) => Directory(
-      joinStoragePath(
-        locations.rollDir,
-        StorageConstants.pendingCapturesSubdir,
-      ),
-    );
+  joinStoragePath(locations.rollDir, StorageConstants.pendingCapturesSubdir),
+);
 
 List<File> _listPendingFiles(StorageLocations locations) {
   final dir = _pendingCapturesDir(locations);
@@ -166,9 +160,8 @@ List<File> _listExportFiles(StorageLocations locations) {
       .toList(growable: false);
 }
 
-Future<void> _unawaitedLogged(Future<void> future) => future.catchError((
-      Object err,
-    ) {
+Future<void> _unawaitedLogged(Future<void> future) =>
+    future.catchError((Object err) {
       debugPrint('s92_8_recovery_test observed error: $err');
     });
 
@@ -352,8 +345,9 @@ void main() {
         final ctrl2 = container2.read(filmicStudioControllerProvider.notifier);
         await ctrl2.waitForPendingCaptureFlushes();
 
-        final roll =
-            container2.read(filmicStudioControllerProvider).capturedRoll;
+        final roll = container2
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(roll, hasLength(1));
         final recovered = roll.single;
         expect(recovered.isDeveloping, isFalse);
@@ -455,8 +449,9 @@ void main() {
         final ctrl2 = container2.read(filmicStudioControllerProvider.notifier);
         await ctrl2.waitForPendingCaptureFlushes();
 
-        final roll =
-            container2.read(filmicStudioControllerProvider).capturedRoll;
+        final roll = container2
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(roll, hasLength(1));
         final recovered = roll.single;
         expect(recovered.isDeveloping, isFalse);
@@ -542,8 +537,9 @@ void main() {
         final ctrl2 = container2.read(filmicStudioControllerProvider.notifier);
         await ctrl2.waitForPendingCaptureFlushes();
 
-        final roll =
-            container2.read(filmicStudioControllerProvider).capturedRoll;
+        final roll = container2
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(roll, hasLength(1));
         expect(roll.single.isDeveloping, isFalse);
         expect(roll.single.captureMode, equals(CaptureMode.burstStack4x));
@@ -666,8 +662,9 @@ void main() {
         final ctrl3 = container3.read(filmicStudioControllerProvider.notifier);
         await ctrl3.waitForPendingCaptureFlushes();
 
-        final finalRoll =
-            container3.read(filmicStudioControllerProvider).capturedRoll;
+        final finalRoll = container3
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(finalRoll, hasLength(2));
         expect(finalRoll.every((r) => !r.isDeveloping), isTrue);
         final byId = <String, CapturedFrameRecord>{
@@ -675,7 +672,9 @@ void main() {
         };
         expect(byId.keys, containsAll(<String>[_testFrame1Id, _testFrame2Id]));
         expect(
-            byId[_testFrame1Id]!.stockPreset.id, equals(FilmStockId.chrome64));
+          byId[_testFrame1Id]!.stockPreset.id,
+          equals(FilmStockId.chrome64),
+        );
         expect(
           byId[_testFrame2Id]!.stockPreset.id,
           equals(FilmStockId.fadedNewsprint),
@@ -690,14 +689,15 @@ void main() {
       () async {
         final locations = createTestStorageLocations();
         const jobId = '${_testJobPrefix}mid_commit';
-        final movedNegative = File(
-          joinStoragePath(
-            locations.rollDir,
-            '$_testFrame1Id/${StorageConstants.rollNegativeFileName}',
-          ),
-        )
-          ..createSync(recursive: true)
-          ..writeAsBytesSync(syntheticDngBytes);
+        final movedNegative =
+            File(
+                joinStoragePath(
+                  locations.rollDir,
+                  '$_testFrame1Id/${StorageConstants.rollNegativeFileName}',
+                ),
+              )
+              ..createSync(recursive: true)
+              ..writeAsBytesSync(syntheticDngBytes);
         expect(movedNegative.existsSync(), isTrue);
 
         final entry = _buildManualPendingEntry(
@@ -712,15 +712,19 @@ void main() {
         );
         _pendingIndexFile(locations)
           ..createSync(recursive: true)
-          ..writeAsBytesSync(PendingPhotoCaptureIndexCodec.encode(
-              <PendingPhotoCaptureEntry>[entry]));
+          ..writeAsBytesSync(
+            PendingPhotoCaptureIndexCodec.encode(<PendingPhotoCaptureEntry>[
+              entry,
+            ]),
+          );
 
         final container = createTestContainer(locations: locations);
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
         await ctrl.waitForPendingCaptureFlushes();
 
-        final roll =
-            container.read(filmicStudioControllerProvider).capturedRoll;
+        final roll = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(roll, hasLength(1));
         expect(roll.single.id, equals(_testFrame1Id));
         expect(roll.single.isDeveloping, isFalse);
@@ -776,8 +780,9 @@ void main() {
             StorageConstants.rollIndexFileName,
           ),
         );
-        final decodedIndex = jsonDecode(rollIndexFile.readAsStringSync())
-            as Map<String, Object?>;
+        final decodedIndex =
+            jsonDecode(rollIndexFile.readAsStringSync())
+                as Map<String, Object?>;
         final frames = (decodedIndex['frames']! as List<Object?>)
             .cast<Map<String, Object?>>();
         frames.single
@@ -805,17 +810,18 @@ void main() {
         _pendingIndexFile(locations)
           ..createSync(recursive: true)
           ..writeAsBytesSync(
-            PendingPhotoCaptureIndexCodec.encode(
-              <PendingPhotoCaptureEntry>[entry],
-            ),
+            PendingPhotoCaptureIndexCodec.encode(<PendingPhotoCaptureEntry>[
+              entry,
+            ]),
           );
 
         final container2 = createTestContainer(locations: locations);
         final ctrl2 = container2.read(filmicStudioControllerProvider.notifier);
         await ctrl2.waitForPendingCaptureFlushes();
 
-        final roll =
-            container2.read(filmicStudioControllerProvider).capturedRoll;
+        final roll = container2
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(roll, hasLength(1));
         expect(roll.single.id, equals(_testFrame1Id));
         expect(roll.single.savedJpegLibraryUri, isNotNull);
@@ -882,17 +888,18 @@ void main() {
           createdAtEpochMs: _testSecondCaptureUtc.millisecondsSinceEpoch,
         );
         _pendingIndexFile(locations).writeAsBytesSync(
-          PendingPhotoCaptureIndexCodec.encode(
-            <PendingPhotoCaptureEntry>[collidingEntry],
-          ),
+          PendingPhotoCaptureIndexCodec.encode(<PendingPhotoCaptureEntry>[
+            collidingEntry,
+          ]),
         );
 
         final container2 = createTestContainer(locations: locations);
         final ctrl2 = container2.read(filmicStudioControllerProvider.notifier);
         await ctrl2.waitForPendingCaptureFlushes();
 
-        final roll =
-            container2.read(filmicStudioControllerProvider).capturedRoll;
+        final roll = container2
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(roll, hasLength(2));
         final byId = <String, CapturedFrameRecord>{
           for (final r in roll) r.id: r,
@@ -1109,8 +1116,9 @@ void main() {
         final ctrl2 = container2.read(filmicStudioControllerProvider.notifier);
         await ctrl2.waitForPendingCaptureFlushes();
 
-        final roll =
-            container2.read(filmicStudioControllerProvider).capturedRoll;
+        final roll = container2
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(roll, hasLength(2));
         expect(roll.every((r) => !r.isDeveloping), isTrue);
         expect(
@@ -1156,9 +1164,9 @@ void main() {
         _pendingIndexFile(locations)
           ..createSync(recursive: true)
           ..writeAsBytesSync(
-            PendingPhotoCaptureIndexCodec.encode(
-              <PendingPhotoCaptureEntry>[exhaustedEntry],
-            ),
+            PendingPhotoCaptureIndexCodec.encode(<PendingPhotoCaptureEntry>[
+              exhaustedEntry,
+            ]),
           );
 
         final reportedErrors = <FlutterErrorDetails>[];
@@ -1178,10 +1186,7 @@ void main() {
           );
           expect(state.damagedRollEntries.single.detail, contains(jobId));
           expect(preservedDng.existsSync(), isTrue);
-          expect(
-            preservedDng.lengthSync(),
-            equals(syntheticDngBytes.length),
-          );
+          expect(preservedDng.lengthSync(), equals(syntheticDngBytes.length));
           expect(_pendingIndexFile(locations).existsSync(), isTrue);
         } finally {
           FlutterError.onError = prevOnError;

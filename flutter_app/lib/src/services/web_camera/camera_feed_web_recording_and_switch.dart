@@ -19,7 +19,8 @@ extension PlatformWebCameraRecordingAndSwitchX on PlatformWebCameraController {
   bool _refuseSwitchWhileRecording() {
     if (!isRecordingVideo) return false;
     debugPrint(
-        '[PlatformWebCameraController] cannot switch camera while recording video');
+      '[PlatformWebCameraController] cannot switch camera while recording video',
+    );
     return true;
   }
 
@@ -32,8 +33,10 @@ extension PlatformWebCameraRecordingAndSwitchX on PlatformWebCameraController {
     final realDeviceId = deviceId.split('#').first;
     final previousCaps = _capabilities;
     if (_streaming && previousCaps.cameraId == realDeviceId) return true;
-    final (targetWidth, targetHeight) =
-        (_effectiveStreamWidth, _effectiveStreamHeight);
+    final (targetWidth, targetHeight) = (
+      _effectiveStreamWidth,
+      _effectiveStreamHeight,
+    );
     final opened = await _openBrowserStream(
       WebCameraByDeviceId(realDeviceId),
       targetWidth: targetWidth,
@@ -58,7 +61,8 @@ extension PlatformWebCameraRecordingAndSwitchX on PlatformWebCameraController {
       );
       if (!restored) {
         debugPrint(
-            '[PlatformWebCameraController] Failed to restore camera $prevId');
+          '[PlatformWebCameraController] Failed to restore camera $prevId',
+        );
       }
     }
     return false;
@@ -107,12 +111,12 @@ extension PlatformWebCameraRecordingAndSwitchX on PlatformWebCameraController {
     final initialPosterBmp = directBmp.isNotEmpty
         ? directBmp
         : (frame != null
-            ? encodeRgb8ToBmp(
-                rgbBytes: frame.rgbBytes,
-                width: frame.width,
-                height: frame.height,
-              )
-            : encodeSolidPosterBmp());
+              ? encodeRgb8ToBmp(
+                  rgbBytes: frame.rgbBytes,
+                  width: frame.width,
+                  height: frame.height,
+                )
+              : encodeSolidPosterBmp());
 
     final recordingStream = await _buildRecordingMediaStream(request);
     try {
@@ -149,12 +153,12 @@ extension PlatformWebCameraRecordingAndSwitchX on PlatformWebCameraController {
       try {
         final JSAny audioConstraint =
             request.audioInputMode == ProAudioInputMode.unprocessed
-                ? web.MediaTrackConstraints(
-                    echoCancellation: false.toJS,
-                    noiseSuppression: false.toJS,
-                    autoGainControl: false.toJS,
-                  )
-                : true.toJS;
+            ? web.MediaTrackConstraints(
+                echoCancellation: false.toJS,
+                noiseSuppression: false.toJS,
+                autoGainControl: false.toJS,
+              )
+            : true.toJS;
         audioStream = await web.window.navigator.mediaDevices
             .getUserMedia(
               web.MediaStreamConstraints(
@@ -216,8 +220,9 @@ extension PlatformWebCameraRecordingAndSwitchX on PlatformWebCameraController {
     final video = _videoElement;
     try {
       return await _videoRecorderService.stopRecording(
-        fallbackWidth:
-            (video != null && video.videoWidth > 0) ? video.videoWidth : _width,
+        fallbackWidth: (video != null && video.videoWidth > 0)
+            ? video.videoWidth
+            : _width,
         fallbackHeight: (video != null && video.videoHeight > 0)
             ? video.videoHeight
             : _height,
@@ -239,9 +244,10 @@ extension PlatformWebCameraRecordingAndSwitchX on PlatformWebCameraController {
   Future<List<VideoModeOption>> benchmarkVideoModes({
     List<VideoModeOption>? candidates,
     bool onlySustainable = true,
-  }) =>
-      _videoRecorderService.benchmarkVideoModes(
-          candidates: candidates, onlySustainable: onlySustainable);
+  }) => _videoRecorderService.benchmarkVideoModes(
+    candidates: candidates,
+    onlySustainable: onlySustainable,
+  );
 
   /// Whether browser offscreen video development (shared Rust WASM keyframed
   /// film-stock grading + `tonband` audio time-stretching + `MediaRecorder`)
@@ -302,12 +308,11 @@ extension PlatformWebCameraRecordingAndSwitchX on PlatformWebCameraController {
     required String videoPath,
     int frameCount = 16,
     int maxEdge = 720,
-  }) =>
-      _videoMediaService.extractVideoScrubFrames(
-        videoUrl: videoPath,
-        frameCount: frameCount,
-        maxEdge: maxEdge,
-      );
+  }) => _videoMediaService.extractVideoScrubFrames(
+    videoUrl: videoPath,
+    frameCount: frameCount,
+    maxEdge: maxEdge,
+  );
 
   /// Extracts a single BMP preview frame at [timeMs] from a browser video URL.
   Future<Uint8List?> extractVideoFrameAtMs({
@@ -315,12 +320,11 @@ extension PlatformWebCameraRecordingAndSwitchX on PlatformWebCameraController {
     required int timeMs,
     int maxEdge = 1080,
     bool exactFrame = true,
-  }) =>
-      _videoMediaService.extractVideoFrameAtMs(
-        videoUrl: videoPath,
-        timeMs: timeMs,
-        maxEdge: maxEdge,
-      );
+  }) => _videoMediaService.extractVideoFrameAtMs(
+    videoUrl: videoPath,
+    timeMs: timeMs,
+    maxEdge: maxEdge,
+  );
 
   /// Browser clips live in memory/IndexedDB rather than local filesystem files.
   Future<bool> hasCompletedVideoFile(String path) => Future<bool>.value(false);
@@ -483,13 +487,16 @@ extension PlatformWebCameraRecordingAndSwitchX on PlatformWebCameraController {
     }
     final String nextDeviceId;
     try {
-      final devices =
-          await web.window.navigator.mediaDevices.enumerateDevices().toDart;
+      final devices = await web.window.navigator.mediaDevices
+          .enumerateDevices()
+          .toDart;
       final curId = _capabilities.cameraId;
       final videoDevs = devices.toDart
-          .where((d) =>
-              d.kind == PlatformWebCameraController._videoInputKind &&
-              d.deviceId.isNotEmpty)
+          .where(
+            (d) =>
+                d.kind == PlatformWebCameraController._videoInputKind &&
+                d.deviceId.isNotEmpty,
+          )
           .toList(growable: false);
       if (videoDevs.every((d) => d.deviceId == curId)) {
         _capabilities = _capabilities.copyWith(lensFacing: nextFacing);
@@ -500,7 +507,8 @@ extension PlatformWebCameraRecordingAndSwitchX on PlatformWebCameraController {
           videoDevs[idx < 0 ? 0 : (idx + 1) % videoDevs.length].deviceId;
     } on Object catch (err, st) {
       debugPrint(
-          '[PlatformWebCameraController] enumerateDevices error: $err\n$st');
+        '[PlatformWebCameraController] enumerateDevices error: $err\n$st',
+      );
       return false;
     }
     return _reopenOnDevice(nextDeviceId, lensFacing: nextFacing);

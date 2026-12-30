@@ -43,16 +43,18 @@ void main() {
       'S7b: recorded video roll items and checkpointed develop progress persist across app restarts and automatically resume unfinished grading',
       (tester) async {
         const channel = MethodChannel(HardwareCameraChannelName.methods);
-        const orientationChannel =
-            MethodChannel(HardwareCameraChannelName.orientation);
+        const orientationChannel = MethodChannel(
+          HardwareCameraChannelName.orientation,
+        );
         installDefaultMockCameraChannel();
         final messenger =
             TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
         messenger.setMockMethodCallHandler(orientationChannel, (call) async {
           return null;
         });
-        final tempDir =
-            Directory.systemTemp.createTempSync('filmic_video_persist_');
+        final tempDir = Directory.systemTemp.createTempSync(
+          'filmic_video_persist_',
+        );
         addTearDown(() {
           messenger.setMockMethodCallHandler(channel, null);
           messenger.setMockMethodCallHandler(orientationChannel, null);
@@ -97,9 +99,7 @@ void main() {
             };
           }
           if (call.method == HardwareCameraMethod.videoDevelopProgress.wire) {
-            return <Object?, Object?>{
-              HardwareCameraKey.developProgress: 0.55,
-            };
+            return <Object?, Object?>{HardwareCameraKey.developProgress: 0.55};
           }
           if (call.method == HardwareCameraMethod.developVideoClip.wire) {
             developAttempt += 1;
@@ -113,8 +113,9 @@ void main() {
               );
             }
             final outPath = args[HardwareCameraArg.outputClipPath] as String;
-            File(outPath)
-                .writeAsBytesSync(<int>[0, 0, 0, 20, 0x66, 0x74, 0x79, 0x70]);
+            File(
+              outPath,
+            ).writeAsBytesSync(<int>[0, 0, 0, 20, 0x66, 0x74, 0x79, 0x70]);
             return <Object?, Object?>{
               HardwareCameraKey.videoFilePath: outPath,
               HardwareCameraKey.developedFrames: 90,
@@ -140,11 +141,13 @@ void main() {
           ],
         );
 
-        final firstController =
-            firstContainer.read(filmicStudioControllerProvider.notifier);
+        final firstController = firstContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await tester.runAsync(() async {
-          await firstController
-              .selectFeedSourceMode(CameraFeedSourceMode.webOrDeviceCamera);
+          await firstController.selectFeedSourceMode(
+            CameraFeedSourceMode.webOrDeviceCamera,
+          );
           await firstController.startVideoCapture();
           await firstController.stopVideoCapture();
           await Future<void>.delayed(const Duration(milliseconds: 80));
@@ -186,14 +189,17 @@ void main() {
             .capturedVideoClips;
         expect(coldClips, hasLength(1));
         expect(coldClips.single.developedVideoPath, isNull);
-        expect(coldClips.single.pendingDevelopJobId,
-            equals(firstClip.pendingDevelopJobId));
+        expect(
+          coldClips.single.pendingDevelopJobId,
+          equals(firstClip.pendingDevelopJobId),
+        );
         expect(observedJobIds, hasLength(1));
 
         // Leaving the live viewfinder (opening Darkroom) immediately resumes
         // the deferred video development with the preserved job ID.
-        final secondController =
-            secondContainer.read(filmicStudioControllerProvider.notifier);
+        final secondController = secondContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await tester.runAsync(() async {
           secondController.selectWorkspace(WorkspaceTab.darkroom);
           await Future<void>.delayed(const Duration(milliseconds: 120));
@@ -219,16 +225,18 @@ void main() {
       'S7b: Android background pause -> resume flushes video roll state, defers resume during live viewfinder, and automatically resumes when opening Darkroom',
       (tester) async {
         const channel = MethodChannel(HardwareCameraChannelName.methods);
-        const orientationChannel =
-            MethodChannel(HardwareCameraChannelName.orientation);
+        const orientationChannel = MethodChannel(
+          HardwareCameraChannelName.orientation,
+        );
         installDefaultMockCameraChannel();
         final messenger =
             TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
         messenger.setMockMethodCallHandler(orientationChannel, (call) async {
           return null;
         });
-        final tempDir =
-            Directory.systemTemp.createTempSync('filmic_video_lifecycle_');
+        final tempDir = Directory.systemTemp.createTempSync(
+          'filmic_video_lifecycle_',
+        );
         addTearDown(() {
           messenger.setMockMethodCallHandler(channel, null);
           messenger.setMockMethodCallHandler(orientationChannel, null);
@@ -282,8 +290,9 @@ void main() {
               );
             }
             final outPath = args[HardwareCameraArg.outputClipPath] as String;
-            File(outPath)
-                .writeAsBytesSync(<int>[0, 0, 0, 20, 0x66, 0x74, 0x79, 0x70]);
+            File(
+              outPath,
+            ).writeAsBytesSync(<int>[0, 0, 0, 20, 0x66, 0x74, 0x79, 0x70]);
             return <Object?, Object?>{
               HardwareCameraKey.videoFilePath: outPath,
               HardwareCameraKey.developedFrames: 75,
@@ -306,11 +315,13 @@ void main() {
           ],
         );
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await tester.runAsync(() async {
-          await controller
-              .selectFeedSourceMode(CameraFeedSourceMode.webOrDeviceCamera);
+          await controller.selectFeedSourceMode(
+            CameraFeedSourceMode.webOrDeviceCamera,
+          );
           await controller.startVideoCapture();
           await controller.stopVideoCapture();
           await Future<void>.delayed(const Duration(milliseconds: 60));
@@ -360,16 +371,18 @@ void main() {
       'S92.7: cold restore reconciles already-completed *_dev_<job>.mp4 sidecar without re-developing',
       (tester) async {
         const channel = MethodChannel(HardwareCameraChannelName.methods);
-        const orientationChannel =
-            MethodChannel(HardwareCameraChannelName.orientation);
+        const orientationChannel = MethodChannel(
+          HardwareCameraChannelName.orientation,
+        );
         installDefaultMockCameraChannel();
         final messenger =
             TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
         messenger.setMockMethodCallHandler(orientationChannel, (call) async {
           return null;
         });
-        final tempDir =
-            Directory.systemTemp.createTempSync('filmic_video_reconcile_');
+        final tempDir = Directory.systemTemp.createTempSync(
+          'filmic_video_reconcile_',
+        );
         addTearDown(() {
           messenger.setMockMethodCallHandler(channel, null);
           messenger.setMockMethodCallHandler(orientationChannel, null);
@@ -439,11 +452,13 @@ void main() {
             ),
           ],
         );
-        final firstController =
-            firstContainer.read(filmicStudioControllerProvider.notifier);
+        final firstController = firstContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await tester.runAsync(() async {
-          await firstController
-              .selectFeedSourceMode(CameraFeedSourceMode.webOrDeviceCamera);
+          await firstController.selectFeedSourceMode(
+            CameraFeedSourceMode.webOrDeviceCamera,
+          );
           await firstController.startVideoCapture();
           await firstController.stopVideoCapture();
           await Future<void>.delayed(const Duration(milliseconds: 80));
@@ -454,8 +469,9 @@ void main() {
 
         // Simulate native background service finishing and committing the output
         // MP4 to disk before the next cold launch.
-        File(capturedOutPath!)
-            .writeAsBytesSync(<int>[0, 0, 0, 20, 0x66, 0x74, 0x79, 0x70, 1, 2]);
+        File(
+          capturedOutPath!,
+        ).writeAsBytesSync(<int>[0, 0, 0, 20, 0x66, 0x74, 0x79, 0x70, 1, 2]);
 
         final secondContainer = createTestContainer(
           locations: sharedStorage,
@@ -555,17 +571,20 @@ void main() {
         expect(countingBlobs.writesFor('VID-0001/poster.jpg'), equals(1));
 
         // Adding a second clip writes only VID-0002/poster.jpg without rewriting VID-0001/poster.jpg.
-        final clipB = clipA.copyWith(
-          id: 'VID-0002',
-          posterBmpBytes: posterB,
-        );
+        final clipB = clipA.copyWith(id: 'VID-0002', posterBmpBytes: posterB);
         await store.persistVideoRoll(<VideoRollItem>[clipB, clipA]);
         expect(countingBlobs.writesFor('VID-0001/poster.jpg'), equals(1));
         expect(countingBlobs.writesFor('VID-0002/poster.jpg'), equals(1));
 
         // Updating a clip's poster with a new Uint8List writes the updated poster exactly once.
-        final updatedPosterA =
-            Uint8List.fromList(<int>[0x42, 0x4D, 9, 9, 9, 9]);
+        final updatedPosterA = Uint8List.fromList(<int>[
+          0x42,
+          0x4D,
+          9,
+          9,
+          9,
+          9,
+        ]);
         await store.persistVideoRoll(<VideoRollItem>[
           clipB,
           clipA.copyWith(posterBmpBytes: updatedPosterA),
@@ -633,8 +652,9 @@ void main() {
             ),
           ],
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await selectCalibrationBench(container);
         expect(await controller.cancelVideoDevelop('VID-0002'), isTrue);
         expect(
@@ -738,16 +758,18 @@ void main() {
       'VideoRollItem persists orientationDegrees through JSON round-trip, version clones, and developSelectedLogVideoClip after tilting device sideways',
       (tester) async {
         const channel = MethodChannel(HardwareCameraChannelName.methods);
-        const orientationChannel =
-            MethodChannel(HardwareCameraChannelName.orientation);
+        const orientationChannel = MethodChannel(
+          HardwareCameraChannelName.orientation,
+        );
         installDefaultMockCameraChannel();
         final messenger =
             TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
         messenger.setMockMethodCallHandler(orientationChannel, (call) async {
           return null;
         });
-        final tempDir =
-            Directory.systemTemp.createTempSync('filmic_video_orient_');
+        final tempDir = Directory.systemTemp.createTempSync(
+          'filmic_video_orient_',
+        );
         addTearDown(() {
           messenger.setMockMethodCallHandler(channel, null);
           messenger.setMockMethodCallHandler(orientationChannel, null);
@@ -794,8 +816,9 @@ void main() {
           if (call.method == HardwareCameraMethod.developVideoClip.wire) {
             final args = Map<Object?, Object?>.from(call.arguments as Map);
             final outPath = args[HardwareCameraArg.outputClipPath] as String;
-            File(outPath)
-                .writeAsBytesSync(<int>[0, 0, 0, 20, 0x66, 0x74, 0x79, 0x70]);
+            File(
+              outPath,
+            ).writeAsBytesSync(<int>[0, 0, 0, 20, 0x66, 0x74, 0x79, 0x70]);
             return <Object?, Object?>{
               HardwareCameraKey.videoFilePath: outPath,
               HardwareCameraKey.developedFrames: 75,
@@ -805,8 +828,9 @@ void main() {
           if (call.method == HardwareCameraMethod.developLogVideoClip.wire) {
             final args = Map<Object?, Object?>.from(call.arguments as Map);
             final outPath = args[HardwareCameraArg.outputClipPath] as String;
-            File(outPath)
-                .writeAsBytesSync(<int>[0, 0, 0, 20, 0x66, 0x74, 0x79, 0x70]);
+            File(
+              outPath,
+            ).writeAsBytesSync(<int>[0, 0, 0, 20, 0x66, 0x74, 0x79, 0x70]);
             return <Object?, Object?>{
               HardwareCameraKey.videoFilePath: outPath,
               HardwareCameraKey.posterBmpBytes: Uint8List(0),
@@ -840,11 +864,13 @@ void main() {
         );
         addTearDown(container.dispose);
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await tester.runAsync(() async {
-          await controller
-              .selectFeedSourceMode(CameraFeedSourceMode.webOrDeviceCamera);
+          await controller.selectFeedSourceMode(
+            CameraFeedSourceMode.webOrDeviceCamera,
+          );
           controller
             ..setCaptureMode(CaptureMode.video)
             ..updateGravity(

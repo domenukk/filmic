@@ -16,13 +16,15 @@ class NativeGpsLocationService implements GpsLocationService {
   NativeGpsLocationService({
     MethodChannel? channelOverride,
     bool? isMobileOverride,
-  })  : _channel = channelOverride ??
-            const MethodChannel(HardwareCameraChannelName.control),
-        _isMobile = isMobileOverride ??
-            (channelOverride != null ||
-                Platform.isAndroid ||
-                Platform.isIOS ||
-                Platform.isMacOS) {
+  }) : _channel =
+           channelOverride ??
+           const MethodChannel(HardwareCameraChannelName.control),
+       _isMobile =
+           isMobileOverride ??
+           (channelOverride != null ||
+               Platform.isAndroid ||
+               Platform.isIOS ||
+               Platform.isMacOS) {
     _controller = StreamController<GpsLocationSnapshot>.broadcast(
       onListen: _onListen,
       onCancel: _onCancel,
@@ -57,12 +59,12 @@ class NativeGpsLocationService implements GpsLocationService {
         final bool flag =>
           flag ? GpsPermissionOutcome.granted : GpsPermissionOutcome.denied,
         final Map<Object?, Object?> map => switch (HardwareGpsStatus.fromWire(
-            map[HardwareCameraKey.status] as String?,
-          )) {
-            HardwareGpsStatus.locked => GpsPermissionOutcome.granted,
-            HardwareGpsStatus.denied => GpsPermissionOutcome.denied,
-            HardwareGpsStatus.unavailable => GpsPermissionOutcome.unavailable,
-          },
+          map[HardwareCameraKey.status] as String?,
+        )) {
+          HardwareGpsStatus.locked => GpsPermissionOutcome.granted,
+          HardwareGpsStatus.denied => GpsPermissionOutcome.denied,
+          HardwareGpsStatus.unavailable => GpsPermissionOutcome.unavailable,
+        },
         _ => GpsPermissionOutcome.unavailable,
       };
       if (outcome == GpsPermissionOutcome.denied) {
@@ -95,13 +97,12 @@ class NativeGpsLocationService implements GpsLocationService {
       return;
     }
     unawaited(
-      _channel.invokeMethod<void>(method.wire).catchError(
-        (Object err, StackTrace st) {
-          debugPrint(
-            'NativeGpsLocationService: ${method.wire} error: $err\n$st',
-          );
-        },
-      ),
+      _channel.invokeMethod<void>(method.wire).catchError((
+        Object err,
+        StackTrace st,
+      ) {
+        debugPrint('NativeGpsLocationService: ${method.wire} error: $err\n$st');
+      }),
     );
   }
 

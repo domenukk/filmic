@@ -33,13 +33,12 @@ void main() {
         final bw = bridge.presetForStock(FilmStockId.classicBw);
         final tungsten = bridge.presetForStock(FilmStockId.tungsten800T);
 
-        final labels = resolveDarkroomStackVariantLabels(
-          <DarkroomStackVariantSpec>[
-            buildPresetSpec(chrome, id: idV1),
-            buildPresetSpec(bw, id: idV2),
-            buildPresetSpec(tungsten, id: idV3),
-          ],
-        );
+        final labels =
+            resolveDarkroomStackVariantLabels(<DarkroomStackVariantSpec>[
+              buildPresetSpec(chrome, id: idV1),
+              buildPresetSpec(bw, id: idV2),
+              buildPresetSpec(tungsten, id: idV3),
+            ]);
 
         expect(
           labels,
@@ -89,24 +88,24 @@ void main() {
         );
 
         // Unedited '+' copy of an in-camera Push +1 capture -> ['Golden 200', 'Golden 200 · Copy'].
-        final pushedRecipe =
-            FilmPushPullStop.push1.applyToBaseRecipe(golden.recipe);
-        final inCameraPushClone = resolveDarkroomStackVariantLabels(
-          <DarkroomStackVariantSpec>[
-            buildPresetSpec(
-              golden,
-              id: idV1,
-              recipe: pushedRecipe,
-              pushPullStop: FilmPushPullStop.push1,
-            ),
-            buildPresetSpec(
-              golden,
-              id: idV2,
-              recipe: pushedRecipe,
-              pushPullStop: FilmPushPullStop.push1,
-            ),
-          ],
+        final pushedRecipe = FilmPushPullStop.push1.applyToBaseRecipe(
+          golden.recipe,
         );
+        final inCameraPushClone =
+            resolveDarkroomStackVariantLabels(<DarkroomStackVariantSpec>[
+              buildPresetSpec(
+                golden,
+                id: idV1,
+                recipe: pushedRecipe,
+                pushPullStop: FilmPushPullStop.push1,
+              ),
+              buildPresetSpec(
+                golden,
+                id: idV2,
+                recipe: pushedRecipe,
+                pushPullStop: FilmPushPullStop.push1,
+              ),
+            ]);
         expect(
           inCameraPushClone,
           equals(const <String>[expectedGolden200, expectedGolden200Copy]),
@@ -116,12 +115,11 @@ void main() {
         final plusEvRecipe = golden.recipe.copyWith(
           exposureCompensation: evPlusSevenTenths,
         );
-        final inCameraPlusEvClone = resolveDarkroomStackVariantLabels(
-          <DarkroomStackVariantSpec>[
-            buildPresetSpec(golden, id: idV1, recipe: plusEvRecipe),
-            buildPresetSpec(golden, id: idV2, recipe: plusEvRecipe),
-          ],
-        );
+        final inCameraPlusEvClone =
+            resolveDarkroomStackVariantLabels(<DarkroomStackVariantSpec>[
+              buildPresetSpec(golden, id: idV1, recipe: plusEvRecipe),
+              buildPresetSpec(golden, id: idV2, recipe: plusEvRecipe),
+            ]);
         expect(
           inCameraPlusEvClone,
           equals(const <String>[expectedGolden200, expectedGolden200Copy]),
@@ -129,20 +127,19 @@ void main() {
 
         // Chrome 64 intrinsic defaultExposureEv (-0.33 EV) + clone + +0.7 EV.
         final chrome = bridge.presetForStock(FilmStockId.chrome64);
-        final chromeLabels = resolveDarkroomStackVariantLabels(
-          <DarkroomStackVariantSpec>[
-            buildPresetSpec(chrome, id: idV1),
-            buildPresetSpec(chrome, id: idV2),
-            buildPresetSpec(
-              chrome,
-              id: idV3,
-              recipe: chrome.recipe.copyWith(
-                exposureCompensation:
-                    chrome.recipe.exposureCompensation + evPlusSevenTenths,
+        final chromeLabels =
+            resolveDarkroomStackVariantLabels(<DarkroomStackVariantSpec>[
+              buildPresetSpec(chrome, id: idV1),
+              buildPresetSpec(chrome, id: idV2),
+              buildPresetSpec(
+                chrome,
+                id: idV3,
+                recipe: chrome.recipe.copyWith(
+                  exposureCompensation:
+                      chrome.recipe.exposureCompensation + evPlusSevenTenths,
+                ),
               ),
-            ),
-          ],
-        );
+            ]);
         expect(
           chromeLabels,
           equals(const <String>[
@@ -161,68 +158,67 @@ void main() {
         final bw = bridge.presetForStock(FilmStockId.classicBw);
         final iron = bridge.presetForStock(FilmStockId.ironAndSilver);
 
-        final goldenLabels = resolveDarkroomStackVariantLabels(
-          <DarkroomStackVariantSpec>[
-            buildPresetSpec(golden, id: 'g0'),
-            buildPresetSpec(
-              golden,
-              id: 'g_plus_ev',
-              recipe: golden.recipe.copyWith(
-                exposureCompensation:
-                    golden.recipe.exposureCompensation + evPlusSevenTenths,
-              ),
-            ),
-            buildPresetSpec(
-              golden,
-              id: 'g_minus_ev',
-              recipe: golden.recipe.copyWith(
-                exposureCompensation:
-                    golden.recipe.exposureCompensation + evMinusHalf,
-              ),
-            ),
-            buildPresetSpec(
-              golden,
-              id: 'g_push1',
-              recipe: FilmPushPullStop.push1.applyToBaseRecipe(golden.recipe),
-              pushPullStop: FilmPushPullStop.push1,
-            ),
-            buildPresetSpec(
-              golden,
-              id: 'g_pull1',
-              recipe: FilmPushPullStop.pull1.applyToBaseRecipe(golden.recipe),
-              pushPullStop: FilmPushPullStop.pull1,
-            ),
-            buildPresetSpec(golden, id: 'g_lut', savedCubeLutId: savedLutId),
-            buildPresetSpec(
-              golden,
-              id: 'g_framed',
-              mediaDetails: const DarkroomPhotoVariantDetails(
-                frameConfigOverride: PhotoFrameConfig(
-                  preset: PhotoFramePreset.galleryWhite,
+        final goldenLabels =
+            resolveDarkroomStackVariantLabels(<DarkroomStackVariantSpec>[
+              buildPresetSpec(golden, id: 'g0'),
+              buildPresetSpec(
+                golden,
+                id: 'g_plus_ev',
+                recipe: golden.recipe.copyWith(
+                  exposureCompensation:
+                      golden.recipe.exposureCompensation + evPlusSevenTenths,
                 ),
               ),
-            ),
-            buildPresetSpec(
-              golden,
-              id: 'g_cropped',
-              mediaDetails: const DarkroomPhotoVariantDetails(
-                cropFactor: cropOnePointFive,
+              buildPresetSpec(
+                golden,
+                id: 'g_minus_ev',
+                recipe: golden.recipe.copyWith(
+                  exposureCompensation:
+                      golden.recipe.exposureCompensation + evMinusHalf,
+                ),
               ),
-            ),
-            buildPresetSpec(
-              golden,
-              id: 'g_full_frame',
-              mediaDetails: const DarkroomPhotoVariantDetails(
-                showFullNegative: true,
+              buildPresetSpec(
+                golden,
+                id: 'g_push1',
+                recipe: FilmPushPullStop.push1.applyToBaseRecipe(golden.recipe),
+                pushPullStop: FilmPushPullStop.push1,
               ),
-            ),
-            buildPresetSpec(
-              golden,
-              id: 'g_edited',
-              recipe: golden.recipe.copyWith(contrast: editedContrast),
-            ),
-          ],
-        );
+              buildPresetSpec(
+                golden,
+                id: 'g_pull1',
+                recipe: FilmPushPullStop.pull1.applyToBaseRecipe(golden.recipe),
+                pushPullStop: FilmPushPullStop.pull1,
+              ),
+              buildPresetSpec(golden, id: 'g_lut', savedCubeLutId: savedLutId),
+              buildPresetSpec(
+                golden,
+                id: 'g_framed',
+                mediaDetails: const DarkroomPhotoVariantDetails(
+                  frameConfigOverride: PhotoFrameConfig(
+                    preset: PhotoFramePreset.galleryWhite,
+                  ),
+                ),
+              ),
+              buildPresetSpec(
+                golden,
+                id: 'g_cropped',
+                mediaDetails: const DarkroomPhotoVariantDetails(
+                  cropFactor: cropOnePointFive,
+                ),
+              ),
+              buildPresetSpec(
+                golden,
+                id: 'g_full_frame',
+                mediaDetails: const DarkroomPhotoVariantDetails(
+                  showFullNegative: true,
+                ),
+              ),
+              buildPresetSpec(
+                golden,
+                id: 'g_edited',
+                recipe: golden.recipe.copyWith(contrast: editedContrast),
+              ),
+            ]);
         expect(
           goldenLabels,
           equals(const <String>[
@@ -240,25 +236,24 @@ void main() {
         );
         expectAllStackLabelsUnique(goldenLabels);
 
-        final bwLabels = resolveDarkroomStackVariantLabels(
-          <DarkroomStackVariantSpec>[
-            buildPresetSpec(bw, id: idV1),
-            buildPresetSpec(
-              bw,
-              id: idV2,
-              recipe: bw.recipe.copyWith(
-                monoContrastFilter: MonoContrastFilter.red,
+        final bwLabels =
+            resolveDarkroomStackVariantLabels(<DarkroomStackVariantSpec>[
+              buildPresetSpec(bw, id: idV1),
+              buildPresetSpec(
+                bw,
+                id: idV2,
+                recipe: bw.recipe.copyWith(
+                  monoContrastFilter: MonoContrastFilter.red,
+                ),
               ),
-            ),
-            buildPresetSpec(
-              bw,
-              id: idV3,
-              recipe: bw.recipe.copyWith(
-                darkroomToner: rust_toning.DarkroomToner.sepia,
+              buildPresetSpec(
+                bw,
+                id: idV3,
+                recipe: bw.recipe.copyWith(
+                  darkroomToner: rust_toning.DarkroomToner.sepia,
+                ),
               ),
-            ),
-          ],
-        );
+            ]);
         expect(
           bwLabels,
           equals(const <String>[
@@ -270,17 +265,19 @@ void main() {
 
         final nextLensCorrection =
             golden.recipe.lensCorrection == LensCorrectionMode.auto
-                ? LensCorrectionMode.off
-                : LensCorrectionMode.auto;
-        final nextFlareTint = golden.recipe.flareStreakTint ==
+            ? LensCorrectionMode.off
+            : LensCorrectionMode.auto;
+        final nextFlareTint =
+            golden.recipe.flareStreakTint ==
                 rust_optics.AnamorphicCoating.cookeBlue
             ? rust_optics.AnamorphicCoating.vintageAmber
             : rust_optics.AnamorphicCoating.cookeBlue;
         final nextBlades =
             golden.recipe.apertureBlades == rust_optics.ApertureBladeCount.six
-                ? rust_optics.ApertureBladeCount.nine
-                : rust_optics.ApertureBladeCount.six;
-        final nextMaskOpacity = golden.recipe.framingMaskMode ==
+            ? rust_optics.ApertureBladeCount.nine
+            : rust_optics.ApertureBladeCount.six;
+        final nextMaskOpacity =
+            golden.recipe.framingMaskMode ==
                 rust_optics.FramingMaskOpacity.solid100
             ? rust_optics.FramingMaskOpacity.matte50
             : rust_optics.FramingMaskOpacity.solid100;
@@ -315,12 +312,11 @@ void main() {
           ),
         ];
         for (final editedRecipe in sliderAndModeVariants) {
-          final pair = resolveDarkroomStackVariantLabels(
-            <DarkroomStackVariantSpec>[
-              buildPresetSpec(golden, id: idV1),
-              buildPresetSpec(golden, id: idV2, recipe: editedRecipe),
-            ],
-          );
+          final pair =
+              resolveDarkroomStackVariantLabels(<DarkroomStackVariantSpec>[
+                buildPresetSpec(golden, id: idV1),
+                buildPresetSpec(golden, id: idV2, recipe: editedRecipe),
+              ]);
           expect(
             pair,
             equals(const <String>[expectedGolden200, expectedGolden200Edited]),
@@ -332,16 +328,15 @@ void main() {
           iron.recipe.darkroomToner,
           isNot(equals(rust_toning.DarkroomToner.none)),
         );
-        final ironTonerDisabled = resolveDarkroomStackVariantLabels(
-          <DarkroomStackVariantSpec>[
-            buildPresetSpec(iron, id: idV1),
-            buildPresetSpec(
-              iron,
-              id: idV2,
-              recipe: iron.recipe.withChemicalToner(ChemicalTonerType.none),
-            ),
-          ],
-        );
+        final ironTonerDisabled =
+            resolveDarkroomStackVariantLabels(<DarkroomStackVariantSpec>[
+              buildPresetSpec(iron, id: idV1),
+              buildPresetSpec(
+                iron,
+                id: idV2,
+                recipe: iron.recipe.withChemicalToner(ChemicalTonerType.none),
+              ),
+            ]);
         expect(
           ironTonerDisabled,
           equals(<String>[iron.name, '${iron.name}$expectedEditedSuffix']),
@@ -356,8 +351,9 @@ void main() {
         final bw = bridge.presetForStock(FilmStockId.classicBw);
         final catalog = loadFullStockCatalog(bridge);
         final sampleBmp = makeStackTestSampleBmp();
-        final pushedGolden =
-            FilmPushPullStop.push1.applyToBaseRecipe(golden.recipe);
+        final pushedGolden = FilmPushPullStop.push1.applyToBaseRecipe(
+          golden.recipe,
+        );
         final pushedPlusEv = pushedGolden.copyWith(
           exposureCompensation:
               pushedGolden.exposureCompensation + evPlusSevenTenths,
@@ -378,9 +374,10 @@ void main() {
               pushPullStop: FilmPushPullStop.push1,
             ),
           ]),
-          equals(
-            const <String>[expectedGolden200Push1, expectedGolden200PlusEv],
-          ),
+          equals(const <String>[
+            expectedGolden200Push1,
+            expectedGolden200PlusEv,
+          ]),
         );
 
         expect(
@@ -398,13 +395,15 @@ void main() {
               pushPullStop: FilmPushPullStop.push1,
             ),
           ]),
-          equals(
-            const <String>[expectedGolden200Push1, expectedGolden200Sepia],
-          ),
+          equals(const <String>[
+            expectedGolden200Push1,
+            expectedGolden200Sepia,
+          ]),
         );
 
-        final redBw =
-            bw.recipe.copyWith(monoContrastFilter: MonoContrastFilter.red);
+        final redBw = bw.recipe.copyWith(
+          monoContrastFilter: MonoContrastFilter.red,
+        );
         expect(
           resolveDarkroomStackVariantLabels(<DarkroomStackVariantSpec>[
             buildPresetSpec(bw, id: idV1, recipe: redBw),
@@ -441,9 +440,10 @@ void main() {
               filmStockCatalog: catalog,
             ),
           ]),
-          equals(
-            const <String>[expectedGolden200Trim, expectedGolden200HalfSpeed],
-          ),
+          equals(const <String>[
+            expectedGolden200Trim,
+            expectedGolden200HalfSpeed,
+          ]),
         );
 
         final plusEvGolden = golden.recipe.copyWith(
@@ -459,9 +459,10 @@ void main() {
               recipe: plusEvGolden.copyWith(contrast: editedContrast),
             ),
           ]),
-          equals(
-            const <String>[expectedGolden200PlusEv, expectedGolden200Edited],
-          ),
+          equals(const <String>[
+            expectedGolden200PlusEv,
+            expectedGolden200Edited,
+          ]),
         );
 
         expect(
@@ -513,9 +514,10 @@ void main() {
               recipe: golden.recipe.copyWith(contrast: editedContrastHigher),
             ),
           ]),
-          equals(
-            const <String>[expectedGolden200Edited, expectedGolden200Edited2],
-          ),
+          equals(const <String>[
+            expectedGolden200Edited,
+            expectedGolden200Edited2,
+          ]),
         );
       },
     );
@@ -590,15 +592,14 @@ void main() {
           ),
         ];
 
-        final videoLabels = resolveDarkroomStackVariantLabels(
-          <DarkroomStackVariantSpec>[
-            for (final clip in videoClips)
-              DarkroomStackVariantSpec.fromVideoRender(
-                clip,
-                filmStockCatalog: catalog,
-              ),
-          ],
-        );
+        final videoLabels =
+            resolveDarkroomStackVariantLabels(<DarkroomStackVariantSpec>[
+              for (final clip in videoClips)
+                DarkroomStackVariantSpec.fromVideoRender(
+                  clip,
+                  filmStockCatalog: catalog,
+                ),
+            ]);
         expect(
           videoLabels,
           equals(const <String>[
@@ -615,16 +616,22 @@ void main() {
         );
         expectAllStackLabelsUnique(videoLabels);
 
-        final lutFull =
-            buildPresetSpec(golden, id: idV1, savedCubeLutId: savedLutId);
+        final lutFull = buildPresetSpec(
+          golden,
+          id: idV1,
+          savedCubeLutId: savedLutId,
+        );
         final lutHalf = buildPresetSpec(
           golden,
           id: idV2,
           savedCubeLutId: savedLutId,
           customLutMixStrength: editedLutMixHalf,
         );
-        final lutOther =
-            buildPresetSpec(golden, id: idV3, savedCubeLutId: altSavedLutId);
+        final lutOther = buildPresetSpec(
+          golden,
+          id: idV3,
+          savedCubeLutId: altSavedLutId,
+        );
         expect(isEquivalentLookAndMedia(lutFull, lutFull), isTrue);
         expect(isEquivalentLookAndMedia(lutFull, lutHalf), isFalse);
         expect(isEquivalentLookAndMedia(lutFull, lutOther), isFalse);
@@ -651,46 +658,47 @@ void main() {
         );
         expect(isEquivalentLookAndMedia(trimA, trimB), isFalse);
 
-        final mixedLabels = resolveDarkroomStackVariantLabels(
-          <DarkroomStackVariantSpec>[
-            buildPresetSpec(
-              golden,
-              id: idV1,
-              includeBaseline: false,
-              baseKind: DarkroomStackBaseKind.rawOnly,
-            ),
-            buildPresetSpec(
-              golden,
-              id: idV2,
-              includeBaseline: false,
-              baseKind: DarkroomStackBaseKind.rawOnly,
-            ),
-            buildPresetSpec(
-              golden,
-              id: idV3,
-              recipe: golden.recipe.copyWith(
-                exposureCompensation: golden.recipe.exposureCompensation +
-                    evPlusSixtySixHundredths,
+        final mixedLabels =
+            resolveDarkroomStackVariantLabels(<DarkroomStackVariantSpec>[
+              buildPresetSpec(
+                golden,
+                id: idV1,
+                includeBaseline: false,
+                baseKind: DarkroomStackBaseKind.rawOnly,
               ),
-            ),
-            buildPresetSpec(
-              golden,
-              id: idV4,
-              recipe: golden.recipe.copyWith(
-                exposureCompensation:
-                    golden.recipe.exposureCompensation + evPlusSevenTenths,
+              buildPresetSpec(
+                golden,
+                id: idV2,
+                includeBaseline: false,
+                baseKind: DarkroomStackBaseKind.rawOnly,
               ),
-            ),
-            buildPresetSpec(
-              golden,
-              id: idV5,
-              recipe: golden.recipe.copyWith(
-                exposureCompensation: golden.recipe.exposureCompensation +
-                    evPlusSeventyFourHundredths,
+              buildPresetSpec(
+                golden,
+                id: idV3,
+                recipe: golden.recipe.copyWith(
+                  exposureCompensation:
+                      golden.recipe.exposureCompensation +
+                      evPlusSixtySixHundredths,
+                ),
               ),
-            ),
-          ],
-        );
+              buildPresetSpec(
+                golden,
+                id: idV4,
+                recipe: golden.recipe.copyWith(
+                  exposureCompensation:
+                      golden.recipe.exposureCompensation + evPlusSevenTenths,
+                ),
+              ),
+              buildPresetSpec(
+                golden,
+                id: idV5,
+                recipe: golden.recipe.copyWith(
+                  exposureCompensation:
+                      golden.recipe.exposureCompensation +
+                      evPlusSeventyFourHundredths,
+                ),
+              ),
+            ]);
         expect(
           mixedLabels,
           equals(const <String>[
@@ -706,8 +714,7 @@ void main() {
     );
   });
 
-  group('DarkroomStackSwitcherPill Widget Clarity & Narrow Viewport Scroll',
-      () {
+  group('DarkroomStackSwitcherPill Widget Clarity & Narrow Viewport Scroll', () {
     testWidgets(
       '6. Photo DarkroomStackSwitcherPill renders Versions header, Golden 200 & Golden 200 · Copy with FilmicTallyChoice, borderless + New Version, and adds Golden 200 · Copy 2',
       (tester) async {
@@ -740,10 +747,12 @@ void main() {
             findsNothing,
           );
 
-          final chip1 =
-              find.byKey(DarkroomStackSwitcherPill.renderChipKey(photo1Id));
-          final chip2 =
-              find.byKey(DarkroomStackSwitcherPill.renderChipKey(photo1R2Id));
+          final chip1 = find.byKey(
+            DarkroomStackSwitcherPill.renderChipKey(photo1Id),
+          );
+          final chip2 = find.byKey(
+            DarkroomStackSwitcherPill.renderChipKey(photo1R2Id),
+          );
           expect(tester.getSemantics(chip1).label, equals(expectedGolden200));
           expect(
             tester.getSemantics(chip2).label,
@@ -773,8 +782,9 @@ void main() {
 
           await tapAddPhotoVersionAndSettle(tester, controller);
 
-          final chip3 =
-              find.byKey(DarkroomStackSwitcherPill.renderChipKey(photo1R3Id));
+          final chip3 = find.byKey(
+            DarkroomStackSwitcherPill.renderChipKey(photo1R3Id),
+          );
           expect(
             tester.getSemantics(chip3).label,
             equals(expectedGolden200Copy2),
@@ -813,10 +823,12 @@ void main() {
           );
           expect(find.byTooltip(expectedVersions2Of2), findsOneWidget);
 
-          final vChip1 =
-              find.byKey(DarkroomStackSwitcherPill.renderChipKey(video1Id));
-          final vChip2 =
-              find.byKey(DarkroomStackSwitcherPill.renderChipKey(video1R2Id));
+          final vChip1 = find.byKey(
+            DarkroomStackSwitcherPill.renderChipKey(video1Id),
+          );
+          final vChip2 = find.byKey(
+            DarkroomStackSwitcherPill.renderChipKey(video1R2Id),
+          );
           expect(tester.getSemantics(vChip1).label, equals(expectedGolden200));
           expect(
             tester.getSemantics(vChip2).label,
@@ -834,8 +846,9 @@ void main() {
             findsOneWidget,
           );
 
-          final addBtn =
-              find.byKey(DarkroomStackSwitcherPill.addRenderButtonKey);
+          final addBtn = find.byKey(
+            DarkroomStackSwitcherPill.addRenderButtonKey,
+          );
           await tester.tap(addBtn);
           await tester.pump(settlePumpDuration);
           await tester.pump();
@@ -843,8 +856,9 @@ void main() {
             scope.read(filmicStudioControllerProvider).capturedVideoClips,
             hasLength(threeVariantsCount),
           );
-          final vChip3 =
-              find.byKey(DarkroomStackSwitcherPill.renderChipKey(video1R3Id));
+          final vChip3 = find.byKey(
+            DarkroomStackSwitcherPill.renderChipKey(video1R3Id),
+          );
           expect(
             tester.getSemantics(vChip3).label,
             equals(expectedGolden200Copy2),
@@ -871,8 +885,9 @@ void main() {
             findsOneWidget,
           );
           expect(find.byTooltip(expectedVersions4Of4), findsOneWidget);
-          final vChip4 =
-              find.byKey(DarkroomStackSwitcherPill.renderChipKey(video1R4Id));
+          final vChip4 = find.byKey(
+            DarkroomStackSwitcherPill.renderChipKey(video1R4Id),
+          );
           expect(
             tester.getSemantics(vChip4).label,
             equals(expectedGolden200Copy3),

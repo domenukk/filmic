@@ -60,13 +60,17 @@ final class V4l2AutoExposureBounds {
       maxIso > 0;
 
   int get effectiveMinExposure100Us => minExposureTimeNs > 0
-      ? (minExposureTimeNs ~/ _nanosPerHundredMicros)
-          .clamp(v4l2MinExposure100Us, v4l2MaxExposure100Us)
+      ? (minExposureTimeNs ~/ _nanosPerHundredMicros).clamp(
+          v4l2MinExposure100Us,
+          v4l2MaxExposure100Us,
+        )
       : v4l2MinExposure100Us;
 
   int get effectiveMaxExposure100Us => maxExposureTimeNs > 0
-      ? (maxExposureTimeNs ~/ _nanosPerHundredMicros)
-          .clamp(effectiveMinExposure100Us, v4l2MaxExposure100Us)
+      ? (maxExposureTimeNs ~/ _nanosPerHundredMicros).clamp(
+          effectiveMinExposure100Us,
+          v4l2MaxExposure100Us,
+        )
       : v4l2MaxExposure100Us;
 
   int get effectiveMinIso =>
@@ -78,31 +82,39 @@ final class V4l2AutoExposureBounds {
   factory V4l2AutoExposureBounds.fromChannelArguments(
     Map<Object?, Object?> args,
   ) {
-    final fastestS =
-        _posDouble(args[LinuxV4l2GuardrailArg.fastestShutterSeconds]);
-    final slowestS =
-        _posDouble(args[LinuxV4l2GuardrailArg.slowestShutterSeconds]);
-    var minExpNs =
-        parseNonNegativeInt(args[LinuxV4l2GuardrailArg.minExposureTimeNs]);
+    final fastestS = _posDouble(
+      args[LinuxV4l2GuardrailArg.fastestShutterSeconds],
+    );
+    final slowestS = _posDouble(
+      args[LinuxV4l2GuardrailArg.slowestShutterSeconds],
+    );
+    var minExpNs = parseNonNegativeInt(
+      args[LinuxV4l2GuardrailArg.minExposureTimeNs],
+    );
     if (minExpNs <= 0 && fastestS > 0.0) {
       minExpNs = (fastestS * _nanosecondsPerSecond).round();
     }
-    var maxExpNs =
-        parseNonNegativeInt(args[LinuxV4l2GuardrailArg.maxExposureTimeNs]);
+    var maxExpNs = parseNonNegativeInt(
+      args[LinuxV4l2GuardrailArg.maxExposureTimeNs],
+    );
     if (maxExpNs <= 0 && slowestS > 0.0) {
       maxExpNs = (slowestS * _nanosecondsPerSecond).round();
     }
     if (args[LinuxV4l2GuardrailArg.enforceReciprocalShutter] == true) {
-      final focalRaw =
-          _posDouble(args[LinuxV4l2GuardrailArg.effectiveFocalLengthMm]);
-      final safetyRaw =
-          _posDouble(args[LinuxV4l2GuardrailArg.reciprocalSafetyFactor]);
+      final focalRaw = _posDouble(
+        args[LinuxV4l2GuardrailArg.effectiveFocalLengthMm],
+      );
+      final safetyRaw = _posDouble(
+        args[LinuxV4l2GuardrailArg.reciprocalSafetyFactor],
+      );
       final focalMm = focalRaw > 0.0 ? focalRaw : _defaultFocalLengthMm;
       final safety = safetyRaw > 0.0
           ? safetyRaw.clamp(_minReciprocalSafetyFactor, double.infinity)
           : _defaultReciprocalSafetyFactor;
-      final denom =
-          (focalMm * safety).clamp(_minReciprocalFocalMm, double.infinity);
+      final denom = (focalMm * safety).clamp(
+        _minReciprocalFocalMm,
+        double.infinity,
+      );
       final reciprocalNs = (_nanosecondsPerSecond / denom).round();
       if (maxExpNs <= 0 || reciprocalNs < maxExpNs) {
         maxExpNs = reciprocalNs;
@@ -118,8 +130,8 @@ final class V4l2AutoExposureBounds {
 
   static int parseNonNegativeInt(Object? raw) =>
       (raw is num && raw.isFinite && raw > 0)
-          ? (raw is int ? raw : raw.round())
-          : 0;
+      ? (raw is int ? raw : raw.round())
+      : 0;
 
   static double _posDouble(Object? raw) =>
       (raw is num && raw.isFinite && raw > 0.0) ? raw.toDouble() : 0.0;
@@ -132,10 +144,14 @@ final class V4l2AutoExposureBounds {
     double hysteresisRatio = clampReleaseHysteresisRatio,
   }) {
     if (!isActive) return true;
-    final m100Us = (meteredExposureTimeNs ~/ _nanosPerHundredMicros)
-        .clamp(v4l2MinExposure100Us, v4l2MaxExposure100Us);
-    final (min100, max100) =
-        (effectiveMinExposure100Us, effectiveMaxExposure100Us);
+    final m100Us = (meteredExposureTimeNs ~/ _nanosPerHundredMicros).clamp(
+      v4l2MinExposure100Us,
+      v4l2MaxExposure100Us,
+    );
+    final (min100, max100) = (
+      effectiveMinExposure100Us,
+      effectiveMaxExposure100Us,
+    );
     final (loIso, hiIso) = (effectiveMinIso, effectiveMaxIso);
     final (hPlus, hMinus) = (1.0 + hysteresisRatio, 1.0 - hysteresisRatio);
     return !(minExposureTimeNs > 0 &&
@@ -161,8 +177,10 @@ final class V4l2AutoExposureBounds {
     final safeNs = meteredExposureTimeNs > 0
         ? meteredExposureTimeNs
         : _nanosPerHundredMicros;
-    final m100Us = (safeNs ~/ _nanosPerHundredMicros)
-        .clamp(v4l2MinExposure100Us, v4l2MaxExposure100Us);
+    final m100Us = (safeNs ~/ _nanosPerHundredMicros).clamp(
+      v4l2MinExposure100Us,
+      v4l2MaxExposure100Us,
+    );
     final mIso = meteredIso.clamp(v4l2MinIso, v4l2MaxIso);
     if (!isActive) {
       return V4l2ExposureStatus(
@@ -181,9 +199,11 @@ final class V4l2AutoExposureBounds {
           focalLengthMm: _defaultFocalLengthMm,
         ),
         sensor: const SensorExposureCapabilities(
-          minShutterS: (v4l2MinExposure100Us * _nanosPerHundredMicros) /
+          minShutterS:
+              (v4l2MinExposure100Us * _nanosPerHundredMicros) /
               _nanosecondsPerSecond,
-          maxShutterS: (v4l2MaxExposure100Us * _nanosPerHundredMicros) /
+          maxShutterS:
+              (v4l2MaxExposure100Us * _nanosPerHundredMicros) /
               _nanosecondsPerSecond,
           minIso: v4l2MinIso,
           maxIso: v4l2MaxIso,
@@ -200,8 +220,10 @@ final class V4l2AutoExposureBounds {
         ),
       );
       final solved100Us =
-          (solved.exposureTimeNs.toInt() ~/ _nanosPerHundredMicros)
-              .clamp(effectiveMinExposure100Us, effectiveMaxExposure100Us);
+          (solved.exposureTimeNs.toInt() ~/ _nanosPerHundredMicros).clamp(
+            effectiveMinExposure100Us,
+            effectiveMaxExposure100Us,
+          );
       return V4l2ExposureStatus(
         exposureTimeNs: solved100Us * _nanosPerHundredMicros,
         exposure100Us: solved100Us,
@@ -210,8 +232,10 @@ final class V4l2AutoExposureBounds {
         clampedIso: solved.clampedIso,
       );
     }
-    final c100Us =
-        m100Us.clamp(effectiveMinExposure100Us, effectiveMaxExposure100Us);
+    final c100Us = m100Us.clamp(
+      effectiveMinExposure100Us,
+      effectiveMaxExposure100Us,
+    );
     final cIso = mIso.clamp(effectiveMinIso, effectiveMaxIso);
     return V4l2ExposureStatus(
       exposureTimeNs: c100Us * _nanosPerHundredMicros,

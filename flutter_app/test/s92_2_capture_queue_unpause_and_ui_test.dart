@@ -62,28 +62,26 @@ final class _ScriptedCaptureHardwareDriver extends HardwareCameraDriver {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      HardwareCameraCapabilities(
-        hasCameraHardware: true,
-        supportsRawSensor: false,
-        deviceMake: 'FilmicTest',
-        deviceModel: 'ScriptedHal',
-        cfaPattern: 'RGGB',
-        sensorWidth: sampleRgbFrame.width,
-        sensorHeight: sampleRgbFrame.height,
-        lensFacing: lensFacing,
-        sensorOrientation: SensorMountOrientation.deg90,
-        rawResolutionMode: RawResolutionMode.none,
-        cameraId: '0',
-      );
+  }) async => HardwareCameraCapabilities(
+    hasCameraHardware: true,
+    supportsRawSensor: false,
+    deviceMake: 'FilmicTest',
+    deviceModel: 'ScriptedHal',
+    cfaPattern: 'RGGB',
+    sensorWidth: sampleRgbFrame.width,
+    sensorHeight: sampleRgbFrame.height,
+    lensFacing: lensFacing,
+    sensorOrientation: SensorMountOrientation.deg90,
+    rawResolutionMode: RawResolutionMode.none,
+    cameraId: '0',
+  );
 
   @override
   Future<bool> startLiveStream({
     required int targetWidth,
     required int targetHeight,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   CapturedRgbCameraFrame? grabCurrentRgbFrame() => sampleRgbFrame;
@@ -137,10 +135,7 @@ final class _ScriptedCaptureHardwareDriver extends HardwareCameraDriver {
         deviceMake: 'FilmicTest',
         deviceModel: 'ScriptedHal',
         negatives: <CapturedNegative>[
-          InMemoryNegative(
-            bytes: sampleEncodedBytes,
-            kind: NegativeKind.jpeg,
-          ),
+          InMemoryNegative(bytes: sampleEncodedBytes, kind: NegativeKind.jpeg),
         ],
         sensorOrientation: SensorMountOrientation.deg90,
         lensFacing: CameraLensFacing.back,
@@ -195,10 +190,12 @@ void main() {
           ],
         );
         addTearDown(container.dispose);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
-        await controller
-            .selectFeedSourceMode(CameraFeedSourceMode.webOrDeviceCamera);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
+        await controller.selectFeedSourceMode(
+          CameraFeedSourceMode.webOrDeviceCamera,
+        );
 
         // 1. First shot completes hardware sensor grab; its queued background
         // development must unpause and finish (never stall on paused queue).
@@ -245,8 +242,9 @@ void main() {
 
         // 3. Any queued CaptureQueueService work after the failed hardware grab
         // must NOT hang at isDeveloping: true forever.
-        await controller
-            .selectFeedSourceMode(CameraFeedSourceMode.calibrationBench);
+        await controller.selectFeedSourceMode(
+          CameraFeedSourceMode.calibrationBench,
+        );
         await controller.triggerShutterCapture().timeout(_drainTimeout);
         await controller.waitForPendingCaptureFlushes().timeout(_drainTimeout);
 
@@ -262,8 +260,7 @@ void main() {
     );
   });
 
-  group('S92.2a/b Preview texture aspect SSoT, double-zoom, and 60Hz isolation',
-      () {
+  group('S92.2a/b Preview texture aspect SSoT, double-zoom, and 60Hz isolation', () {
     test(
       'resolvedLiveViewfinderDimensions uses exact Vulkan texture size over 160px scope thumb and effectiveLiveViewfinderFrame respects displayRotationDegrees',
       () {
@@ -275,7 +272,8 @@ void main() {
           height: _scopeThumbH,
           gradedBmpBytes: Uint8List(0),
           ungradedBmpBytes: Uint8List(0),
-          scopes: base.liveFrame?.scopes ??
+          scopes:
+              base.liveFrame?.scopes ??
               const FilmicBridgeService().computeScopes(
                 rgbBytes: Uint8List(3),
                 width: 1,
@@ -296,16 +294,16 @@ void main() {
           previewTextureHeight: _teleTextureH,
           liveFrame: thumbFrame,
         );
-        expect(
-          teleState.resolvedLiveViewfinderDimensions(thumbFrame),
-          (_teleTextureW, _teleTextureH),
-        );
+        expect(teleState.resolvedLiveViewfinderDimensions(thumbFrame), (
+          _teleTextureW,
+          _teleTextureH,
+        ));
         final resolvedAspect =
             ViewfinderWorkspaceBuilders.effectiveViewfinderAspect(
-          teleState,
-          thumbFrame,
-          const BoxConstraints.tightFor(width: 400.0, height: 600.0),
-        );
+              teleState,
+              thumbFrame,
+              const BoxConstraints.tightFor(width: 400.0, height: 600.0),
+            );
         expect(
           resolvedAspect,
           closeTo(_teleTextureW / _teleTextureH, _aspectTolerance),
@@ -402,8 +400,9 @@ void main() {
       (tester) async {
         final container = createTestContainer();
         addTearDown(container.dispose);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final base = container.read(filmicStudioControllerProvider);
         final dummyFrame = LiveViewfinderFrame(
           width: _scopeThumbW,
@@ -502,9 +501,7 @@ void main() {
           find.byKey(FilmicViewfinderKeys.quickFilmStockStrip),
         );
         final activePillRect = tester.getRect(
-          find.byKey(
-            FilmicViewfinderKeys.quickStock(fadedPreset.slug),
-          ),
+          find.byKey(FilmicViewfinderKeys.quickStock(fadedPreset.slug)),
         );
         expect(
           activePillRect.left,
@@ -596,8 +593,9 @@ void main() {
         await tester.pump(_settlePump);
 
         // 4. Video mode hides photo-only framing aspect badge in TopTelemetryPlate.
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.setFramingAspectRatio(FramingAspectRatio.ratio1x1);
         await tester.pump(_settlePump);
         expect(
@@ -626,9 +624,9 @@ void main() {
                 child: DarkroomDevelopingStatusPill(
                   developingCount: 2,
                   stageDescription: _developingStageText,
-                  startedAt: DateTime.now()
-                      .toUtc()
-                      .subtract(const Duration(seconds: 2)),
+                  startedAt: DateTime.now().toUtc().subtract(
+                    const Duration(seconds: 2),
+                  ),
                   onCancel: () => cancelTapped = true,
                 ),
               ),

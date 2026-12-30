@@ -254,16 +254,17 @@ class DarkroomInteractiveViewerState extends State<DarkroomInteractiveViewer>
     if (!_zoomAnimController.isAnimating) {
       final clamped =
           DarkroomOneToOneLoupeGestureSpec.clampZoomMatrixTranslation(
-        matrix,
-        _lastViewportSize,
-      );
+            matrix,
+            _lastViewportSize,
+          );
       if (clamped != null) {
         _isClampingMatrix = true;
         _transformationController.value = clamped;
         _isClampingMatrix = false;
       }
     }
-    final isZoomed = (scale - LayoutConstants.unscaledCropFactor).abs() >
+    final isZoomed =
+        (scale - LayoutConstants.unscaledCropFactor).abs() >
         LayoutConstants.photoZoomDeadband;
     if (isZoomed != _isPhotoZoomed) {
       setState(() {
@@ -371,7 +372,8 @@ class DarkroomInteractiveViewerState extends State<DarkroomInteractiveViewer>
           _transformationController.value,
         )) {
           unawaited(
-              FilmicHapticService.instance.trigger(HapticPattern.evThird));
+            FilmicHapticService.instance.trigger(HapticPattern.evThird),
+          );
         }
         _repaintNotifier.notify();
       }
@@ -383,8 +385,13 @@ class DarkroomInteractiveViewerState extends State<DarkroomInteractiveViewer>
       final dy = details.focalPointDelta.dy;
       if (widget.splitCompareEnabled && widget.onUpdateSplitRatio != null) {
         if (dx.abs() >= dy.abs()) {
-          final (imageLeft, imageWidth) = DarkroomOneToOneLoupeGestureSpec
-              .resolveRenderedImageHorizontalBounds(constraints, widget.child);
+          final (
+            imageLeft,
+            imageWidth,
+          ) = DarkroomOneToOneLoupeGestureSpec.resolveRenderedImageHorizontalBounds(
+            constraints,
+            widget.child,
+          );
           widget.onUpdateSplitRatio!(
             (details.localFocalPoint.dx - imageLeft) / imageWidth,
           );
@@ -394,11 +401,13 @@ class DarkroomInteractiveViewerState extends State<DarkroomInteractiveViewer>
       _swipeTracker
         ..dragAccumulatedDx += dx
         ..dragAccumulatedDy += dy;
-      final hasLiveSwipeCallbacks = widget.onSwipeNext != null ||
+      final hasLiveSwipeCallbacks =
+          widget.onSwipeNext != null ||
           widget.onSwipePrevious != null ||
           widget.onSwipeDownDismiss != null ||
           widget.onSwipeUpInfo != null;
-      final allowSplitVerticalLiveSwipe = widget.splitCompareEnabled &&
+      final allowSplitVerticalLiveSwipe =
+          widget.splitCompareEnabled &&
           (widget.onSwipeDownDismiss != null || widget.onSwipeUpInfo != null) &&
           dy.abs() > dx.abs() &&
           _swipeTracker.dragAccumulatedDy.abs() >
@@ -411,7 +420,8 @@ class DarkroomInteractiveViewerState extends State<DarkroomInteractiveViewer>
           canSwipeUp: widget.onSwipeUpInfo != null,
         )) {
           unawaited(
-              FilmicHapticService.instance.trigger(HapticPattern.evThird));
+            FilmicHapticService.instance.trigger(HapticPattern.evThird),
+          );
         }
         _repaintNotifier.notify();
       }
@@ -422,8 +432,10 @@ class DarkroomInteractiveViewerState extends State<DarkroomInteractiveViewer>
     if (_isUserInteracting && mounted) {
       setState(() => _isUserInteracting = false);
     }
-    final (clearPush, settleTarget) =
-        DarkroomOneToOneLoupeGestureSpec.computeInteractionEndSettle(
+    final (
+      clearPush,
+      settleTarget,
+    ) = DarkroomOneToOneLoupeGestureSpec.computeInteractionEndSettle(
       _transformationController.value,
       _lastViewportSize,
     );
@@ -438,16 +450,14 @@ class DarkroomInteractiveViewerState extends State<DarkroomInteractiveViewer>
 
     final localVelocity =
         DarkroomOneToOneLoupeGestureSpec.rotateGlobalVectorToLocal(
-      details.velocity.pixelsPerSecond,
-      widget.viewportQuarterTurns,
-    );
+          details.velocity.pixelsPerSecond,
+          widget.viewportQuarterTurns,
+        );
 
     if (_isPhotoZoomed &&
         !_pointerTracker.gestureHadMultiTouch &&
         _canTurnPages) {
-      final turn = _zoomedEdgePull.end(
-        velocityX: localVelocity.dx,
-      );
+      final turn = _zoomedEdgePull.end(velocityX: localVelocity.dx);
       if (turn != null) {
         _turnPage(turn);
         return;
@@ -489,9 +499,9 @@ class DarkroomInteractiveViewerState extends State<DarkroomInteractiveViewer>
     final (canTurn, onTurn) = switch (turn) {
       DarkroomPageTurn.next => (widget.canSwipeNext, widget.onSwipeNext),
       DarkroomPageTurn.previous => (
-          widget.canSwipePrevious,
-          widget.onSwipePrevious,
-        ),
+        widget.canSwipePrevious,
+        widget.onSwipePrevious,
+      ),
     };
     if (canTurn && onTurn != null) {
       _lastSwipeDirection = turn.swipeSign;
@@ -517,12 +527,12 @@ class DarkroomInteractiveViewerState extends State<DarkroomInteractiveViewer>
         animation: _repaintNotifier,
         builder: (context, innerChild) =>
             DarkroomOneToOneLoupeGestureSpec.applyTransitionTransform(
-          innerChild!,
-          viewportWidth,
-          progress,
-          _lastSwipeDirection,
-          _swipeTracker.liveSwipeOffset,
-        ),
+              innerChild!,
+              viewportWidth,
+              progress,
+              _lastSwipeDirection,
+              _swipeTracker.liveSwipeOffset,
+            ),
         child: child,
       ),
       child: RepaintBoundary(child: widget.child),
@@ -535,8 +545,9 @@ class DarkroomInteractiveViewerState extends State<DarkroomInteractiveViewer>
       child: AnimatedBuilder(
         animation: _repaintNotifier,
         builder: (context, _) {
-          final (w, h) =
-              DarkroomOneToOneLoupeGestureSpec.viewportDimensions(constraints);
+          final (w, h) = DarkroomOneToOneLoupeGestureSpec.viewportDimensions(
+            constraints,
+          );
           return DarkroomZoomAndBoundaryOverlayStack(
             viewportWidth: w,
             viewportHeight: h,
@@ -583,18 +594,17 @@ class DarkroomInteractiveViewerState extends State<DarkroomInteractiveViewer>
           behavior: HitTestBehavior.opaque,
           onPointerSignal: (event) {
             if (event is PointerScrollEvent && event.scrollDelta.dy != 0.0) {
-              GestureBinding.instance.pointerSignalResolver.register(
-                event,
-                (resolved) {
-                  if (!mounted || resolved is! PointerScrollEvent) {
-                    return;
-                  }
-                  final factor = resolved.scrollDelta.dy < 0.0
-                      ? _wheelZoomStepRatio
-                      : 1.0 / _wheelZoomStepRatio;
-                  zoomByFactorAt(factor, resolved.localPosition);
-                },
-              );
+              GestureBinding.instance.pointerSignalResolver.register(event, (
+                resolved,
+              ) {
+                if (!mounted || resolved is! PointerScrollEvent) {
+                  return;
+                }
+                final factor = resolved.scrollDelta.dy < 0.0
+                    ? _wheelZoomStepRatio
+                    : 1.0 / _wheelZoomStepRatio;
+                zoomByFactorAt(factor, resolved.localPosition);
+              });
             }
           },
           onPointerDown: (event) {
@@ -628,12 +638,12 @@ class DarkroomInteractiveViewerState extends State<DarkroomInteractiveViewer>
           child: MouseRegion(
             cursor:
                 widget.splitCompareEnabled && widget.onUpdateSplitRatio != null
-                    ? SystemMouseCursors.resizeLeftRight
-                    : (_isPhotoZoomed
-                        ? (_isUserInteracting
+                ? SystemMouseCursors.resizeLeftRight
+                : (_isPhotoZoomed
+                      ? (_isUserInteracting
                             ? SystemMouseCursors.grabbing
                             : SystemMouseCursors.grab)
-                        : MouseCursor.defer),
+                      : MouseCursor.defer),
             child: Stack(
               fit: StackFit.expand,
               children: <Widget>[
@@ -641,9 +651,11 @@ class DarkroomInteractiveViewerState extends State<DarkroomInteractiveViewer>
                   key: widget.interactiveViewerKey,
                   transformationController: _transformationController,
                   boundaryMargin: EdgeInsets.symmetric(
-                    horizontal: viewportWidth *
+                    horizontal:
+                        viewportWidth *
                         LayoutConstants.zoomOutBoundaryMarginFactor,
-                    vertical: viewportHeight *
+                    vertical:
+                        viewportHeight *
                         LayoutConstants.zoomOutBoundaryMarginFactor,
                   ),
                   minScale: LayoutConstants.minInteractiveZoomScale,
@@ -693,10 +705,14 @@ class DarkroomInteractiveViewerState extends State<DarkroomInteractiveViewer>
     final sceneX = (localFocalPoint.dx - m.storage[12]) / oldScale;
     final sceneY = (localFocalPoint.dy - m.storage[13]) / oldScale;
     final delta = nextScale - LayoutConstants.unscaledCropFactor;
-    final nextTx =
-        (localFocalPoint.dx - sceneX * nextScale).clamp(-vp.width * delta, 0.0);
-    final nextTy = (localFocalPoint.dy - sceneY * nextScale)
-        .clamp(-vp.height * delta, 0.0);
+    final nextTx = (localFocalPoint.dx - sceneX * nextScale).clamp(
+      -vp.width * delta,
+      0.0,
+    );
+    final nextTy = (localFocalPoint.dy - sceneY * nextScale).clamp(
+      -vp.height * delta,
+      0.0,
+    );
     final updated = Matrix4.identity()
       ..setTranslationRaw(nextTx, nextTy, 0.0)
       ..multiply(Matrix4.diagonal3Values(nextScale, nextScale, 1.0));
@@ -708,8 +724,10 @@ class DarkroomInteractiveViewerState extends State<DarkroomInteractiveViewer>
     final vp = _lastViewportSize;
     zoomByFactorAt(
       scaleFactor,
-      Offset(vp.width * LayoutConstants.verticalCenterRatio,
-          vp.height * LayoutConstants.verticalCenterRatio),
+      Offset(
+        vp.width * LayoutConstants.verticalCenterRatio,
+        vp.height * LayoutConstants.verticalCenterRatio,
+      ),
     );
   }
 }

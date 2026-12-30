@@ -19,5 +19,4 @@ enum BleachBypassMode {
 
   /// Full bleach bypass (100% silver retained, harsh metallic look).
   full100,
-  ;
 }

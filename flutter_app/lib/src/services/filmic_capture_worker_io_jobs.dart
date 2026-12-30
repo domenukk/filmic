@@ -475,10 +475,7 @@ final class _ComputePreviewScopesJob extends _WorkerJob {
 }
 
 final class _WorkerEnvelope {
-  const _WorkerEnvelope({
-    required this.replyPort,
-    required this.job,
-  });
+  const _WorkerEnvelope({required this.replyPort, required this.job});
 
   final SendPort replyPort;
   final Object job;
@@ -648,73 +645,66 @@ Object _executeSyntheticRawDngJobSync(
     cropFactor: job.cropFactor,
     format: job.format,
   );
-  return (
-    dngBytes: dngBytes,
-    metadata: metadata,
-    developed: developed,
-  );
+  return (dngBytes: dngBytes, metadata: metadata, developed: developed);
 }
 
 Object _executeInMemoryRawOrDngJobSync(
   FilmicBridgeService bridge,
   _InMemoryRawOrDngJob job,
-) =>
-    developInMemoryRawOrDngSync(
-      bridge,
-      bytes: job.bytes,
-      isTiff: job.isTiff,
-      sensorWidth: job.sensorWidth,
-      sensorHeight: job.sensorHeight,
-      deviceMake: job.deviceMake,
-      deviceModel: job.deviceModel,
-      recipe: job.recipe,
-      stockId: job.stockId,
-      includeDng: job.includeDng,
-      cropFactor: job.cropFactor,
-      format: job.format,
-      quality: job.quality,
-    );
+) => developInMemoryRawOrDngSync(
+  bridge,
+  bytes: job.bytes,
+  isTiff: job.isTiff,
+  sensorWidth: job.sensorWidth,
+  sensorHeight: job.sensorHeight,
+  deviceMake: job.deviceMake,
+  deviceModel: job.deviceModel,
+  recipe: job.recipe,
+  stockId: job.stockId,
+  includeDng: job.includeDng,
+  cropFactor: job.cropFactor,
+  format: job.format,
+  quality: job.quality,
+);
 
 Object _executeDevelopLiveFrameJobSync(
   FilmicBridgeService bridge,
   _DevelopLiveFrameJob job,
-) =>
-    developLiveViewfinderFrameSync(
-      bridge,
-      rgbBytes: job.rgbBytes,
-      width: job.width,
-      height: job.height,
-      recipe: job.recipe,
-      stockId: job.stockId,
-      jpegQuality: job.jpegQuality,
-      computeRangefinder: job.computeRangefinder,
-      prevPeakSharpness: job.prevPeakSharpness,
-      prevSharpness: job.prevSharpness,
-      dialDeltaM: job.dialDeltaM,
-      afTrackingRequest: job.afTrackingRequest,
-    );
+) => developLiveViewfinderFrameSync(
+  bridge,
+  rgbBytes: job.rgbBytes,
+  width: job.width,
+  height: job.height,
+  recipe: job.recipe,
+  stockId: job.stockId,
+  jpegQuality: job.jpegQuality,
+  computeRangefinder: job.computeRangefinder,
+  prevPeakSharpness: job.prevPeakSharpness,
+  prevSharpness: job.prevSharpness,
+  dialDeltaM: job.dialDeltaM,
+  afTrackingRequest: job.afTrackingRequest,
+);
 
 Object _executeRenderSimulatedFrameJobSync(
   FilmicBridgeService bridge,
   _RenderSimulatedFrameJob job,
-) =>
-    renderSimulatedViewfinderFrameAndPatchSync(
-      bridge,
-      scene: job.scene,
-      width: job.width,
-      height: job.height,
-      recipe: job.recipe,
-      stockId: job.stockId,
-      iso: job.iso,
-      shutterSpeedS: job.shutterSpeedS,
-      focusDistanceM: job.focusDistanceM,
-      timeSec: job.timeSec,
-      useBayerRawPipeline: job.useBayerRawPipeline,
-      prevPeakSharpness: job.prevPeakSharpness,
-      prevSharpness: job.prevSharpness,
-      dialDeltaM: job.dialDeltaM,
-      afTrackingRequest: job.afTrackingRequest,
-    );
+) => renderSimulatedViewfinderFrameAndPatchSync(
+  bridge,
+  scene: job.scene,
+  width: job.width,
+  height: job.height,
+  recipe: job.recipe,
+  stockId: job.stockId,
+  iso: job.iso,
+  shutterSpeedS: job.shutterSpeedS,
+  focusDistanceM: job.focusDistanceM,
+  timeSec: job.timeSec,
+  useBayerRawPipeline: job.useBayerRawPipeline,
+  prevPeakSharpness: job.prevPeakSharpness,
+  prevSharpness: job.prevSharpness,
+  dialDeltaM: job.dialDeltaM,
+  afTrackingRequest: job.afTrackingRequest,
+);
 
 Object _executeWorkerJobSync(FilmicBridgeService bridge, _WorkerJob job) {
   switch (job) {

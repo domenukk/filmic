@@ -87,7 +87,7 @@ class DarkroomFilmSimQuickEditor extends StatefulWidget {
   final RollItem selection;
   final TextEditingController? deepLinkController;
   final Future<void> Function(Future<bool> share, String failureMessage)?
-      onShareOrReportFailure;
+  onShareOrReportFailure;
   final ValueChanged<String>? onShowError;
 
   @override
@@ -208,36 +208,47 @@ class _DarkroomFilmSimQuickEditorState
   Widget _buildHeaderRow(FilmStockPreset stock, List<FontFeature> tabular) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-          _LC.space12, _LC.space2, _LC.space8, _LC.space2),
-      child: Row(children: <Widget>[
-        const FilmicBrandMarkVectorIcon(
-            size: _LC.menuIconSize, color: _FC.seleniumSecondary),
-        const SizedBox(width: _LC.space8),
-        Expanded(
-          child: Text(stock.name,
+        _LC.space12,
+        _LC.space2,
+        _LC.space8,
+        _LC.space2,
+      ),
+      child: Row(
+        children: <Widget>[
+          const FilmicBrandMarkVectorIcon(
+            size: _LC.menuIconSize,
+            color: _FC.seleniumSecondary,
+          ),
+          const SizedBox(width: _LC.space8),
+          Expanded(
+            child: Text(
+              stock.name,
               key: DarkroomFilmSimQuickEditor.activeStockLabelKey,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: _FT.captionMonoStyle.copyWith(
-                  color: _FC.silverHalidePrimary,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: tabular)),
-        ),
-        DarkroomActionPill(
-          buttonKey: DarkroomFilmSimQuickEditor.toggleDeepLinkButtonKey,
-          label: '',
-          tooltip: _SC.darkroomMoreRecipeLinkLabel,
-          isActive: _showDeepLinkPanel,
-          iconWidget: RecipeLinkVectorIcon(
-            size: _LC.menuIconSize,
-            isActive: _showDeepLinkPanel,
-            color: _showDeepLinkPanel
-                ? _FC.silverHalidePrimary
-                : _FC.seleniumSecondary,
+                color: _FC.silverHalidePrimary,
+                fontWeight: FontWeight.w600,
+                fontFeatures: tabular,
+              ),
+            ),
           ),
-          onTap: _toggleDeepLink,
-        ),
-      ]),
+          DarkroomActionPill(
+            buttonKey: DarkroomFilmSimQuickEditor.toggleDeepLinkButtonKey,
+            label: '',
+            tooltip: _SC.darkroomMoreRecipeLinkLabel,
+            isActive: _showDeepLinkPanel,
+            iconWidget: RecipeLinkVectorIcon(
+              size: _LC.menuIconSize,
+              isActive: _showDeepLinkPanel,
+              color: _showDeepLinkPanel
+                  ? _FC.silverHalidePrimary
+                  : _FC.seleniumSecondary,
+            ),
+            onTap: _toggleDeepLink,
+          ),
+        ],
+      ),
     );
   }
 
@@ -245,15 +256,15 @@ class _DarkroomFilmSimQuickEditorState
   Widget build(BuildContext context) {
     final (stock, recipe, pp) = switch (widget.selection) {
       PhotoRollItem(:final photo) => (
-          photo.stockPreset,
-          photo.recipeSnapshot,
-          photo.pushPullStop,
-        ),
+        photo.stockPreset,
+        photo.recipeSnapshot,
+        photo.pushPullStop,
+      ),
       final VideoRollItem c => (
-          _presetFor(c.stockId),
-          c.recipeSnapshot,
-          c.pushPullStop,
-        ),
+        _presetFor(c.stockId),
+        c.recipeSnapshot,
+        c.pushPullStop,
+      ),
     };
     const tabular = <FontFeature>[FontFeature.tabularFigures()];
     return Column(
@@ -263,12 +274,16 @@ class _DarkroomFilmSimQuickEditorState
         _buildHeaderRow(stock, tabular),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: _LC.space12),
-          child: Text(_buildSummary(stock, recipe, pp),
-              key: DarkroomFilmSimQuickEditor.recipeSummaryLabelKey,
-              maxLines: _summaryMaxLines,
-              overflow: TextOverflow.ellipsis,
-              style: _FT.captionMonoStyle.copyWith(
-                  color: _FC.seleniumSecondary, fontFeatures: tabular)),
+          child: Text(
+            _buildSummary(stock, recipe, pp),
+            key: DarkroomFilmSimQuickEditor.recipeSummaryLabelKey,
+            maxLines: _summaryMaxLines,
+            overflow: TextOverflow.ellipsis,
+            style: _FT.captionMonoStyle.copyWith(
+              color: _FC.seleniumSecondary,
+              fontFeatures: tabular,
+            ),
+          ),
         ),
         if (_showDeepLinkPanel)
           DarkroomDeepLinkPanel(
@@ -279,16 +294,16 @@ class _DarkroomFilmSimQuickEditorState
                 widget.onShareOrReportFailure ?? (s, _) async => await s,
             onShowError: widget.onShowError ?? (_) {},
             padding: const EdgeInsets.fromLTRB(
-                _LC.space12, _LC.space6, _LC.space12, _LC.space2),
+              _LC.space12,
+              _LC.space6,
+              _LC.space12,
+              _LC.space2,
+            ),
           ),
         const SizedBox(height: _LC.space4),
         _buildStockStrip(stock.id),
         const SizedBox(height: _LC.space2),
-        _buildQuickFilterStrip(
-          stock: stock,
-          recipe: recipe,
-          pushPull: pp,
-        ),
+        _buildQuickFilterStrip(stock: stock, recipe: recipe, pushPull: pp),
       ],
     );
   }
@@ -312,43 +327,46 @@ class _DarkroomFilmSimQuickEditorState
     required FilmRecipe recipe,
     required FilmPushPullStop pushPull,
     required List<FrbRecipeModifier> modifiers,
-  }) =>
-      switch (action) {
-        _DarkroomQuickFilterPreset.noGrain => modifiers.any(
-              (m) =>
-                  m.kind == ModifierKind.filmGrain &&
-                  m.blendMode == ModifierBlendMode.stripToZero,
-            ) ||
-            (stock.recipe.grainAmount > _eps &&
-                recipe.grainAmount <= _LC.floatComparisonEpsilon),
-        _DarkroomQuickFilterPreset.mist => modifiers.any(
-              (m) =>
-                  m.kind == ModifierKind.opticalMist &&
-                  m.blendMode != ModifierBlendMode.stripToZero &&
-                  m.strength > _LC.floatComparisonEpsilon,
-            ) ||
-            recipe.opticalMistStrength >
-                stock.recipe.opticalMistStrength + _eps,
-        _DarkroomQuickFilterPreset.pushOne => modifiers.any(
-              (m) =>
-                  m.kind == ModifierKind.pushPull &&
-                  m.blendMode != ModifierBlendMode.stripToZero &&
-                  (m.pushPullStops - 1.0).abs() <= _eps,
-            ) ||
-            pushPull == FilmPushPullStop.push1,
-        _DarkroomQuickFilterPreset.border35mm => modifiers.any(
-              (m) =>
-                  m.kind == ModifierKind.printFrame &&
-                  m.blendMode != ModifierBlendMode.stripToZero &&
-                  m.printFrameStyle != PhotoFrameStyle.none,
-            ) ||
-            (switch (widget.selection) {
-              PhotoRollItem(:final photo) => (photo.frameConfigOverride ??
+  }) => switch (action) {
+    _DarkroomQuickFilterPreset.noGrain =>
+      modifiers.any(
+            (m) =>
+                m.kind == ModifierKind.filmGrain &&
+                m.blendMode == ModifierBlendMode.stripToZero,
+          ) ||
+          (stock.recipe.grainAmount > _eps &&
+              recipe.grainAmount <= _LC.floatComparisonEpsilon),
+    _DarkroomQuickFilterPreset.mist =>
+      modifiers.any(
+            (m) =>
+                m.kind == ModifierKind.opticalMist &&
+                m.blendMode != ModifierBlendMode.stripToZero &&
+                m.strength > _LC.floatComparisonEpsilon,
+          ) ||
+          recipe.opticalMistStrength > stock.recipe.opticalMistStrength + _eps,
+    _DarkroomQuickFilterPreset.pushOne =>
+      modifiers.any(
+            (m) =>
+                m.kind == ModifierKind.pushPull &&
+                m.blendMode != ModifierBlendMode.stripToZero &&
+                (m.pushPullStops - 1.0).abs() <= _eps,
+          ) ||
+          pushPull == FilmPushPullStop.push1,
+    _DarkroomQuickFilterPreset.border35mm =>
+      modifiers.any(
+            (m) =>
+                m.kind == ModifierKind.printFrame &&
+                m.blendMode != ModifierBlendMode.stripToZero &&
+                m.printFrameStyle != PhotoFrameStyle.none,
+          ) ||
+          (switch (widget.selection) {
+            PhotoRollItem(:final photo) =>
+              (photo.frameConfigOverride ??
                       widget.controller.effectivePhotoFrameConfig)
                   .isEnabled,
-              VideoRollItem() => false,
-            }),
-      };
+            VideoRollItem() => false,
+          }),
+  };
 
   Widget _buildQuickFilterStrip({
     required FilmStockPreset stock,
@@ -368,10 +386,7 @@ class _DarkroomFilmSimQuickEditorState
         child: ListView(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.only(
-            left: _LC.space12,
-            right: _LC.space24,
-          ),
+          padding: const EdgeInsets.only(left: _LC.space12, right: _LC.space24),
           children: <Widget>[
             for (final action in quickActions)
               _buildQuickFilterChip(
@@ -471,15 +486,16 @@ class _DarkroomFilmSimQuickEditorState
                         color: fg,
                         isStripped:
                             action == _DarkroomQuickFilterPreset.noGrain &&
-                                isActive,
+                            isActive,
                       ),
                       const SizedBox(width: _LC.space4),
                       Text(
                         action.label,
                         style: _FT.microEngravedStyle.copyWith(
                           color: fg,
-                          fontWeight:
-                              isActive ? FontWeight.w700 : FontWeight.w500,
+                          fontWeight: isActive
+                              ? FontWeight.w700
+                              : FontWeight.w500,
                         ),
                       ),
                     ],
@@ -499,23 +515,26 @@ class _DarkroomFilmSimQuickEditorState
       stops: LayoutConstants.horizontalEdgeFadeShaderStops,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.only(
-          left: _LC.space12,
-          right: _LC.space24,
-        ),
+        padding: const EdgeInsets.only(left: _LC.space12, right: _LC.space24),
         physics: const BouncingScrollPhysics(),
-        child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
-          for (var i = 0; i < catalog.length; i++) ...<Widget>[
-            if (i > 0) const SizedBox(width: _LC.space4),
-            _buildChoicePill(
-              key: DarkroomFilmSimQuickEditor.stockPillKey(catalog[i].id),
-              label: catalog[i].name,
-              selected: catalog[i].id == activeId,
-              onTap: () => unawaited(widget.controller
-                  .applyQuickFilmStockToSelectedItem(catalog[i].id)),
-            ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            for (var i = 0; i < catalog.length; i++) ...<Widget>[
+              if (i > 0) const SizedBox(width: _LC.space4),
+              _buildChoicePill(
+                key: DarkroomFilmSimQuickEditor.stockPillKey(catalog[i].id),
+                label: catalog[i].name,
+                selected: catalog[i].id == activeId,
+                onTap: () => unawaited(
+                  widget.controller.applyQuickFilmStockToSelectedItem(
+                    catalog[i].id,
+                  ),
+                ),
+              ),
+            ],
           ],
-        ]),
+        ),
       ),
     );
   }

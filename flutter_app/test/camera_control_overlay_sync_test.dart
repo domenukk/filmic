@@ -66,11 +66,9 @@ class _CameraControlRecordingService extends CrossPlatformCameraService {
 }
 
 Future<
-    (
-      ProviderContainer,
-      FilmicStudioController,
-      _CameraControlRecordingService,
-    )> _mountThreeCameraBench() async {
+  (ProviderContainer, FilmicStudioController, _CameraControlRecordingService)
+>
+_mountThreeCameraBench() async {
   final cameraService = _CameraControlRecordingService();
   final container = createTestContainer(
     extraOverrides: <Override>[
@@ -157,102 +155,99 @@ void main() {
       },
     );
 
-    test(
-      'overlay layout and values are mirrored to the native plugin and follow '
-      'zoom, exposure and film stock changes',
-      () async {
-        final (container, controller, cameraService) =
-            await _mountThreeCameraBench();
-        final initial = container.read(filmicStudioControllerProvider);
-        final uwNative = initial.nativeStopForCamera(_uwCameraId)!;
-        final mainNative = initial.nativeStopForCamera(_mainCameraId)!;
-        final teleNative = initial.nativeStopForCamera(_teleCameraId)!;
-        final mainEquivMm = mainNative.equivalentFocalMm;
-        final catalog = initial.filmStockCatalog;
+    test('overlay layout and values are mirrored to the native plugin and follow '
+        'zoom, exposure and film stock changes', () async {
+      final (container, controller, cameraService) =
+          await _mountThreeCameraBench();
+      final initial = container.read(filmicStudioControllerProvider);
+      final uwNative = initial.nativeStopForCamera(_uwCameraId)!;
+      final mainNative = initial.nativeStopForCamera(_mainCameraId)!;
+      final teleNative = initial.nativeStopForCamera(_teleCameraId)!;
+      final mainEquivMm = mainNative.equivalentFocalMm;
+      final catalog = initial.filmStockCatalog;
 
-        await controller.selectFocalStopWithRouting(mainNative);
-        await pumpEventQueue();
-        expect(cameraService.syncedControls, isNotEmpty);
-        final synced = cameraService.syncedControls.last;
-        expect(
-          synced.zoomMin,
-          closeTo(uwNative.equivalentFocalMm / mainEquivMm, _ratioEpsilon),
-        );
-        expect(
-          synced.zoomMax,
-          greaterThan(teleNative.equivalentFocalMm / mainEquivMm),
-        );
-        expect(synced.zoomStops, hasLength(_flagshipThreeCameraArray.length));
-        expect(synced.zoomStops, contains(closeTo(_mainZoom, _ratioEpsilon)));
-        expect(synced.zoomValue, closeTo(_mainZoom, _ratioEpsilon));
-        expect(synced.evMin, equals(minHudExposureBiasEv));
-        expect(synced.evMax, equals(maxHudExposureBiasEv));
-        expect(
-          synced.filmStockNames,
-          equals(<String>[for (final preset in catalog) preset.name]),
-        );
-        expect(
-          synced.filmStockIndex,
-          equals(catalog.indexWhere((p) => p.id == initial.activeStockId)),
-        );
+      await controller.selectFocalStopWithRouting(mainNative);
+      await pumpEventQueue();
+      expect(cameraService.syncedControls, isNotEmpty);
+      final synced = cameraService.syncedControls.last;
+      expect(
+        synced.zoomMin,
+        closeTo(uwNative.equivalentFocalMm / mainEquivMm, _ratioEpsilon),
+      );
+      expect(
+        synced.zoomMax,
+        greaterThan(teleNative.equivalentFocalMm / mainEquivMm),
+      );
+      expect(synced.zoomStops, hasLength(_flagshipThreeCameraArray.length));
+      expect(synced.zoomStops, contains(closeTo(_mainZoom, _ratioEpsilon)));
+      expect(synced.zoomValue, closeTo(_mainZoom, _ratioEpsilon));
+      expect(synced.evMin, equals(minHudExposureBiasEv));
+      expect(synced.evMax, equals(maxHudExposureBiasEv));
+      expect(
+        synced.filmStockNames,
+        equals(<String>[for (final preset in catalog) preset.name]),
+      );
+      expect(
+        synced.filmStockIndex,
+        equals(catalog.indexWhere((p) => p.id == initial.activeStockId)),
+      );
 
-        // Film picker: the index selects that catalog stock and is mirrored back.
-        cameraService.emitHardwareShutterEventForTesting(
-          const HardwareShutterEvent(
-            action: HardwareShutterAction.filmStockSelected,
-            value: _pickedStockIndex + 0.0,
-          ),
-        );
-        await pumpEventQueue();
-        expect(
-          container.read(filmicStudioControllerProvider).activeStockId,
-          equals(catalog[_pickedStockIndex].id),
-        );
-        expect(
-          cameraService.syncedControls.last.filmStockIndex,
-          equals(_pickedStockIndex),
-        );
+      // Film picker: the index selects that catalog stock and is mirrored back.
+      cameraService.emitHardwareShutterEventForTesting(
+        const HardwareShutterEvent(
+          action: HardwareShutterAction.filmStockSelected,
+          value: _pickedStockIndex + 0.0,
+        ),
+      );
+      await pumpEventQueue();
+      expect(
+        container.read(filmicStudioControllerProvider).activeStockId,
+        equals(catalog[_pickedStockIndex].id),
+      );
+      expect(
+        cameraService.syncedControls.last.filmStockIndex,
+        equals(_pickedStockIndex),
+      );
 
-        // Out-of-range picker indices are ignored.
-        cameraService.emitHardwareShutterEventForTesting(
-          HardwareShutterEvent(
-            action: HardwareShutterAction.filmStockSelected,
-            value: catalog.length + 0.0,
-          ),
-        );
-        await pumpEventQueue();
-        expect(
-          container.read(filmicStudioControllerProvider).activeStockId,
-          equals(catalog[_pickedStockIndex].id),
-        );
+      // Out-of-range picker indices are ignored.
+      cameraService.emitHardwareShutterEventForTesting(
+        HardwareShutterEvent(
+          action: HardwareShutterAction.filmStockSelected,
+          value: catalog.length + 0.0,
+        ),
+      );
+      await pumpEventQueue();
+      expect(
+        container.read(filmicStudioControllerProvider).activeStockId,
+        equals(catalog[_pickedStockIndex].id),
+      );
 
-        // Exposure slider and on-screen zoom both reach the mirrored values.
-        cameraService.emitHardwareShutterEventForTesting(
-          const HardwareShutterEvent(
-            action: HardwareShutterAction.exposureBiasChanged,
-            value: _controlEvStops,
-          ),
-        );
-        await pumpEventQueue();
-        expect(
-          cameraService.syncedControls.last.evValue,
-          closeTo(_controlEvStops, _ratioEpsilon),
-        );
+      // Exposure slider and on-screen zoom both reach the mirrored values.
+      cameraService.emitHardwareShutterEventForTesting(
+        const HardwareShutterEvent(
+          action: HardwareShutterAction.exposureBiasChanged,
+          value: _controlEvStops,
+        ),
+      );
+      await pumpEventQueue();
+      expect(
+        cameraService.syncedControls.last.evValue,
+        closeTo(_controlEvStops, _ratioEpsilon),
+      );
 
-        await controller.selectFocalStopWithRouting(teleNative);
-        await pumpEventQueue();
-        expect(
-          cameraService.syncedControls.last.zoomValue,
-          closeTo(teleNative.equivalentFocalMm / mainEquivMm, _ratioEpsilon),
-        );
+      await controller.selectFocalStopWithRouting(teleNative);
+      await pumpEventQueue();
+      expect(
+        cameraService.syncedControls.last.zoomValue,
+        closeTo(teleNative.equivalentFocalMm / mainEquivMm, _ratioEpsilon),
+      );
 
-        // An unchanged state never re-sends the same configuration.
-        final sentBefore = cameraService.syncedControls.length;
-        await controller.selectFocalStopWithRouting(teleNative);
-        await pumpEventQueue();
-        expect(cameraService.syncedControls, hasLength(sentBefore));
-      },
-    );
+      // An unchanged state never re-sends the same configuration.
+      final sentBefore = cameraService.syncedControls.length;
+      await controller.selectFocalStopWithRouting(teleNative);
+      await pumpEventQueue();
+      expect(cameraService.syncedControls, hasLength(sentBefore));
+    });
 
     test('syncCameraControls wire map carries every overlay field', () {
       const config = CameraControlsConfig(

@@ -11,11 +11,11 @@ enum NegativeKind {
   final String fileExtension;
 
   static NegativeKind fromWire(String wire) => _parseHardwareWireEnum(
-        values: values,
-        wireOf: (k) => k.wire,
-        wire: wire,
-        label: 'negative kind',
-      );
+    values: values,
+    wireOf: (k) => k.wire,
+    wire: wire,
+    label: 'negative kind',
+  );
 }
 
 /// A captured negative (DNG or hardware JPEG) as delivered by the camera stack.
@@ -47,10 +47,10 @@ extension GravitySourceWireX on GravitySource {
   static const String _fixedWire = 'fixed';
 
   String get wire => switch (this) {
-        GravitySource.gravity => _gravityWire,
-        GravitySource.accelerometer => _accelerometerWire,
-        GravitySource.fixed => _fixedWire,
-      };
+    GravitySource.gravity => _gravityWire,
+    GravitySource.accelerometer => _accelerometerWire,
+    GravitySource.fixed => _fixedWire,
+  };
 
   static GravitySource parseGravitySourceWire(String wire) =>
       _parseHardwareWireEnum(
@@ -110,47 +110,47 @@ class HardwareCameraCapabilities {
   const HardwareCameraCapabilities.noHardware({
     String reason = 'No physical camera hardware detected',
     bool permissionDenied = false,
-  })  : hasCameraHardware = false,
-        cameraPermissionDenied = permissionDenied,
-        supportsRawSensor = false,
-        deviceMake = 'None',
-        deviceModel = 'Headless / Calibration',
-        cfaPattern = noCfaPattern,
-        sensorWidth = 0,
-        sensorHeight = 0,
-        maxSensorWidth = 0,
-        maxSensorHeight = 0,
-        lensFacing = CameraLensFacing.back,
-        sensorOrientation = SensorMountOrientation.deg0,
-        rawResolutionMode = RawResolutionMode.none,
-        cameraId = null,
-        activePhysicalCameraId = null,
-        apertureFNumber = null,
-        fallbackReason = reason,
-        physicalCameras = const <PhysicalCameraSpec>[],
-        supportsFocusRegions = false,
-        supportsExposureRegions = false,
-        supportsAeLock = false,
-        supportsAfLock = false,
-        supportsManualFocus = false,
-        supportsFaceDetection = false,
-        focusDistanceCalibration = FocusScaleCalibration.uncalibrated,
-        minFocusDistanceDiopters = 0.0,
-        exposureCompensationRangeStops = ExposureCompensationRange.zero,
-        exposureTimeRangeNs = ExposureTimeRange.zero,
-        isoRange = IsoRange.zero,
-        supportedLogSource = HardwareLogSource.none,
-        supports10BitHdrEncode = false,
-        supportsVariableAperture = false,
-        supportsFlash = false,
-        supportsTorch = false,
-        supportsVariableTorchStrength = false,
-        supportsCameraFlip = false,
-        supportsCameraSwitchWhileRecording = false,
-        supportsStillCaptureWhileRecording = false,
-        maxVideoFps = 0,
-        supportsOpticalStabilization = false,
-        supportsVideoStabilization = false;
+  }) : hasCameraHardware = false,
+       cameraPermissionDenied = permissionDenied,
+       supportsRawSensor = false,
+       deviceMake = 'None',
+       deviceModel = 'Headless / Calibration',
+       cfaPattern = noCfaPattern,
+       sensorWidth = 0,
+       sensorHeight = 0,
+       maxSensorWidth = 0,
+       maxSensorHeight = 0,
+       lensFacing = CameraLensFacing.back,
+       sensorOrientation = SensorMountOrientation.deg0,
+       rawResolutionMode = RawResolutionMode.none,
+       cameraId = null,
+       activePhysicalCameraId = null,
+       apertureFNumber = null,
+       fallbackReason = reason,
+       physicalCameras = const <PhysicalCameraSpec>[],
+       supportsFocusRegions = false,
+       supportsExposureRegions = false,
+       supportsAeLock = false,
+       supportsAfLock = false,
+       supportsManualFocus = false,
+       supportsFaceDetection = false,
+       focusDistanceCalibration = FocusScaleCalibration.uncalibrated,
+       minFocusDistanceDiopters = 0.0,
+       exposureCompensationRangeStops = ExposureCompensationRange.zero,
+       exposureTimeRangeNs = ExposureTimeRange.zero,
+       isoRange = IsoRange.zero,
+       supportedLogSource = HardwareLogSource.none,
+       supports10BitHdrEncode = false,
+       supportsVariableAperture = false,
+       supportsFlash = false,
+       supportsTorch = false,
+       supportsVariableTorchStrength = false,
+       supportsCameraFlip = false,
+       supportsCameraSwitchWhileRecording = false,
+       supportsStillCaptureWhileRecording = false,
+       maxVideoFps = 0,
+       supportsOpticalStabilization = false,
+       supportsVideoStabilization = false;
 
   /// `cfaPattern` of cameras without a Bayer RAW stream.
   static const String noCfaPattern = 'NONE';
@@ -296,9 +296,11 @@ class HardwareCameraCapabilities {
       supports10BitHdrEncode: supports10BitHdrEncode,
       supportsFaceDetection: supportsFaceDetection,
       supportsCameraFlip: supportsCameraFlip ?? this.supportsCameraFlip,
-      supportsCameraSwitchWhileRecording: supportsCameraSwitchWhileRecording ??
+      supportsCameraSwitchWhileRecording:
+          supportsCameraSwitchWhileRecording ??
           this.supportsCameraSwitchWhileRecording,
-      supportsStillCaptureWhileRecording: supportsStillCaptureWhileRecording ??
+      supportsStillCaptureWhileRecording:
+          supportsStillCaptureWhileRecording ??
           this.supportsStillCaptureWhileRecording,
       maxVideoFps: maxVideoFps,
       supportsOpticalStabilization: supportsOpticalStabilization,
@@ -444,10 +446,7 @@ enum HardwareShutterAction {
 /// Strongly typed hardware shutter or Camera Control event received from the
 /// native Android / iOS camera plugin over `co.dmnk.filmic.camera/control`.
 final class HardwareShutterEvent {
-  const HardwareShutterEvent({
-    required this.action,
-    this.value,
-  });
+  const HardwareShutterEvent({required this.action, this.value});
 
   final HardwareShutterAction action;
 
@@ -515,16 +514,16 @@ final class CameraControlsConfig {
 
   @override
   int get hashCode => Object.hash(
-        zoomMin,
-        zoomMax,
-        zoomValue,
-        evMin,
-        evMax,
-        evValue,
-        filmStockIndex,
-        Object.hashAll(zoomStops),
-        Object.hashAll(filmStockNames),
-      );
+    zoomMin,
+    zoomMax,
+    zoomValue,
+    evMin,
+    evMax,
+    evValue,
+    filmStockIndex,
+    Object.hashAll(zoomStops),
+    Object.hashAll(filmStockNames),
+  );
 }
 
 /// Injectable driver interface for native/web hardware cameras (and deterministic tests).

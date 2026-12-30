@@ -45,8 +45,9 @@ abstract final class ViewfinderWorkspaceBuilders {
     if (measured != null) {
       return measured;
     }
-    return StudioStageGeometry.solve(MediaQuery.sizeOf(context))
-        .sensorStageRect;
+    return StudioStageGeometry.solve(
+      MediaQuery.sizeOf(context),
+    ).sensorStageRect;
   }
 
   static Rect effectiveRollThumbRect(BuildContext context, Rect? measured) {
@@ -80,10 +81,9 @@ abstract final class ViewfinderWorkspaceBuilders {
 
   static FramingAspectRatio effectiveLiveFramingMask(
     FilmicStudioState studioState,
-  ) =>
-      studioState.isRecordingVideo
-          ? FramingAspectRatio.openGate
-          : studioState.activeRecipe.typedFramingMask;
+  ) => studioState.isRecordingVideo
+      ? FramingAspectRatio.openGate
+      : studioState.activeRecipe.typedFramingMask;
 
   static double effectiveViewfinderAspect(
     FilmicStudioState studioState,
@@ -91,8 +91,9 @@ abstract final class ViewfinderWorkspaceBuilders {
     BoxConstraints constraints, {
     bool hasFoldableSplit = false,
   }) {
-    final (frameW, frameH) =
-        studioState.resolvedLiveViewfinderDimensions(liveFrame);
+    final (frameW, frameH) = studioState.resolvedLiveViewfinderDimensions(
+      liveFrame,
+    );
     return ViewfinderCanvas.effectiveFrameAspectRatioForConstraints(
       constraints: constraints,
       framingViewMode: studioState.framingViewMode,
@@ -123,8 +124,7 @@ abstract final class ViewfinderWorkspaceBuilders {
     required bool showToolsBar,
     required double aspect,
     required double fullWidthFrameHeight,
-  }) =>
-      false;
+  }) => false;
 
   static bool canPlaceLensChromeInDeck({
     required BoxConstraints constraints,
@@ -181,36 +181,34 @@ abstract final class ViewfinderWorkspaceBuilders {
     Axis axis = Axis.horizontal,
     bool isPhoneLandscapeDock = false,
     bool showFilmLabLauncher = true,
-  }) =>
-      ShutterControlDeck(
-        studioState: studioState,
-        deckHeight: deckHeight,
-        shutterOuterDiameter: shutterOuterDiameter,
-        axis: axis,
-        isPhoneLandscapeDock: isPhoneLandscapeDock,
-        showFilmLabLauncher: showFilmLabLauncher,
-        showManualDials: showManualDials,
-        onToggleManualDials: onToggleManualDials,
-        onFlipCamera: () => unawaited(controller.flipCameraLensFacing()),
-        shutterAnimation: shutterAnimation,
-        rollThumbnailKey: rollThumbnailKey,
-        inFlightSnappedRecord: inFlightSnappedRecord,
-        previousCaptureBeforeSnap: previousCaptureBeforeSnap,
-        previousRollCountBeforeSnap: previousRollCountBeforeSnap,
-        onOpenDarkroom: () => controller.selectWorkspace(WorkspaceTab.darkroom),
-        onTriggerShutter: studioState.canReleaseShutter
-            ? controller.triggerShutterCapture
-            : null,
-        onBlockedShutterTap: () =>
-            unawaited(controller.notifyBlockedShutterTap()),
-        onHalfPressShutter: studioState.canReleaseShutter
-            ? controller.prepareShutterHalfPress
-            : null,
-        onHalfPressCancelShutter: studioState.canReleaseShutter
-            ? controller.cancelShutterHalfPress
-            : null,
-        onOpenFilmLab: () => controller.selectWorkspace(WorkspaceTab.filmLab),
-      );
+  }) => ShutterControlDeck(
+    studioState: studioState,
+    deckHeight: deckHeight,
+    shutterOuterDiameter: shutterOuterDiameter,
+    axis: axis,
+    isPhoneLandscapeDock: isPhoneLandscapeDock,
+    showFilmLabLauncher: showFilmLabLauncher,
+    showManualDials: showManualDials,
+    onToggleManualDials: onToggleManualDials,
+    onFlipCamera: () => unawaited(controller.flipCameraLensFacing()),
+    shutterAnimation: shutterAnimation,
+    rollThumbnailKey: rollThumbnailKey,
+    inFlightSnappedRecord: inFlightSnappedRecord,
+    previousCaptureBeforeSnap: previousCaptureBeforeSnap,
+    previousRollCountBeforeSnap: previousRollCountBeforeSnap,
+    onOpenDarkroom: () => controller.selectWorkspace(WorkspaceTab.darkroom),
+    onTriggerShutter: studioState.canReleaseShutter
+        ? controller.triggerShutterCapture
+        : null,
+    onBlockedShutterTap: () => unawaited(controller.notifyBlockedShutterTap()),
+    onHalfPressShutter: studioState.canReleaseShutter
+        ? controller.prepareShutterHalfPress
+        : null,
+    onHalfPressCancelShutter: studioState.canReleaseShutter
+        ? controller.cancelShutterHalfPress
+        : null,
+    onOpenFilmLab: () => controller.selectWorkspace(WorkspaceTab.filmLab),
+  );
 
   static Widget buildOverlayStackLayout({
     required BoxConstraints constraints,
@@ -235,15 +233,21 @@ abstract final class ViewfinderWorkspaceBuilders {
     required Widget Function(
       double overlayBottomInset,
       EdgeInsets overlaySafeInsets,
-    ) viewfinderBuilder,
+    )
+    viewfinderBuilder,
     required Widget Function(
       bool isFloatingOverlay,
       RestingPortraitDeckMetrics? restingMetrics,
-    ) bottomDeckBuilder,
+    )
+    bottomDeckBuilder,
   }) {
-    final aspect =
-        effectiveViewfinderAspect(studioState, liveFrame, constraints);
-    final isWidePortrait = !isLandscape &&
+    final aspect = effectiveViewfinderAspect(
+      studioState,
+      liveFrame,
+      constraints,
+    );
+    final isWidePortrait =
+        !isLandscape &&
         math.min(constraints.maxWidth, constraints.maxHeight) >=
             LayoutConstants.tabletViewportBreakpoint;
     final stage = StudioStageGeometry.solve(
@@ -253,8 +257,10 @@ abstract final class ViewfinderWorkspaceBuilders {
     );
     var stageRect = stage.sensorStageRect;
     if (isWidePortrait && aspect > 0.0) {
-      final heroWidth =
-          math.min(constraints.maxWidth, constraints.maxHeight * aspect);
+      final heroWidth = math.min(
+        constraints.maxWidth,
+        constraints.maxHeight * aspect,
+      );
       final heroHeight = heroWidth / aspect;
       stageRect = Rect.fromCenter(
         center: constraints.biggest.center(Offset.zero),
@@ -277,7 +283,8 @@ abstract final class ViewfinderWorkspaceBuilders {
       isAspectPickerOpen: isAspectPickerOpen,
       showFormatSheet: showFormatSheet,
     );
-    final isPillarboxedPortrait = !isLandscape &&
+    final isPillarboxedPortrait =
+        !isLandscape &&
         !isWidePortrait &&
         shutterBarHeight > 0.0 &&
         aspect >= LayoutConstants.portraitCutoutShiftMinAspect &&
@@ -287,7 +294,8 @@ abstract final class ViewfinderWorkspaceBuilders {
         constraints.maxHeight - stageRect.bottom - bottomSafeInset;
     if (isPillarboxedPortrait &&
         availableBelowBeforeFit < LayoutConstants.compactRestingDeckMinHeight) {
-      final maxRestingStageHeight = constraints.maxHeight -
+      final maxRestingStageHeight =
+          constraints.maxHeight -
           stageRect.top -
           bottomSafeInset -
           LayoutConstants.compactRestingDeckMinHeight;
@@ -306,7 +314,8 @@ abstract final class ViewfinderWorkspaceBuilders {
         );
       }
     }
-    final isCompactRestingEligible = !isLandscape &&
+    final isCompactRestingEligible =
+        !isLandscape &&
         !isWidePortrait &&
         shutterBarHeight > 0.0 &&
         panelKind == DeckPanelKind.none &&
@@ -324,19 +333,20 @@ abstract final class ViewfinderWorkspaceBuilders {
         : null;
     final activeBottomDeckHeight =
         ViewfinderBottomDeck.estimateActiveBottomDeckHeight(
-      studioState: studioState,
-      liveFrame: liveFrame,
-      showLiveScopes: showLiveScopes,
-      showToolsBar: showToolsBar,
-      showManualDials: showManualDials,
-      hideFilmStockStrip: canOverlayFilmStrip,
-      showDeckLensChrome: canPlaceLensChromeInDeck,
-      shutterBarHeight: restingMetrics?.shutterDeckHeight ?? shutterBarHeight,
-      bottomSafeInset: bottomSafeInset,
-      isAspectPickerOpen: isAspectPickerOpen,
-      showFormatSheet: showFormatSheet,
-      restingMetrics: restingMetrics,
-    );
+          studioState: studioState,
+          liveFrame: liveFrame,
+          showLiveScopes: showLiveScopes,
+          showToolsBar: showToolsBar,
+          showManualDials: showManualDials,
+          hideFilmStockStrip: canOverlayFilmStrip,
+          showDeckLensChrome: canPlaceLensChromeInDeck,
+          shutterBarHeight:
+              restingMetrics?.shutterDeckHeight ?? shutterBarHeight,
+          bottomSafeInset: bottomSafeInset,
+          isAspectPickerOpen: isAspectPickerOpen,
+          showFormatSheet: showFormatSheet,
+          restingMetrics: restingMetrics,
+        );
     final deckTopY = constraints.maxHeight - activeBottomDeckHeight;
     final isFloatingOverlay =
         deckTopY < stageRect.bottom - LayoutConstants.deckStageOverlapEpsilon;
@@ -355,7 +365,8 @@ abstract final class ViewfinderWorkspaceBuilders {
 
     final topPlateTop = !isLandscape ? topSafeInset : 0.0;
     final topPlateHeight = stageRect.top - topPlateTop;
-    final showTopPlateBand = !isLandscape &&
+    final showTopPlateBand =
+        !isLandscape &&
         liveFrame != null &&
         topPlateHeight >= LayoutConstants.rangefinderTopPlateMinBandHeight;
     final activeStop = studioState.activeLensRoute;
@@ -370,9 +381,8 @@ abstract final class ViewfinderWorkspaceBuilders {
             right: 0.0,
             height: topPlateHeight,
             child: ViewfinderBrightnessSwipeRegion(
-              onDragEvThirdStops: (delta) => unawaited(
-                controller.dragExposureBiasByThirdStops(delta),
-              ),
+              onDragEvThirdStops: (delta) =>
+                  unawaited(controller.dragExposureBiasByThirdStops(delta)),
               counterRotationTurns: resolveViewfinderUiCounterRotationTurns(
                 captureOrientation: studioState.captureOrientation,
                 displayRotationDegrees: studioState.displayRotationDegrees,
@@ -428,12 +438,11 @@ abstract final class ViewfinderWorkspaceBuilders {
     required FilmicStudioState studioState,
     required FilmicStudioController controller,
     required Widget? dofBadge,
-  }) =>
-      ViewfinderSideDockAndBanners.buildTabletSideZoomDock(
-        studioState: studioState,
-        controller: controller,
-        dofBadge: dofBadge,
-      );
+  }) => ViewfinderSideDockAndBanners.buildTabletSideZoomDock(
+    studioState: studioState,
+    controller: controller,
+    dofBadge: dofBadge,
+  );
 
   static Widget buildTabletSideShutterStack({
     required BoxConstraints constraints,
@@ -447,32 +456,35 @@ abstract final class ViewfinderWorkspaceBuilders {
       bool externalBelowFrameChrome,
       double overlayBottomInset,
       EdgeInsets overlaySafeInsets,
-    ) viewfinderBuilder,
+    )
+    viewfinderBuilder,
     required Widget sideShutter,
     required Widget? sideZoomDock,
     required Widget sideControls,
     bool showFormatSheet = false,
     bool isPhoneLandscapeDock = false,
     EdgeInsets safeInsets = EdgeInsets.zero,
-  }) =>
-      ViewfinderSideDockAndBanners.buildTabletSideShutterStack(
-        constraints: constraints,
-        studioState: studioState,
-        liveFrame: liveFrame,
-        effectiveAspect:
-            effectiveViewfinderAspect(studioState, liveFrame, constraints),
-        showLiveScopes: showLiveScopes,
-        showToolsBar: showToolsBar,
-        showManualDials: showManualDials,
-        showSideZoomDock: showSideZoomDock,
-        viewfinderBuilder: viewfinderBuilder,
-        sideShutter: sideShutter,
-        sideZoomDock: sideZoomDock,
-        sideControls: sideControls,
-        showFormatSheet: showFormatSheet,
-        isPhoneLandscapeDock: isPhoneLandscapeDock,
-        safeInsets: safeInsets,
-      );
+  }) => ViewfinderSideDockAndBanners.buildTabletSideShutterStack(
+    constraints: constraints,
+    studioState: studioState,
+    liveFrame: liveFrame,
+    effectiveAspect: effectiveViewfinderAspect(
+      studioState,
+      liveFrame,
+      constraints,
+    ),
+    showLiveScopes: showLiveScopes,
+    showToolsBar: showToolsBar,
+    showManualDials: showManualDials,
+    showSideZoomDock: showSideZoomDock,
+    viewfinderBuilder: viewfinderBuilder,
+    sideShutter: sideShutter,
+    sideZoomDock: sideZoomDock,
+    sideControls: sideControls,
+    showFormatSheet: showFormatSheet,
+    isPhoneLandscapeDock: isPhoneLandscapeDock,
+    safeInsets: safeInsets,
+  );
 
   static Widget _buildViewfinderSurfaceOrPlate({
     required FilmicStudioState studioState,
@@ -495,41 +507,40 @@ abstract final class ViewfinderWorkspaceBuilders {
     return RepaintBoundary(
       child: switch (resolvedFrame) {
         final LiveViewfinderFrame frame => buildLiveCanvas(
-            studioState: studioState,
-            controller: controller,
-            frame: frame,
-            viewfinderBoxKey: viewfinderBoxKey,
-            showMiniHistogram: showMiniHistogram,
-            showLiveScopes: showLiveScopes,
-            dofBadge: dofBadge,
-            overlayBottomInset: canvasOverlayBottomInset,
-            overlaySafeInsets: overlaySafeInsets,
-            externalBelowFrameChrome: externalBelowFrameChrome,
-            forceOverFrameChrome: forceOverFrameChrome,
-            pinFrameToTop: pinFrameToTop,
-            centerInStage: centerInStage,
-            uiCounterRotationTurns: uiCounterRotationTurns,
-            useHorizonConsumer: useHorizonConsumer,
-          ),
+          studioState: studioState,
+          controller: controller,
+          frame: frame,
+          viewfinderBoxKey: viewfinderBoxKey,
+          showMiniHistogram: showMiniHistogram,
+          showLiveScopes: showLiveScopes,
+          dofBadge: dofBadge,
+          overlayBottomInset: canvasOverlayBottomInset,
+          overlaySafeInsets: overlaySafeInsets,
+          externalBelowFrameChrome: externalBelowFrameChrome,
+          forceOverFrameChrome: forceOverFrameChrome,
+          pinFrameToTop: pinFrameToTop,
+          centerInStage: centerInStage,
+          uiCounterRotationTurns: uiCounterRotationTurns,
+          useHorizonConsumer: useHorizonConsumer,
+        ),
         null => KeyedSubtree(
-            key: viewfinderBoxKey,
-            child: ViewfinderPlate.forLiveState(
-              studioState,
-              onRetry: controller.connectLiveCamera,
-              onOpenSettings:
-                  kDebugMode ? controller.toggleFeedSourceMode : null,
-              onImportPhoto: () => unawaited(
-                controller.pickAndImportExternalPhoto().then((imported) {
-                  if (imported) {
-                    controller.selectWorkspace(WorkspaceTab.darkroom);
-                  }
-                }),
-              ),
-              onOpenDarkroom: () =>
-                  controller.selectWorkspace(WorkspaceTab.darkroom),
-              safeInsets: overlaySafeInsets,
+          key: viewfinderBoxKey,
+          child: ViewfinderPlate.forLiveState(
+            studioState,
+            onRetry: controller.connectLiveCamera,
+            onOpenSettings: kDebugMode ? controller.toggleFeedSourceMode : null,
+            onImportPhoto: () => unawaited(
+              controller.pickAndImportExternalPhoto().then((imported) {
+                if (imported) {
+                  controller.selectWorkspace(WorkspaceTab.darkroom);
+                }
+              }),
             ),
+            onOpenDarkroom: () =>
+                controller.selectWorkspace(WorkspaceTab.darkroom),
+            safeInsets: overlaySafeInsets,
           ),
+        ),
       },
     );
   }
@@ -561,10 +572,7 @@ abstract final class ViewfinderWorkspaceBuilders {
           studioState,
         );
         final canvasOverlayBottomInset = overlayFilmStockStrip
-            ? math.max(
-                overlayBottomInset,
-                LayoutConstants.filmStockStripHeight,
-              )
+            ? math.max(overlayBottomInset, LayoutConstants.filmStockStripHeight)
             : overlayBottomInset;
         return Stack(
           fit: StackFit.expand,
@@ -625,7 +633,8 @@ abstract final class ViewfinderWorkspaceBuilders {
               Positioned(
                 left: LayoutConstants.space12,
                 right: LayoutConstants.space12,
-                bottom: math.max(
+                bottom:
+                    math.max(
                       canvasOverlayBottomInset,
                       LayoutConstants.space12,
                     ) +
@@ -635,9 +644,8 @@ abstract final class ViewfinderWorkspaceBuilders {
                   child: ViewfinderQrActionPill(
                     detection: studioState.detectedViewfinderQr!,
                     counterRotationTurns: uiTurns,
-                    onActivate: () => unawaited(
-                      controller.activateDetectedQrAction(),
-                    ),
+                    onActivate: () =>
+                        unawaited(controller.activateDetectedQrAction()),
                     onDismiss: controller.dismissDetectedQr,
                   ),
                 ),
@@ -672,7 +680,8 @@ abstract final class ViewfinderWorkspaceBuilders {
     );
     if (isConstrainedHeight) {
       return SizedBox(
-        height: constrainedViewfinderHeight ??
+        height:
+            constrainedViewfinderHeight ??
             LayoutConstants.constrainedViewfinderFallbackHeight,
         child: child,
       );
@@ -685,7 +694,8 @@ abstract final class ViewfinderWorkspaceBuilders {
     required double effectiveCrop,
     required double streamingEquivMm,
   }) {
-    final isVideoLogFlat = (studioState.captureMode == CaptureMode.video ||
+    final isVideoLogFlat =
+        (studioState.captureMode == CaptureMode.video ||
             studioState.recordingState is RecordingActive) &&
         studioState.logFlatViewEnabled;
     final allowFlutterTexture = canRenderFlutterTextureLivePreview(
@@ -693,7 +703,8 @@ abstract final class ViewfinderWorkspaceBuilders {
       holdingOriginalCompare: studioState.holdingOriginalCompare,
       logFlatViewEnabled: isVideoLogFlat,
     );
-    final isHardwareTextureGraded = allowFlutterTexture &&
+    final isHardwareTextureGraded =
+        allowFlutterTexture &&
         studioState.livePreviewSurface == LivePreviewSurface.flutterTexture &&
         studioState.previewTextureId != null;
     final cropScale = studioState.framingViewMode == FramingViewMode.cropView
@@ -704,29 +715,30 @@ abstract final class ViewfinderWorkspaceBuilders {
     // the texture while CPU scope readback (`liveFrameCropFactor`) lags at 1–11 Hz.
     // Match `frameCropFactor` to `cropScale` so `SmoothLensCropTransform` never
     // multiplies a second `target / staleLiveFrameCropFactor` (`4×` spike).
-    final effectiveFrameCrop =
-        isHardwareTextureGraded ? cropScale : studioState.liveFrameCropFactor;
+    final effectiveFrameCrop = isHardwareTextureGraded
+        ? cropScale
+        : studioState.liveFrameCropFactor;
     final effectiveStreamingEquivMm = isHardwareTextureGraded
         ? (studioState.activeLensRoute?.equivalentFocalMm ?? streamingEquivMm)
         : streamingEquivMm;
     return switch (studioState.livePreviewSurface) {
       LivePreviewSurface.bitmapFrames => null,
       LivePreviewSurface.gpuCanvas ||
-      LivePreviewSurface.flutterTexture =>
-        livePreviewSurfaceWidget(
-          studioState.livePreviewSurface,
-          previewTextureId: studioState.previewTextureId,
-          renderMode: studioState.previewRenderMode,
-          lensFacing: studioState.hardwareCapabilities.lensFacing,
-          cropScale: cropScale,
-          frameCropFactor: effectiveFrameCrop,
-          framingViewMode: studioState.framingViewMode,
-          targetFocalMm: studioState.effectiveLensFocalMm,
-          streamingSensorEquivalentFocalMm: effectiveStreamingEquivMm,
-          instantCropTransition: isHardwareTextureGraded ||
-              studioState.focusExposureHud.isPinchZooming,
-          allowFlutterTexture: allowFlutterTexture,
-        ),
+      LivePreviewSurface.flutterTexture => livePreviewSurfaceWidget(
+        studioState.livePreviewSurface,
+        previewTextureId: studioState.previewTextureId,
+        renderMode: studioState.previewRenderMode,
+        lensFacing: studioState.hardwareCapabilities.lensFacing,
+        cropScale: cropScale,
+        frameCropFactor: effectiveFrameCrop,
+        framingViewMode: studioState.framingViewMode,
+        targetFocalMm: studioState.effectiveLensFocalMm,
+        streamingSensorEquivalentFocalMm: effectiveStreamingEquivMm,
+        instantCropTransition:
+            isHardwareTextureGraded ||
+            studioState.focusExposureHud.isPinchZooming,
+        allowFlutterTexture: allowFlutterTexture,
+      ),
     };
   }
 
@@ -747,7 +759,8 @@ abstract final class ViewfinderWorkspaceBuilders {
     double? uiCounterRotationTurns,
     bool useHorizonConsumer = false,
   }) {
-    final displayedBmp = (studioState.captureMode == CaptureMode.video ||
+    final displayedBmp =
+        (studioState.captureMode == CaptureMode.video ||
                 studioState.recordingState is RecordingActive) &&
             studioState.logFlatViewEnabled
         ? frame.ungradedBmpBytes
@@ -756,99 +769,102 @@ abstract final class ViewfinderWorkspaceBuilders {
     final effectiveCrop = studioState.displayedViewfinderCropFactor;
     final streamingEquivMm =
         studioState.displayedViewfinderSensorEquivalentFocalMm;
-    final (resolvedFrameW, resolvedFrameH) =
-        studioState.resolvedLiveViewfinderDimensions(frame);
+    final (resolvedFrameW, resolvedFrameH) = studioState
+        .resolvedLiveViewfinderDimensions(frame);
     Widget buildCanvasForTurns(double turns) => ViewfinderCanvas(
-          aspectRatioFrameKey: viewfinderBoxKey,
-          overlayBottomInset: overlayBottomInset,
-          overlaySafeInsets: overlaySafeInsets,
-          counterRotationTurns: turns,
-          captureOrientation: studioState.captureOrientation,
-          displayRotationDegrees: studioState.displayRotationDegrees,
-          externalBelowFrameChrome: externalBelowFrameChrome,
-          forceOverFrameChrome: forceOverFrameChrome,
-          pinFrameToTop: pinFrameToTop,
-          centerFrame: centerInStage,
-          opticalAspectMaskInFullSensor: true,
-          liveSurface: _buildLiveGpuSurface(
-            studioState,
-            effectiveCrop: effectiveCrop,
-            streamingEquivMm: streamingEquivMm,
+      aspectRatioFrameKey: viewfinderBoxKey,
+      overlayBottomInset: overlayBottomInset,
+      overlaySafeInsets: overlaySafeInsets,
+      counterRotationTurns: turns,
+      captureOrientation: studioState.captureOrientation,
+      displayRotationDegrees: studioState.displayRotationDegrees,
+      externalBelowFrameChrome: externalBelowFrameChrome,
+      forceOverFrameChrome: forceOverFrameChrome,
+      pinFrameToTop: pinFrameToTop,
+      centerFrame: centerInStage,
+      opticalAspectMaskInFullSensor: true,
+      liveSurface: _buildLiveGpuSurface(
+        studioState,
+        effectiveCrop: effectiveCrop,
+        streamingEquivMm: streamingEquivMm,
+      ),
+      gradedBmpBytes: displayedBmp,
+      ungradedBmpBytes: frame.ungradedBmpBytes,
+      gridMode: studioState.gridMode,
+      focalStops: studioState.focalStops,
+      activeStop: studioState.activeLensRoute,
+      apertureForStop: studioState.apertureFNumberForStop,
+      hasCalibratedFocalLength: studioState.hasCalibratedFocalLength,
+      mainBaseFocalMm: studioState.defaultFocalStop?.framedFocalMm,
+      lensFacing: studioState.hardwareCapabilities.lensFacing,
+      framingViewMode: studioState.framingViewMode,
+      cropFactor: effectiveCrop,
+      frameCropFactor: studioState.liveFrameCropFactor,
+      streamingSensorEquivalentFocalMm: streamingEquivMm,
+      instantCropTransition: studioState.focusExposureHud.isPinchZooming,
+      frameWidth: resolvedFrameW,
+      frameHeight: resolvedFrameH,
+      splitCompareEnabled: studioState.splitCompareEnabled,
+      splitCompareRatio: studioState.splitCompareRatio,
+      interactiveSplitDrag: false,
+      falseColorEnabled: studioState.activeRecipe.falseColorEnabled,
+      focusDistanceM: studioState.focusDistanceM,
+      rangefinderPatch: studioState.isAutoFocus
+          ? null
+          : studioState.rangefinderPatch,
+      stockCode: studioState.activeStockPreset.code,
+      stockName: studioState.activeStockPreset.name,
+      isRecipeModified:
+          studioState.activeRecipe != studioState.activeStockPreset.recipe,
+      scopes: frame.scopes,
+      showMiniHistogram: showMiniHistogram && !showLiveScopes,
+      showLevelIndicator:
+          !useHorizonConsumer &&
+          studioState.showLevelIndicator &&
+          studioState.canUseHorizonLevel,
+      levelAngleDegrees: studioState.horizonRollDegrees,
+      horizonLevelMode: studioState.horizonLevel.mode,
+      isHorizonLevel: studioState.horizonLevel.isLevel,
+      isHorizonLevelSettled: studioState.isHorizonLevelSettled,
+      plumbXNorm: studioState.horizonLevel.plumbXNorm,
+      plumbYNorm: studioState.horizonLevel.plumbYNorm,
+      suppressLevelIndicator:
+          studioState.focusExposureHud.isMfDialActive ||
+          studioState.focusExposureHud.overlapsCentralHorizonRegion(
+            isAutoFocus: studioState.isAutoFocus,
           ),
-          gradedBmpBytes: displayedBmp,
-          ungradedBmpBytes: frame.ungradedBmpBytes,
-          gridMode: studioState.gridMode,
-          focalStops: studioState.focalStops,
-          activeStop: studioState.activeLensRoute,
-          apertureForStop: studioState.apertureFNumberForStop,
-          hasCalibratedFocalLength: studioState.hasCalibratedFocalLength,
-          mainBaseFocalMm: studioState.defaultFocalStop?.framedFocalMm,
-          lensFacing: studioState.hardwareCapabilities.lensFacing,
-          framingViewMode: studioState.framingViewMode,
-          cropFactor: effectiveCrop,
-          frameCropFactor: studioState.liveFrameCropFactor,
-          streamingSensorEquivalentFocalMm: streamingEquivMm,
-          instantCropTransition: studioState.focusExposureHud.isPinchZooming,
-          frameWidth: resolvedFrameW,
-          frameHeight: resolvedFrameH,
-          splitCompareEnabled: studioState.splitCompareEnabled,
-          splitCompareRatio: studioState.splitCompareRatio,
-          interactiveSplitDrag: false,
-          falseColorEnabled: studioState.activeRecipe.falseColorEnabled,
-          focusDistanceM: studioState.focusDistanceM,
-          rangefinderPatch:
-              studioState.isAutoFocus ? null : studioState.rangefinderPatch,
-          stockCode: studioState.activeStockPreset.code,
-          stockName: studioState.activeStockPreset.name,
-          isRecipeModified:
-              studioState.activeRecipe != studioState.activeStockPreset.recipe,
-          scopes: frame.scopes,
-          showMiniHistogram: showMiniHistogram && !showLiveScopes,
-          showLevelIndicator: !useHorizonConsumer &&
-              studioState.showLevelIndicator &&
-              studioState.canUseHorizonLevel,
-          levelAngleDegrees: studioState.horizonRollDegrees,
-          horizonLevelMode: studioState.horizonLevel.mode,
-          isHorizonLevel: studioState.horizonLevel.isLevel,
-          isHorizonLevelSettled: studioState.isHorizonLevelSettled,
-          plumbXNorm: studioState.horizonLevel.plumbXNorm,
-          plumbYNorm: studioState.horizonLevel.plumbYNorm,
-          suppressLevelIndicator: studioState.focusExposureHud.isMfDialActive ||
-              studioState.focusExposureHud.overlapsCentralHorizonRegion(
-                isAutoFocus: studioState.isAutoFocus,
-              ),
-          horizonOverlay: useHorizonConsumer
-              ? ViewfinderHorizonLevelConsumer(counterRotationTurns: turns)
-              : null,
-          framingAspectRatio: effectiveLiveFramingMask(studioState),
-          desqueezeFactor: studioState.activeRecipe.typedDesqueezeRatio,
-          onUpdateSplitRatio: controller.setSplitCompareRatio,
-          onSelectStop: controller.selectFocalStop,
-          onDragEvThirdStops: (delta) => unawaited(
-            controller.dragExposureBiasByThirdStops(delta),
-          ),
-          exposureBiasEv: studioState.focusExposureHud.exposureBiasEv,
-          showRangefinderHistogram: studioState.showRangefinderHistogram,
-          showLiveScopes: showLiveScopes,
-          onToggleRangefinderHistogram: controller.toggleRangefinderHistogram,
-          tapFocusPointActive:
-              studioState.focusExposureHud.focusReticleNormalized != null,
-          focusLoupeActive: studioState.focusExposureHud.activeLoupe !=
-              FocusLoupeMagnification.off,
-          dofBadge: dofBadge,
-          hudOverlayBuilder: (placement) => buildHudOverlay(
-            placement: placement,
-            studioState: studioState,
-            controller: controller,
-            frame: frame,
-            uiCounterRotationTurns: turns,
-          ),
-          multiExposureOverlay: MultiExposureViewfinderOverlays(
-            studioState: studioState,
-            controller: controller,
-            overlaySafeInsets: overlaySafeInsets,
-          ),
-        );
+      horizonOverlay: useHorizonConsumer
+          ? ViewfinderHorizonLevelConsumer(counterRotationTurns: turns)
+          : null,
+      framingAspectRatio: effectiveLiveFramingMask(studioState),
+      desqueezeFactor: studioState.activeRecipe.typedDesqueezeRatio,
+      onUpdateSplitRatio: controller.setSplitCompareRatio,
+      onSelectStop: controller.selectFocalStop,
+      onDragEvThirdStops: (delta) =>
+          unawaited(controller.dragExposureBiasByThirdStops(delta)),
+      exposureBiasEv: studioState.focusExposureHud.exposureBiasEv,
+      showRangefinderHistogram: studioState.showRangefinderHistogram,
+      showLiveScopes: showLiveScopes,
+      onToggleRangefinderHistogram: controller.toggleRangefinderHistogram,
+      tapFocusPointActive:
+          studioState.focusExposureHud.focusReticleNormalized != null,
+      focusLoupeActive:
+          studioState.focusExposureHud.activeLoupe !=
+          FocusLoupeMagnification.off,
+      dofBadge: dofBadge,
+      hudOverlayBuilder: (placement) => buildHudOverlay(
+        placement: placement,
+        studioState: studioState,
+        controller: controller,
+        frame: frame,
+        uiCounterRotationTurns: turns,
+      ),
+      multiExposureOverlay: MultiExposureViewfinderOverlays(
+        studioState: studioState,
+        controller: controller,
+        overlaySafeInsets: overlaySafeInsets,
+      ),
+    );
     if (uiCounterRotationTurns != null) {
       return buildCanvasForTurns(uiCounterRotationTurns);
     }
@@ -885,16 +901,12 @@ abstract final class ViewfinderWorkspaceBuilders {
         splitCompareEnabled: studioState.splitCompareEnabled,
         splitCompareRatio: studioState.splitCompareRatio,
         onUpdateSplitRatio: controller.setSplitCompareRatio,
-        onTapFocusAndMeter: (norm, size) => unawaited(
-          controller.tapFocusAndMeterAt(norm, viewportSize: size),
-        ),
-        onDragEvThirdStops: (delta) => unawaited(
-          controller.dragExposureBiasByThirdStops(delta),
-        ),
+        onTapFocusAndMeter: (norm, size) =>
+            unawaited(controller.tapFocusAndMeterAt(norm, viewportSize: size)),
+        onDragEvThirdStops: (delta) =>
+            unawaited(controller.dragExposureBiasByThirdStops(delta)),
         onLongPressAeAfLock: studioState.canLockAeOrAf
-            ? (norm) => unawaited(
-                  controller.toggleAeAfLock(atPoint: norm),
-                )
+            ? (norm) => unawaited(controller.toggleAeAfLock(atPoint: norm))
             : null,
         onPinchStart: controller.beginPinchZoom,
         onPinchScale: controller.updatePinchZoom,

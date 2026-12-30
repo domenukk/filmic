@@ -22,11 +22,11 @@ class EyedropperVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(
-          size: Size.square(size),
-          painter: _EyedropperPainter(color: color),
-        ),
-      );
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: _EyedropperPainter(color: color),
+    ),
+  );
 }
 
 class _EyedropperPainter extends CustomPainter {
@@ -90,11 +90,11 @@ class SpotHealVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(
-          size: Size.square(size),
-          painter: _SpotHealPainter(color: color),
-        ),
-      );
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: _SpotHealPainter(color: color),
+    ),
+  );
 }
 
 class _SpotHealPainter extends CustomPainter {
@@ -154,11 +154,11 @@ class RangeMaskEyeVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(
-          size: Size.square(size),
-          painter: _RangeMaskEyePainter(color: color, isActive: isActive),
-        ),
-      );
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: _RangeMaskEyePainter(color: color, isActive: isActive),
+    ),
+  );
 }
 
 class _RangeMaskEyePainter extends CustomPainter {
@@ -216,11 +216,11 @@ class PhotoLookMatchVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(
-          size: Size.square(size),
-          painter: _PhotoLookMatchPainter(color: color),
-        ),
-      );
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: _PhotoLookMatchPainter(color: color),
+    ),
+  );
 }
 
 class _PhotoLookMatchPainter extends CustomPainter {
@@ -273,11 +273,11 @@ class BeforeAfterPairVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(
-          size: Size.square(size),
-          painter: _BeforeAfterPairPainter(color: color),
-        ),
-      );
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: _BeforeAfterPairPainter(color: color),
+    ),
+  );
 }
 
 class _BeforeAfterPairPainter extends CustomPainter {
@@ -342,11 +342,11 @@ class LocalMaskKindVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(
-          size: Size.square(size),
-          painter: _LocalMaskKindPainter(kind: kind, color: color),
-        ),
-      );
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: _LocalMaskKindPainter(kind: kind, color: color),
+    ),
+  );
 }
 
 class _LocalMaskKindPainter extends CustomPainter {
@@ -479,11 +479,11 @@ class AutoLevelVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(
-          size: Size.square(size),
-          painter: _AutoLevelPainter(color: color),
-        ),
-      );
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: _AutoLevelPainter(color: color),
+    ),
+  );
 }
 
 class _AutoLevelPainter extends CustomPainter {
@@ -536,11 +536,11 @@ class AutoDustVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(
-          size: Size.square(size),
-          painter: _AutoDustPainter(color: color),
-        ),
-      );
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: _AutoDustPainter(color: color),
+    ),
+  );
 }
 
 class _AutoDustPainter extends CustomPainter {

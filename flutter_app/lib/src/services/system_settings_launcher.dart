@@ -8,8 +8,10 @@ import 'hardware_camera_channel.dart';
 /// permission (via URL on iOS/macOS, or via the native `openAppSettings`
 /// platform method on Android).
 abstract final class SystemSettingsLauncher {
-  static const MethodChannel _androidSettingsChannel =
-      MethodChannel(HardwareCameraChannelName.methods);
+  static const MethodChannel _androidSettingsChannel = MethodChannel(
+    HardwareCameraChannelName.methods,
+  );
+
   /// `UIApplication.openSettingsURLString`: Filmic's own page in iOS Settings.
   static const String _iosAppSettingsUrl = 'app-settings:';
 
@@ -26,24 +28,22 @@ abstract final class SystemSettingsLauncher {
   static Uri? cameraPermissionSettingsUri({
     required TargetPlatform platform,
     required bool isWeb,
-  }) =>
-      _privacySettingsUri(
-        platform: platform,
-        isWeb: isWeb,
-        macosPrivacyUrl: _macosCameraPrivacyUrl,
-      );
+  }) => _privacySettingsUri(
+    platform: platform,
+    isWeb: isWeb,
+    macosPrivacyUrl: _macosCameraPrivacyUrl,
+  );
 
   /// Settings page for location access on [platform], or `null` where the OS
   /// has no deep link.
   static Uri? locationPermissionSettingsUri({
     required TargetPlatform platform,
     required bool isWeb,
-  }) =>
-      _privacySettingsUri(
-        platform: platform,
-        isWeb: isWeb,
-        macosPrivacyUrl: _macosLocationPrivacyUrl,
-      );
+  }) => _privacySettingsUri(
+    platform: platform,
+    isWeb: isWeb,
+    macosPrivacyUrl: _macosLocationPrivacyUrl,
+  );
 
   static Uri? _privacySettingsUri({
     required TargetPlatform platform,
@@ -59,8 +59,7 @@ abstract final class SystemSettingsLauncher {
       TargetPlatform.android ||
       TargetPlatform.fuchsia ||
       TargetPlatform.linux ||
-      TargetPlatform.windows =>
-        null,
+      TargetPlatform.windows => null,
     };
   }
 
@@ -68,14 +67,14 @@ abstract final class SystemSettingsLauncher {
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   static Uri? get _currentCameraUri => cameraPermissionSettingsUri(
-        platform: defaultTargetPlatform,
-        isWeb: kIsWeb,
-      );
+    platform: defaultTargetPlatform,
+    isWeb: kIsWeb,
+  );
 
   static Uri? get _currentLocationUri => locationPermissionSettingsUri(
-        platform: defaultTargetPlatform,
-        isWeb: kIsWeb,
-      );
+    platform: defaultTargetPlatform,
+    isWeb: kIsWeb,
+  );
 
   /// Whether [openCameraPermissionSettings] can open anything on this platform.
   static bool get canOpenCameraPermissionSettings =>
@@ -108,9 +107,7 @@ abstract final class SystemSettingsLauncher {
         );
         return false;
       } on PlatformException catch (err, st) {
-        debugPrint(
-          'SystemSettingsLauncher: openAppSettings failed: $err\n$st',
-        );
+        debugPrint('SystemSettingsLauncher: openAppSettings failed: $err\n$st');
         return false;
       }
     }

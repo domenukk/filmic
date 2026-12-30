@@ -10,12 +10,7 @@ import '../../core/widgets/filmic_vector_icons.dart';
 import 'film_lab_history_icons.dart';
 
 /// User decision when leaving a Film Lab photo or video edit with unsaved changes.
-enum FilmLabExitDecision {
-  saveAsCopy,
-  overwrite,
-  discard,
-  keepEditing,
-}
+enum FilmLabExitDecision { saveAsCopy, overwrite, discard, keepEditing }
 
 /// Non-destructive reset options in the Film Lab header when grading a photo or video.
 enum FilmLabResetOption {
@@ -74,8 +69,8 @@ class _FilmLabExitEditSheet extends StatelessWidget {
     final subtitle = isLogVideo
         ? FilmicFilmLabStrings.filmLabExitSheetLogSubtitle
         : (isRawPhoto
-            ? FilmicFilmLabStrings.filmLabExitSheetRawSubtitle
-            : FilmicFilmLabStrings.filmLabExitSheetStandardSubtitle);
+              ? FilmicFilmLabStrings.filmLabExitSheetRawSubtitle
+              : FilmicFilmLabStrings.filmLabExitSheetStandardSubtitle);
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(LayoutConstants.space12),
@@ -285,16 +280,18 @@ class FilmLabResetMenuButton extends StatelessWidget {
   String get _neutralLabel => isLogVideo
       ? FilmicFilmLabStrings.filmLabResetMenuNeutralLogLabel
       : (isRawPhoto
-          ? FilmicFilmLabStrings.filmLabResetMenuNeutralRawLabel
-          : FilmicFilmLabStrings.filmLabResetMenuNeutralLabel);
+            ? FilmicFilmLabStrings.filmLabResetMenuNeutralRawLabel
+            : FilmicFilmLabStrings.filmLabResetMenuNeutralLabel);
 
   double _computeAdaptiveUpwardOffset(BuildContext context) {
-    final scaledLine =
-        MediaQuery.textScalerOf(context).scale(LayoutConstants.fontCaption);
+    final scaledLine = MediaQuery.textScalerOf(
+      context,
+    ).scale(LayoutConstants.fontCaption);
     final rowHeight = scaledLine + _menuItemVerticalPad > _menuItemBaseHeight
         ? scaledLine + _menuItemVerticalPad
         : _menuItemBaseHeight;
-    final menuHeight = _menuItemCount * rowHeight +
+    final menuHeight =
+        _menuItemCount * rowHeight +
         2.0 * LayoutConstants.space4 +
         _menuClearanceGap;
     final viewportHeight = MediaQuery.sizeOf(context).height;
@@ -336,8 +333,9 @@ class FilmLabResetMenuButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(
                 LayoutConstants.frostedOverlayCompactRadius,
               ),
-              padding:
-                  const EdgeInsets.symmetric(vertical: LayoutConstants.space4),
+              padding: const EdgeInsets.symmetric(
+                vertical: LayoutConstants.space4,
+              ),
               absorbInertTaps: false,
               child: IntrinsicWidth(
                 child: Column(
@@ -398,7 +396,8 @@ class FilmLabResetMenuButton extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   const SizedBox(
-                    height: LayoutConstants.proToolsTallyGap +
+                    height:
+                        LayoutConstants.proToolsTallyGap +
                         LayoutConstants.proToolsTallyThickness,
                   ),
                   ResetRecipeVectorIcon(

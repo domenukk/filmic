@@ -83,7 +83,8 @@ abstract final class FilmicEditorSvgPaths {
       'M 4.0 19.0 C 10.0 19.0 14.0 5.0 20.0 5.0';
 
   /// `<svg viewBox="0 0 24 24">` path for rangefinder trash bin lid and handle (`Trash`).
-  static const String trashLidPath = 'M 4.50 6.50 L 19.50 6.50 '
+  static const String trashLidPath =
+      'M 4.50 6.50 L 19.50 6.50 '
       'M 9.20 6.50 L 9.20 4.50 Q 9.20 3.60 10.10 3.60 '
       'L 13.90 3.60 Q 14.80 3.60 14.80 4.50 L 14.80 6.50';
 
@@ -93,7 +94,8 @@ abstract final class FilmicEditorSvgPaths {
       'L 15.30 20.40 Q 16.70 20.40 16.80 19.00 L 17.70 6.50';
 
   /// `<svg viewBox="0 0 24 24">` path for rangefinder trash bin vertical flutes (`Trash`).
-  static const String trashFlutesPath = 'M 9.80 10.00 L 10.20 17.00 '
+  static const String trashFlutesPath =
+      'M 9.80 10.00 L 10.20 17.00 '
       'M 12.00 10.00 L 12.00 17.00 '
       'M 14.20 10.00 L 13.80 17.00';
 
@@ -144,7 +146,8 @@ class FilmLabSectionVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveColor = color ??
+    final effectiveColor =
+        color ??
         (isActive
             ? FilmicColors.silverHalidePrimary
             : FilmicColors.seleniumSecondary);
@@ -232,7 +235,8 @@ class _FilmLabSectionVectorPainter extends CustomPainter {
         Rect.fromLTWH(w * 0.38, h * 0.37, w * 0.24, h * 0.26),
         Paint()
           ..color = color.withValues(
-              alpha: _activeInteriorFillAlpha * clampedProgress)
+            alpha: _activeInteriorFillAlpha * clampedProgress,
+          )
           ..style = PaintingStyle.fill,
       );
     }
@@ -260,11 +264,7 @@ class _FilmLabSectionVectorPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = LayoutConstants.vectorIconStrokeWidth;
 
-    const angles = <double>[
-      -math.pi * 0.5,
-      math.pi * 0.1667,
-      math.pi * 0.8333,
-    ];
+    const angles = <double>[-math.pi * 0.5, math.pi * 0.1667, math.pi * 0.8333];
     for (final angle in angles) {
       final center = Offset(
         cx + orbit * math.cos(angle),

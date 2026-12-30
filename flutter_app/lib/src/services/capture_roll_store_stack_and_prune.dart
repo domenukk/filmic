@@ -59,9 +59,9 @@ final class PersistedCameraSession {
       activeRecipe: decodeRecipe(rawRecipe),
       activePushPullStop: rawPushPull is String
           ? (FilmPushPullStop.values
-                  .where((s) => s.name == rawPushPull)
-                  .firstOrNull ??
-              FilmPushPullStop.boxSpeed)
+                    .where((s) => s.name == rawPushPull)
+                    .firstOrNull ??
+                FilmPushPullStop.boxSpeed)
           : FilmPushPullStop.boxSpeed,
       showLevelIndicator: rawShowLevel is bool ? rawShowLevel : true,
       autoExposureGuardrails: rawAe is Map<String, Object?>
@@ -145,20 +145,23 @@ extension _CaptureRollStoreImplX on CaptureRollStore {
     final jpegPath = (!isRawOnly && isFilesystemPath(paths.jpegPath))
         ? paths.jpegPath
         : null;
-    final dngPath =
-        (hasNegative && isFilesystemPath(paths.dngPath)) ? paths.dngPath : null;
+    final dngPath = (hasNegative && isFilesystemPath(paths.dngPath))
+        ? paths.dngPath
+        : null;
     if (jpegPath == null && dngPath == null) {
       return SynchronousFuture<({String? jpegPath, String? dngPath})?>(null);
     }
-    return SynchronousFuture<({String? jpegPath, String? dngPath})?>(
-      (jpegPath: jpegPath, dngPath: dngPath),
-    );
+    return SynchronousFuture<({String? jpegPath, String? dngPath})?>((
+      jpegPath: jpegPath,
+      dngPath: dngPath,
+    ));
   }
 
   Future<Uint8List?> _readPreviewImpl(String frameId) {
     final raw = _lookupRawEntry(frameId);
     final files = raw?[CaptureRollStore._entryFilesKey];
-    final preferredKey = files is Map<String, Object?> &&
+    final preferredKey =
+        files is Map<String, Object?> &&
             files[CaptureRollStore._entryPreviewFileKey] is String
         ? files[CaptureRollStore._entryPreviewFileKey] as String
         : null;
@@ -168,7 +171,8 @@ extension _CaptureRollStoreImplX on CaptureRollStore {
   Future<FrameScopes?> _loadFrameScopesFromManifestImpl(String frameId) {
     final raw = _lookupRawEntry(frameId);
     final files = raw?[CaptureRollStore._entryFilesKey];
-    final preferredKey = files is Map<String, Object?> &&
+    final preferredKey =
+        files is Map<String, Object?> &&
             files[CaptureRollStore._entryManifestFileKey] is String
         ? files[CaptureRollStore._entryManifestFileKey] as String
         : null;
@@ -216,7 +220,7 @@ extension _CaptureRollStoreImplX on CaptureRollStore {
   }
 
   ({String jpegPath, String? dngPath, String? originalJpegPath})
-      _describeFramePathsImpl(
+  _describeFramePathsImpl(
     String frameId, {
     required bool hasNegative,
     bool hasOriginalJpeg = false,
@@ -230,8 +234,9 @@ extension _CaptureRollStoreImplX on CaptureRollStore {
       photoFormat: photoFormat,
       indexedDevelopedKey: raw != null ? rawRollEntryDevelopedKey(raw) : null,
       indexedNegativeKey: raw != null ? rawRollEntryNegativeKey(raw) : null,
-      indexedOriginalJpegKey:
-          raw != null ? rawRollEntryOriginalJpegKey(raw) : null,
+      indexedOriginalJpegKey: raw != null
+          ? rawRollEntryOriginalJpegKey(raw)
+          : null,
       rawOwnerId: raw != null ? rawRollEntryRawOwnerId(raw) : null,
     );
   }

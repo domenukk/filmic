@@ -61,8 +61,10 @@ Future<void> _verifyRestartedTrashRestoreAndPurge(
     orderedEquals(<String>[_secondFrameId, _firstFrameId]),
   );
   expect(state().trashedRoll.map((f) => f.id), <String>[_thirdFrameId]);
-  final afterNew =
-      await captureBenchFrame(restarted, CaptureMode.singleFilmJpeg);
+  final afterNew = await captureBenchFrame(
+    restarted,
+    CaptureMode.singleFilmJpeg,
+  );
   expect(afterNew.capturedRoll.first.id, _fourthFrameId);
 
   await ctrl.restoreTrashedItem(_thirdFrameId);
@@ -95,8 +97,9 @@ Future<void> _verifyRestartedTrashRestoreAndPurge(
   await ctrl.emptyTrash();
   expect(state().hasTrashedItems, isFalse);
   expect(
-    await trackingBlobs
-        .exists(CaptureRollPayloadIo.negativeBlobKey(_firstFrameId)),
+    await trackingBlobs.exists(
+      CaptureRollPayloadIo.negativeBlobKey(_firstFrameId),
+    ),
     isFalse,
   );
 
@@ -164,8 +167,9 @@ Future<void> _verifyDarkroomLookAndFrameQuickUndo(
     blobs: openCaptureRollBlobs(locations),
     bridge: const FilmicBridgeService(),
   ).load();
-  final reloadedThird =
-      reloaded.frames.firstWhere((f) => f.id == _thirdFrameId);
+  final reloadedThird = reloaded.frames.firstWhere(
+    (f) => f.id == _thirdFrameId,
+  );
   expect(reloadedThird.stockPreset.id, FilmStockId.chrome64);
   expect(reloadedThird.isTrashed, isFalse);
   expect(reloaded.videoClips.every((c) => !c.isTrashed), isTrue);
@@ -196,8 +200,9 @@ void main() {
           ],
         );
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await captureBenchFrame(container, CaptureMode.singleRawDng);
         await captureBenchFrame(container, CaptureMode.singleFilmJpeg);
@@ -232,8 +237,9 @@ void main() {
         expect(afterTrash.canQuickUndo, isTrue);
         expect(trackingBlobs.deletedKeys, isEmpty);
         expect(
-          await trackingBlobs
-              .exists(CaptureRollPayloadIo.negativeBlobKey(_thirdFrameId)),
+          await trackingBlobs.exists(
+            CaptureRollPayloadIo.negativeBlobKey(_thirdFrameId),
+          ),
           isTrue,
         );
         expect(
@@ -243,13 +249,15 @@ void main() {
           isTrue,
         );
 
-        final rawIndexBytes =
-            await trackingBlobs.read(StorageConstants.rollIndexFileName);
+        final rawIndexBytes = await trackingBlobs.read(
+          StorageConstants.rollIndexFileName,
+        );
         final decodedIndex =
             jsonDecode(utf8.decode(rawIndexBytes!)) as Map<String, Object?>;
         final thirdIndexEntry = RollIndexEntry.fromJson(
-          rollIndexFrames(decodedIndex)
-              .firstWhere((e) => rawRollEntryId(e) == _thirdFrameId),
+          rollIndexFrames(
+            decodedIndex,
+          ).firstWhere((e) => rawRollEntryId(e) == _thirdFrameId),
         );
         expect(thirdIndexEntry.trashedAt, isNotNull);
         await _verifyRestartedTrashRestoreAndPurge(locations, trackingBlobs);
@@ -262,8 +270,9 @@ void main() {
         final locations = createTestStorageLocations();
         final container = createTestContainer(locations: locations);
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await captureBenchFrame(container, CaptureMode.singleRawDng);
         await captureBenchFrame(container, CaptureMode.singleFilmJpeg);
@@ -354,7 +363,9 @@ void main() {
           ..selectWorkspace(WorkspaceTab.darkroom)
           ..selectCapturedFrame(0);
         expect(
-            container.read(filmicStudioControllerProvider).prunableRawCount, 2);
+          container.read(filmicStudioControllerProvider).prunableRawCount,
+          2,
+        );
         expect(
           container
               .read(filmicStudioControllerProvider)
@@ -376,7 +387,9 @@ void main() {
 
         expect(await ctrl.pruneAllRollRawNegatives(), 1);
         expect(
-            container.read(filmicStudioControllerProvider).prunableRawCount, 0);
+          container.read(filmicStudioControllerProvider).prunableRawCount,
+          0,
+        );
         expect(await blobs.exists('$_firstFrameId/negative.dng'), isFalse);
 
         final restored = await CaptureRollStore(
@@ -393,11 +406,13 @@ void main() {
     test(
       'removeSelectedCaptureExport and removeCaptureExportById delete disk and Android MediaStore exports and clear URIs',
       () async {
-        final desktopContainer =
-            createTestContainer(locations: createTestStorageLocations());
+        final desktopContainer = createTestContainer(
+          locations: createTestStorageLocations(),
+        );
         await selectCalibrationBench(desktopContainer);
-        final desktopCtrl =
-            desktopContainer.read(filmicStudioControllerProvider.notifier);
+        final desktopCtrl = desktopContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await captureBenchFrame(desktopContainer, CaptureMode.singleRawDng);
         await desktopCtrl.waitForPendingCaptureFlushes();
         desktopCtrl.selectWorkspace(WorkspaceTab.darkroom);
@@ -410,8 +425,9 @@ void main() {
         expect(File(bundle.jpgPath).existsSync(), isFalse);
         expect(File(bundle.dngPath!).existsSync(), isFalse);
         expect(File(bundle.filmicSidecarPath).existsSync(), isFalse);
-        final clearedDesktop =
-            desktopContainer.read(filmicStudioControllerProvider);
+        final clearedDesktop = desktopContainer.read(
+          filmicStudioControllerProvider,
+        );
         expect(clearedDesktop.lastExportedBundle, isNull);
         expect(clearedDesktop.selectedCapture?.savedJpegLibraryUri, isNull);
         expect(clearedDesktop.selectedCapture?.savedDngLibraryUri, isNull);
@@ -421,23 +437,28 @@ void main() {
         final deletedUris = <String>[];
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(mockChannel, (call) async {
-          if (call.method == HardwareCameraMethod.saveToSystemLibrary.wire) {
-            return <String, Object?>{
-              HardwareCameraKey.saved: true,
-              HardwareCameraKey.savedJpegUri:
-                  'content://media/external/images/media/701',
-              HardwareCameraKey.savedDngUri:
-                  'content://media/external/images/media/702',
-            };
-          }
-          final args = call.arguments as Map<Object?, Object?>;
-          deletedUris
-              .addAll((args[HardwareCameraArg.uris] as List).cast<String>());
-          return <String, Object?>{HardwareCameraKey.deletedCount: 2};
-        });
-        addTearDown(() => TestDefaultBinaryMessengerBinding
-            .instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(mockChannel, null));
+              if (call.method ==
+                  HardwareCameraMethod.saveToSystemLibrary.wire) {
+                return <String, Object?>{
+                  HardwareCameraKey.saved: true,
+                  HardwareCameraKey.savedJpegUri:
+                      'content://media/external/images/media/701',
+                  HardwareCameraKey.savedDngUri:
+                      'content://media/external/images/media/702',
+                };
+              }
+              final args = call.arguments as Map<Object?, Object?>;
+              deletedUris.addAll(
+                (args[HardwareCameraArg.uris] as List).cast<String>(),
+              );
+              return <String, Object?>{HardwareCameraKey.deletedCount: 2};
+            });
+        addTearDown(
+          () => TestDefaultBinaryMessengerBinding
+              .instance
+              .defaultBinaryMessenger
+              .setMockMethodCallHandler(mockChannel, null),
+        );
 
         final androidLocations = createTestStorageLocations();
         final androidContainer = createTestContainer(
@@ -453,12 +474,15 @@ void main() {
           ],
         );
         await selectCalibrationBench(androidContainer);
-        final androidCtrl =
-            androidContainer.read(filmicStudioControllerProvider.notifier);
+        final androidCtrl = androidContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await captureBenchFrame(androidContainer, CaptureMode.singleRawDng);
         await androidCtrl.waitForPendingCaptureFlushes();
         expect(
-            await androidCtrl.removeCaptureExportById(_firstFrameId), isTrue);
+          await androidCtrl.removeCaptureExportById(_firstFrameId),
+          isTrue,
+        );
         expect(
           deletedUris,
           containsAll(<String>[
@@ -486,16 +510,20 @@ void main() {
 
         await captureBenchFrame(container, CaptureMode.singleRawDng);
         await ctrl.waitForPendingCaptureFlushes();
-        final first =
-            container.read(filmicStudioControllerProvider).capturedRoll.first;
+        final first = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll
+            .first;
         expect(first.savedJpegLibraryUri, isNotNull);
         expect(File(first.savedDngLibraryUri!).existsSync(), isTrue);
 
         ctrl.setSaveRawDngToLibrary(false);
         await captureBenchFrame(container, CaptureMode.singleRawDng);
         await ctrl.waitForPendingCaptureFlushes();
-        final second =
-            container.read(filmicStudioControllerProvider).capturedRoll.first;
+        final second = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll
+            .first;
         expect(second.savedJpegLibraryUri, isNotNull);
         expect(second.savedDngLibraryUri, isNull);
         final reloaded = await CaptureRollStore(
@@ -509,19 +537,22 @@ void main() {
         var existedDuringCall = false;
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(mobileChannel, (call) async {
-          final args = call.arguments as Map<Object?, Object?>;
-          stagedPath = args[HardwareCameraArg.jpegPath] as String?;
-          existedDuringCall =
-              stagedPath != null && File(stagedPath!).existsSync();
-          return <String, Object?>{
-            HardwareCameraKey.saved: true,
-            HardwareCameraKey.savedJpegUri:
-                'content://media/external/images/media/900',
-          };
-        });
-        addTearDown(() => TestDefaultBinaryMessengerBinding
-            .instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(mobileChannel, null));
+              final args = call.arguments as Map<Object?, Object?>;
+              stagedPath = args[HardwareCameraArg.jpegPath] as String?;
+              existedDuringCall =
+                  stagedPath != null && File(stagedPath!).existsSync();
+              return <String, Object?>{
+                HardwareCameraKey.saved: true,
+                HardwareCameraKey.savedJpegUri:
+                    'content://media/external/images/media/900',
+              };
+            });
+        addTearDown(
+          () => TestDefaultBinaryMessengerBinding
+              .instance
+              .defaultBinaryMessenger
+              .setMockMethodCallHandler(mobileChannel, null),
+        );
 
         final mobileContainer = createTestContainer(
           includeDefaultPhotoLibrary: false,
@@ -535,9 +566,9 @@ void main() {
           ],
         );
         await selectCalibrationBench(mobileContainer);
-        final mobileCtrl = mobileContainer
-            .read(filmicStudioControllerProvider.notifier)
-          ..setSaveRawDngToLibrary(false);
+        final mobileCtrl = mobileContainer.read(
+          filmicStudioControllerProvider.notifier,
+        )..setSaveRawDngToLibrary(false);
         await captureBenchFrame(mobileContainer, CaptureMode.singleFilmJpeg);
         await mobileCtrl.waitForPendingCaptureFlushes();
         expect(existedDuringCall, isTrue);
@@ -562,7 +593,9 @@ void main() {
             .read(filmicStudioControllerProvider)
             .activeRecipe
             .copyWith(
-                name: 'Kodachrome 64', description: 'Warm archival slide');
+              name: 'Kodachrome 64',
+              description: 'Warm archival slide',
+            );
         expect(recipe.explanation, 'Warm archival slide');
         expect(
           recipe.formatShareableRecipeText('filmic://recipe?json=abc'),
@@ -586,8 +619,9 @@ void main() {
         await ctrl.waitForPendingCaptureFlushes();
 
         final negKey = CaptureRollPayloadIo.negativeBlobKey(_firstFrameId);
-        final prunedKey =
-            CaptureRollPayloadIo.prunedNegativeBlobKey(_firstFrameId);
+        final prunedKey = CaptureRollPayloadIo.prunedNegativeBlobKey(
+          _firstFrameId,
+        );
         expect(await blobs.exists(negKey), isTrue);
 
         // Simulate crash mid-softPruneFrameNegatives after renaming negative.dng -> negative.pruned.dng.
@@ -668,17 +702,21 @@ void main() {
             }
             container = createTestContainer(locations: locations);
             await selectCalibrationBench(container);
-            for (var i = 0;
-                i < _maxHydrationPollAttempts &&
-                    container.read(filmicStudioControllerProvider).rollRestore
-                        is! RollRestored;
-                i++) {
+            for (
+              var i = 0;
+              i < _maxHydrationPollAttempts &&
+                  container.read(filmicStudioControllerProvider).rollRestore
+                      is! RollRestored;
+              i++
+            ) {
               await Future<void>.delayed(_lazyHydrationPollStep);
             }
           });
 
-          final initialOldest =
-              container.read(filmicStudioControllerProvider).capturedRoll.last;
+          final initialOldest = container
+              .read(filmicStudioControllerProvider)
+              .capturedRoll
+              .last;
           expect(initialOldest.id, _firstFrameId);
           expect(initialOldest.hasLoadedPreview, isFalse);
           expect(initialOldest.summary.previewBmpBytes, isEmpty);
@@ -722,14 +760,16 @@ void main() {
           );
           await tester.pump();
           await tester.runAsync(() async {
-            for (var i = 0;
-                i < _maxHydrationPollAttempts &&
-                    !container
-                        .read(filmicStudioControllerProvider)
-                        .capturedRoll
-                        .last
-                        .hasLoadedPreview;
-                i++) {
+            for (
+              var i = 0;
+              i < _maxHydrationPollAttempts &&
+                  !container
+                      .read(filmicStudioControllerProvider)
+                      .capturedRoll
+                      .last
+                      .hasLoadedPreview;
+              i++
+            ) {
               await Future<void>.delayed(_lazyHydrationPollStep);
             }
           });

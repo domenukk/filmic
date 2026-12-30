@@ -20,8 +20,7 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group('Multi-Lens Frame Tagging, Capture Crop Parity & Optical AF Tracking',
-      () {
+  group('Multi-Lens Frame Tagging, Capture Crop Parity & Optical AF Tracking', () {
     testWidgets(
       '11. FilmLabWorkspace forwards effectiveViewfinderCropFactor and streamingCameraEquivalentFocalMm into ViewfinderCanvas during cross-lens switches',
       (tester) async {
@@ -32,8 +31,9 @@ void main() {
           ],
         );
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.setAvailablePhysicalCameras(flagshipThreeCameras);
 
         final labMain2x = container
@@ -58,15 +58,14 @@ void main() {
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child: const MaterialApp(
-              home: Scaffold(body: FilmLabWorkspace()),
-            ),
+            child: const MaterialApp(home: Scaffold(body: FilmLabWorkspace())),
           ),
         );
         await tester.pump();
 
-        final inFlightCanvas =
-            tester.widget<ViewfinderCanvas>(find.byType(ViewfinderCanvas));
+        final inFlightCanvas = tester.widget<ViewfinderCanvas>(
+          find.byType(ViewfinderCanvas),
+        );
         final mainEquivMm = container
             .read(filmicStudioControllerProvider)
             .equivalentFocalMmForCamera('cam_main')!;
@@ -80,8 +79,9 @@ void main() {
         await switchFuture;
         await tester.pumpAndSettle();
 
-        final settledCanvas =
-            tester.widget<ViewfinderCanvas>(find.byType(ViewfinderCanvas));
+        final settledCanvas = tester.widget<ViewfinderCanvas>(
+          find.byType(ViewfinderCanvas),
+        );
         final teleEquivMm = container
             .read(filmicStudioControllerProvider)
             .equivalentFocalMmForCamera('cam_tele3x')!;
@@ -103,8 +103,9 @@ void main() {
             crossPlatformCameraServiceProvider.overrideWithValue(cameraService),
           ],
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.setAvailablePhysicalCameras(flagshipThreeCameras);
         await controller.connectLiveCamera();
         controller.setAvailablePhysicalCameras(flagshipThreeCameras);
@@ -141,8 +142,9 @@ void main() {
         // displayedViewfinder* MUST remain anchored to 'cam_main' so 'cam_main' frame
         // zooms IN toward tele focal rather than un-zooming back to 1.0x!
         await controller.selectFocalStopWithRouting(teleNative);
-        final postSwitchPreFrame =
-            container.read(filmicStudioControllerProvider);
+        final postSwitchPreFrame = container.read(
+          filmicStudioControllerProvider,
+        );
         expect(
           postSwitchPreFrame.focusExposureHud.activePhysicalCameraId,
           equals('cam_tele3x'),
@@ -171,8 +173,9 @@ void main() {
         );
         await Future<void>.delayed(const Duration(milliseconds: 50));
 
-        final postFirstTeleFrame =
-            container.read(filmicStudioControllerProvider);
+        final postFirstTeleFrame = container.read(
+          filmicStudioControllerProvider,
+        );
         expect(postFirstTeleFrame.liveFrameCameraId, equals('cam_tele3x'));
         expect(
           postFirstTeleFrame.displayedViewfinderSensorEquivalentFocalMm,
@@ -239,8 +242,9 @@ void main() {
             crossPlatformCameraServiceProvider.overrideWithValue(cameraService),
           ],
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final bridge = container.read(filmicBridgeServiceProvider);
 
         await controller.connectLiveCamera();
@@ -304,9 +308,9 @@ void main() {
         final record = stateAfter.capturedRoll.first;
         final expectedResolvedCrop =
             (teleNative.framedFocalMm / mainNative.equivalentFocalMm).clamp(
-          LayoutConstants.unscaledCropFactor,
-          LayoutConstants.maxViewfinderCropScale,
-        );
+              LayoutConstants.unscaledCropFactor,
+              LayoutConstants.maxViewfinderCropScale,
+            );
         expect(record.cropFactor, closeTo(expectedResolvedCrop, 1e-3));
         expect(record.lensFocalMm, closeTo(teleNative.framedFocalMm, 1e-2));
         expect(record.lensApertureF, closeTo(1.78, 1e-3));
@@ -329,8 +333,9 @@ void main() {
             crossPlatformCameraServiceProvider.overrideWithValue(cameraService),
           ],
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await controller.connectLiveCamera();
         controller.setAvailablePhysicalCameras(flagshipThreeCameras);
 
@@ -347,8 +352,9 @@ void main() {
         await controller.selectFocalStopWithRouting(mainNative);
         await controller.tapFocusAndMeterAt(const Offset(0.42, 0.38));
 
-        var hud =
-            container.read(filmicStudioControllerProvider).focusExposureHud;
+        var hud = container
+            .read(filmicStudioControllerProvider)
+            .focusExposureHud;
         expect(hud.afLocked, isTrue);
         expect(hud.hardwareAfState, equals(HardwareAfState.focusedLocked));
 

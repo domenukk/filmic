@@ -147,13 +147,12 @@ Widget _buildSquareExportVectorIcon({
   required double size,
   required Color? color,
   required CustomPainter Function(Color effectiveColor) painterBuilder,
-}) =>
-    RepaintBoundary(
-      child: CustomPaint(
-        size: Size.square(size),
-        painter: painterBuilder(color ?? FilmicColors.seleniumSecondary),
-      ),
-    );
+}) => RepaintBoundary(
+  child: CustomPaint(
+    size: Size.square(size),
+    painter: painterBuilder(color ?? FilmicColors.seleniumSecondary),
+  ),
+);
 
 void _paintSprocketedRawNegativeFrame(
   Canvas canvas,
@@ -200,11 +199,7 @@ void _paintSprocketedRawNegativeFrame(
   );
   for (final tickFrac in _ExportPruneIconMetrics.rawSprocketTickFractions) {
     final tickX = w * tickFrac;
-    canvas.drawLine(
-      Offset(tickX, top),
-      Offset(tickX, topRebateY),
-      rebatePaint,
-    );
+    canvas.drawLine(Offset(tickX, top), Offset(tickX, topRebateY), rebatePaint);
     canvas.drawLine(
       Offset(tickX, bottomRebateY),
       Offset(tickX, bottom),
@@ -226,11 +221,11 @@ class RawNegativeVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _buildSquareExportVectorIcon(
-        size: size,
-        color: color,
-        painterBuilder: (effectiveColor) =>
-            _RawNegativeVectorPainter(color: effectiveColor),
-      );
+    size: size,
+    color: color,
+    painterBuilder: (effectiveColor) =>
+        _RawNegativeVectorPainter(color: effectiveColor),
+  );
 }
 
 class _RawNegativeVectorPainter extends CustomPainter {
@@ -256,7 +251,7 @@ void _paintSprocketedRawNegativeWithCornerBadge(
   Size size, {
   required Color color,
   required void Function(Canvas canvas, Offset center, double w, Paint paint)
-      paintBadgeGlyph,
+  paintBadgeGlyph,
 }) {
   final w = size.width;
   final h = size.height;
@@ -271,13 +266,12 @@ void _paintSprocketedRawNegativeWithCornerBadge(
   final cutoutPath = Path.combine(
     PathOperation.difference,
     Path()..addRect(Offset.zero & size),
-    Path()
-      ..addOval(
-        Rect.fromCircle(
-          center: badgeCenter,
-          radius: w * _ExportPruneIconMetrics.trimBadgeCutoutRadius,
-        ),
+    Path()..addOval(
+      Rect.fromCircle(
+        center: badgeCenter,
+        radius: w * _ExportPruneIconMetrics.trimBadgeCutoutRadius,
       ),
+    ),
   );
 
   final framePaint = Paint()
@@ -352,11 +346,11 @@ class RawNegativeSaveVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _buildSquareExportVectorIcon(
-        size: size,
-        color: color,
-        painterBuilder: (effectiveColor) =>
-            _RawNegativeSaveVectorPainter(color: effectiveColor),
-      );
+    size: size,
+    color: color,
+    painterBuilder: (effectiveColor) =>
+        _RawNegativeSaveVectorPainter(color: effectiveColor),
+  );
 }
 
 class _RawNegativeSaveVectorPainter extends CustomPainter {
@@ -407,11 +401,11 @@ class RawNegativePruneVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _buildSquareExportVectorIcon(
-        size: size,
-        color: color,
-        painterBuilder: (effectiveColor) =>
-            _RawNegativePruneVectorPainter(color: effectiveColor),
-      );
+    size: size,
+    color: color,
+    painterBuilder: (effectiveColor) =>
+        _RawNegativePruneVectorPainter(color: effectiveColor),
+  );
 }
 
 class _RawNegativePruneVectorPainter extends CustomPainter {
@@ -456,11 +450,11 @@ class UnsaveExportVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _buildSquareExportVectorIcon(
-        size: size,
-        color: color,
-        painterBuilder: (effectiveColor) =>
-            _UnsaveExportVectorPainter(color: effectiveColor),
-      );
+    size: size,
+    color: color,
+    painterBuilder: (effectiveColor) =>
+        _UnsaveExportVectorPainter(color: effectiveColor),
+  );
 }
 
 class _UnsaveExportVectorPainter extends CustomPainter {

@@ -41,7 +41,8 @@ class _HeaderAdaptiveActionButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               const SizedBox(
-                height: LayoutConstants.proToolsTallyGap +
+                height:
+                    LayoutConstants.proToolsTallyGap +
                     LayoutConstants.proToolsTallyThickness,
               ),
               icon,
@@ -124,8 +125,9 @@ class _HeaderSaveCopyButton extends StatelessWidget {
       key: FilmicFilmLabKeys.filmLabSaveNewRenderButton,
       canRequestFocus: false,
       customBorder: showLabel ? null : const CircleBorder(),
-      borderRadius:
-          showLabel ? BorderRadius.circular(LayoutConstants.radiusPill) : null,
+      borderRadius: showLabel
+          ? BorderRadius.circular(LayoutConstants.radiusPill)
+          : null,
       onTap: onTap,
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -206,8 +208,9 @@ class _HeaderPhotoDoneButton extends StatelessWidget {
       key: FilmicFilmLabKeys.filmLabPhotoDoneButton,
       canRequestFocus: false,
       customBorder: showLabel ? null : const CircleBorder(),
-      borderRadius:
-          showLabel ? BorderRadius.circular(LayoutConstants.radiusPill) : null,
+      borderRadius: showLabel
+          ? BorderRadius.circular(LayoutConstants.radiusPill)
+          : null,
       onTap: onTap,
       child: ConstrainedBox(
         constraints: BoxConstraints(

@@ -108,8 +108,10 @@ Future<bool> shareFilesPlatform({
     );
   }
 
-  final cachedBlobs =
-      validPaths.map(lookupCachedWebExportBlob).nonNulls.toList();
+  final cachedBlobs = validPaths
+      .map(lookupCachedWebExportBlob)
+      .nonNulls
+      .toList();
   final webFiles = <web.File>[
     for (final cached in cachedBlobs)
       web.File(
@@ -192,7 +194,8 @@ Future<bool> shareTextPlatform({
     return true;
   } on Object catch (err, stack) {
     debugPrint(
-        'NativeShareService.shareText navigator.share note: $err\n$stack');
+      'NativeShareService.shareText navigator.share note: $err\n$stack',
+    );
     return false;
   }
 }

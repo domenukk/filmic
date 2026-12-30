@@ -38,11 +38,11 @@ int _countMatchingFilesUnder(Directory dir, bool Function(String lower) match) {
 }
 
 int _countLiveDngFiles(StorageLocations locations) => _countMatchingFilesUnder(
-      Directory(locations.rollDir),
-      (p) =>
-          p.endsWith(AppConstants.dngFileExtension) &&
-          !p.endsWith(AppConstants.prunedDngFileSuffix),
-    );
+  Directory(locations.rollDir),
+  (p) =>
+      p.endsWith(AppConstants.dngFileExtension) &&
+      !p.endsWith(AppConstants.prunedDngFileSuffix),
+);
 
 int _countPrunedDngFiles(StorageLocations locations) =>
     _countMatchingFilesUnder(
@@ -132,8 +132,9 @@ void main() {
         expect(afterSave.filmLabGradesSelectedPhoto, isFalse);
 
         // Render 1 (FRM-0001) MUST remain 100% untouched at Kodachrome64!
-        final render1After =
-            afterSave.capturedRoll.firstWhere((r) => r.id == s61Frame1Id);
+        final render1After = afterSave.capturedRoll.firstWhere(
+          (r) => r.id == s61Frame1Id,
+        );
         expect(render1After.stockPreset.id, equals(FilmStockId.chrome64));
         expect(
           render1After.recipeSnapshot.contrast,
@@ -162,15 +163,18 @@ void main() {
         // Trashing FRM-0001_r2 removes ONLY _r2 and falls back in-place to FRM-0001 with negative.dng intact!
         await ctrl.trashSelectedRollItem();
         await ctrl.waitForPendingCaptureFlushes();
-        expect(
-            readState().capturedRoll.map((r) => r.id), <String>[s61Frame1Id]);
+        expect(readState().capturedRoll.map((r) => r.id), <String>[
+          s61Frame1Id,
+        ]);
         expect(readState().trashedRoll.map((r) => r.id), <String>[_frame1R2Id]);
         expect(readState().selectedRollItemId, equals(s61Frame1Id));
         expect(readState().selectedCapture?.id, equals(s61Frame1Id));
         expect(
           s61RollFile(
-                  locations, s61Frame1Id, StorageConstants.rollNegativeFileName)
-              .existsSync(),
+            locations,
+            s61Frame1Id,
+            StorageConstants.rollNegativeFileName,
+          ).existsSync(),
           isTrue,
         );
 
@@ -227,8 +231,10 @@ void main() {
         );
         expect(
           s61RollFile(
-                  locations, s61Frame1Id, StorageConstants.rollNegativeFileName)
-              .existsSync(),
+            locations,
+            s61Frame1Id,
+            StorageConstants.rollNegativeFileName,
+          ).existsSync(),
           isTrue,
         );
 
@@ -292,7 +298,9 @@ void main() {
         expect(_countPrunedDngFiles(locations), equals(_zeroCount));
         expect(_countLiveDngFiles(locations), equals(_zeroCount));
         expect(
-            readState().storageBreakdown.rawNegativesBytes, equals(_zeroCount));
+          readState().storageBreakdown.rawNegativesBytes,
+          equals(_zeroCount),
+        );
         expect(readState().quickUndoBanner, isNull);
         expect(readState().undoTargetLabel, contains(_frame1R2Id));
 
@@ -300,16 +308,14 @@ void main() {
         final savedUri = await ctrl.saveCaptureToLibraryById(_frame1R2Id);
         expect(savedUri, isNotNull);
         expect(
-          readState()
-              .capturedRoll
+          readState().capturedRoll
               .firstWhere((r) => r.id == _frame1R2Id)
               .isSavedToLibrary,
           isTrue,
         );
         expect(await ctrl.removeCaptureExportById(_frame1R2Id), isTrue);
         expect(
-          readState()
-              .capturedRoll
+          readState().capturedRoll
               .firstWhere((r) => r.id == _frame1R2Id)
               .isSavedToLibrary,
           isFalse,
@@ -423,8 +429,9 @@ void main() {
             .read(filmicStudioControllerProvider.notifier)
             .waitForPendingCaptureFlushes();
 
-        final stagingDir =
-            Directory.systemTemp.createTempSync('filmic_s61_prerestore_');
+        final stagingDir = Directory.systemTemp.createTempSync(
+          'filmic_s61_prerestore_',
+        );
         addTearDown(() {
           if (stagingDir.existsSync()) {
             stagingDir.deleteSync(recursive: true);
@@ -474,8 +481,9 @@ void main() {
             ),
           ],
         );
-        final bootCtrl =
-            bootContainer.read(filmicStudioControllerProvider.notifier);
+        final bootCtrl = bootContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
         FilmicStudioState bootState() =>
             bootContainer.read(filmicStudioControllerProvider);
 

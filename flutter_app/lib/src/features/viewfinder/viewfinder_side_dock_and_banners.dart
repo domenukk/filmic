@@ -33,12 +33,15 @@ part 'viewfinder_floating_side_controls_stack.dart';
 /// Side-shutter landscape/tablet layout solver and viewfinder banner/filter
 /// overlays extracted from `ViewfinderWorkspaceBuilders` for clean modularity.
 abstract final class ViewfinderSideDockAndBanners {
-  static const Alignment stockBannerAlignment =
-      Alignment(0.0, LayoutConstants.stockBannerAlignmentY);
+  static const Alignment stockBannerAlignment = Alignment(
+    0.0,
+    LayoutConstants.stockBannerAlignmentY,
+  );
 
   /// Vertical slot reserved at the frame bottom for the over-frame zoom chrome
   /// when the film sim or filter strip floats above it.
-  static const double overFrameZoomReserveHeight = LayoutConstants.space12 +
+  static const double overFrameZoomReserveHeight =
+      LayoutConstants.space12 +
       LayoutConstants.focalSelectorTrackHeight +
       LayoutConstants.space6;
 
@@ -52,15 +55,12 @@ abstract final class ViewfinderSideDockAndBanners {
       builder: (context) {
         final uiCounterRotationTurns =
             resolveViewfinderUiCounterRotationTurnsForContext(
-          context,
-          studioState,
-        );
+              context,
+              studioState,
+            );
         final strip = ViewfinderCanvas.buildBelowFrameChromeStrip(
           dofBadge: dofBadge != null
-              ? FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: dofBadge,
-                )
+              ? FittedBox(fit: BoxFit.scaleDown, child: dofBadge)
               : null,
           focalStops: studioState.focalStops,
           activeStop: studioState.activeLensRoute,
@@ -78,8 +78,9 @@ abstract final class ViewfinderSideDockAndBanners {
               ? FilmicFrostedOverlaySurface(
                   surfaceAlpha: LayoutConstants.viewfinderMatteOverlayAlpha,
                   useBlur: false,
-                  borderRadius:
-                      BorderRadius.circular(LayoutConstants.radiusPill),
+                  borderRadius: BorderRadius.circular(
+                    LayoutConstants.radiusPill,
+                  ),
                   padding: const EdgeInsets.symmetric(
                     horizontal: LayoutConstants.space2,
                     vertical: LayoutConstants.space6,
@@ -111,7 +112,8 @@ abstract final class ViewfinderSideDockAndBanners {
       bool externalBelowFrameChrome,
       double overlayBottomInset,
       EdgeInsets overlaySafeInsets,
-    ) viewfinderBuilder,
+    )
+    viewfinderBuilder,
     required Widget sideShutter,
     required Widget? sideZoomDock,
     required Widget sideControls,
@@ -147,7 +149,8 @@ abstract final class ViewfinderSideDockAndBanners {
     EdgeInsets overlaySafeInsets = EdgeInsets.zero,
     double? uiCounterRotationTurns,
   }) {
-    final resolvedTurns = uiCounterRotationTurns ??
+    final resolvedTurns =
+        uiCounterRotationTurns ??
         resolveViewfinderUiCounterRotationTurns(
           captureOrientation: studioState.captureOrientation,
           displayRotationDegrees: studioState.displayRotationDegrees,
@@ -159,33 +162,38 @@ abstract final class ViewfinderSideDockAndBanners {
     final rawCaptureFailure = studioState.captureStatus is CaptureStatusFailed
         ? studioState.captureStatus as CaptureStatusFailed
         : null;
-    final captureFailure = (showRewindBanner &&
+    final captureFailure =
+        (showRewindBanner &&
             rawCaptureFailure?.errorMessage ==
                 StringConstants.rollFinishedRewindFirst)
         ? null
         : rawCaptureFailure;
-    final showStockToast = !studioState.splitCompareEnabled &&
+    final showStockToast =
+        !studioState.splitCompareEnabled &&
         !hasVideoHud &&
         !showRewindBanner &&
         captureFailure == null &&
         !isShutterSnapBadgeActive;
-    final isLandscapeSlot = studioState.isLandscape ||
+    final isLandscapeSlot =
+        studioState.isLandscape ||
         (slotConstraints.maxWidth.isFinite &&
             slotConstraints.maxHeight.isFinite &&
             slotConstraints.maxWidth > slotConstraints.maxHeight);
-    final rawVideoHudTop = overlaySafeInsets.top +
+    final rawVideoHudTop =
+        overlaySafeInsets.top +
         LayoutConstants.rangefinderBrightlineInset +
         (isLandscapeSlot ? LayoutConstants.space6 : LayoutConstants.space8);
     final double videoHudTop = slotConstraints.maxHeight.isFinite
         ? rawVideoHudTop
-            .clamp(
-              0.0,
-              math.max(
+              .clamp(
                 0.0,
-                slotConstraints.maxHeight - LayoutConstants.minTouchTargetSize,
-              ),
-            )
-            .toDouble()
+                math.max(
+                  0.0,
+                  slotConstraints.maxHeight -
+                      LayoutConstants.minTouchTargetSize,
+                ),
+              )
+              .toDouble()
         : rawVideoHudTop;
     final double rewindBannerTop = hasVideoHud
         ? videoHudTop + LayoutConstants.topAssistRowHeight
@@ -217,10 +225,12 @@ abstract final class ViewfinderSideDockAndBanners {
       if (hasVideoHud && !isShutterSnapBadgeActive)
         Positioned(
           top: videoHudTop,
-          left: LayoutConstants.rangefinderBrightlineInset +
+          left:
+              LayoutConstants.rangefinderBrightlineInset +
               LayoutConstants.space8 +
               overlaySafeInsets.left,
-          right: LayoutConstants.rangefinderBrightlineInset +
+          right:
+              LayoutConstants.rangefinderBrightlineInset +
               LayoutConstants.space8 +
               overlaySafeInsets.right,
           child: Center(
@@ -323,8 +333,8 @@ abstract final class ViewfinderSideDockAndBanners {
     final sensorAspect = (rawW > 0 && rawH > 0)
         ? rawW / rawH
         : (slotW > slotH
-            ? LayoutConstants.defaultSensorLandscapeAspectRatio
-            : LayoutConstants.defaultSensorAspectRatio);
+              ? LayoutConstants.defaultSensorLandscapeAspectRatio
+              : LayoutConstants.defaultSensorAspectRatio);
     final frameW = math.min(slotW, slotH * sensorAspect);
     final frameH = sensorAspect > 0.0 ? frameW / sensorAspect : slotH;
     final frameTop = (slotH - frameH) * 0.5;
@@ -332,7 +342,8 @@ abstract final class ViewfinderSideDockAndBanners {
         ? FramingAspectRatio.openGate
         : studioState.activeRecipe.typedFramingMask;
     if (mask != FramingAspectRatio.openGate && mask.targetAspect > 0.0) {
-      final resolvedTurns = uiCounterRotationTurns ??
+      final resolvedTurns =
+          uiCounterRotationTurns ??
           resolveViewfinderUiCounterRotationTurns(
             captureOrientation: studioState.captureOrientation,
             displayRotationDegrees: studioState.displayRotationDegrees,
@@ -340,13 +351,13 @@ abstract final class ViewfinderSideDockAndBanners {
           );
       final innerAspect =
           ViewfinderCanvas.effectiveFrameAspectRatioForConstraints(
-        constraints: BoxConstraints.tightFor(width: frameW, height: frameH),
-        framingAspectRatio: mask,
-        desqueezeFactor: studioState.activeRecipe.typedDesqueezeRatio,
-        frameWidth: rawW,
-        frameHeight: rawH,
-        counterRotationTurns: resolvedTurns,
-      );
+            constraints: BoxConstraints.tightFor(width: frameW, height: frameH),
+            framingAspectRatio: mask,
+            desqueezeFactor: studioState.activeRecipe.typedDesqueezeRatio,
+            frameWidth: rawW,
+            frameHeight: rawH,
+            counterRotationTurns: resolvedTurns,
+          );
       final frameAspect = frameH > 0.0 ? frameW / frameH : sensorAspect;
       final innerH = innerAspect > frameAspect ? frameW / innerAspect : frameH;
       return frameTop + (frameH + innerH) * 0.5;
@@ -375,7 +386,8 @@ abstract final class ViewfinderSideDockAndBanners {
       return const <Widget>[];
     }
     final slotH = slotConstraints.maxHeight;
-    final minBottom = (overlayFilmStockStrip
+    final minBottom =
+        (overlayFilmStockStrip
             ? LayoutConstants.filmStockStripHeight + LayoutConstants.space8
             : LayoutConstants.space24) +
         overlayBottomInset +
@@ -385,7 +397,8 @@ abstract final class ViewfinderSideDockAndBanners {
       studioState: studioState,
       uiCounterRotationTurns: uiCounterRotationTurns,
     );
-    final totalStripsHeight = LayoutConstants.topAssistRowHeight +
+    final totalStripsHeight =
+        LayoutConstants.topAssistRowHeight +
         (hasMono && hasIr ? LayoutConstants.topAssistRowHeight : 0.0);
     final matteBelowCrop = slotH - activeCropBottom - overlayBottomInset;
     final double baseBottom;
@@ -396,8 +409,8 @@ abstract final class ViewfinderSideDockAndBanners {
       // 4dp clearance in compact matte bands).
       final cropClearance =
           matteBelowCrop >= totalStripsHeight + LayoutConstants.space16
-              ? LayoutConstants.space12
-              : LayoutConstants.space4;
+          ? LayoutConstants.space12
+          : LayoutConstants.space4;
       final maxBottomClearingCrop =
           slotH - activeCropBottom - totalStripsHeight - cropClearance;
       final centeredInMatte =
@@ -413,7 +426,8 @@ abstract final class ViewfinderSideDockAndBanners {
       // Clear both bottom rangefinder corner L-brackets and the bottom-center
       // `┴` reticle tick (including any bottom gesture/safe inset inside the
       // open-gate frame) without encroaching into the lower-third rule line.
-      final cropRelativeBottom = math.max(0.0, slotH - activeCropBottom) +
+      final cropRelativeBottom =
+          math.max(0.0, slotH - activeCropBottom) +
           overlaySafeInsets.bottom +
           LayoutConstants.viewfinderFilterStripOverFrameBottomInset;
       baseBottom = math.max(minBottom, cropRelativeBottom);

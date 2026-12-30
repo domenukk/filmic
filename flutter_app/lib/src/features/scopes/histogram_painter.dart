@@ -8,10 +8,7 @@ import '../../rust/scopes.dart';
 
 /// Renders the 256-bin RGB + Rec.709 Luma histogram computed by Rust `compute_frame_scopes`.
 class HistogramPainter extends CustomPainter {
-  const HistogramPainter({
-    required this.scopes,
-    this.showRgbChannels = true,
-  });
+  const HistogramPainter({required this.scopes, this.showRgbChannels = true});
 
   final FrameScopes scopes;
   final bool showRgbChannels;
@@ -145,8 +142,10 @@ class HistogramPainter extends CustomPainter {
 
     for (var i = 0; i < count; i++) {
       final x = (i / denom) * size.width;
-      final normalized =
-          (math.log(bins[i] + 1.0) / logScaleMax).clamp(0.0, 1.0);
+      final normalized = (math.log(bins[i] + 1.0) / logScaleMax).clamp(
+        0.0,
+        1.0,
+      );
       final y = size.height - (normalized * (size.height - _topHeadroomPx));
       if (i == 0) {
         _strokePath.moveTo(x, y);

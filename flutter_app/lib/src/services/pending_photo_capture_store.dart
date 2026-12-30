@@ -227,111 +227,106 @@ final class PendingPhotoCaptureEntry {
     String? committingFrameId,
     bool clearCommittingFrameId = false,
     int? recoveryAttempts,
-  }) =>
-      PendingPhotoCaptureEntry(
-        jobId: jobId,
-        frameId: frameId ?? this.frameId,
-        storageKind: storageKind,
-        inputBlobKeys: inputBlobKeys,
-        mergeInputs: mergeInputs,
-        mode: mode,
-        recordedMode: recordedMode,
-        captureTier: captureTier,
-        stockId: stockId,
-        effectiveRecipeJson: effectiveRecipeJson,
-        baseRecipeJson: baseRecipeJson,
-        finishing: finishing,
-        captureOrientation: captureOrientation,
-        lensFocalMm: lensFocalMm,
-        lensApertureF: lensApertureF,
-        cropFactor: cropFactor,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        hasCalibratedFocalLength: hasCalibratedFocalLength,
-        pushPullStop: pushPullStop,
-        capturedAtEpochMs: capturedAtEpochMs,
-        utcOffsetMinutes: utcOffsetMinutes,
-        photoFormat: photoFormat,
-        photoQuality: photoQuality,
-        cameraMake: cameraMake,
-        cameraModel: cameraModel,
-        fallbackReason: fallbackReason,
-        rollNumber: rollNumber,
-        rollFrameNumber: rollFrameNumber,
-        rollExposureAlreadyReserved: rollExposureAlreadyReserved,
-        autoLoadedRollNumber: autoLoadedRollNumber,
-        savedCubeLutId: savedCubeLutId,
-        customLutMixStrength: customLutMixStrength,
-        isInMemoryTiff: isInMemoryTiff,
-        sensorWidth: sensorWidth,
-        sensorHeight: sensorHeight,
-        multiExposureBlendMode: multiExposureBlendMode,
-        multiExposureAutoEv: multiExposureAutoEv,
-        committingFrameId: clearCommittingFrameId
-            ? null
-            : (committingFrameId ?? this.committingFrameId),
-        recoveryAttempts: recoveryAttempts ?? this.recoveryAttempts,
-        createdAtEpochMs: createdAtEpochMs,
-      );
+  }) => PendingPhotoCaptureEntry(
+    jobId: jobId,
+    frameId: frameId ?? this.frameId,
+    storageKind: storageKind,
+    inputBlobKeys: inputBlobKeys,
+    mergeInputs: mergeInputs,
+    mode: mode,
+    recordedMode: recordedMode,
+    captureTier: captureTier,
+    stockId: stockId,
+    effectiveRecipeJson: effectiveRecipeJson,
+    baseRecipeJson: baseRecipeJson,
+    finishing: finishing,
+    captureOrientation: captureOrientation,
+    lensFocalMm: lensFocalMm,
+    lensApertureF: lensApertureF,
+    cropFactor: cropFactor,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    hasCalibratedFocalLength: hasCalibratedFocalLength,
+    pushPullStop: pushPullStop,
+    capturedAtEpochMs: capturedAtEpochMs,
+    utcOffsetMinutes: utcOffsetMinutes,
+    photoFormat: photoFormat,
+    photoQuality: photoQuality,
+    cameraMake: cameraMake,
+    cameraModel: cameraModel,
+    fallbackReason: fallbackReason,
+    rollNumber: rollNumber,
+    rollFrameNumber: rollFrameNumber,
+    rollExposureAlreadyReserved: rollExposureAlreadyReserved,
+    autoLoadedRollNumber: autoLoadedRollNumber,
+    savedCubeLutId: savedCubeLutId,
+    customLutMixStrength: customLutMixStrength,
+    isInMemoryTiff: isInMemoryTiff,
+    sensorWidth: sensorWidth,
+    sensorHeight: sensorHeight,
+    multiExposureBlendMode: multiExposureBlendMode,
+    multiExposureAutoEv: multiExposureAutoEv,
+    committingFrameId: clearCommittingFrameId
+        ? null
+        : (committingFrameId ?? this.committingFrameId),
+    recoveryAttempts: recoveryAttempts ?? this.recoveryAttempts,
+    createdAtEpochMs: createdAtEpochMs,
+  );
 
   Map<String, Object?> toJson() => <String, Object?>{
-        _PendingPhotoCaptureJsonKeys.jobId: jobId,
-        _PendingPhotoCaptureJsonKeys.frameId: frameId,
-        _PendingPhotoCaptureJsonKeys.storageKind: storageKind.wire,
-        _PendingPhotoCaptureJsonKeys.inputBlobKeys: inputBlobKeys,
-        _PendingPhotoCaptureJsonKeys.mergeInputs: mergeInputs,
-        _PendingPhotoCaptureJsonKeys.mode: mode.name,
-        _PendingPhotoCaptureJsonKeys.recordedMode: recordedMode.name,
-        _PendingPhotoCaptureJsonKeys.captureTier: captureTier.name,
-        _PendingPhotoCaptureJsonKeys.stockId: stockId.name,
-        _PendingPhotoCaptureJsonKeys.effectiveRecipeJson: effectiveRecipeJson,
-        _PendingPhotoCaptureJsonKeys.baseRecipeJson: baseRecipeJson,
-        _PendingPhotoCaptureJsonKeys.finishing: _encodeFinishing(finishing),
-        _PendingPhotoCaptureJsonKeys.captureOrientation:
-            captureOrientation.name,
-        _PendingPhotoCaptureJsonKeys.lensFocalMm: lensFocalMm,
-        if (lensApertureF != null)
-          _PendingPhotoCaptureJsonKeys.lensApertureF: lensApertureF,
-        _PendingPhotoCaptureJsonKeys.cropFactor: cropFactor,
-        _PendingPhotoCaptureJsonKeys.shutterSpeedS: shutterSpeedS,
-        _PendingPhotoCaptureJsonKeys.focusDistanceM: focusDistanceM,
-        _PendingPhotoCaptureJsonKeys.hasCalibratedFocalLength:
-            hasCalibratedFocalLength,
-        _PendingPhotoCaptureJsonKeys.pushPullStop: pushPullStop.name,
-        _PendingPhotoCaptureJsonKeys.capturedAtEpochMs: capturedAtEpochMs,
-        _PendingPhotoCaptureJsonKeys.utcOffsetMinutes: utcOffsetMinutes,
-        _PendingPhotoCaptureJsonKeys.photoFormat: photoFormat.name,
-        _PendingPhotoCaptureJsonKeys.photoQuality: photoQuality,
-        _PendingPhotoCaptureJsonKeys.cameraMake: cameraMake,
-        _PendingPhotoCaptureJsonKeys.cameraModel: cameraModel,
-        if (fallbackReason != null)
-          _PendingPhotoCaptureJsonKeys.fallbackReason: fallbackReason,
-        if (rollNumber != null)
-          _PendingPhotoCaptureJsonKeys.rollNumber: rollNumber,
-        if (rollFrameNumber != null)
-          _PendingPhotoCaptureJsonKeys.rollFrameNumber: rollFrameNumber,
-        _PendingPhotoCaptureJsonKeys.rollExposureAlreadyReserved:
-            rollExposureAlreadyReserved,
-        if (autoLoadedRollNumber != null)
-          _PendingPhotoCaptureJsonKeys.autoLoadedRollNumber:
-              autoLoadedRollNumber,
-        if (savedCubeLutId != null)
-          _PendingPhotoCaptureJsonKeys.savedCubeLutId: savedCubeLutId,
-        if (customLutMixStrength != null)
-          _PendingPhotoCaptureJsonKeys.customLutMixStrength:
-              customLutMixStrength,
-        _PendingPhotoCaptureJsonKeys.isInMemoryTiff: isInMemoryTiff,
-        _PendingPhotoCaptureJsonKeys.sensorWidth: sensorWidth,
-        _PendingPhotoCaptureJsonKeys.sensorHeight: sensorHeight,
-        if (multiExposureBlendMode != null)
-          _PendingPhotoCaptureJsonKeys.multiExposureBlendMode:
-              multiExposureBlendMode!.name,
-        _PendingPhotoCaptureJsonKeys.multiExposureAutoEv: multiExposureAutoEv,
-        if (committingFrameId != null)
-          _PendingPhotoCaptureJsonKeys.committingFrameId: committingFrameId,
-        _PendingPhotoCaptureJsonKeys.recoveryAttempts: recoveryAttempts,
-        _PendingPhotoCaptureJsonKeys.createdAtEpochMs: createdAtEpochMs,
-      };
+    _PendingPhotoCaptureJsonKeys.jobId: jobId,
+    _PendingPhotoCaptureJsonKeys.frameId: frameId,
+    _PendingPhotoCaptureJsonKeys.storageKind: storageKind.wire,
+    _PendingPhotoCaptureJsonKeys.inputBlobKeys: inputBlobKeys,
+    _PendingPhotoCaptureJsonKeys.mergeInputs: mergeInputs,
+    _PendingPhotoCaptureJsonKeys.mode: mode.name,
+    _PendingPhotoCaptureJsonKeys.recordedMode: recordedMode.name,
+    _PendingPhotoCaptureJsonKeys.captureTier: captureTier.name,
+    _PendingPhotoCaptureJsonKeys.stockId: stockId.name,
+    _PendingPhotoCaptureJsonKeys.effectiveRecipeJson: effectiveRecipeJson,
+    _PendingPhotoCaptureJsonKeys.baseRecipeJson: baseRecipeJson,
+    _PendingPhotoCaptureJsonKeys.finishing: _encodeFinishing(finishing),
+    _PendingPhotoCaptureJsonKeys.captureOrientation: captureOrientation.name,
+    _PendingPhotoCaptureJsonKeys.lensFocalMm: lensFocalMm,
+    if (lensApertureF != null)
+      _PendingPhotoCaptureJsonKeys.lensApertureF: lensApertureF,
+    _PendingPhotoCaptureJsonKeys.cropFactor: cropFactor,
+    _PendingPhotoCaptureJsonKeys.shutterSpeedS: shutterSpeedS,
+    _PendingPhotoCaptureJsonKeys.focusDistanceM: focusDistanceM,
+    _PendingPhotoCaptureJsonKeys.hasCalibratedFocalLength:
+        hasCalibratedFocalLength,
+    _PendingPhotoCaptureJsonKeys.pushPullStop: pushPullStop.name,
+    _PendingPhotoCaptureJsonKeys.capturedAtEpochMs: capturedAtEpochMs,
+    _PendingPhotoCaptureJsonKeys.utcOffsetMinutes: utcOffsetMinutes,
+    _PendingPhotoCaptureJsonKeys.photoFormat: photoFormat.name,
+    _PendingPhotoCaptureJsonKeys.photoQuality: photoQuality,
+    _PendingPhotoCaptureJsonKeys.cameraMake: cameraMake,
+    _PendingPhotoCaptureJsonKeys.cameraModel: cameraModel,
+    if (fallbackReason != null)
+      _PendingPhotoCaptureJsonKeys.fallbackReason: fallbackReason,
+    if (rollNumber != null) _PendingPhotoCaptureJsonKeys.rollNumber: rollNumber,
+    if (rollFrameNumber != null)
+      _PendingPhotoCaptureJsonKeys.rollFrameNumber: rollFrameNumber,
+    _PendingPhotoCaptureJsonKeys.rollExposureAlreadyReserved:
+        rollExposureAlreadyReserved,
+    if (autoLoadedRollNumber != null)
+      _PendingPhotoCaptureJsonKeys.autoLoadedRollNumber: autoLoadedRollNumber,
+    if (savedCubeLutId != null)
+      _PendingPhotoCaptureJsonKeys.savedCubeLutId: savedCubeLutId,
+    if (customLutMixStrength != null)
+      _PendingPhotoCaptureJsonKeys.customLutMixStrength: customLutMixStrength,
+    _PendingPhotoCaptureJsonKeys.isInMemoryTiff: isInMemoryTiff,
+    _PendingPhotoCaptureJsonKeys.sensorWidth: sensorWidth,
+    _PendingPhotoCaptureJsonKeys.sensorHeight: sensorHeight,
+    if (multiExposureBlendMode != null)
+      _PendingPhotoCaptureJsonKeys.multiExposureBlendMode:
+          multiExposureBlendMode!.name,
+    _PendingPhotoCaptureJsonKeys.multiExposureAutoEv: multiExposureAutoEv,
+    if (committingFrameId != null)
+      _PendingPhotoCaptureJsonKeys.committingFrameId: committingFrameId,
+    _PendingPhotoCaptureJsonKeys.recoveryAttempts: recoveryAttempts,
+    _PendingPhotoCaptureJsonKeys.createdAtEpochMs: createdAtEpochMs,
+  };
 
   static Map<String, Object?> _encodeFinishing(CaptureFinishing finishing) {
     final gps = finishing.gps;
@@ -351,8 +346,8 @@ final class PendingPhotoCaptureEntry {
           if (gps.altitudeM != null)
             _PendingPhotoCaptureJsonKeys.gpsAlt: gps.altitudeM,
           if (gps.timestampUtcUnixS != null)
-            _PendingPhotoCaptureJsonKeys.gpsTimeUtcS:
-                gps.timestampUtcUnixS!.toString(),
+            _PendingPhotoCaptureJsonKeys.gpsTimeUtcS: gps.timestampUtcUnixS!
+                .toString(),
         },
       if (match != null)
         _PendingPhotoCaptureJsonKeys.finishingExposureMatch: <String, Object?>{
@@ -371,8 +366,9 @@ final class PendingPhotoCaptureEntry {
     if (raw is! Map<String, Object?>) {
       return null;
     }
-    final cropFactor =
-        _tryFiniteDouble(raw[_PendingPhotoCaptureJsonKeys.finishingCropFactor]);
+    final cropFactor = _tryFiniteDouble(
+      raw[_PendingPhotoCaptureJsonKeys.finishingCropFactor],
+    );
     final aspect = _tryEnumByName(
       AspectFrame.values,
       raw[_PendingPhotoCaptureJsonKeys.finishingAspect],
@@ -456,8 +452,9 @@ final class PendingPhotoCaptureEntry {
 
   static PendingPhotoCaptureEntry? tryFromJson(Map<String, Object?> json) {
     final jobId = _tryNonEmptyString(json[_PendingPhotoCaptureJsonKeys.jobId]);
-    final frameId =
-        _tryNonEmptyString(json[_PendingPhotoCaptureJsonKeys.frameId]);
+    final frameId = _tryNonEmptyString(
+      json[_PendingPhotoCaptureJsonKeys.frameId],
+    );
     if (jobId == null ||
         !isSafeRollFolderSegment(jobId) ||
         jobId.contains(_driveOrSchemeColon) ||
@@ -472,7 +469,8 @@ final class PendingPhotoCaptureEntry {
     final storageKind = PendingCaptureStorageKind.tryFromWire(
       json[_PendingPhotoCaptureJsonKeys.storageKind],
     );
-    final expectedInputPrefix = '${PendingPhotoCaptureIndexCodec.dirKey(jobId)}'
+    final expectedInputPrefix =
+        '${PendingPhotoCaptureIndexCodec.dirKey(jobId)}'
         '${StorageConstants.rollKeySeparator}';
     final rawKeys = json[_PendingPhotoCaptureJsonKeys.inputBlobKeys];
     final inputBlobKeys = <String>[];
@@ -495,8 +493,9 @@ final class PendingPhotoCaptureEntry {
         }
       }
     }
-    final mergeInputs =
-        _tryBool(json[_PendingPhotoCaptureJsonKeys.mergeInputs]);
+    final mergeInputs = _tryBool(
+      json[_PendingPhotoCaptureJsonKeys.mergeInputs],
+    );
     final mode = _tryEnumByName(
       CaptureMode.values,
       json[_PendingPhotoCaptureJsonKeys.mode],
@@ -518,20 +517,25 @@ final class PendingPhotoCaptureEntry {
     final baseRecipeJson = _tryNonEmptyString(
       json[_PendingPhotoCaptureJsonKeys.baseRecipeJson],
     );
-    final finishing =
-        _tryDecodeFinishing(json[_PendingPhotoCaptureJsonKeys.finishing]);
+    final finishing = _tryDecodeFinishing(
+      json[_PendingPhotoCaptureJsonKeys.finishing],
+    );
     final captureOrientation = _tryEnumByName(
       CaptureOrientation.values,
       json[_PendingPhotoCaptureJsonKeys.captureOrientation],
     );
-    final lensFocalMm =
-        _tryFiniteDouble(json[_PendingPhotoCaptureJsonKeys.lensFocalMm]);
-    final cropFactor =
-        _tryFiniteDouble(json[_PendingPhotoCaptureJsonKeys.cropFactor]);
-    final shutterSpeedS =
-        _tryFiniteDouble(json[_PendingPhotoCaptureJsonKeys.shutterSpeedS]);
-    final focusDistanceM =
-        _tryFiniteDouble(json[_PendingPhotoCaptureJsonKeys.focusDistanceM]);
+    final lensFocalMm = _tryFiniteDouble(
+      json[_PendingPhotoCaptureJsonKeys.lensFocalMm],
+    );
+    final cropFactor = _tryFiniteDouble(
+      json[_PendingPhotoCaptureJsonKeys.cropFactor],
+    );
+    final shutterSpeedS = _tryFiniteDouble(
+      json[_PendingPhotoCaptureJsonKeys.shutterSpeedS],
+    );
+    final focusDistanceM = _tryFiniteDouble(
+      json[_PendingPhotoCaptureJsonKeys.focusDistanceM],
+    );
     final hasCalibratedFocalLength = _tryBool(
       json[_PendingPhotoCaptureJsonKeys.hasCalibratedFocalLength],
     );
@@ -539,23 +543,27 @@ final class PendingPhotoCaptureEntry {
       FilmPushPullStop.values,
       json[_PendingPhotoCaptureJsonKeys.pushPullStop],
     );
-    final capturedAtEpochMs =
-        _tryInt(json[_PendingPhotoCaptureJsonKeys.capturedAtEpochMs]);
-    final utcOffsetMinutes =
-        _tryInt(json[_PendingPhotoCaptureJsonKeys.utcOffsetMinutes]);
+    final capturedAtEpochMs = _tryInt(
+      json[_PendingPhotoCaptureJsonKeys.capturedAtEpochMs],
+    );
+    final utcOffsetMinutes = _tryInt(
+      json[_PendingPhotoCaptureJsonKeys.utcOffsetMinutes],
+    );
     final photoFormat = _tryEnumByName(
       PhotoFileFormat.values,
       json[_PendingPhotoCaptureJsonKeys.photoFormat],
     );
-    final photoQuality =
-        _tryInt(json[_PendingPhotoCaptureJsonKeys.photoQuality]);
+    final photoQuality = _tryInt(
+      json[_PendingPhotoCaptureJsonKeys.photoQuality],
+    );
     final cameraMake = json[_PendingPhotoCaptureJsonKeys.cameraMake];
     final cameraModel = json[_PendingPhotoCaptureJsonKeys.cameraModel];
     final rollExposureAlreadyReserved = _tryBool(
       json[_PendingPhotoCaptureJsonKeys.rollExposureAlreadyReserved],
     );
-    final createdAtEpochMs =
-        _tryInt(json[_PendingPhotoCaptureJsonKeys.createdAtEpochMs]);
+    final createdAtEpochMs = _tryInt(
+      json[_PendingPhotoCaptureJsonKeys.createdAtEpochMs],
+    );
 
     if (storageKind == null ||
         inputBlobKeys.isEmpty ||
@@ -613,10 +621,12 @@ final class PendingPhotoCaptureEntry {
       return null;
     }
 
-    final rawAttempts =
-        _tryInt(json[_PendingPhotoCaptureJsonKeys.recoveryAttempts]);
-    final recoveryAttempts =
-        (rawAttempts != null && rawAttempts >= 0) ? rawAttempts : 0;
+    final rawAttempts = _tryInt(
+      json[_PendingPhotoCaptureJsonKeys.recoveryAttempts],
+    );
+    final recoveryAttempts = (rawAttempts != null && rawAttempts >= 0)
+        ? rawAttempts
+        : 0;
 
     return PendingPhotoCaptureEntry(
       jobId: jobId,
@@ -633,8 +643,9 @@ final class PendingPhotoCaptureEntry {
       finishing: finishing,
       captureOrientation: captureOrientation,
       lensFocalMm: lensFocalMm,
-      lensApertureF:
-          _tryFiniteDouble(json[_PendingPhotoCaptureJsonKeys.lensApertureF]),
+      lensApertureF: _tryFiniteDouble(
+        json[_PendingPhotoCaptureJsonKeys.lensApertureF],
+      ),
       cropFactor: cropFactor,
       shutterSpeedS: shutterSpeedS,
       focusDistanceM: focusDistanceM,
@@ -646,16 +657,20 @@ final class PendingPhotoCaptureEntry {
       photoQuality: photoQuality,
       cameraMake: cameraMake,
       cameraModel: cameraModel,
-      fallbackReason:
-          _tryNonEmptyString(json[_PendingPhotoCaptureJsonKeys.fallbackReason]),
+      fallbackReason: _tryNonEmptyString(
+        json[_PendingPhotoCaptureJsonKeys.fallbackReason],
+      ),
       rollNumber: _tryInt(json[_PendingPhotoCaptureJsonKeys.rollNumber]),
-      rollFrameNumber:
-          _tryInt(json[_PendingPhotoCaptureJsonKeys.rollFrameNumber]),
+      rollFrameNumber: _tryInt(
+        json[_PendingPhotoCaptureJsonKeys.rollFrameNumber],
+      ),
       rollExposureAlreadyReserved: rollExposureAlreadyReserved,
-      autoLoadedRollNumber:
-          _tryInt(json[_PendingPhotoCaptureJsonKeys.autoLoadedRollNumber]),
-      savedCubeLutId:
-          _tryNonEmptyString(json[_PendingPhotoCaptureJsonKeys.savedCubeLutId]),
+      autoLoadedRollNumber: _tryInt(
+        json[_PendingPhotoCaptureJsonKeys.autoLoadedRollNumber],
+      ),
+      savedCubeLutId: _tryNonEmptyString(
+        json[_PendingPhotoCaptureJsonKeys.savedCubeLutId],
+      ),
       customLutMixStrength: _tryFiniteDouble(
         json[_PendingPhotoCaptureJsonKeys.customLutMixStrength],
       ),
@@ -667,7 +682,7 @@ final class PendingPhotoCaptureEntry {
       multiExposureBlendMode: blendMode,
       multiExposureAutoEv:
           _tryBool(json[_PendingPhotoCaptureJsonKeys.multiExposureAutoEv]) ??
-              false,
+          false,
       committingFrameId: committingFrameId,
       recoveryAttempts: recoveryAttempts,
       createdAtEpochMs: createdAtEpochMs,
@@ -687,8 +702,9 @@ abstract final class PendingPhotoCaptureIndexCodec {
   /// Input blob/file key: `pending_captures/<jobId>/input_<index>.<ext>`.
   static String inputBlobKey(String jobId, int index, String extension) {
     final trimmed = extension.trim().toLowerCase();
-    final cleanExt =
-        trimmed.startsWith(_dotPrefix) ? trimmed.substring(1) : trimmed;
+    final cleanExt = trimmed.startsWith(_dotPrefix)
+        ? trimmed.substring(1)
+        : trimmed;
     final suffix = cleanExt.isEmpty ? '' : '$_dotPrefix$cleanExt';
     return '${dirKey(jobId)}${StorageConstants.rollKeySeparator}'
         '${StorageConstants.pendingCaptureInputPrefix}$index$suffix';

@@ -3,8 +3,8 @@ part of 'filmic_controller.dart';
 /// Reactive thermal & camera system pressure state updated from native telemetry.
 final cameraThermalPressureProvider =
     NotifierProvider<CameraThermalPressureNotifier, CameraThermalPressure>(
-  CameraThermalPressureNotifier.new,
-);
+      CameraThermalPressureNotifier.new,
+    );
 
 /// Notifier holding the latest deduplicated [CameraThermalPressure] snapshot.
 class CameraThermalPressureNotifier extends Notifier<CameraThermalPressure> {
@@ -20,10 +20,10 @@ class CameraThermalPressureNotifier extends Notifier<CameraThermalPressure> {
 }
 
 final Expando<StreamSubscription<CameraThermalPressure>>
-    _thermalPressureSubscriptions =
+_thermalPressureSubscriptions =
     Expando<StreamSubscription<CameraThermalPressure>>(
-  'thermalPressureSubscription',
-);
+      'thermalPressureSubscription',
+    );
 
 /// Live camera preview stream subscriptions, orientation adaptation, and
 /// latest-wins frame development pipeline for [FilmicStudioController].
@@ -136,13 +136,13 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
           _developLiveFrame(initialFrame, isNewCameraFrame: true);
         }
     }
-    _previewTextureIdSubscription = _cameraService.previewTextureIds.listen(
-      (_) {
-        if (isCurrent()) {
-          _syncLivePreviewSurfaceFromCameraService();
-        }
-      },
-    );
+    _previewTextureIdSubscription = _cameraService.previewTextureIds.listen((
+      _,
+    ) {
+      if (isCurrent()) {
+        _syncLivePreviewSurfaceFromCameraService();
+      }
+    });
     _ensureGravitySubscription();
   }
 
@@ -183,19 +183,19 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
     if (latest != _ref.read(cameraThermalPressureProvider)) {
       _ref.read(cameraThermalPressureProvider.notifier).setPressure(latest);
     }
-    _thermalPressureSubscriptions[this] =
-        _cameraService.thermalPressureStream.listen(
-      (pressure) {
-        if (identical(_session, session)) {
-          updateThermalPressure(pressure);
-        }
-      },
-      onError: (Object error, StackTrace stack) {
-        debugPrint(
-          'FilmicStudioController: thermal telemetry error: $error\n$stack',
+    _thermalPressureSubscriptions[this] = _cameraService.thermalPressureStream
+        .listen(
+          (pressure) {
+            if (identical(_session, session)) {
+              updateThermalPressure(pressure);
+            }
+          },
+          onError: (Object error, StackTrace stack) {
+            debugPrint(
+              'FilmicStudioController: thermal telemetry error: $error\n$stack',
+            );
+          },
         );
-      },
-    );
   }
 
   /// Dynamically adapts the live camera preview dimensions when the display rotates
@@ -239,14 +239,17 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
           liveStream,
         );
         final serviceCaps = _cameraService.capabilities;
-        final updatedCaps = serviceCaps.hasCameraHardware &&
+        final updatedCaps =
+            serviceCaps.hasCameraHardware &&
                 serviceCaps.lensFacing == activeFacing
             ? serviceCaps
             : _currentState.hardwareCapabilities;
-        final resolvedCameraId = updatedCaps.activePhysicalCameraId ??
+        final resolvedCameraId =
+            updatedCaps.activePhysicalCameraId ??
             updatedCaps.cameraId ??
             _currentState.focusExposureHud.activePhysicalCameraId;
-        final cameraChanged = resolvedCameraId != null &&
+        final cameraChanged =
+            resolvedCameraId != null &&
             resolvedCameraId !=
                 _currentState.focusExposureHud.activePhysicalCameraId;
         final nextPhysicalCameras = cameraChanged
@@ -274,14 +277,17 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
                   )
                 : _currentState.focusExposureHud,
             livePreviewSurface: nextSurface,
-            previewTextureId:
-                liveStream.started ? liveStream.previewTextureId : null,
+            previewTextureId: liveStream.started
+                ? liveStream.previewTextureId
+                : null,
             clearPreviewTextureId:
                 !liveStream.started || liveStream.previewTextureId == null,
-            previewTextureWidth:
-                liveStream.started ? liveStream.previewTextureWidth : null,
-            previewTextureHeight:
-                liveStream.started ? liveStream.previewTextureHeight : null,
+            previewTextureWidth: liveStream.started
+                ? liveStream.previewTextureWidth
+                : null,
+            previewTextureHeight: liveStream.started
+                ? liveStream.previewTextureHeight
+                : null,
             clearPreviewTextureDimensions:
                 !liveStream.started || !liveStream.hasValidTextureDimensions,
             previewRenderMode: liveStream.previewRenderMode,
@@ -342,8 +348,8 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
         _currentState.filmLabGradesSelectedPhoto) {
       return true;
     }
-    final recordingNeedsDartFrames = _currentState.recordingState
-            is RecordingActive &&
+    final recordingNeedsDartFrames =
+        _currentState.recordingState is RecordingActive &&
         _currentState.livePreviewSurface != LivePreviewSurface.flutterTexture;
     return _currentState.activeWorkspace != WorkspaceTab.viewfinder &&
         _currentState.activeWorkspace != WorkspaceTab.filmLab &&
@@ -362,7 +368,8 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
   }) {
     _lastLiveCameraFrame = cameraFrame;
     final lockedAt = _afLockedAt;
-    final hasFreshSceneChange = isNewCameraFrame &&
+    final hasFreshSceneChange =
+        isNewCameraFrame &&
         cameraFrame.afSceneChanged &&
         _currentState.focusExposureHud.afLocked &&
         lockedAt != null &&
@@ -391,23 +398,23 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
     final nextTime =
         _currentState.simulationTimeSec + AppConstants.viewfinderTimeStepS;
     final focusDeltaM = _currentState.focusDistanceM - _lastFocusM;
-    final shouldComputeRangefinder = !_currentState.isAutoFocus ||
+    final shouldComputeRangefinder =
+        !_currentState.isAutoFocus ||
         _currentState.focusExposureHud.focusReticleNormalized != null ||
         focusDeltaM.abs() > AppConstants.rangefinderFocusEpsilonM;
     final needsUngradedBmp = needsUngradedLiveBmp(_currentState);
     // Live camera frames are 8-bit display-referred sRGB, never Log-encoded.
     final gradingRecipe = _currentState
         .effectiveLivePreviewGradingRecipeForFrame(cameraFrame)
-        .copyWith(
-          time: nextTime,
-          logMode: SensorLogMode.linearScene.toRust(),
-        );
-    final screenAfReq = _LiveFramePerf.shouldEvaluateLiveAf(
-      hasHardwareFaces: cameraFrame.detectedFaces.isNotEmpty,
-      hasTrackedSubject: _currentState.focusExposureHud.trackedSubject != null,
-      hasSmartDefaultRegion:
-          _currentState.focusExposureHud.lastMappedSensorRegion != null,
-    )
+        .copyWith(time: nextTime, logMode: SensorLogMode.linearScene.toRust());
+    final screenAfReq =
+        _LiveFramePerf.shouldEvaluateLiveAf(
+          hasHardwareFaces: cameraFrame.detectedFaces.isNotEmpty,
+          hasTrackedSubject:
+              _currentState.focusExposureHud.trackedSubject != null,
+          hasSmartDefaultRegion:
+              _currentState.focusExposureHud.lastMappedSensorRegion != null,
+        )
         ? _buildAfTrackingRequestForFrame(
             width: cameraFrame.width,
             height: cameraFrame.height,
@@ -446,91 +453,92 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
     final perfStartMs = _LiveFramePerf.now();
     final usesZeroCopyTextureScopeOnly =
         _currentState.livePreviewSurface == LivePreviewSurface.flutterTexture &&
-            !needsUngradedBmp &&
-            _currentState.focusExposureHud.activeLoupe ==
-                FocusLoupeMagnification.off &&
-            (_currentState.inFlightCaptureFrameId == null ||
-                _currentState.liveFrame != null);
+        !needsUngradedBmp &&
+        _currentState.focusExposureHud.activeLoupe ==
+            FocusLoupeMagnification.off &&
+        (_currentState.inFlightCaptureFrameId == null ||
+            _currentState.liveFrame != null);
     final previewQuality = usesZeroCopyTextureScopeOnly
         ? AppConstants.livePreviewTextureScopeQuality
         : (needsUngradedBmp
-            ? AppConstants.livePreviewJpegQuality
-            : AppConstants.livePreviewGradedOnlyQuality);
+              ? AppConstants.livePreviewJpegQuality
+              : AppConstants.livePreviewGradedOnlyQuality);
     unawaited(
       _captureWorker
           .developLiveViewfinderFrameAndTrack(
-        rgbBytes: cameraFrame.rgbBytes,
-        width: cameraFrame.width,
-        height: cameraFrame.height,
-        recipe: gradingRecipe,
-        stockId: _currentState.activeStockId,
-        jpegQuality: previewQuality,
-        computeRangefinder: shouldComputeRangefinder,
-        prevPeakSharpness: _runningPeakSharpness,
-        prevSharpness: _lastSharpness,
-        dialDeltaM: focusDeltaM,
-        afTrackingRequest: afTrackingRequest,
-      )
+            rgbBytes: cameraFrame.rgbBytes,
+            width: cameraFrame.width,
+            height: cameraFrame.height,
+            recipe: gradingRecipe,
+            stockId: _currentState.activeStockId,
+            jpegQuality: previewQuality,
+            computeRangefinder: shouldComputeRangefinder,
+            prevPeakSharpness: _runningPeakSharpness,
+            prevSharpness: _lastSharpness,
+            dialDeltaM: focusDeltaM,
+            afTrackingRequest: afTrackingRequest,
+          )
           .then(
-        (output) {
-          _loggedLiveFrameSkipInFlight = false;
-          if (!usesZeroCopyTextureScopeOnly &&
-              frameEpoch == _cameraSwitchEpoch &&
-              _previewSubscription != null &&
-              _currentState.inFlightCaptureFrameId == null &&
-              !_isCapturingStill &&
-              !_captureQueue.hasActiveOrPendingWork &&
-              _currentState.feedSourceMode ==
-                  CameraFeedSourceMode.webOrDeviceCamera &&
-              !EngineFrameStreamPump.pausedOffscreen) {
-            EngineFrameStreamPump.reportCompletedLiveGradeMs(
-              output.developed.processingTimeMs,
-            );
-          }
-          _LiveFramePerf.onDeveloped(
-            startedAtMs: perfStartMs,
-            rustMs: output.developed.processingTimeMs,
-            backend: output.developed.executionBackend,
-          );
-          final applyWatch = Stopwatch()..start();
-          _applyDevelopedLiveFrameOutput(
-            output: output,
-            cameraFrame: cameraFrame,
-            frameEpoch: frameEpoch,
-            nextTime: nextTime,
-            consumeSceneChanged: consumeSceneChanged,
-            sceneChangeTapEpoch: sceneChangeTapEpoch,
-          );
-          _LiveFramePerf.onApplied(applyWatch.elapsedMicroseconds);
-        },
-        onError: (Object error, StackTrace stack) {
-          if (frameEpoch != _cameraSwitchEpoch) {
-            debugPrint(
-              'FilmicStudioController: dropped stale _developLiveFrame after camera/posture switch: $error',
-            );
-            return;
-          }
-          if (error is LivePreviewFrameSkippedError) {
-            if (!_loggedLiveFrameSkipInFlight) {
-              _loggedLiveFrameSkipInFlight = true;
-              debugPrint(
-                'FilmicStudioController: pausing live preview frames under worker backpressure: ${error.message}',
+            (output) {
+              _loggedLiveFrameSkipInFlight = false;
+              if (!usesZeroCopyTextureScopeOnly &&
+                  frameEpoch == _cameraSwitchEpoch &&
+                  _previewSubscription != null &&
+                  _currentState.inFlightCaptureFrameId == null &&
+                  !_isCapturingStill &&
+                  !_captureQueue.hasActiveOrPendingWork &&
+                  _currentState.feedSourceMode ==
+                      CameraFeedSourceMode.webOrDeviceCamera &&
+                  !EngineFrameStreamPump.pausedOffscreen) {
+                EngineFrameStreamPump.reportCompletedLiveGradeMs(
+                  output.developed.processingTimeMs,
+                );
+              }
+              _LiveFramePerf.onDeveloped(
+                startedAtMs: perfStartMs,
+                rustMs: output.developed.processingTimeMs,
+                backend: output.developed.executionBackend,
               );
+              final applyWatch = Stopwatch()..start();
+              _applyDevelopedLiveFrameOutput(
+                output: output,
+                cameraFrame: cameraFrame,
+                frameEpoch: frameEpoch,
+                nextTime: nextTime,
+                consumeSceneChanged: consumeSceneChanged,
+                sceneChangeTapEpoch: sceneChangeTapEpoch,
+              );
+              _LiveFramePerf.onApplied(applyWatch.elapsedMicroseconds);
+            },
+            onError: (Object error, StackTrace stack) {
+              if (frameEpoch != _cameraSwitchEpoch) {
+                debugPrint(
+                  'FilmicStudioController: dropped stale _developLiveFrame after camera/posture switch: $error',
+                );
+                return;
+              }
+              if (error is LivePreviewFrameSkippedError) {
+                if (!_loggedLiveFrameSkipInFlight) {
+                  _loggedLiveFrameSkipInFlight = true;
+                  debugPrint(
+                    'FilmicStudioController: pausing live preview frames under worker backpressure: ${error.message}',
+                  );
+                }
+                return;
+              }
+              debugPrint(
+                'FilmicStudioController: _developLiveFrame failed: $error\n$stack',
+              );
+            },
+          )
+          .whenComplete(() {
+            _isDevelopingLiveFrame = false;
+            final pending = _pendingLiveCameraFrame;
+            _pendingLiveCameraFrame = null;
+            if (pending != null && _session != null) {
+              _developLiveFrame(pending);
             }
-            return;
-          }
-          debugPrint(
-            'FilmicStudioController: _developLiveFrame failed: $error\n$stack',
-          );
-        },
-      ).whenComplete(() {
-        _isDevelopingLiveFrame = false;
-        final pending = _pendingLiveCameraFrame;
-        _pendingLiveCameraFrame = null;
-        if (pending != null && _session != null) {
-          _developLiveFrame(pending);
-        }
-      }),
+          }),
     );
   }
 
@@ -549,7 +557,7 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
     final switchedAt = _cameraSwitchStartedAt;
     final isZeroCopyTexture =
         _currentState.livePreviewSurface == LivePreviewSurface.flutterTexture &&
-            _currentState.previewTextureId != null;
+        _currentState.previewTextureId != null;
     if (!isZeroCopyTexture &&
         switchedAt != null &&
         _currentState.liveFrame != null &&
@@ -569,7 +577,8 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
     }
     final liveStream = _cameraService.liveStreamState;
     final nextSurface = _resolvePreviewSurface(true, liveStream);
-    final effectiveUngradedBmp = needsUngradedLiveBmp(_currentState) &&
+    final effectiveUngradedBmp =
+        needsUngradedLiveBmp(_currentState) &&
             developed.ungradedBmpBytes.isEmpty
         ? developed.previewBmpBytes
         : developed.ungradedBmpBytes;
@@ -594,14 +603,16 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
     );
     final warmCount = (_warmFramesDevelopedForConnect[this] ?? 0) + 1;
     _warmFramesDevelopedForConnect[this] = warmCount;
-    final nextLiveStatus = _currentState.feedSourceMode ==
+    final nextLiveStatus =
+        _currentState.feedSourceMode ==
                 CameraFeedSourceMode.webOrDeviceCamera &&
             _currentState.liveCameraStatus is! LiveCameraStreaming &&
             (_captureWorker.runsSynchronouslyInTests ||
                 warmCount >= _minLiveStreamWarmupFrames)
         ? const LiveCameraStreaming()
         : _currentState.liveCameraStatus;
-    final newlyStreaming = nextLiveStatus is LiveCameraStreaming &&
+    final newlyStreaming =
+        nextLiveStatus is LiveCameraStreaming &&
         _currentState.liveCameraStatus is! LiveCameraStreaming;
     if (newlyStreaming && _currentState.captureStatus is CaptureStatusFailed) {
       _disarmErrorStatusTimer();
@@ -613,7 +624,8 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
       hud: nextHud,
       nextFocusDistanceM: nextFocusDistanceM,
     );
-    final nextAudioTelemetry = cameraFrame.audioRmsLinear != null &&
+    final nextAudioTelemetry =
+        cameraFrame.audioRmsLinear != null &&
             cameraFrame.audioPeakLinear != null
         ? LiveAudioLevelTelemetry.fromLinearAmplitude(
             rmsLinear: cameraFrame.audioRmsLinear!,
@@ -623,13 +635,14 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
     final nextRecordingState = _captureLiveVideoFrameForAtomicState(
       (_currentState.logFlatViewEnabled || _currentState.logRecordingEnabled)
           ? (developed.ungradedBmpBytes.isNotEmpty
-              ? developed.ungradedBmpBytes
-              : developed.previewBmpBytes)
+                ? developed.ungradedBmpBytes
+                : developed.previewBmpBytes)
           : developed.previewBmpBytes,
     );
     StartupTrace.markOnce('first live viewfinder frame');
     final prevRecipe = _currentState.activeRecipe;
-    final onlyExposureNsJitter = _currentState.isAutoExposure &&
+    final onlyExposureNsJitter =
+        _currentState.isAutoExposure &&
         nextRecipe.iso == prevRecipe.iso &&
         areFilmRecipesValueEqual(
           nextRecipe.copyWith(exposureTimeNs: prevRecipe.exposureTimeNs),
@@ -637,8 +650,8 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
         );
     final syncedEditDoc =
         identical(nextRecipe, prevRecipe) || onlyExposureNsJitter
-            ? (document: _currentState.activeEditDocument, clear: false)
-            : _resolveUpdatedEditDocument(nextRecipe);
+        ? (document: _currentState.activeEditDocument, clear: false)
+        : _resolveUpdatedEditDocument(nextRecipe);
     _setState(
       _currentState.copyWith(
         simulationTimeSec: nextTime,
@@ -654,7 +667,8 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
         aeExposureTargetOffsetEv: _currentState.isAutoExposure
             ? cameraFrame.aeExposureTargetOffsetEv
             : null,
-        clearAeExposureTargetOffsetEv: !_currentState.isAutoExposure ||
+        clearAeExposureTargetOffsetEv:
+            !_currentState.isAutoExposure ||
             cameraFrame.aeExposureTargetOffsetEv == null,
         isHardwareAdjustingExposure:
             _currentState.isAutoExposure && cameraFrame.isAdjustingExposure,
@@ -670,8 +684,8 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
         liveCameraStatus: nextLiveStatus,
         captureStatus:
             newlyStreaming && _currentState.captureStatus is CaptureStatusFailed
-                ? const CaptureStatusIdle()
-                : _currentState.captureStatus,
+            ? const CaptureStatusIdle()
+            : _currentState.captureStatus,
         clearLastCaptureFailureMessage: newlyStreaming,
         livePreviewSurface: nextSurface,
         previewTextureId: liveStream.previewTextureId,
@@ -687,7 +701,8 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
         liveFrame: nextLiveFrame,
         liveAudioTelemetry: nextAudioTelemetry,
         recordingState: nextRecordingState,
-        inFlightPreviewFrame: _currentState.inFlightCaptureFrameId != null &&
+        inFlightPreviewFrame:
+            _currentState.inFlightCaptureFrameId != null &&
                 _currentState.inFlightPreviewFrame == null
             ? nextLiveFrame
             : null,
@@ -720,7 +735,8 @@ extension FilmicStudioControllerLivePipelineX on FilmicStudioController {
     } else {
       final afTrackingUpdate = output.afTrackingUpdate;
       if (afTrackingUpdate != null) {
-        final isFront = _currentState.hardwareCapabilities.lensFacing ==
+        final isFront =
+            _currentState.hardwareCapabilities.lensFacing ==
             CameraLensFacing.front;
         unawaited(
           _applyAfTrackingUpdate(

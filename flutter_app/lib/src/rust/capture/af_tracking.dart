@@ -18,47 +18,46 @@ enum AfTrackingMode {
   objectTracking,
 
   /// Prioritizes detected faces and seamlessly falls back to object tracking when no face is visible.
-  faceAndObject,
-  ;
+  faceAndObject;
 
   String get wire => switch (this) {
-        AfTrackingMode.off => 'off',
-        AfTrackingMode.facePriority => 'facePriority',
-        AfTrackingMode.objectTracking => 'objectTracking',
-        AfTrackingMode.faceAndObject => 'faceAndObject',
-      };
+    AfTrackingMode.off => 'off',
+    AfTrackingMode.facePriority => 'facePriority',
+    AfTrackingMode.objectTracking => 'objectTracking',
+    AfTrackingMode.faceAndObject => 'faceAndObject',
+  };
 
   String get code => switch (this) {
-        AfTrackingMode.off => 'OFF',
-        AfTrackingMode.facePriority => 'FACE',
-        AfTrackingMode.objectTracking => 'OBJ',
-        AfTrackingMode.faceAndObject => 'FACE+OBJ',
-      };
+    AfTrackingMode.off => 'OFF',
+    AfTrackingMode.facePriority => 'FACE',
+    AfTrackingMode.objectTracking => 'OBJ',
+    AfTrackingMode.faceAndObject => 'FACE+OBJ',
+  };
 
   String get shortLabel => switch (this) {
-        AfTrackingMode.off => 'AF Track Off',
-        AfTrackingMode.facePriority => 'AF Face',
-        AfTrackingMode.objectTracking => 'AF Object',
-        AfTrackingMode.faceAndObject => 'AF Face+Obj',
-      };
+    AfTrackingMode.off => 'AF Track Off',
+    AfTrackingMode.facePriority => 'AF Face',
+    AfTrackingMode.objectTracking => 'AF Object',
+    AfTrackingMode.faceAndObject => 'AF Face+Obj',
+  };
 
   String get label => switch (this) {
-        AfTrackingMode.off => 'Off (Single / Center AF)',
-        AfTrackingMode.facePriority => 'Face Priority AF',
-        AfTrackingMode.objectTracking => 'Object Tracking AF',
-        AfTrackingMode.faceAndObject => 'Face + Object AF',
-      };
+    AfTrackingMode.off => 'Off (Single / Center AF)',
+    AfTrackingMode.facePriority => 'Face Priority AF',
+    AfTrackingMode.objectTracking => 'Object Tracking AF',
+    AfTrackingMode.faceAndObject => 'Face + Object AF',
+  };
 
   String get description => switch (this) {
-        AfTrackingMode.off =>
-          'Standard continuous or single-point autofocus without subject tracking.',
-        AfTrackingMode.facePriority =>
-          'Automatically detects and tracks human faces across the frame.',
-        AfTrackingMode.objectTracking =>
-          'Locks onto a tapped subject or salient foreground object and follows it.',
-        AfTrackingMode.faceAndObject =>
-          'Prioritizes faces when present and tracks objects when no face is in frame.',
-      };
+    AfTrackingMode.off =>
+      'Standard continuous or single-point autofocus without subject tracking.',
+    AfTrackingMode.facePriority =>
+      'Automatically detects and tracks human faces across the frame.',
+    AfTrackingMode.objectTracking =>
+      'Locks onto a tapped subject or salient foreground object and follows it.',
+    AfTrackingMode.faceAndObject =>
+      'Prioritizes faces when present and tracks objects when no face is in frame.',
+  };
 
   bool get isEnabled => this != AfTrackingMode.off;
 
@@ -73,11 +72,11 @@ enum AfTrackingMode {
   String get hudBadge => shortLabel;
 
   AfTrackingMode get nextMode => switch (this) {
-        AfTrackingMode.off => AfTrackingMode.facePriority,
-        AfTrackingMode.facePriority => AfTrackingMode.objectTracking,
-        AfTrackingMode.objectTracking => AfTrackingMode.faceAndObject,
-        AfTrackingMode.faceAndObject => AfTrackingMode.off,
-      };
+    AfTrackingMode.off => AfTrackingMode.facePriority,
+    AfTrackingMode.facePriority => AfTrackingMode.objectTracking,
+    AfTrackingMode.objectTracking => AfTrackingMode.faceAndObject,
+    AfTrackingMode.faceAndObject => AfTrackingMode.off,
+  };
 }
 
 /// Per-frame input state for [`evaluate_af_subject_tracking`].
@@ -209,14 +208,14 @@ class AfTrackingUpdate {
   });
 
   const AfTrackingUpdate.inactive([this.mode = AfTrackingMode.off])
-      : subjectKind = TrackedSubjectKind.none,
-        trackingLocked = false,
-        centerXNorm = 0.5,
-        centerYNorm = 0.5,
-        widthNorm = 0.22,
-        heightNorm = 0.22,
-        confidence = 0.0,
-        estimatedDistanceM = 1.2;
+    : subjectKind = TrackedSubjectKind.none,
+      trackingLocked = false,
+      centerXNorm = 0.5,
+      centerYNorm = 0.5,
+      widthNorm = 0.22,
+      heightNorm = 0.22,
+      confidence = 0.0,
+      estimatedDistanceM = 1.2;
 
   TrackedSubjectKind get kind => subjectKind;
 
@@ -312,18 +311,17 @@ enum TrackedSubjectKind {
   face,
 
   /// Salient foreground or user-tapped object tracked across frames.
-  object,
-  ;
+  object;
 
   String get code => switch (this) {
-        TrackedSubjectKind.none => 'NONE',
-        TrackedSubjectKind.face => 'FACE',
-        TrackedSubjectKind.object => 'OBJ',
-      };
+    TrackedSubjectKind.none => 'NONE',
+    TrackedSubjectKind.face => 'FACE',
+    TrackedSubjectKind.object => 'OBJ',
+  };
 
   String get badgeLabel => switch (this) {
-        TrackedSubjectKind.none => 'AF',
-        TrackedSubjectKind.face => 'FACE AF',
-        TrackedSubjectKind.object => 'TRACK AF',
-      };
+    TrackedSubjectKind.none => 'AF',
+    TrackedSubjectKind.face => 'FACE AF',
+    TrackedSubjectKind.object => 'TRACK AF',
+  };
 }

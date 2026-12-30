@@ -110,10 +110,7 @@ BigInt _openAndVerifyVendorRawSession({
 }) {
   final rawBytes = rawFile.readAsBytesSync();
   expect(
-    PhotoImportService.isRawPhoto(
-      fileName: vendorCase.file,
-      bytes: rawBytes,
-    ),
+    PhotoImportService.isRawPhoto(fileName: vendorCase.file, bytes: rawBytes),
     isTrue,
     reason: 'Failed sniffing RAW header for ${vendorCase.file}',
   );
@@ -160,8 +157,9 @@ void main() {
           const bridge = FilmicBridgeService();
           final locations = createTestStorageLocations();
           final recipeIo = FilmicRecipeIoService(locations: locations);
-          final exportDir =
-              Directory.systemTemp.createTempSync(_vendorExportDirPrefix);
+          final exportDir = Directory.systemTemp.createTempSync(
+            _vendorExportDirPrefix,
+          );
           BigInt? sessionId;
           try {
             final stockPreset = bridge.presetForStock(vendorCase.stock);
@@ -194,21 +192,23 @@ void main() {
             expect(gradedPreview.previewBmpBytes, isNotEmpty);
             expect(gradedPreview.ungradedBmpBytes, isNotEmpty);
 
-            final encodedPhoto = vendorCase.format == PhotoFileFormat.jpeg &&
+            final encodedPhoto =
+                vendorCase.format == PhotoFileFormat.jpeg &&
                     gradedPreview.jpegBytes.isNotEmpty
                 ? gradedPreview.jpegBytes
                 : bridge
-                    .developEncodedPhoto(
-                      encodedBytes: gradedPreview.jpegBytes.isNotEmpty
-                          ? gradedPreview.jpegBytes
-                          : gradedPreview.previewBmpBytes,
-                      recipe:
-                          bridge.presetForStock(FilmStockId.standard).recipe,
-                      stockId: null,
-                      jpegQuality: _jpegQuality90,
-                      format: vendorCase.format.toRust,
-                    )
-                    .jpegBytes;
+                      .developEncodedPhoto(
+                        encodedBytes: gradedPreview.jpegBytes.isNotEmpty
+                            ? gradedPreview.jpegBytes
+                            : gradedPreview.previewBmpBytes,
+                        recipe: bridge
+                            .presetForStock(FilmStockId.standard)
+                            .recipe,
+                        stockId: null,
+                        jpegQuality: _jpegQuality90,
+                        format: vendorCase.format.toRust,
+                      )
+                      .jpegBytes;
             final finalPhotoBytes = vendorCase.frame == PhotoFramePreset.off
                 ? encodedPhoto
                 : bridge.renderFramedPhoto(
@@ -265,8 +265,9 @@ void main() {
             );
 
             final outPhotoBytes = File(bundle.jpgPath).readAsBytesSync();
-            final sniffedOut =
-                FilmicRecipeIoService.sniffEncodedImageContainer(outPhotoBytes);
+            final sniffedOut = FilmicRecipeIoService.sniffEncodedImageContainer(
+              outPhotoBytes,
+            );
             expect(sniffedOut.ext, '.${vendorCase.format.extension}');
           } finally {
             if (sessionId != null) {
@@ -288,8 +289,9 @@ void main() {
       () async {
         final container = createTestContainer();
         addTearDown(container.dispose);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final bridge = container.read(filmicBridgeServiceProvider);
 
         final rawDng = bridge.exportSyntheticDng(
@@ -352,8 +354,9 @@ void main() {
 
         // Edit in Film Lab with perspective + tone + Chrome 64 preset, commit, export bundle, and re-import DNG.
         controller.selectFilmStock(FilmStockId.chrome64);
-        final currentLook =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final currentLook = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         controller.updateRecipe(
           currentLook
               .withHorizonRollDeg(3.2)
@@ -380,13 +383,15 @@ void main() {
 
         // Switch camera to Classic B&W, then re-import the exported DNG -> must recover Chrome 64 + perspective!
         controller.selectFilmStock(FilmStockId.classicBw);
-        final reimportedOk =
-            controller.importExternalPhotoFile(bundle.dngPath!);
+        final reimportedOk = controller.importExternalPhotoFile(
+          bundle.dngPath!,
+        );
         expect(reimportedOk, isTrue);
         await controller.waitForPendingCaptureFlushes();
 
-        final reimported =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final reimported = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(reimported.stockPreset.id, FilmStockId.chrome64);
         expect(reimported.recipeSnapshot.horizonRollDeg, closeTo(3.2, 1e-3));
         expect(reimported.recipeSnapshot.keystonePitch, closeTo(-0.18, 1e-3));
@@ -403,8 +408,9 @@ void main() {
       () async {
         final container = createTestContainer();
         addTearDown(container.dispose);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final bridge = container.read(filmicBridgeServiceProvider);
 
         final rawDng = bridge.exportSyntheticDng(
@@ -427,8 +433,9 @@ void main() {
 
         // Apply 1:1 square aspect mask + 1.5x crop + horizon + vertical tilt in Film Lab.
         controller.setFramingCropFactor(_cropFactor1p5x);
-        final base =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final base = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         controller.updateRecipe(
           base
               .copyWith(framingMask: FramingAspectRatio.ratio1x1.toRust())
@@ -437,14 +444,17 @@ void main() {
         );
         await Future<void>.delayed(_previewSettleDelay);
 
-        final edited =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
-        final (gradedW, gradedH) =
-            _readBmpDimensions(edited.summary.previewBmpBytes);
+        final edited = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
+        final (gradedW, gradedH) = _readBmpDimensions(
+          edited.summary.previewBmpBytes,
+        );
         expect(gradedW, equals(gradedH));
         expect(edited.summary.ungradedBmpBytes, isNotEmpty);
-        final (ungradedW, ungradedH) =
-            _readBmpDimensions(edited.summary.ungradedBmpBytes);
+        final (ungradedW, ungradedH) = _readBmpDimensions(
+          edited.summary.ungradedBmpBytes,
+        );
         expect(ungradedW, equals(gradedW));
         expect(ungradedH, equals(gradedH));
       },
@@ -455,11 +465,13 @@ void main() {
       () async {
         for (final vendorCase in _vendorRawCases) {
           final container = createTestContainer();
-          final exportDir =
-              Directory.systemTemp.createTempSync(_syntheticExportDirPrefix);
+          final exportDir = Directory.systemTemp.createTempSync(
+            _syntheticExportDirPrefix,
+          );
           try {
-            final controller =
-                container.read(filmicStudioControllerProvider.notifier);
+            final controller = container.read(
+              filmicStudioControllerProvider.notifier,
+            );
             final bridge = container.read(filmicBridgeServiceProvider);
             final rawDng = bridge.exportSyntheticDng(
               scene: SyntheticScenePreset.colorCheckerStudio,
@@ -485,8 +497,9 @@ void main() {
             );
             await controller.waitForPendingCaptureFlushes();
 
-            final active =
-                container.read(filmicStudioControllerProvider).activeRecipe;
+            final active = container
+                .read(filmicStudioControllerProvider)
+                .activeRecipe;
             controller.updateRecipe(
               active
                   .withHorizonRollDeg(_vendorHorizonRollDeg)
@@ -510,9 +523,9 @@ void main() {
             );
             expect(bundle.dngPath, isNotNull);
             expect(
-              bundle.dngPath!
-                  .toLowerCase()
-                  .endsWith(AppConstants.dngFileExtension),
+              bundle.dngPath!.toLowerCase().endsWith(
+                AppConstants.dngFileExtension,
+              ),
               isTrue,
             );
             final standaloneNeg = await controller.exportSelectedRawNegative(
@@ -520,14 +533,15 @@ void main() {
             );
             expect(standaloneNeg, isNotNull);
             expect(
-              standaloneNeg!
-                  .toLowerCase()
-                  .endsWith(AppConstants.dngFileExtension),
+              standaloneNeg!.toLowerCase().endsWith(
+                AppConstants.dngFileExtension,
+              ),
               isTrue,
             );
             final outPhotoBytes = File(bundle.jpgPath).readAsBytesSync();
-            final sniffedOut =
-                FilmicRecipeIoService.sniffEncodedImageContainer(outPhotoBytes);
+            final sniffedOut = FilmicRecipeIoService.sniffEncodedImageContainer(
+              outPhotoBytes,
+            );
             expect(sniffedOut.ext, '.${vendorCase.format.extension}');
           } finally {
             container.dispose();
@@ -559,8 +573,9 @@ void main() {
 
         final element = tester.element(find.byType(FilmicCameraApp));
         final container = ProviderScope.containerOf(element);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final bridge = container.read(filmicBridgeServiceProvider);
 
         final rawDng = bridge.exportSyntheticDng(
@@ -597,15 +612,17 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final gesture =
-            await tester.startGesture(tester.getCenter(horizonDial));
+        final gesture = await tester.startGesture(
+          tester.getCenter(horizonDial),
+        );
         await gesture.moveBy(const Offset(40.0, 0.0));
         await tester.pump();
         expect(find.byType(PerspectiveAlignmentGridOverlay), findsOneWidget);
         // Must reuse the single StudioStagePositionedFrame without painting a second opaque ColoredBox over the photo!
         expect(find.byType(StudioStagePositionedFrame), findsOneWidget);
-        final gridRect =
-            tester.getRect(find.byType(PerspectiveAlignmentGridOverlay));
+        final gridRect = tester.getRect(
+          find.byType(PerspectiveAlignmentGridOverlay),
+        );
         expect(
           gridRect.width / gridRect.height,
           closeTo(_syntheticWidth / _syntheticHeight, 0.02),
@@ -631,8 +648,9 @@ void main() {
       () async {
         final container = createTestContainer();
         addTearDown(container.dispose);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final bridge = container.read(filmicBridgeServiceProvider);
 
         final rawDng = bridge.exportSyntheticDng(
@@ -665,8 +683,9 @@ void main() {
         );
         await controller.waitForPendingCaptureFlushes();
 
-        final initial =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final initial = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(initial.summary.hasNegative, isFalse);
         final origW = initial.summary.width;
         final origH = initial.summary.height;
@@ -681,8 +700,9 @@ void main() {
               .copyWith(framingMask: FramingAspectRatio.ratio1x1.toRust()),
         );
         await Future<void>.delayed(_previewSettleDelay);
-        final square =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final square = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         final (sqW, sqH) = _readBmpDimensions(square.summary.previewBmpBytes);
         expect(sqW, equals(origH));
         expect(sqH, equals(origH));
@@ -696,8 +716,9 @@ void main() {
                 .copyWith(framingMask: FramingAspectRatio.ratio16x9.toRust()),
           );
         await Future<void>.delayed(_previewSettleDelay);
-        final wide =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final wide = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         final (wideW, wideH) = _readBmpDimensions(wide.summary.previewBmpBytes);
         expect(wideW, greaterThan(wideH));
 
@@ -710,12 +731,15 @@ void main() {
                 .copyWith(framingMask: FramingAspectRatio.openGate.toRust()),
           );
         await Future<void>.delayed(_previewSettleDelay);
-        final restored =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
-        final (restW, restH) =
-            _readBmpDimensions(restored.summary.previewBmpBytes);
-        final (restUngradedW, restUngradedH) =
-            _readBmpDimensions(restored.summary.ungradedBmpBytes);
+        final restored = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
+        final (restW, restH) = _readBmpDimensions(
+          restored.summary.previewBmpBytes,
+        );
+        final (restUngradedW, restUngradedH) = _readBmpDimensions(
+          restored.summary.ungradedBmpBytes,
+        );
         expect(restW, equals(origW));
         expect(restH, equals(origH));
         expect(restUngradedW, equals(origW));
@@ -739,12 +763,15 @@ void main() {
               .copyWith(framingMask: FramingAspectRatio.openGate.toRust()),
         );
         await Future<void>.delayed(_previewSettleDelay);
-        final session2Restored =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
-        final (s2W, s2H) =
-            _readBmpDimensions(session2Restored.summary.previewBmpBytes);
-        final (s2UngradedW, s2UngradedH) =
-            _readBmpDimensions(session2Restored.summary.ungradedBmpBytes);
+        final session2Restored = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
+        final (s2W, s2H) = _readBmpDimensions(
+          session2Restored.summary.previewBmpBytes,
+        );
+        final (s2UngradedW, s2UngradedH) = _readBmpDimensions(
+          session2Restored.summary.ungradedBmpBytes,
+        );
         expect(s2W, equals(origW));
         expect(s2H, equals(origH));
         expect(s2UngradedW, equals(origW));
@@ -757,8 +784,9 @@ void main() {
       () async {
         final container = createTestContainer();
         addTearDown(container.dispose);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final bridge = container.read(filmicBridgeServiceProvider);
 
         // Camera baseline is Golden 200 with openGate and 0° horizon.
@@ -805,8 +833,10 @@ void main() {
           isTrue,
         );
         await controller.waitForPendingCaptureFlushes();
-        final photoAId =
-            container.read(filmicStudioControllerProvider).selectedCapture!.id;
+        final photoAId = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!
+            .id;
 
         // Heavily edit Photo A in Film Lab (Classic B&W + 1:1 + +5.5° horizon).
         controller.selectFilmStock(FilmStockId.classicBw);
@@ -849,11 +879,14 @@ void main() {
           equals(FramingAspectRatio.openGate),
         );
         expect(
-            photoB.recipeSnapshot.horizonRollDeg, closeTo(0.0, _fineTolerance));
+          photoB.recipeSnapshot.horizonRollDeg,
+          closeTo(0.0, _fineTolerance),
+        );
 
         // Photo A's edits must have been cleanly committed before switching to Photo B.
-        final committedA = stateAfterB.capturedRoll
-            .firstWhere((record) => record.id == photoAId);
+        final committedA = stateAfterB.capturedRoll.firstWhere(
+          (record) => record.id == photoAId,
+        );
         expect(committedA.stockPreset.id, equals(FilmStockId.classicBw));
         expect(
           committedA.recipeSnapshot.horizonRollDeg,

@@ -82,9 +82,9 @@ class _StartupCameraService extends CrossPlatformCameraService {
 
   @override
   LiveStreamState get liveStreamState => const LiveStreamState(
-        started: true,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
+    started: true,
+    previewRenderMode: PreviewRenderMode.engineFrameStream,
+  );
 
   @override
   Stream<CapturedRgbCameraFrame> get previewFrames =>
@@ -93,16 +93,14 @@ class _StartupCameraService extends CrossPlatformCameraService {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      capabilitiesToReturn;
+  }) async => capabilitiesToReturn;
 
   @override
   Future<bool> enableLiveCamera({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   Future<bool> selectPhysicalCamera(String cameraId) async {
@@ -142,8 +140,9 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(FilmicCameraApp)),
       );
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
 
       await controller.connectLiveCamera();
       await tester.pump();

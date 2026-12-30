@@ -20,14 +20,17 @@ extension FilmicStudioControllerQuickUndoHandlersX on FilmicStudioController {
       return;
     }
 
-    final restoredRecords =
-        await _rollStore.restorePrunedFrameNegatives(snapshots);
+    final restoredRecords = await _rollStore.restorePrunedFrameNegatives(
+      snapshots,
+    );
     final restoredById = <String, CapturedFrameRecord>{
       for (final restored in restoredRecords) restored.id: restored,
     };
     for (final restored in restoredRecords) {
-      final described =
-          _rollStore.describeFramePaths(restored.id, hasNegative: true);
+      final described = _rollStore.describeFramePaths(
+        restored.id,
+        hasNegative: true,
+      );
       final existingPaths = _fileBackedCapturePaths[restored.id];
       if (existingPaths != null) {
         _fileBackedCapturePaths[restored.id] = (
@@ -54,12 +57,13 @@ extension FilmicStudioControllerQuickUndoHandlersX on FilmicStudioController {
 
     final nextCapturedRoll = mergeRoll(current.capturedRoll);
     final nextTrashedRoll = mergeRoll(current.trashedRoll);
-    final selectedId =
-        current.selectedVideoClip == null ? current.selectedCapture?.id : null;
+    final selectedId = current.selectedVideoClip == null
+        ? current.selectedCapture?.id
+        : null;
     final selectedRestored =
         selectedId != null && restoredById.containsKey(selectedId)
-            ? nextCapturedRoll.where((r) => r.id == selectedId).firstOrNull
-            : null;
+        ? nextCapturedRoll.where((r) => r.id == selectedId).firstOrNull
+        : null;
 
     _commitPoppedUndoState(
       current.copyWith(
@@ -90,8 +94,8 @@ extension FilmicStudioControllerQuickUndoHandlersX on FilmicStudioController {
       ungradedBmpBytes: d.hasInMemoryUngradedPreview
           ? d.ungradedBmpBytes
           : (restored.developed.hasInMemoryUngradedPreview
-              ? restored.developed.ungradedBmpBytes
-              : null),
+                ? restored.developed.ungradedBmpBytes
+                : null),
       scopes: d.scopes,
       executionBackend: d.executionBackend,
       processingTimeMs: d.processingTimeMs,
@@ -153,7 +157,7 @@ extension FilmicStudioControllerQuickUndoHandlersX on FilmicStudioController {
       });
       final activePhoto =
           restoredList.where((r) => r.id == preferredId).firstOrNull ??
-              restoredList.last;
+          restoredList.last;
       final activeIdx = nextCaptured.indexWhere((r) => r.id == activePhoto.id);
       _commitPoppedUndoState(
         current.copyWith(
@@ -180,8 +184,9 @@ extension FilmicStudioControllerQuickUndoHandlersX on FilmicStudioController {
     final restored = snapshot.copyWith(clearTrashedAt: true);
     _cancelledOrTrashedFrameIds.remove(restored.id);
     final stackId = restored.effectiveStackId;
-    final nextTrashed =
-        current.trashedRoll.where((r) => r.id != restored.id).toList();
+    final nextTrashed = current.trashedRoll
+        .where((r) => r.id != restored.id)
+        .toList();
     final (nextCaptured, insertAt) = _insertRestoredAt(
       current.capturedRoll,
       restored,
@@ -233,11 +238,11 @@ extension FilmicStudioControllerQuickUndoHandlersX on FilmicStudioController {
       for (final restored in restoredList) {
         nextCapturedVideos =
             FilmicStudioControllerTrashX._insertSortedNewestFirst(
-          nextCapturedVideos,
-          restored,
-          (c) => c.id,
-          (c) => c.capturedAt,
-        );
+              nextCapturedVideos,
+              restored,
+              (c) => c.id,
+              (c) => c.capturedAt,
+            );
       }
       final nextTrashedVideos = current.trashedVideoClips
           .where((c) => !restoredIds.contains(c.id))
@@ -246,7 +251,7 @@ extension FilmicStudioControllerQuickUndoHandlersX on FilmicStudioController {
       final preferredId = entry.previousActiveRenderId ?? restoredList.last.id;
       final activeClip =
           restoredList.where((c) => c.id == preferredId).firstOrNull ??
-              restoredList.last;
+          restoredList.last;
       final nextActiveMap = Map<String, String>.unmodifiable(<String, String>{
         ...current.activeRenderIdByStackId,
         stackId: activeClip.id,
@@ -278,8 +283,9 @@ extension FilmicStudioControllerQuickUndoHandlersX on FilmicStudioController {
     );
     _cancelledOrTrashedFrameIds.remove(restored.id);
     final stackId = restored.effectiveStackId;
-    final nextTrashedVideos =
-        current.trashedVideoClips.where((c) => c.id != restored.id).toList();
+    final nextTrashedVideos = current.trashedVideoClips
+        .where((c) => c.id != restored.id)
+        .toList();
     final (nextCapturedVideos, _) = _insertRestoredAt(
       current.capturedVideoClips,
       restored,
@@ -402,7 +408,8 @@ extension FilmicStudioControllerQuickUndoHandlersX on FilmicStudioController {
     _cancelledOrTrashedFrameIds.add(createdRenderId);
     _captureQueue.cancelByFrameId(createdRenderId);
     final current = _currentState;
-    final target = current.capturedRoll
+    final target =
+        current.capturedRoll
             .where((r) => r.id == createdRenderId)
             .firstOrNull ??
         current.trashedRoll.where((r) => r.id == createdRenderId).firstOrNull;
@@ -428,8 +435,8 @@ extension FilmicStudioControllerQuickUndoHandlersX on FilmicStudioController {
     final fallbackPhoto = previousActiveRenderId != null
         ? nextRoll.where((r) => r.id == previousActiveRenderId).firstOrNull
         : (stackId != null
-            ? nextRoll.where((r) => r.effectiveStackId == stackId).lastOrNull
-            : null);
+              ? nextRoll.where((r) => r.effectiveStackId == stackId).lastOrNull
+              : null);
     final fallbackIdx = fallbackPhoto != null
         ? nextRoll.indexWhere((r) => r.id == fallbackPhoto.id)
         : 0;
@@ -438,8 +445,9 @@ extension FilmicStudioControllerQuickUndoHandlersX on FilmicStudioController {
       current.copyWith(
         capturedRoll: nextRoll,
         trashedRoll: nextTrashed,
-        activeRenderIdByStackId:
-            Map<String, String>.unmodifiable(nextActiveMap),
+        activeRenderIdByStackId: Map<String, String>.unmodifiable(
+          nextActiveMap,
+        ),
         selectedRollItemId: stackId ?? current.selectedRollItemId,
         selectedCaptureIndex: fallbackIdx >= 0 ? fallbackIdx : 0,
         inspectedDngMetadata: fallbackPhoto?.rawMetadata,
@@ -540,7 +548,8 @@ extension FilmicStudioControllerQuickUndoHandlersX on FilmicStudioController {
             }
             if (supersededDevelopedVideoPath != null &&
                 !_isVideoDevelopedPathReferenced(
-                    supersededDevelopedVideoPath)) {
+                  supersededDevelopedVideoPath,
+                )) {
               unawaited(_deleteFileQuietly(supersededDevelopedVideoPath));
             }
             await _rollStore.persistVideoRoll(<VideoRollItem>[
@@ -559,7 +568,8 @@ extension FilmicStudioControllerQuickUndoHandlersX on FilmicStudioController {
     if (snapshot == null) {
       return videoPersist;
     }
-    final editableMetadataChanged = livePhotoBeforeUndo == null ||
+    final editableMetadataChanged =
+        livePhotoBeforeUndo == null ||
         livePhotoBeforeUndo.userCaption != snapshot.userCaption ||
         livePhotoBeforeUndo.capturedAt != snapshot.capturedAt ||
         livePhotoBeforeUndo.utcOffsetMinutes != snapshot.utcOffsetMinutes ||
@@ -578,13 +588,13 @@ extension FilmicStudioControllerQuickUndoHandlersX on FilmicStudioController {
     return videoPersist
         .then((_) => _redevelopAndPersistSnapshotForUndo(snapshot))
         .then((_) {
-      if (snapshot.userCaption != null ||
-          snapshot.gps != null ||
-          snapshot.capturedAt != null ||
-          editableMetadataChanged) {
-        return _syncRestampedPhotoMetadataOnDisk(snapshot.id);
-      }
-      return SynchronousFuture<void>(null);
-    });
+          if (snapshot.userCaption != null ||
+              snapshot.gps != null ||
+              snapshot.capturedAt != null ||
+              editableMetadataChanged) {
+            return _syncRestampedPhotoMetadataOnDisk(snapshot.id);
+          }
+          return SynchronousFuture<void>(null);
+        });
   }
 }

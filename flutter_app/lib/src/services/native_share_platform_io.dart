@@ -187,16 +187,13 @@ Future<bool> _shareFilesOnDesktopFallback({
     final (executable, args) = Platform.isLinux
         ? (_xdgOpenExecutable, <String>[primaryFile.parent.path])
         : Platform.isWindows
-            ? (
-                _windowsExplorerExecutable,
-                <String>['$_windowsSelectFlagPrefix${primaryFile.path}'],
-              )
-            : Platform.isMacOS
-                ? (
-                    _macosOpenExecutable,
-                    <String>[_macosRevealFlag, primaryFile.path],
-                  )
-                : (null, const <String>[]);
+        ? (
+            _windowsExplorerExecutable,
+            <String>['$_windowsSelectFlagPrefix${primaryFile.path}'],
+          )
+        : Platform.isMacOS
+        ? (_macosOpenExecutable, <String>[_macosRevealFlag, primaryFile.path])
+        : (null, const <String>[]);
     if (executable != null) {
       final result = await Process.run(executable, args);
       return result.exitCode == 0;

@@ -137,18 +137,15 @@ extension PlatformWebCameraControllerVideoX on PlatformWebCameraController {
     String path,
   ) async {
     try {
-      final result = await Process.run(
-        'ffprobe',
-        <String>[
-          '-v',
-          'error',
-          '-show_entries',
-          'format=duration:stream=codec_type,width,height,avg_frame_rate,r_frame_rate,pix_fmt,color_transfer,duration',
-          '-of',
-          'json',
-          path,
-        ],
-      ).timeout(_desktopFfprobeTimeout);
+      final result = await Process.run('ffprobe', <String>[
+        '-v',
+        'error',
+        '-show_entries',
+        'format=duration:stream=codec_type,width,height,avg_frame_rate,r_frame_rate,pix_fmt,color_transfer,duration',
+        '-of',
+        'json',
+        path,
+      ]).timeout(_desktopFfprobeTimeout);
       if (result.exitCode != 0 || result.stdout is! String) {
         return null;
       }
@@ -175,8 +172,9 @@ extension PlatformWebCameraControllerVideoX on PlatformWebCameraController {
       if (width <= 0 || height <= 0) {
         return null;
       }
-      final avgFps =
-          _parseFfprobeFrameRate(videoStream['avg_frame_rate'] as String?);
+      final avgFps = _parseFfprobeFrameRate(
+        videoStream['avg_frame_rate'] as String?,
+      );
       final fps = avgFps > 0
           ? avgFps
           : _parseFfprobeFrameRate(videoStream['r_frame_rate'] as String?);
@@ -213,26 +211,22 @@ extension PlatformWebCameraControllerVideoX on PlatformWebCameraController {
 
   Future<Uint8List> _tryExtractDesktopPosterBmp(String path) async {
     try {
-      final result = await Process.run(
-        'ffmpeg',
-        <String>[
-          '-hide_banner',
-          '-loglevel',
-          'error',
-          '-i',
-          path,
-          '-frames:v',
-          '1',
-          '-vf',
-          'scale=\'if(gte(iw,ih),min($_desktopInspectPosterMaxEdge,iw),-2)\':\'if(gte(iw,ih),-2,min($_desktopInspectPosterMaxEdge,ih))\'',
-          '-f',
-          'image2pipe',
-          '-vcodec',
-          'bmp',
-          'pipe:1',
-        ],
-        stdoutEncoding: null,
-      ).timeout(_desktopFfprobeTimeout);
+      final result = await Process.run('ffmpeg', <String>[
+        '-hide_banner',
+        '-loglevel',
+        'error',
+        '-i',
+        path,
+        '-frames:v',
+        '1',
+        '-vf',
+        'scale=\'if(gte(iw,ih),min($_desktopInspectPosterMaxEdge,iw),-2)\':\'if(gte(iw,ih),-2,min($_desktopInspectPosterMaxEdge,ih))\'',
+        '-f',
+        'image2pipe',
+        '-vcodec',
+        'bmp',
+        'pipe:1',
+      ], stdoutEncoding: null).timeout(_desktopFfprobeTimeout);
       if (result.exitCode == 0 && result.stdout is List<int>) {
         final bytes = Uint8List.fromList(result.stdout as List<int>);
         if (bytes.length > 54 && bytes[0] == 0x42 && bytes[1] == 0x4D) {
@@ -260,11 +254,13 @@ extension PlatformWebCameraControllerVideoX on PlatformWebCameraController {
     final effectiveLogSource = request.logSource == HardwareLogSource.none
         ? _capabilities.supportedLogSource
         : request.logSource;
-    final locksCamera = (_platform == HostCameraPlatform.ios &&
+    final locksCamera =
+        (_platform == HostCameraPlatform.ios &&
             effectiveLogSource == HardwareLogSource.appleLog) ||
         (_platform == HostCameraPlatform.android &&
             effectiveLogSource == HardwareLogSource.hlg10);
-    _recordingLockedCameraClip = started &&
+    _recordingLockedCameraClip =
+        started &&
         _driverOverride == null &&
         request.record10BitLog &&
         locksCamera;
@@ -328,13 +324,12 @@ extension PlatformWebCameraControllerVideoX on PlatformWebCameraController {
   Future<List<VideoModeOption>> benchmarkVideoModes({
     List<VideoModeOption>? candidates,
     bool onlySustainable = true,
-  }) =>
-      _videoRecorder.benchmarkVideoModes(
-        platform: _platform,
-        driverOverride: _driverOverride,
-        candidates: candidates,
-        onlySustainable: onlySustainable,
-      );
+  }) => _videoRecorder.benchmarkVideoModes(
+    platform: _platform,
+    driverOverride: _driverOverride,
+    candidates: candidates,
+    onlySustainable: onlySustainable,
+  );
 
   /// Develops a recorded 10-bit Log video clip into a new graded SDR MP4 file in the capture
   /// cache while leaving the original Log clip file untouched on disk (`S7b`).
@@ -343,15 +338,14 @@ extension PlatformWebCameraControllerVideoX on PlatformWebCameraController {
     required String recipeJson,
     String? outputDirectoryPath,
     String? stockId,
-  }) =>
-      _videoRecorder.developLogVideoClip(
-        sourceClip: sourceClip,
-        recipeJson: recipeJson,
-        platform: _platform,
-        driverOverride: _driverOverride,
-        outputDirectoryPath: outputDirectoryPath,
-        stockId: stockId,
-      );
+  }) => _videoRecorder.developLogVideoClip(
+    sourceClip: sourceClip,
+    recipeJson: recipeJson,
+    platform: _platform,
+    driverOverride: _driverOverride,
+    outputDirectoryPath: outputDirectoryPath,
+    stockId: stockId,
+  );
 
   /// Whether recorded negatives can be developed into graded clips natively.
   ///

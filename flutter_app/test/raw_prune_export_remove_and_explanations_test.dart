@@ -19,8 +19,9 @@ const int _minExplanationLength = 12;
 
 const int _maxExplanationLength = 220;
 
-const MethodChannel pruneTestShareChannel =
-    MethodChannel(AppConstants.cameraMethodChannel);
+const MethodChannel pruneTestShareChannel = MethodChannel(
+  AppConstants.cameraMethodChannel,
+);
 
 void pruneTestConfigurePhoneViewport(WidgetTester tester) {
   tester.view.physicalSize = pruneTestPhoneViewportSize;
@@ -63,8 +64,7 @@ void main() {
         .setMockMethodCallHandler(pruneTestShareChannel, null);
   });
 
-  group('S37.3 Film Simulation Explanations, Sharing & RAW/Export Management',
-      () {
+  group('S37.3 Film Simulation Explanations, Sharing & RAW/Export Management', () {
     testWidgets(
       '1. All 10 built-in FilmStockPresets expose concise explanations, FilmStockCatalogPanel & QuickFilmStockStrip surface them, and FilmicRecipeIoPanel edits & resets explanation',
       (tester) async {
@@ -91,8 +91,9 @@ void main() {
 
         final locations = createTestStorageLocations();
         final container = createTestContainer(locations: locations);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await tester.pumpWidget(
           UncontrolledProviderScope(
@@ -133,16 +134,18 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final initialPreset =
-            container.read(filmicStudioControllerProvider).activeStockPreset;
+        final initialPreset = container
+            .read(filmicStudioControllerProvider)
+            .activeStockPreset;
         final initialExplanation = initialPreset.recipe.description.trim();
 
         expect(
           find.byKey(const Key('active_stock_tagline_text')),
           findsNothing,
         );
-        final explanationFinder =
-            find.byKey(const Key('active_stock_explanation_text'));
+        final explanationFinder = find.byKey(
+          const Key('active_stock_explanation_text'),
+        );
         expect(explanationFinder, findsOneWidget);
         final explanationWidget = tester.widget<Text>(explanationFinder);
         expect(explanationWidget.data, equals(initialExplanation));
@@ -154,10 +157,7 @@ void main() {
             find.byKey(Key('film_stock_explanation_${preset.slug}')),
           );
           expect(rowTooltip.message, equals(preset.recipe.description.trim()));
-          expect(
-            find.byKey(Key('quick_stock_${preset.slug}')),
-            findsOneWidget,
-          );
+          expect(find.byKey(Key('quick_stock_${preset.slug}')), findsOneWidget);
           expect(
             find.byKey(Key('quick_stock_tooltip_${preset.slug}')),
             findsNothing,
@@ -227,29 +227,31 @@ void main() {
         final shareCalls = <MethodCall>[];
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(pruneTestShareChannel, (call) async {
-          shareCalls.add(call);
-          return true;
-        });
+              shareCalls.add(call);
+              return true;
+            });
 
         final locations = createTestStorageLocations();
         final container = createTestContainer(locations: locations);
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         const sharedName = 'Harbor Mist 400';
         const sharedExplanation =
             'Soft coastal daylight negative with muted cyan shadows.';
         controller.updateRecipe(
-          container.read(filmicStudioControllerProvider).activeRecipe.copyWith(
-                name: sharedName,
-                description: sharedExplanation,
-              ),
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .copyWith(name: sharedName, description: sharedExplanation),
         );
         controller.saveActiveRecipeAsFilmicFile();
 
-        final activeShared =
-            await tester.runAsync(() => controller.shareActiveRecipe());
+        final activeShared = await tester.runAsync(
+          () => controller.shareActiveRecipe(),
+        );
         expect(activeShared, isTrue);
         expect(shareCalls, hasLength(1));
         expect(shareCalls.first.method, equals(AppConstants.methodShareText));
@@ -269,8 +271,9 @@ void main() {
             .read(filmicStudioControllerProvider)
             .savedFilmicRecipes
             .firstWhere((e) => e.recipe.name == sharedName);
-        await tester
-            .runAsync(() => controller.shareSavedFilmicRecipe(savedEntry));
+        await tester.runAsync(
+          () => controller.shareSavedFilmicRecipe(savedEntry),
+        );
         expect(shareCalls, hasLength(2));
         final savedShareArgs =
             shareCalls.last.arguments as Map<Object?, Object?>;
@@ -305,20 +308,23 @@ void main() {
         await tester.pumpAndSettle();
 
         // Open Darkroom Overview Info -> inline Recipe Link / JSON panel.
-        final infoToggleBtn =
-            find.byKey(const Key('darkroom_toggle_info_button'));
+        final infoToggleBtn = find.byKey(
+          const Key('darkroom_toggle_info_button'),
+        );
         await tester.ensureVisible(infoToggleBtn);
         await tester.tap(infoToggleBtn);
         await tester.pumpAndSettle();
-        final deepLinkToggleBtn =
-            find.byKey(const Key('darkroom_toggle_deeplink_button'));
+        final deepLinkToggleBtn = find.byKey(
+          const Key('darkroom_toggle_deeplink_button'),
+        );
         await tester.ensureVisible(deepLinkToggleBtn);
         await tester.tap(deepLinkToggleBtn);
         await tester.pumpAndSettle();
 
         // Paste multi-line shared text ("<Name> — <Explanation>\nfilmic://recipe?json=...") and apply.
-        final deepLinkField =
-            find.byKey(const Key('recipe_deep_link_text_field'));
+        final deepLinkField = find.byKey(
+          const Key('recipe_deep_link_text_field'),
+        );
         await tester.ensureVisible(deepLinkField);
         await tester.pumpAndSettle();
         await tester.enterText(deepLinkField, activeSharedText);
@@ -331,10 +337,7 @@ void main() {
         await tester.pumpAndSettle();
 
         var state = container.read(filmicStudioControllerProvider);
-        expect(
-          state.selectedCapture!.recipeSnapshot.name,
-          equals(sharedName),
-        );
+        expect(state.selectedCapture!.recipeSnapshot.name, equals(sharedName));
         expect(
           state.selectedCapture!.recipeSnapshot.explanation,
           equals(sharedExplanation),

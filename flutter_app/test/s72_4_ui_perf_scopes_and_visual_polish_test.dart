@@ -143,16 +143,14 @@ class _ControllableLiveHardwareDriver implements HardwareCameraDriver {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      _caps;
+  }) async => _caps;
 
   @override
   Future<bool> startLiveStream({
     required int targetWidth,
     required int targetHeight,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   CapturedRgbCameraFrame? grabCurrentRgbFrame() => _latestFrame;
@@ -169,8 +167,7 @@ class _ControllableLiveHardwareDriver implements HardwareCameraDriver {
   @override
   Future<HardwareCameraPhotoPayload?> captureStillPhoto(
     HardwareCaptureRequest request,
-  ) async =>
-      null;
+  ) async => null;
 
   Future<void> dispose() async {
     await _frames.close();
@@ -245,8 +242,7 @@ class _CountingCanvas implements Canvas {
     Rect rect, {
     ui.ClipOp clipOp = ui.ClipOp.intersect,
     bool doAntiAlias = true,
-  }) =>
-      _delegate.clipRect(rect, clipOp: clipOp, doAntiAlias: doAntiAlias);
+  }) => _delegate.clipRect(rect, clipOp: clipOp, doAntiAlias: doAntiAlias);
 
   @override
   dynamic noSuchMethod(Invocation invocation) {
@@ -288,8 +284,7 @@ void _configureViewport(WidgetTester tester, Size viewport) {
 }
 
 void _registerRebuildIsolationTests() {
-  group('S72.4.1 — ViewfinderWorkspace & FilmLabWorkspace Rebuild Isolation',
-      () {
+  group('S72.4.1 — ViewfinderWorkspace & FilmLabWorkspace Rebuild Isolation', () {
     testWidgets(
       'ViewfinderWorkspace outer shell, bottom deck, shutter deck & stock strip record 0 rebuilds on subsequent liveFrame ticks while live preview & scopes stay live',
       (tester) async {
@@ -308,8 +303,9 @@ void _registerRebuildIsolationTests() {
         );
         addTearDown(container.dispose);
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await tester.runAsync(() async {
           await controller.selectFeedSourceMode(
             CameraFeedSourceMode.webOrDeviceCamera,
@@ -414,10 +410,7 @@ void _registerRebuildIsolationTests() {
         expect(bottomDeckRebuilds, equals(0));
         expect(shutterDeckRebuilds, equals(0));
         expect(stockStripRebuilds, equals(0));
-        expect(
-          livePreviewRebuilds,
-          greaterThanOrEqualTo(_liveFrameTickCount),
-        );
+        expect(livePreviewRebuilds, greaterThanOrEqualTo(_liveFrameTickCount));
 
         // Open live scopes: outer ViewfinderWorkspace & ShutterControlDeck still
         // record 0 rebuilds on subsequent frames while ScopesHudPanel stays live!
@@ -438,14 +431,8 @@ void _registerRebuildIsolationTests() {
 
         expect(workspaceRebuilds, equals(0));
         expect(shutterDeckRebuilds, equals(0));
-        expect(
-          livePreviewRebuilds,
-          greaterThanOrEqualTo(_liveFrameTickCount),
-        );
-        expect(
-          scopesPanelRebuilds,
-          greaterThanOrEqualTo(_liveFrameTickCount),
-        );
+        expect(livePreviewRebuilds, greaterThanOrEqualTo(_liveFrameTickCount));
+        expect(scopesPanelRebuilds, greaterThanOrEqualTo(_liveFrameTickCount));
         expect(tester.takeException(), isNull);
       },
     );
@@ -468,8 +455,9 @@ void _registerRebuildIsolationTests() {
         );
         addTearDown(container.dispose);
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await tester.runAsync(() async {
           await controller.selectFeedSourceMode(
             CameraFeedSourceMode.webOrDeviceCamera,
@@ -617,8 +605,7 @@ void _registerRebuildIsolationTests() {
 }
 
 void _registerBatchedScopePainterTests() {
-  group('S72.4.2 — Batched RgbParadePainter & VectorscopePainter Draw Calls',
-      () {
+  group('S72.4.2 — Batched RgbParadePainter & VectorscopePainter Draw Calls', () {
     test(
       'RgbParadePainter and VectorscopePainter record <= 32 draw calls for full 64x64 non-zero density grids and respect strict shouldRepaint',
       () {
@@ -750,8 +737,7 @@ void _registerBatchedScopePainterTests() {
 }
 
 void _registerCornerHistogramClearanceTests() {
-  group('S72.4.3 — Corner Mini-Histogram vs Top-Right Brightline Clearance',
-      () {
+  group('S72.4.3 — Corner Mini-Histogram vs Top-Right Brightline Clearance', () {
     testWidgets(
       'ViewfinderTopRightOverlays clears the top-right brightline corner bracket across portrait, landscape, and desktop viewports',
       (tester) async {
@@ -769,8 +755,9 @@ void _registerCornerHistogramClearanceTests() {
             container = createTestContainer();
             await selectCalibrationBench(container);
           });
-          final controller =
-              container.read(filmicStudioControllerProvider.notifier);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
           controller.setShowMiniHistogram(true);
 
           await tester.pumpWidget(
@@ -781,10 +768,12 @@ void _registerCornerHistogramClearanceTests() {
           );
           await tester.pump(_settlePump);
 
-          final frameFinder =
-              find.byKey(FilmicViewfinderKeys.viewfinderAspectRatioFrame);
-          final histFinder =
-              find.byKey(FilmicViewfinderKeys.viewfinderCornerMiniHistogram);
+          final frameFinder = find.byKey(
+            FilmicViewfinderKeys.viewfinderAspectRatioFrame,
+          );
+          final histFinder = find.byKey(
+            FilmicViewfinderKeys.viewfinderCornerMiniHistogram,
+          );
           expect(frameFinder, findsOneWidget);
           expect(histFinder, findsOneWidget);
 
@@ -855,8 +844,9 @@ void _registerDarkroomVideoPlaySuppressionTests() {
           await tester.runAsync(() async {
             container = createTestContainer();
             await selectCalibrationBench(container);
-            final ctrl =
-                container.read(filmicStudioControllerProvider.notifier);
+            final ctrl = container.read(
+              filmicStudioControllerProvider.notifier,
+            );
             ctrl.setCaptureMode(CaptureMode.video);
             await ctrl.startVideoCapture();
             ctrl.advanceRecordingElapsed(_clipElapsed);
@@ -873,24 +863,25 @@ void _registerDarkroomVideoPlaySuppressionTests() {
           );
           await tester.pumpAndSettle();
 
-          final centerPlayFinder =
-              find.byKey(DarkroomVideoPreview.centerPlayKey);
+          final centerPlayFinder = find.byKey(
+            DarkroomVideoPreview.centerPlayKey,
+          );
           expect(centerPlayFinder, findsOneWidget);
 
           AnimatedOpacity centerPlayOpacity() => tester.widget<AnimatedOpacity>(
-                find.ancestor(
-                  of: centerPlayFinder,
-                  matching: find.byType(AnimatedOpacity),
-                ),
-              );
+            find.ancestor(
+              of: centerPlayFinder,
+              matching: find.byType(AnimatedOpacity),
+            ),
+          );
           IgnorePointer centerPlayIgnore() => tester.widget<IgnorePointer>(
-                find
-                    .ancestor(
-                      of: centerPlayFinder,
-                      matching: find.byType(IgnorePointer),
-                    )
-                    .first,
-              );
+            find
+                .ancestor(
+                  of: centerPlayFinder,
+                  matching: find.byType(IgnorePointer),
+                )
+                .first,
+          );
 
           expect(centerPlayOpacity().opacity, equals(_fullyOpaque));
           expect(centerPlayIgnore().ignoring, isFalse);
@@ -982,8 +973,7 @@ void _registerMonospaceFontTests() {
 }
 
 void _registerGaplessBmpMemoryAndDisposeTests() {
-  group('S72.4.6 — GaplessBmpImage Memory-Pressure Eviction & Dispose Safety',
-      () {
+  group('S72.4.6 — GaplessBmpImage Memory-Pressure Eviction & Dispose Safety', () {
     testWidgets(
       'GaplessBmpImage evicts LRU & stream caches on didHaveMemoryPressure and disposes late-arriving decoded images after widget disposal',
       (tester) async {
@@ -1029,11 +1019,12 @@ void _registerGaplessBmpMemoryAndDisposeTests() {
 
         // Verify an in-flight prewarm decode cancelled by memory pressure disposes cleanly.
         final prewarmCompleter = Completer<ui.Image?>();
-        GaplessBmpImage.debugImageDecoderOverride =
-            (_) => prewarmCompleter.future;
+        GaplessBmpImage.debugImageDecoderOverride = (_) =>
+            prewarmCompleter.future;
         final latePrewarmImage = _createSyntheticUiImageSync();
-        final prewarmFuture =
-            GaplessBmpImage.prewarmCache(frameA.gradedBmpBytes);
+        final prewarmFuture = GaplessBmpImage.prewarmCache(
+          frameA.gradedBmpBytes,
+        );
         tester.binding.handleMemoryPressure();
         prewarmCompleter.complete(latePrewarmImage);
         await tester.runAsync(() => prewarmFuture);
@@ -1043,8 +1034,8 @@ void _registerGaplessBmpMemoryAndDisposeTests() {
         // Verify post-dispose safety: widget disposed mid-decode disposes the
         // late-arriving ui.Image immediately without calling setState or leaking into cache.
         final widgetDecodeCompleter = Completer<ui.Image?>();
-        GaplessBmpImage.debugImageDecoderOverride =
-            (_) => widgetDecodeCompleter.future;
+        GaplessBmpImage.debugImageDecoderOverride = (_) =>
+            widgetDecodeCompleter.future;
         final lateWidgetImage = _createSyntheticUiImageSync();
 
         await tester.pumpWidget(

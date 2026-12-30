@@ -58,8 +58,10 @@ class FilmicDialPhysics {
     if (excess <= 0.0) {
       return 1.0;
     }
-    return (1.0 / (1.0 + excess / perpendicularHalfSpeedSpanPx))
-        .clamp(minPerpendicularPrecisionScale, 1.0);
+    return (1.0 / (1.0 + excess / perpendicularHalfSpeedSpanPx)).clamp(
+      minPerpendicularPrecisionScale,
+      1.0,
+    );
   }
 
   /// Applies a magnetic detent at [originNorm] to a drag of [deltaNorm] from [currentNorm].
@@ -125,8 +127,8 @@ class FilmicDialPhysics {
     final double? overshoot = (currentNorm <= 0.0 && deltaNorm < 0.0)
         ? currentNorm.abs()
         : (currentNorm >= 1.0 && deltaNorm > 0.0)
-            ? currentNorm - 1.0
-            : null;
+        ? currentNorm - 1.0
+        : null;
     if (overshoot != null) {
       return deltaNorm / (1.0 + overshoot * endpointResistanceStiffness);
     }
@@ -157,7 +159,8 @@ class FilmicDialPhysics {
     if (elapsedSeconds <= 0.0) {
       return initialVelocity;
     }
-    final decayed = initialVelocity *
+    final decayed =
+        initialVelocity *
         math.exp(-kineticFrictionCoefficient * elapsedSeconds);
     return decayed.abs() < minGlidingVelocity ? 0.0 : decayed;
   }

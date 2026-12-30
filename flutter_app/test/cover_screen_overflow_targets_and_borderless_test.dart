@@ -24,8 +24,7 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group('Cover-screen overflow guard, >= 44dp hit targets & borderless polish',
-      () {
+  group('Cover-screen overflow guard, >= 44dp hit targets & borderless polish', () {
     testWidgets(
       'TopTelemetryPlate lays out with 0 overflow on 360x780 cover screen when thermal, timer, flash, modifiers, frame, drive, aspect, and tools are all active simultaneously',
       (tester) async {
@@ -116,8 +115,9 @@ void main() {
           await ctrl.triggerShutterCapture();
           await ctrl.waitForPendingCaptureFlushes();
         });
-        final basePhoto =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final basePhoto = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         await tester.runAsync(
           () => ctrl.duplicateCaptureAsNewRender(sourceRenderId: basePhoto.id),
         );
@@ -189,8 +189,9 @@ void main() {
           greaterThanOrEqualTo(LayoutConstants.minTouchTargetSize),
         );
 
-        final deleteSize =
-            tester.getSize(find.byKey(GradingToolsKeys.colorSliceDelete(0)));
+        final deleteSize = tester.getSize(
+          find.byKey(GradingToolsKeys.colorSliceDelete(0)),
+        );
         expect(
           deleteSize.width,
           greaterThanOrEqualTo(LayoutConstants.minTouchTargetSize),
@@ -282,8 +283,9 @@ void main() {
         final retryButton = tester.widget<TextButton>(
           find.byKey(FilmicViewfinderKeys.liveCameraRetryButton),
         );
-        final shape = retryButton.style?.shape?.resolve(<WidgetState>{})
-            as RoundedRectangleBorder?;
+        final shape =
+            retryButton.style?.shape?.resolve(<WidgetState>{})
+                as RoundedRectangleBorder?;
         expect(shape?.side, equals(BorderSide.none));
       },
     );

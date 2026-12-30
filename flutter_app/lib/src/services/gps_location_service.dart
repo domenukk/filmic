@@ -19,29 +19,29 @@ class GpsLocationSnapshot {
   });
 
   const GpsLocationSnapshot.off()
-      : status = GpsFixStatus.off,
-        coordinates = null,
-        errorMessage = null;
+    : status = GpsFixStatus.off,
+      coordinates = null,
+      errorMessage = null;
 
   const GpsLocationSnapshot.acquiring()
-      : status = GpsFixStatus.acquiring,
-        coordinates = null,
-        errorMessage = null;
+    : status = GpsFixStatus.acquiring,
+      coordinates = null,
+      errorMessage = null;
 
   const GpsLocationSnapshot.locked(GpsCoordinates coords)
-      : status = GpsFixStatus.locked,
-        coordinates = coords,
-        errorMessage = null;
+    : status = GpsFixStatus.locked,
+      coordinates = coords,
+      errorMessage = null;
 
   const GpsLocationSnapshot.denied([String? message])
-      : status = GpsFixStatus.denied,
-        coordinates = null,
-        errorMessage = message;
+    : status = GpsFixStatus.denied,
+      coordinates = null,
+      errorMessage = message;
 
   const GpsLocationSnapshot.unavailable([String? message])
-      : status = GpsFixStatus.unavailable,
-        coordinates = null,
-        errorMessage = message;
+    : status = GpsFixStatus.unavailable,
+      coordinates = null,
+      errorMessage = message;
 
   final GpsFixStatus status;
   final GpsCoordinates? coordinates;
@@ -113,13 +113,14 @@ class DeterministicGpsLocationService implements GpsLocationService {
     GpsPermissionOutcome? permissionOutcomeOverride,
     void Function()? onStreamListen,
     void Function()? onStreamCancel,
-  })  : _current = initial,
-        _permissionOutcomeOverride = permissionOutcomeOverride ??
-            (permissionGrantedOverride != null
-                ? (permissionGrantedOverride
-                    ? GpsPermissionOutcome.granted
-                    : GpsPermissionOutcome.denied)
-                : null) {
+  }) : _current = initial,
+       _permissionOutcomeOverride =
+           permissionOutcomeOverride ??
+           (permissionGrantedOverride != null
+               ? (permissionGrantedOverride
+                     ? GpsPermissionOutcome.granted
+                     : GpsPermissionOutcome.denied)
+               : null) {
     _controller = StreamController<GpsLocationSnapshot>.broadcast(
       onListen: () {
         _isListening = true;
@@ -172,8 +173,7 @@ class DeterministicGpsLocationService implements GpsLocationService {
     }
     return switch (_current.status) {
       GpsFixStatus.locked ||
-      GpsFixStatus.acquiring =>
-        GpsPermissionOutcome.granted,
+      GpsFixStatus.acquiring => GpsPermissionOutcome.granted,
       GpsFixStatus.denied || GpsFixStatus.off => GpsPermissionOutcome.denied,
       GpsFixStatus.unavailable => GpsPermissionOutcome.unavailable,
     };
@@ -216,12 +216,11 @@ String formatGpsDmsWithAltitude({
   required double latitude,
   required double longitude,
   double? altitudeM,
-}) =>
-    rust_meta.formatGpsDmsWithAltitude(
-      latitude: latitude,
-      longitude: longitude,
-      altitudeM: altitudeM,
-    );
+}) => rust_meta.formatGpsDmsWithAltitude(
+  latitude: latitude,
+  longitude: longitude,
+  altitudeM: altitudeM,
+);
 
 /// Formats coordinates into standard 6-decimal ISO-6709 string representation in Rust.
 /// Example: `+47.376900+008.541700+408.0/`.

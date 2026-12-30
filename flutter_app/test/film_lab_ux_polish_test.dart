@@ -71,20 +71,13 @@ void main() {
       final container = createTestContainer();
       addTearDown(container.dispose);
 
-      await _pumpFilmLab(
-        tester,
-        container,
-        viewport: _portraitPhoneViewport,
-      );
+      await _pumpFilmLab(tester, container, viewport: _portraitPhoneViewport);
 
       final cueFinder = find.byKey(FilmicFilmLabKeys.filmLabScrollMoreCue);
       expect(cueFinder, findsOneWidget);
 
       final cueOpacityFinder = find
-          .ancestor(
-            of: cueFinder,
-            matching: find.byType(AnimatedOpacity),
-          )
+          .ancestor(of: cueFinder, matching: find.byType(AnimatedOpacity))
           .first;
       expect(cueOpacityFinder, findsOneWidget);
       expect(
@@ -93,8 +86,9 @@ void main() {
         reason: 'Portrait Tone tab overflows and must show scroll-more cue',
       );
 
-      final activeSection =
-          container.read(filmicStudioControllerProvider).activeFilmLabSection;
+      final activeSection = container
+          .read(filmicStudioControllerProvider)
+          .activeFilmLabSection;
       final scrollFinder = find.byKey(
         FilmicFilmLabKeys.filmLabSectionScroll(activeSection.code),
       );
@@ -158,9 +152,9 @@ void main() {
                       shadowSat = s;
                     }),
                     onShadowsLumaChanged: (_) {},
-                    onMidtonesWheelChanged: (_, __) {},
+                    onMidtonesWheelChanged: (_, _) {},
                     onMidtonesLumaChanged: (_) {},
-                    onHighlightsWheelChanged: (_, __) {},
+                    onHighlightsWheelChanged: (_, _) {},
                     onHighlightsLumaChanged: (_) {},
                   ),
                 ),
@@ -210,9 +204,7 @@ void main() {
           .presetForStock(FilmStockId.standard)
           .recipe;
       final toolNotifier = ValueNotifier<FilmLabCanvasToolState>(
-        const FilmLabCanvasToolState(
-          mode: FilmLabCanvasToolMode.wbEyedropper,
-        ),
+        const FilmLabCanvasToolState(mode: FilmLabCanvasToolMode.wbEyedropper),
       );
       addTearDown(toolNotifier.dispose);
 
@@ -231,7 +223,7 @@ void main() {
                   toolNotifier: toolNotifier,
                   showFloatingBar: false,
                   labelCounterQuarterTurns: _sidewaysCounterTurns,
-                  colorSampler: (_, __, ___) => const SampledPhotoColor(
+                  colorSampler: (_, _, _) => const SampledPhotoColor(
                     srgbR: _sampleR,
                     srgbG: _sampleG,
                     srgbB: _sampleB,
@@ -282,11 +274,7 @@ void main() {
           .read(filmicStudioControllerProvider.notifier)
           .setTabletShutterPlacement(TabletShutterPlacement.rightSide);
 
-      await _pumpFilmLab(
-        tester,
-        container,
-        viewport: _unfoldedDockViewport,
-      );
+      await _pumpFilmLab(tester, container, viewport: _unfoldedDockViewport);
 
       final overlayToggleFinder = find.byKey(
         S92UiPolishKeys.filmLabSideDockOverlayToggle,
@@ -347,10 +335,7 @@ void main() {
 
       final innerScrollable = tester.state<ScrollableState>(
         find
-            .descendant(
-              of: nestedLists,
-              matching: find.byType(Scrollable),
-            )
+            .descendant(of: nestedLists, matching: find.byType(Scrollable))
             .first,
       );
       expect(

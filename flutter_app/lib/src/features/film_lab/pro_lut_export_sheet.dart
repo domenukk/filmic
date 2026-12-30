@@ -42,9 +42,8 @@ class ProLutExportSelection {
   final bool runQa;
 }
 
-typedef ProLutExportRunner = Future<ExportedLutBundleOutcome?> Function(
-  ProLutExportSelection selection,
-);
+typedef ProLutExportRunner =
+    Future<ExportedLutBundleOutcome?> Function(ProLutExportSelection selection);
 
 /// Opens the borderless, SVG-first Pro 3D LUT Export sheet.
 Future<ExportedLutBundleOutcome?> showProLutExportSheet({
@@ -136,59 +135,56 @@ class _ProLutExportSheetState extends State<ProLutExportSheet> {
       _dimension < S91LutAndSpectralBounds.minRecommendedSplitDimension;
 
   static String _formatLabel(FrbLutExportFormat fmt) => switch (fmt) {
-        FrbLutExportFormat.cube => S91LutAndSpectralStrings.fmtCubeLabel,
-        FrbLutExportFormat.autodesk3Dl => S91LutAndSpectralStrings.fmt3dlLabel,
-        FrbLutExportFormat.haldPng16 => S91LutAndSpectralStrings.fmtHaldLabel,
-        FrbLutExportFormat.ocioV2Single =>
-          S91LutAndSpectralStrings.fmtOcioLabel,
-        FrbLutExportFormat.cubeSplitNegPrint =>
-          S91LutAndSpectralStrings.fmtSplitCubeLabel,
-        FrbLutExportFormat.ocioV2SplitNegPrint =>
-          S91LutAndSpectralStrings.fmtOcioSplitLabel,
-      };
+    FrbLutExportFormat.cube => S91LutAndSpectralStrings.fmtCubeLabel,
+    FrbLutExportFormat.autodesk3Dl => S91LutAndSpectralStrings.fmt3dlLabel,
+    FrbLutExportFormat.haldPng16 => S91LutAndSpectralStrings.fmtHaldLabel,
+    FrbLutExportFormat.ocioV2Single => S91LutAndSpectralStrings.fmtOcioLabel,
+    FrbLutExportFormat.cubeSplitNegPrint =>
+      S91LutAndSpectralStrings.fmtSplitCubeLabel,
+    FrbLutExportFormat.ocioV2SplitNegPrint =>
+      S91LutAndSpectralStrings.fmtOcioSplitLabel,
+  };
 
   static String _formatSvgPath(FrbLutExportFormat fmt) => switch (fmt) {
-        FrbLutExportFormat.cube => FilmicSpectralAndLutSvgPaths.formatCubePath,
-        FrbLutExportFormat.autodesk3Dl =>
-          FilmicSpectralAndLutSvgPaths.format3dlPath,
-        FrbLutExportFormat.haldPng16 =>
-          FilmicSpectralAndLutSvgPaths.formatHaldPngPath,
-        FrbLutExportFormat.ocioV2Single =>
-          FilmicSpectralAndLutSvgPaths.formatOcioSinglePath,
-        FrbLutExportFormat.cubeSplitNegPrint =>
-          FilmicSpectralAndLutSvgPaths.formatSplitPairPath,
-        FrbLutExportFormat.ocioV2SplitNegPrint =>
-          FilmicSpectralAndLutSvgPaths.formatOcioSplitPath,
-      };
+    FrbLutExportFormat.cube => FilmicSpectralAndLutSvgPaths.formatCubePath,
+    FrbLutExportFormat.autodesk3Dl =>
+      FilmicSpectralAndLutSvgPaths.format3dlPath,
+    FrbLutExportFormat.haldPng16 =>
+      FilmicSpectralAndLutSvgPaths.formatHaldPngPath,
+    FrbLutExportFormat.ocioV2Single =>
+      FilmicSpectralAndLutSvgPaths.formatOcioSinglePath,
+    FrbLutExportFormat.cubeSplitNegPrint =>
+      FilmicSpectralAndLutSvgPaths.formatSplitPairPath,
+    FrbLutExportFormat.ocioV2SplitNegPrint =>
+      FilmicSpectralAndLutSvgPaths.formatOcioSplitPath,
+  };
 
   static String _inputSpaceLabel(LutInputSpace space) => switch (space) {
-        LutInputSpace.srgb => S91LutAndSpectralStrings.spaceSrgbLabel,
-        LutInputSpace.linearRec2020 =>
-          S91LutAndSpectralStrings.spaceLinear2020Label,
-        LutInputSpace.acesCct => S91LutAndSpectralStrings.spaceAcesCctLabel,
-        LutInputSpace.appleLog => S91LutAndSpectralStrings.spaceAppleLogLabel,
-        LutInputSpace.hlgBt2408 => S91LutAndSpectralStrings.spaceHlgLabel,
-        LutInputSpace.sonySLog3 => S91LutAndSpectralStrings.spaceSLog3Label,
-        LutInputSpace.fujiFLog2 => S91LutAndSpectralStrings.spaceFLog2Label,
-        LutInputSpace.panasonicVLog => S91LutAndSpectralStrings.spaceVLogLabel,
-        LutInputSpace.arriLogC3 => S91LutAndSpectralStrings.spaceLogC3Label,
-        LutInputSpace.arriLogC4 => S91LutAndSpectralStrings.spaceLogC4Label,
-        LutInputSpace.redLog3G10 => S91LutAndSpectralStrings.spaceLog3G10Label,
-        LutInputSpace.daVinciIntermediate =>
-          S91LutAndSpectralStrings.spaceDwgLabel,
-        LutInputSpace.filmLightTLog => S91LutAndSpectralStrings.spaceTLogLabel,
-      };
+    LutInputSpace.srgb => S91LutAndSpectralStrings.spaceSrgbLabel,
+    LutInputSpace.linearRec2020 =>
+      S91LutAndSpectralStrings.spaceLinear2020Label,
+    LutInputSpace.acesCct => S91LutAndSpectralStrings.spaceAcesCctLabel,
+    LutInputSpace.appleLog => S91LutAndSpectralStrings.spaceAppleLogLabel,
+    LutInputSpace.hlgBt2408 => S91LutAndSpectralStrings.spaceHlgLabel,
+    LutInputSpace.sonySLog3 => S91LutAndSpectralStrings.spaceSLog3Label,
+    LutInputSpace.fujiFLog2 => S91LutAndSpectralStrings.spaceFLog2Label,
+    LutInputSpace.panasonicVLog => S91LutAndSpectralStrings.spaceVLogLabel,
+    LutInputSpace.arriLogC3 => S91LutAndSpectralStrings.spaceLogC3Label,
+    LutInputSpace.arriLogC4 => S91LutAndSpectralStrings.spaceLogC4Label,
+    LutInputSpace.redLog3G10 => S91LutAndSpectralStrings.spaceLog3G10Label,
+    LutInputSpace.daVinciIntermediate => S91LutAndSpectralStrings.spaceDwgLabel,
+    LutInputSpace.filmLightTLog => S91LutAndSpectralStrings.spaceTLogLabel,
+  };
 
   static String _outputSpaceLabel(OutputColorSpace space) => switch (space) {
-        OutputColorSpace.srgb => S91LutAndSpectralStrings.proLutOutputSrgbLabel,
-        OutputColorSpace.displayP3 =>
-          S91LutAndSpectralStrings.proLutOutputP3Label,
-      };
+    OutputColorSpace.srgb => S91LutAndSpectralStrings.proLutOutputSrgbLabel,
+    OutputColorSpace.displayP3 => S91LutAndSpectralStrings.proLutOutputP3Label,
+  };
 
   static String _formatHeadroom(double stops) =>
       stops <= S91LutAndSpectralBounds.sdrHeadroomActiveEpsilon
-          ? S91LutAndSpectralStrings.proLutHeadroomOff
-          : AppConstants.formatSignedEv(stops);
+      ? S91LutAndSpectralStrings.proLutHeadroomOff
+      : AppConstants.formatSignedEv(stops);
 
   Future<void> _submit() async {
     if (_exporting) {
@@ -204,7 +200,8 @@ class _ProLutExportSheetState extends State<ProLutExportSheet> {
       headerProfile: _supportsLumixHeader && _useLumixHeader
           ? LutHeaderProfile.lumixRealTimeVLog
           : LutHeaderProfile.standard,
-      sdrHeadroomStops: _supportsSdrHeadroom &&
+      sdrHeadroomStops:
+          _supportsSdrHeadroom &&
               _sdrHeadroomStops >
                   S91LutAndSpectralBounds.sdrHeadroomActiveEpsilon
           ? _sdrHeadroomStops
@@ -276,10 +273,7 @@ class _ProLutExportSheetState extends State<ProLutExportSheet> {
     );
   }
 
-  Widget _buildFormatTile(
-    FrbLutExportFormat fmt, {
-    required bool isSelected,
-  }) {
+  Widget _buildFormatTile(FrbLutExportFormat fmt, {required bool isSelected}) {
     final fg = isSelected
         ? FilmicColors.brassDialAccent
         : FilmicColors.seleniumSecondary;
@@ -437,8 +431,9 @@ class _ProLutExportSheetState extends State<ProLutExportSheet> {
         ? outcome.artifactRelativePaths.first
         : outcome.summary;
     final extraCount = outcome.artifactRelativePaths.length - 1;
-    final fileCaption =
-        extraCount > 0 ? '$primaryName (+$extraCount)' : primaryName;
+    final fileCaption = extraCount > 0
+        ? '$primaryName (+$extraCount)'
+        : primaryName;
     return Container(
       key: S91LutAndSpectralKeys.proLutQaBadge,
       margin: const EdgeInsets.only(top: LayoutConstants.space10),
@@ -611,8 +606,9 @@ class _ProLutExportSheetState extends State<ProLutExportSheet> {
               : availableHeight * _maxSheetHeightFactor;
           return Align(
             alignment: Alignment.bottomCenter,
-            heightFactor:
-                hasHorizontalHinge ? LayoutConstants.unscaledCropFactor : null,
+            heightFactor: hasHorizontalHinge
+                ? LayoutConstants.unscaledCropFactor
+                : null,
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 maxWidth: _maxSheetWidth,
@@ -645,11 +641,11 @@ class _ProLutExportSheetState extends State<ProLutExportSheet> {
                               height:
                                   LayoutConstants.darkroomSheetDragHandleHeight,
                               decoration: BoxDecoration(
-                                color:
-                                    FilmicColors.silverHalidePrimary.withValues(
-                                  alpha: LayoutConstants
-                                      .darkroomSheetDragHandleAlpha,
-                                ),
+                                color: FilmicColors.silverHalidePrimary
+                                    .withValues(
+                                      alpha: LayoutConstants
+                                          .darkroomSheetDragHandleAlpha,
+                                    ),
                                 borderRadius: BorderRadius.circular(
                                   LayoutConstants.radiusPill,
                                 ),
@@ -670,17 +666,17 @@ class _ProLutExportSheetState extends State<ProLutExportSheet> {
                                 child: Text(
                                   cleanTitle.isEmpty
                                       ? S91LutAndSpectralStrings
-                                          .proLutSheetTitle
+                                            .proLutSheetTitle
                                       : '${S91LutAndSpectralStrings.proLutSheetTitle} · $cleanTitle',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style:
-                                      FilmicTheme.microEngravedStyle.copyWith(
-                                    color: FilmicColors.silverHalidePrimary,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing:
-                                        LayoutConstants.headerLetterSpacing,
-                                  ),
+                                  style: FilmicTheme.microEngravedStyle
+                                      .copyWith(
+                                        color: FilmicColors.silverHalidePrimary,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing:
+                                            LayoutConstants.headerLetterSpacing,
+                                      ),
                                 ),
                               ),
                               Semantics(
@@ -736,10 +732,10 @@ class _ProLutExportSheetState extends State<ProLutExportSheet> {
                                 children: <Widget>[
                                   for (final space in LutInputSpace.values)
                                     _buildChoiceChip(
-                                      chipKey: S91LutAndSpectralKeys
-                                          .proLutInputSpaceChip(
-                                        space.name,
-                                      ),
+                                      chipKey:
+                                          S91LutAndSpectralKeys.proLutInputSpaceChip(
+                                            space.name,
+                                          ),
                                       label: _inputSpaceLabel(space),
                                       isSelected: _inputSpace == space,
                                       onTap: () => setState(() {
@@ -769,10 +765,10 @@ class _ProLutExportSheetState extends State<ProLutExportSheet> {
                                             for (final out
                                                 in OutputColorSpace.values)
                                               _buildChoiceChip(
-                                                chipKey: S91LutAndSpectralKeys
-                                                    .proLutOutputSpaceChip(
-                                                  out.name,
-                                                ),
+                                                chipKey:
+                                                    S91LutAndSpectralKeys.proLutOutputSpaceChip(
+                                                      out.name,
+                                                    ),
                                                 label: _outputSpaceLabel(out),
                                                 isSelected: _outputSpace == out,
                                                 onTap: () => setState(() {
@@ -786,7 +782,8 @@ class _ProLutExportSheetState extends State<ProLutExportSheet> {
                                     ),
                                   ),
                                   const SizedBox(
-                                      width: LayoutConstants.space12),
+                                    width: LayoutConstants.space12,
+                                  ),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment:
@@ -796,9 +793,9 @@ class _ProLutExportSheetState extends State<ProLutExportSheet> {
                                         _buildSectionTitle(
                                           _isHald
                                               ? S91LutAndSpectralStrings
-                                                  .proLutHaldLevelLabel
+                                                    .proLutHaldLevelLabel
                                               : S91LutAndSpectralStrings
-                                                  .proLutSizeLabel,
+                                                    .proLutSizeLabel,
                                         ),
                                         Wrap(
                                           spacing: LayoutConstants.space4,
@@ -810,10 +807,9 @@ class _ProLutExportSheetState extends State<ProLutExportSheet> {
                                                           .haldLevels)
                                                     _buildChoiceChip(
                                                       chipKey:
-                                                          S91LutAndSpectralKeys
-                                                              .proLutHaldLevelChip(
-                                                        lvl,
-                                                      ),
+                                                          S91LutAndSpectralKeys.proLutHaldLevelChip(
+                                                            lvl,
+                                                          ),
                                                       label:
                                                           'L$lvl (${lvl * lvl}³)',
                                                       isSelected:
@@ -830,10 +826,9 @@ class _ProLutExportSheetState extends State<ProLutExportSheet> {
                                                           .cubeDimensions)
                                                     _buildChoiceChip(
                                                       chipKey:
-                                                          S91LutAndSpectralKeys
-                                                              .proLutDimensionChip(
-                                                        dim,
-                                                      ),
+                                                          S91LutAndSpectralKeys.proLutDimensionChip(
+                                                            dim,
+                                                          ),
                                                       label: '$dim³',
                                                       isSelected:
                                                           _dimension == dim,
@@ -876,8 +871,9 @@ class _ProLutExportSheetState extends State<ProLutExportSheet> {
                                           overflow: TextOverflow.ellipsis,
                                           style: FilmicTheme.microEngravedStyle
                                               .copyWith(
-                                            color: FilmicColors.brassDialAccent,
-                                          ),
+                                                color: FilmicColors
+                                                    .brassDialAccent,
+                                              ),
                                         ),
                                       ),
                                     ],
@@ -902,13 +898,15 @@ class _ProLutExportSheetState extends State<ProLutExportSheet> {
                                     step:
                                         S91LutAndSpectralBounds.sdrHeadroomStep,
                                     defaultValue: 0.0,
-                                    accentColor: _sdrHeadroomStops >
+                                    accentColor:
+                                        _sdrHeadroomStops >
                                             S91LutAndSpectralBounds
                                                 .sdrHeadroomActiveEpsilon
                                         ? FilmicColors.brassDialAccent
                                         : FilmicColors.silverHalidePrimary,
-                                    formatted:
-                                        _formatHeadroom(_sdrHeadroomStops),
+                                    formatted: _formatHeadroom(
+                                      _sdrHeadroomStops,
+                                    ),
                                     formatValue: _formatHeadroom,
                                     onChanged: (v) => setState(() {
                                       _sdrHeadroomStops = v;

@@ -90,8 +90,10 @@ abstract final class FilmLabInteractiveEditTracker {
         ? mode.scrubbingDivisor.clamp(2, 8)
         : 1;
     final scaledW = (fullWidth ~/ div).clamp(1, fullWidth > 0 ? fullWidth : 1);
-    final scaledH =
-        (fullHeight ~/ div).clamp(1, fullHeight > 0 ? fullHeight : 1);
+    final scaledH = (fullHeight ~/ div).clamp(
+      1,
+      fullHeight > 0 ? fullHeight : 1,
+    );
     return (scaledW, scaledH);
   }
 
@@ -233,7 +235,8 @@ class FilmLabScrubGhostChrome extends StatelessWidget {
       ]),
       builder: (context, innerChild) {
         final isEditing = isFilmLabActivelyEditingNotifier.value;
-        final keepOpaque = stayOpaqueFor != null &&
+        final keepOpaque =
+            stayOpaqueFor != null &&
             activeFilmLabEditKindNotifier.value == stayOpaqueFor;
         final targetOpacity = isEditing && !keepOpaque
             ? LayoutConstants.filmLabScrubChromeOpacity

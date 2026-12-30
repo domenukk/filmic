@@ -11,21 +11,22 @@ void main() {
   ];
 
   test(
-      'Android leaves orientation to MainActivity, even when the size is unknown',
-      () {
-    // A Dart request here would race the native portrait lock and could replace it with
-    // SCREEN_ORIENTATION_FULL_USER on phones.
-    for (final size in <double?>[null, 0.0, 411.0, 427.0, 800.0]) {
-      expect(
-        preferredDeviceOrientationsFor(
-          platform: TargetPlatform.android,
-          isWeb: false,
-          displayShortestSideDp: size,
-        ),
-        isNull,
-      );
-    }
-  });
+    'Android leaves orientation to MainActivity, even when the size is unknown',
+    () {
+      // A Dart request here would race the native portrait lock and could replace it with
+      // SCREEN_ORIENTATION_FULL_USER on phones.
+      for (final size in <double?>[null, 0.0, 411.0, 427.0, 800.0]) {
+        expect(
+          preferredDeviceOrientationsFor(
+            platform: TargetPlatform.android,
+            isWeb: false,
+            displayShortestSideDp: size,
+          ),
+          isNull,
+        );
+      }
+    },
+  );
 
   test('iOS phones lock to portrait; tablets rotate freely', () {
     expect(

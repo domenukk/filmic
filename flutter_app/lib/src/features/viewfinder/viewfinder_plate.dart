@@ -56,13 +56,13 @@ class ViewfinderPlate extends StatelessWidget {
       LiveCameraUnavailable(:final reason) => reason,
       LiveCameraIdle() ||
       LiveCameraConnecting() ||
-      LiveCameraStreaming() =>
-        null,
+      LiveCameraStreaming() => null,
     };
     final sanitizedRawDetail = _sanitizePlateDetail(rawDetail);
     final caps = state.hardwareCapabilities;
     final sanitizedFallback = _sanitizePlateDetail(caps.fallbackReason);
-    final suppressCapabilityFallback = kind == ViewfinderPlateKind.noCamera &&
+    final suppressCapabilityFallback =
+        kind == ViewfinderPlateKind.noCamera &&
         !accessDenied &&
         sanitizedRawDetail != null &&
         sanitizedRawDetail !=
@@ -86,9 +86,9 @@ class ViewfinderPlate extends StatelessWidget {
       cameraAccessDenied: accessDenied,
       onOpenSystemSettings: accessDenied
           ? onOpenSystemSettings ??
-              (SystemSettingsLauncher.canOpenCameraPermissionSettings
-                  ? SystemSettingsLauncher.openCameraPermissionSettings
-                  : null)
+                (SystemSettingsLauncher.canOpenCameraPermissionSettings
+                    ? SystemSettingsLauncher.openCameraPermissionSettings
+                    : null)
           : null,
       safeInsets: safeInsets,
     );
@@ -202,7 +202,8 @@ class ViewfinderPlate extends StatelessWidget {
   Widget build(BuildContext context) {
     const tint = FilmicColors.seleniumSecondary;
     final sanitizedDetail = _sanitizePlateDetail(detail);
-    final isWebGpuUnavailable = kind == ViewfinderPlateKind.noCamera &&
+    final isWebGpuUnavailable =
+        kind == ViewfinderPlateKind.noCamera &&
         !cameraAccessDenied &&
         sanitizedDetail != null &&
         (sanitizedDetail == StringConstants.webGpuViewfinderUnavailableReason ||
@@ -211,47 +212,48 @@ class ViewfinderPlate extends StatelessWidget {
         kind == ViewfinderPlateKind.emptyRoll && isRollRestoring;
     final title = switch (kind) {
       ViewfinderPlateKind.connecting => StringConstants.plateConnectingTitle,
-      ViewfinderPlateKind.noCamera => cameraAccessDenied
-          ? StringConstants.plateCameraAccessOffTitle
-          : (isWebGpuUnavailable
-              ? webGpuUnavailablePlateTitle
-              : StringConstants.plateNoCameraTitle),
+      ViewfinderPlateKind.noCamera =>
+        cameraAccessDenied
+            ? StringConstants.plateCameraAccessOffTitle
+            : (isWebGpuUnavailable
+                  ? webGpuUnavailablePlateTitle
+                  : StringConstants.plateNoCameraTitle),
       ViewfinderPlateKind.waitingForFrame =>
         StringConstants.plateWaitingForFrameTitle,
-      ViewfinderPlateKind.emptyRoll => isRestoringEmptyRoll
-          ? StringConstants.plateRestoringRollTitle
-          : StringConstants.plateEmptyRollTitle,
+      ViewfinderPlateKind.emptyRoll =>
+        isRestoringEmptyRoll
+            ? StringConstants.plateRestoringRollTitle
+            : StringConstants.plateEmptyRollTitle,
     };
     final shownDetail = (isRestoringEmptyRoll || isWebGpuUnavailable)
         ? null
         : (_isInformativeDetail(sanitizedDetail, title, kind: kind)
-            ? sanitizedDetail
-            : (kind == ViewfinderPlateKind.emptyRoll
-                ? StringConstants.plateEmptyRollDetail
-                : null));
+              ? sanitizedDetail
+              : (kind == ViewfinderPlateKind.emptyRoll
+                    ? StringConstants.plateEmptyRollDetail
+                    : null));
 
     final retry = onRetry;
     final importPhoto = isRestoringEmptyRoll ? null : onImportPhoto;
     final openDarkroom = isRestoringEmptyRoll ? null : onOpenDarkroom;
     final openSystemSettings = cameraAccessDenied ? onOpenSystemSettings : null;
     final showBenchHint = kDebugMode && onOpenSettings != null;
-    final showNoCameraActions = kind == ViewfinderPlateKind.noCamera &&
+    final showNoCameraActions =
+        kind == ViewfinderPlateKind.noCamera &&
         (retry != null ||
             importPhoto != null ||
             openDarkroom != null ||
             openSystemSettings != null ||
             showBenchHint);
-    final showActions = showNoCameraActions ||
+    final showActions =
+        showNoCameraActions ||
         (kind == ViewfinderPlateKind.emptyRoll && importPhoto != null);
 
     return ColoredBox(
       color: FilmicColors.obsidianChassis,
       child: RepaintBoundary(
         child: CustomPaint(
-          painter: _PlateBracketPainter(
-            color: tint,
-            safeInsets: safeInsets,
-          ),
+          painter: _PlateBracketPainter(color: tint, safeInsets: safeInsets),
           // Actions sit right under the message (not pinned to the bottom
           // edge), so overlays docked at the bottom of wide/landscape layouts
           // can never cover them.
@@ -319,11 +321,7 @@ class ViewfinderPlate extends StatelessWidget {
     );
   }
 
-  Widget _buildPlateContent(
-    Color tint,
-    String title,
-    String? shownDetail,
-  ) {
+  Widget _buildPlateContent(Color tint, String title, String? shownDetail) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -455,8 +453,9 @@ class ViewfinderPlate extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: FilmicColors.matteElevatedSurface,
-                  borderRadius:
-                      BorderRadius.circular(LayoutConstants.radiusPill),
+                  borderRadius: BorderRadius.circular(
+                    LayoutConstants.radiusPill,
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,

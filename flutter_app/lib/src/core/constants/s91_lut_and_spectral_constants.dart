@@ -12,14 +12,17 @@ abstract final class S91LutAndSpectralKeys {
       Key('s91_negative_profile_$profileName');
   static Key printPaperPill(String paperName) =>
       Key('s91_print_paper_$paperName');
-  static const Key enlargerPaperContrastDial =
-      Key('s91_enlarger_paper_contrast_dial');
-  static const Key enlargerPrintGlareDial =
-      Key('s91_enlarger_print_glare_dial');
+  static const Key enlargerPaperContrastDial = Key(
+    's91_enlarger_paper_contrast_dial',
+  );
+  static const Key enlargerPrintGlareDial = Key(
+    's91_enlarger_print_glare_dial',
+  );
 
   // Pre-halation highlight boost
-  static const Key halationHighlightBoostDial =
-      Key('s91_halation_highlight_boost_dial');
+  static const Key halationHighlightBoostDial = Key(
+    's91_halation_highlight_boost_dial',
+  );
 
   // Pro LUT Export trigger & sheet controls
   static const Key proLutExportButton = Key('s91_pro_lut_export_button');
@@ -34,8 +37,9 @@ abstract final class S91LutAndSpectralKeys {
       Key('s91_pro_lut_output_$spaceName');
   static Key proLutDimensionChip(int dim) => Key('s91_pro_lut_dim_$dim');
   static Key proLutHaldLevelChip(int level) => Key('s91_pro_lut_hald_$level');
-  static const Key proLutLumixHeaderToggle =
-      Key('s91_pro_lut_lumix_header_toggle');
+  static const Key proLutLumixHeaderToggle = Key(
+    's91_pro_lut_lumix_header_toggle',
+  );
   static const Key proLutSdrHeadroomDial = Key('s91_pro_lut_sdr_headroom_dial');
   static const Key proLutRunQaToggle = Key('s91_pro_lut_run_qa_toggle');
   static const Key proLutSubmitButton = Key('s91_pro_lut_submit_button');

@@ -112,7 +112,8 @@ void main() {
         for (final stock in FilmStockId.values) {
           final stockRecipe = bridge.presetForStock(stock).recipe;
           final extracted = stockRecipe.extractFilmSim(
-              defaultNeutral: bridge.defaultRecipe());
+            defaultNeutral: bridge.defaultRecipe(),
+          );
           expect(
             extracted.defaultExposureEv,
             closeTo(stockRecipe.defaultExposureEv, _eps),
@@ -137,18 +138,21 @@ void main() {
         }
 
         // Dialing NostalgicSun (+0.24 EV) explicitly back to 0.0 EV preserves 0.0 EV!
-        final nostalgic =
-            bridge.presetForStock(FilmStockId.nostalgicSun).recipe;
+        final nostalgic = bridge
+            .presetForStock(FilmStockId.nostalgicSun)
+            .recipe;
         final dialedZero = nostalgic.copyWith(exposureCompensation: 0.0);
-        final extractedZero =
-            dialedZero.extractFilmSim(defaultNeutral: bridge.defaultRecipe());
+        final extractedZero = dialedZero.extractFilmSim(
+          defaultNeutral: bridge.defaultRecipe(),
+        );
         expect(extractedZero.defaultExposureEv, closeTo(0.0, _eps));
         expect(extractedZero.exposureCompensation, closeTo(0.0, _eps));
 
         // Non-finite exposureCompensation falls back to defaultExposureEv (+0.24 EV).
         final nanEv = nostalgic.copyWith(exposureCompensation: double.nan);
-        final extractedNan =
-            nanEv.extractFilmSim(defaultNeutral: bridge.defaultRecipe());
+        final extractedNan = nanEv.extractFilmSim(
+          defaultNeutral: bridge.defaultRecipe(),
+        );
         expect(
           extractedNan.defaultExposureEv,
           closeTo(_nostalgicDefaultEv, _eps),
@@ -168,8 +172,9 @@ void main() {
           shadowLift: _rawShadowLift,
           denoiseLuma: _rawLumaDenoise,
         );
-        final extractedExtreme =
-            extremePhoto.extractFilmSim(defaultNeutral: bridge.defaultRecipe());
+        final extractedExtreme = extremePhoto.extractFilmSim(
+          defaultNeutral: bridge.defaultRecipe(),
+        );
         expect(
           extractedExtreme.defaultExposureEv,
           closeTo(AppConstants.maxDefaultExposureEv, _eps),
@@ -192,8 +197,9 @@ void main() {
         // applyFilmSimPreservingRawDevelop: unedited stock EV adopts new stock default EV,
         // while explicit per-shot EV & manual WB overrides are preserved!
         final chrome = bridge.presetForStock(FilmStockId.chrome64).recipe;
-        final uneditedSwitched =
-            chrome.applyFilmSimPreservingRawDevelop(nostalgic);
+        final uneditedSwitched = chrome.applyFilmSimPreservingRawDevelop(
+          nostalgic,
+        );
         expect(
           uneditedSwitched.exposureCompensation,
           closeTo(_kodachromeDefaultEv, _eps),
@@ -202,10 +208,7 @@ void main() {
           uneditedSwitched.defaultExposureEv,
           closeTo(_kodachromeDefaultEv, _eps),
         );
-        expect(
-          uneditedSwitched.awbShiftKelvin,
-          closeTo(_chrome64ShiftK, _eps),
-        );
+        expect(uneditedSwitched.awbShiftKelvin, closeTo(_chrome64ShiftK, _eps));
 
         final manuallyEditedRaw = nostalgic.copyWith(
           smartAwb: false,
@@ -214,8 +217,9 @@ void main() {
           exposureCompensation: _manualEvOverride,
           shadowLift: _rawShadowLift,
         );
-        final overriddenSwitched =
-            chrome.applyFilmSimPreservingRawDevelop(manuallyEditedRaw);
+        final overriddenSwitched = chrome.applyFilmSimPreservingRawDevelop(
+          manuallyEditedRaw,
+        );
         expect(overriddenSwitched.smartAwb, isFalse);
         expect(
           overriddenSwitched.temperature,
@@ -235,8 +239,7 @@ void main() {
     );
   });
 
-  group('2. Manual Override State Machine, Dials, TopTelemetryPlate & Scopes',
-      () {
+  group('2. Manual Override State Machine, Dials, TopTelemetryPlate & Scopes', () {
     test(
       'stock & saved-recipe switches adopt defaultExposureEv + AWB shift when un-overridden, preserve manual overrides, and clear overrides on reset',
       () async {
@@ -249,8 +252,9 @@ void main() {
         );
         addTearDown(container.dispose);
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         FilmicStudioState readState() =>
             container.read(filmicStudioControllerProvider);
@@ -356,11 +360,11 @@ void main() {
         // Save a custom Film Sim with +0.67 EV and +350K shift, switch away, and load it back!
         controller.updateRecipe(
           readState().activeRecipe.copyWith(
-                name: 'Warm Slide +0.67',
-                exposureCompensation: _savedPresetDefaultEv,
-                awbShiftKelvin: _savedPresetShiftK,
-                awbShiftTint: _savedPresetShiftTint,
-              ),
+            name: 'Warm Slide +0.67',
+            exposureCompensation: _savedPresetDefaultEv,
+            awbShiftKelvin: _savedPresetShiftK,
+            awbShiftTint: _savedPresetShiftTint,
+          ),
         );
         controller.saveActiveRecipeAsFilmicFile(
           customName: 'Warm Slide +0.67',
@@ -370,9 +374,9 @@ void main() {
         expect(readState().hasManualEvOverride, isFalse);
         expect(readState().hasManualWbOverride, isFalse);
 
-        final savedEntry = readState()
-            .savedFilmicRecipes
-            .firstWhere((e) => e.recipe.name == 'Warm Slide +0.67');
+        final savedEntry = readState().savedFilmicRecipes.firstWhere(
+          (e) => e.recipe.name == 'Warm Slide +0.67',
+        );
         controller.loadSavedFilmicRecipe(savedEntry);
         expect(
           readState().activeRecipe.exposureCompensation,
@@ -425,10 +429,7 @@ void main() {
           find.byKey(FilmicViewfinderKeys.resetExposureBiasBadgeButton),
           findsNothing,
         );
-        expect(
-          evPillText.style?.color,
-          equals(FilmicColors.seleniumSecondary),
-        );
+        expect(evPillText.style?.color, equals(FilmicColors.seleniumSecondary));
 
         controller.selectFilmStock(FilmStockId.chrome64);
         await tester.pump(_settleDuration);
@@ -607,9 +608,9 @@ void main() {
         final container = createTestContainer();
         addTearDown(container.dispose);
         await selectCalibrationBench(container);
-        final controller = container
-            .read(filmicStudioControllerProvider.notifier)
-          ..selectWorkspace(WorkspaceTab.filmLab);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        )..selectWorkspace(WorkspaceTab.filmLab);
 
         await tester.pumpWidget(
           UncontrolledProviderScope(
@@ -689,8 +690,9 @@ void main() {
         expect(find.byType(CrossProcessSelectorRow), findsOneWidget);
         expect(find.byType(BleachBypassSelectorRow), findsOneWidget);
         expect(find.byType(EmulsionCouplerAndScanSection), findsOneWidget);
-        final fxRow =
-            find.byKey(const Key('s92_chemistry_special_effects_disclosure'));
+        final fxRow = find.byKey(
+          const Key('s92_chemistry_special_effects_disclosure'),
+        );
         await tester.ensureVisible(fxRow);
         await tester.tap(fxRow);
         await tester.pump(_settleDuration);
@@ -722,7 +724,9 @@ void main() {
         );
         expect(find.text('Color Matrix'), findsNothing);
         expect(
-            find.byKey(const Key('raw_dial_capture_detail')), findsOneWidget);
+          find.byKey(const Key('raw_dial_capture_detail')),
+          findsOneWidget,
+        );
         expect(
           find.byKey(const Key('chemistry_dial_edge_acutance')),
           findsOneWidget,
@@ -756,9 +760,9 @@ void main() {
         final container = createTestContainer();
         addTearDown(container.dispose);
         await selectCalibrationBench(container);
-        final controller = container
-            .read(filmicStudioControllerProvider.notifier)
-          ..setGpsTaggingMode(GpsTaggingMode.off);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        )..setGpsTaggingMode(GpsTaggingMode.off);
 
         await tester.runAsync(() async {
           await controller.triggerShutterCapture();
@@ -784,19 +788,18 @@ void main() {
 
         // ScopesHudPanel MUST sit strictly ABOVE RawMetadataInspector, FilmSim row, and collapsed metadata!
         final scopesTopY = tester.getTopLeft(find.byType(ScopesHudPanel)).dy;
-        final inspectorTopY =
-            tester.getTopLeft(find.byType(RawMetadataInspector)).dy;
-        final filmSimTopY =
-            tester.getTopLeft(find.byType(DarkroomFilmSimQuickEditor)).dy;
+        final inspectorTopY = tester
+            .getTopLeft(find.byType(RawMetadataInspector))
+            .dy;
+        final filmSimTopY = tester
+            .getTopLeft(find.byType(DarkroomFilmSimQuickEditor))
+            .dy;
         expect(scopesTopY, lessThan(inspectorTopY));
         expect(inspectorTopY, lessThan(filmSimTopY));
 
         // Duplicate Push/Pull pills, Frame picker, and Fine-Tune text pill are gone!
         expect(find.byType(DarkroomFrameStyleBar), findsNothing);
-        expect(
-          find.text('Fine-Tune'),
-          findsNothing,
-        );
+        expect(find.text('Fine-Tune'), findsNothing);
 
         // Empty caption + untagged location start collapsed in 1-line summary row, expanding inline on tap!
         expect(

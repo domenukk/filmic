@@ -106,9 +106,9 @@ final class _EdgeMockCameraService extends CrossPlatformCameraService {
 
   @override
   LiveStreamState get liveStreamState => LiveStreamState(
-        started: streaming,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
+    started: streaming,
+    previewRenderMode: PreviewRenderMode.engineFrameStream,
+  );
 
   @override
   Stream<CapturedRgbCameraFrame> get previewFrames => _previewController.stream;
@@ -116,16 +116,14 @@ final class _EdgeMockCameraService extends CrossPlatformCameraService {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      capabilities;
+  }) async => capabilities;
 
   @override
   Future<bool> enableLiveCamera({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      streaming;
+  }) async => streaming;
 
   @override
   Future<bool> setZoomFactor(double zoomFactor) async => true;
@@ -133,8 +131,7 @@ final class _EdgeMockCameraService extends CrossPlatformCameraService {
   @override
   Future<HardwareCameraPhotoPayload?> captureStillPhoto(
     HardwareCaptureRequest request,
-  ) async =>
-      nextStillPayload;
+  ) async => nextStillPayload;
 
   @override
   void dispose() {
@@ -246,12 +243,11 @@ final class _FlatMemoryCaptureRollBlobs implements CaptureRollBlobs {
   String describe(String key) => '$_testMemoryBlobPrefix$key';
 
   @override
-  Future<Set<String>> topLevelNames() => SynchronousFuture<Set<String>>(
-        <String>{
-          for (final key in _entries.keys)
-            key.split(StorageConstants.rollKeySeparator).first,
-        },
-      );
+  Future<Set<String>> topLevelNames() =>
+      SynchronousFuture<Set<String>>(<String>{
+        for (final key in _entries.keys)
+          key.split(StorageConstants.rollKeySeparator).first,
+      });
 }
 
 /// Spy [FilmicBridgeService] recording every `.cube` LUT string parsed into Rust.
@@ -294,19 +290,18 @@ final class _GatedDevelopWorker implements FilmicCaptureWorker {
     required double prevPeakSharpness,
     required double prevSharpness,
     required double dialDeltaM,
-  }) =>
-      _delegate.developLiveViewfinderFrame(
-        rgbBytes: rgbBytes,
-        width: width,
-        height: height,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-        computeRangefinder: computeRangefinder,
-        prevPeakSharpness: prevPeakSharpness,
-        prevSharpness: prevSharpness,
-        dialDeltaM: dialDeltaM,
-      );
+  }) => _delegate.developLiveViewfinderFrame(
+    rgbBytes: rgbBytes,
+    width: width,
+    height: height,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+    computeRangefinder: computeRangefinder,
+    prevPeakSharpness: prevPeakSharpness,
+    prevSharpness: prevSharpness,
+    dialDeltaM: dialDeltaM,
+  );
 
   @override
   Future<SyntheticRawCaptureOutput> captureSyntheticRawDng({
@@ -318,17 +313,16 @@ final class _GatedDevelopWorker implements FilmicCaptureWorker {
     required double focusDistanceM,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticRawDng(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticRawDng(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> captureSyntheticFilmJpeg({
@@ -341,18 +335,17 @@ final class _GatedDevelopWorker implements FilmicCaptureWorker {
     required double timeSec,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticFilmJpeg(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        timeSec: timeSec,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticFilmJpeg(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    timeSec: timeSec,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticBurstStack({
@@ -364,17 +357,16 @@ final class _GatedDevelopWorker implements FilmicCaptureWorker {
     required double focusDistanceM,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticBurstStack(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticBurstStack(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticBracketHdr({
@@ -385,16 +377,15 @@ final class _GatedDevelopWorker implements FilmicCaptureWorker {
     required double focusDistanceM,
     required FilmRecipe hdrRecipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticBracketHdr(
-        scene: scene,
-        width: width,
-        height: height,
-        baseShutterSpeedS: baseShutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        hdrRecipe: hdrRecipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticBracketHdr(
+    scene: scene,
+    width: width,
+    height: height,
+    baseShutterSpeedS: baseShutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    hdrRecipe: hdrRecipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticMultiExposurePass2({
@@ -408,19 +399,18 @@ final class _GatedDevelopWorker implements FilmicCaptureWorker {
     required double focusDistanceM,
     required FilmRecipe compositeRecipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticMultiExposurePass2(
-        scene: scene,
-        width: width,
-        height: height,
-        pass1Iso: pass1Iso,
-        pass1ShutterSpeedS: pass1ShutterSpeedS,
-        pass2Iso: pass2Iso,
-        pass2ShutterSpeedS: pass2ShutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        compositeRecipe: compositeRecipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticMultiExposurePass2(
+    scene: scene,
+    width: width,
+    height: height,
+    pass1Iso: pass1Iso,
+    pass1ShutterSpeedS: pass1ShutterSpeedS,
+    pass2Iso: pass2Iso,
+    pass2ShutterSpeedS: pass2ShutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    compositeRecipe: compositeRecipe,
+    stockId: stockId,
+  );
 
   @override
   Future<InMemoryRawCaptureOutput> developInMemoryRawOrDng({
@@ -457,13 +447,12 @@ final class _GatedDevelopWorker implements FilmicCaptureWorker {
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     int jpegQuality = AppConstants.defaultJpegQuality,
-  }) =>
-      _delegate.developEncodedPhoto(
-        encodedBytes: encodedBytes,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-      );
+  }) => _delegate.developEncodedPhoto(
+    encodedBytes: encodedBytes,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> developDngFileBytes({
@@ -471,13 +460,12 @@ final class _GatedDevelopWorker implements FilmicCaptureWorker {
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     int jpegQuality = AppConstants.defaultJpegQuality,
-  }) =>
-      _delegate.developDngFileBytes(
-        dngBytes: dngBytes,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-      );
+  }) => _delegate.developDngFileBytes(
+    dngBytes: dngBytes,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+  );
 }
 
 File _stageCaptureCacheFile(
@@ -496,11 +484,11 @@ File _stageCaptureCacheFile(
 }
 
 File _pendingIndexFile(StorageLocations locations) => File(
-      joinStoragePath(
-        locations.rollDir,
-        StorageConstants.pendingCapturesIndexFileName,
-      ),
-    );
+  joinStoragePath(
+    locations.rollDir,
+    StorageConstants.pendingCapturesIndexFileName,
+  ),
+);
 
 List<File> _listPendingFiles(StorageLocations locations) {
   final dir = Directory(
@@ -515,9 +503,8 @@ List<File> _listPendingFiles(StorageLocations locations) {
       .toList(growable: false);
 }
 
-Future<void> _unawaitedLogged(Future<void> future) => future.catchError((
-      Object err,
-    ) {
+Future<void> _unawaitedLogged(Future<void> future) =>
+    future.catchError((Object err) {
       debugPrint('s92_8_edge_cases_test observed error: $err');
     });
 
@@ -596,8 +583,11 @@ Future<void> _seedOnePersistedFrame(
       ..debugClockNow = () => _testT0Utc;
     await ctrl.connectLiveCamera();
     ctrl.selectFilmStock(stockId);
-    final seedFile =
-        _stageCaptureCacheFile(locations, 'seed_frm1.dng', dngBytes);
+    final seedFile = _stageCaptureCacheFile(
+      locations,
+      'seed_frm1.dng',
+      dngBytes,
+    );
     mockCam.nextStillPayload = HardwareCameraPhotoPayload(
       tier: HardwareCameraCaptureTier.hardwareRaw16Dng,
       negatives: <CapturedNegative>[
@@ -688,8 +678,9 @@ void main() {
         gatedBlobs.rollIndexReadGate.complete();
         await Future<void>.delayed(_testSettleDelay);
 
-        final midRoll =
-            container.read(filmicStudioControllerProvider).capturedRoll;
+        final midRoll = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(midRoll, hasLength(1));
         expect(midRoll.single.id, equals(_testFrame1Id));
         expect(midRoll.single.isDeveloping, isFalse);
@@ -698,11 +689,13 @@ void main() {
         gatedBlobs.pendingIndexWriteRelease.complete();
         await Future<void>.delayed(_testSettleDelay);
 
-        final queuedRoll =
-            container.read(filmicStudioControllerProvider).capturedRoll;
+        final queuedRoll = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(queuedRoll, hasLength(2));
-        final provisional =
-            queuedRoll.where((r) => r.id == _testFrame2Id).single;
+        final provisional = queuedRoll
+            .where((r) => r.id == _testFrame2Id)
+            .single;
         expect(provisional.isDeveloping, isTrue);
         expect(provisional.stockPreset.id, equals(FilmStockId.classicBw));
 
@@ -808,8 +801,9 @@ void main() {
         final reopen = createTestContainer(locations: locations);
         final reopenCtrl = reopen.read(filmicStudioControllerProvider.notifier);
         await reopenCtrl.waitForPendingCaptureFlushes();
-        final reopenedRoll =
-            reopen.read(filmicStudioControllerProvider).capturedRoll;
+        final reopenedRoll = reopen
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(reopenedRoll, hasLength(1));
         expect(reopenedRoll.single.id, equals(_testFrame1Id));
       },
@@ -856,8 +850,9 @@ void main() {
           committingFrameId: null,
         );
         _pendingIndexFile(damagedLocations).writeAsBytesSync(
-          PendingPhotoCaptureIndexCodec.encode(
-              <PendingPhotoCaptureEntry>[entry]),
+          PendingPhotoCaptureIndexCodec.encode(<PendingPhotoCaptureEntry>[
+            entry,
+          ]),
         );
 
         final reportedErrors = <FlutterErrorDetails>[];
@@ -884,20 +879,22 @@ void main() {
 
         // Case B: Unindexed roll/FRM-0001/ directory with no roll_index.json.
         final unindexedLocations = createTestStorageLocations();
-        final unindexedNegative = File(
-          joinStoragePath(
-            joinStoragePath(unindexedLocations.rollDir, _testFrame1Id),
-            StorageConstants.rollNegativeFileName,
-          ),
-        )
-          ..createSync(recursive: true)
-          ..writeAsBytesSync(sentinelBytes);
+        final unindexedNegative =
+            File(
+                joinStoragePath(
+                  joinStoragePath(unindexedLocations.rollDir, _testFrame1Id),
+                  StorageConstants.rollNegativeFileName,
+                ),
+              )
+              ..createSync(recursive: true)
+              ..writeAsBytesSync(sentinelBytes);
         File(joinStoragePath(unindexedLocations.rollDir, inputKey))
           ..createSync(recursive: true)
           ..writeAsBytesSync(syntheticDngBytes);
         _pendingIndexFile(unindexedLocations).writeAsBytesSync(
-          PendingPhotoCaptureIndexCodec.encode(
-              <PendingPhotoCaptureEntry>[entry]),
+          PendingPhotoCaptureIndexCodec.encode(<PendingPhotoCaptureEntry>[
+            entry,
+          ]),
         );
 
         final containerB = createTestContainer(locations: unindexedLocations);
@@ -994,9 +991,9 @@ void main() {
           isInMemoryTiff: true,
         );
         _pendingIndexFile(locationsA).writeAsBytesSync(
-          PendingPhotoCaptureIndexCodec.encode(
-            <PendingPhotoCaptureEntry>[pendingA],
-          ),
+          PendingPhotoCaptureIndexCodec.encode(<PendingPhotoCaptureEntry>[
+            pendingA,
+          ]),
         );
 
         final spyBridgeA = _SpyLutBridge();
@@ -1013,17 +1010,11 @@ void main() {
         final ctrlA = containerA.read(filmicStudioControllerProvider.notifier);
         await gatedWorkerA.developEntered.future;
 
-        expect(
-          spyBridgeA.parsedCubeTexts.last,
-          contains(_testLutAlphaTitle),
-        );
+        expect(spyBridgeA.parsedCubeTexts.last, contains(_testLutAlphaTitle));
 
         // User selects LUT Beta concurrently while recovery is still in-flight.
         await ctrlA.applySavedCubeLut(lutB);
-        expect(
-          spyBridgeA.parsedCubeTexts.last,
-          contains(_testLutBetaTitle),
-        );
+        expect(spyBridgeA.parsedCubeTexts.last, contains(_testLutBetaTitle));
 
         gatedWorkerA.developRelease.complete();
         await ctrlA.waitForPendingCaptureFlushes();
@@ -1032,10 +1023,7 @@ void main() {
         expect(stateA.capturedRoll, hasLength(1));
         expect(stateA.capturedRoll.single.isDeveloping, isFalse);
         expect(stateA.activeSavedCubeLutId, equals(lutB.id));
-        expect(
-          spyBridgeA.parsedCubeTexts.last,
-          contains(_testLutBetaTitle),
-        );
+        expect(spyBridgeA.parsedCubeTexts.last, contains(_testLutBetaTitle));
 
         // Case B: User enters Film Lab grading an existing photo while recovery is mid-develop.
         final locationsB = createTestStorageLocations();
@@ -1067,9 +1055,9 @@ void main() {
           createdAtEpochMs: _testT1Utc.millisecondsSinceEpoch,
         );
         _pendingIndexFile(locationsB).writeAsBytesSync(
-          PendingPhotoCaptureIndexCodec.encode(
-            <PendingPhotoCaptureEntry>[pendingB],
-          ),
+          PendingPhotoCaptureIndexCodec.encode(<PendingPhotoCaptureEntry>[
+            pendingB,
+          ]),
         );
 
         final spyBridgeB = _SpyLutBridge();

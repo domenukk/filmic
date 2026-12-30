@@ -5,7 +5,8 @@ part of 'capture_roll_payload_io.dart';
 extension CaptureRollPayloadReadsIoX on CaptureRollPayloadIo {
   /// Loads the compact graded `preview.jpg` (falling back to legacy `preview.bmp`) of [frameId].
   Future<Uint8List?> readPreview(String frameId, {String? preferredKey}) {
-    final primaryKey = preferredKey ??
+    final primaryKey =
+        preferredKey ??
         '$frameId${StorageConstants.rollKeySeparator}${StorageConstants.rollPreviewJpegFileName}';
     return _blobs.read(primaryKey).then((bytes) {
       if (bytes != null && bytes.isNotEmpty) {
@@ -21,10 +22,7 @@ extension CaptureRollPayloadReadsIoX on CaptureRollPayloadIo {
   }
 
   /// Loads the full-resolution developed photo (`developed.jpg`, `developed.webp`, or `developed.jxl`) of [frameId].
-  Future<Uint8List> readDevelopedJpeg(
-    String frameId, {
-    String? preferredKey,
-  }) {
+  Future<Uint8List> readDevelopedJpeg(String frameId, {String? preferredKey}) {
     final jpgKey =
         '$frameId${StorageConstants.rollKeySeparator}${StorageConstants.rollDevelopedFileName}';
     final webpKey =
@@ -32,17 +30,21 @@ extension CaptureRollPayloadReadsIoX on CaptureRollPayloadIo {
     final jxlKey =
         '$frameId${StorageConstants.rollKeySeparator}${StorageConstants.rollDevelopedJxlFileName}';
     final firstKey = preferredKey ?? jpgKey;
-    final candidates =
-        <String>{firstKey, jpgKey, webpKey, jxlKey}.toList(growable: false);
+    final candidates = <String>{
+      firstKey,
+      jpgKey,
+      webpKey,
+      jxlKey,
+    }.toList(growable: false);
     Future<Uint8List> probeAt(int index) {
       if (index >= candidates.length) {
         throw StateError(
           '${CaptureRollPayloadIo._disappearedPrefix}$firstKey${CaptureRollPayloadIo._disappearedSuffix}',
         );
       }
-      return _blobs.read(candidates[index]).then(
-            (bytes) => bytes ?? probeAt(index + 1),
-          );
+      return _blobs
+          .read(candidates[index])
+          .then((bytes) => bytes ?? probeAt(index + 1));
     }
 
     return probeAt(0);
@@ -102,39 +104,44 @@ extension CaptureRollPayloadReadsIoX on CaptureRollPayloadIo {
     var settled = false;
     var registered = false;
     late final Future<Uint8List> future;
-    future = _blobs.read(jpgKey).then<Uint8List>((jpgBytes) {
-      if (jpgBytes != null && jpgBytes.isNotEmpty) {
-        return jpgBytes;
-      }
-      return _blobs.read(legacyBmpKey).then<Uint8List>((bmpBytes) {
-        if (bmpBytes != null && bmpBytes.isNotEmpty) {
-          return bmpBytes;
-        }
-        return _generateUngradedPreviewOnDemand(
-          frameId,
-          negativeKey: negativeKey,
-          originalJpegKey: originalJpegKey,
-          rawOwnerId: rawOwnerId,
-          isRawOnly: isRawOnly,
-        );
-      });
-    }).then<Uint8List>((bytes) {
-      if (bytes.isNotEmpty &&
-          (cache.frameGenerations[frameId] ?? 0) == readGeneration) {
-        cache.lru
-          ..remove(cacheKey)
-          ..[cacheKey] = bytes;
-        while (cache.lru.length > LayoutConstants.ungradedPreviewLruCapacity) {
-          cache.lru.remove(cache.lru.keys.first);
-        }
-      }
-      return bytes;
-    }).whenComplete(() {
-      settled = true;
-      if (registered && identical(cache.inFlight[cacheKey], future)) {
-        cache.inFlight.remove(cacheKey);
-      }
-    });
+    future = _blobs
+        .read(jpgKey)
+        .then<Uint8List>((jpgBytes) {
+          if (jpgBytes != null && jpgBytes.isNotEmpty) {
+            return jpgBytes;
+          }
+          return _blobs.read(legacyBmpKey).then<Uint8List>((bmpBytes) {
+            if (bmpBytes != null && bmpBytes.isNotEmpty) {
+              return bmpBytes;
+            }
+            return _generateUngradedPreviewOnDemand(
+              frameId,
+              negativeKey: negativeKey,
+              originalJpegKey: originalJpegKey,
+              rawOwnerId: rawOwnerId,
+              isRawOnly: isRawOnly,
+            );
+          });
+        })
+        .then<Uint8List>((bytes) {
+          if (bytes.isNotEmpty &&
+              (cache.frameGenerations[frameId] ?? 0) == readGeneration) {
+            cache.lru
+              ..remove(cacheKey)
+              ..[cacheKey] = bytes;
+            while (cache.lru.length >
+                LayoutConstants.ungradedPreviewLruCapacity) {
+              cache.lru.remove(cache.lru.keys.first);
+            }
+          }
+          return bytes;
+        })
+        .whenComplete(() {
+          settled = true;
+          if (registered && identical(cache.inFlight[cacheKey], future)) {
+            cache.inFlight.remove(cacheKey);
+          }
+        });
     if (!settled) {
       cache.inFlight[cacheKey] = future;
       registered = true;
@@ -196,8 +203,9 @@ extension CaptureRollPayloadReadsIoX on CaptureRollPayloadIo {
               return neutral.ungradedBmpBytes;
             }
             if (isRawOnly) {
-              return readPreview(frameId)
-                  .then((bytes) => bytes ?? Uint8List(0));
+              return readPreview(
+                frameId,
+              ).then((bytes) => bytes ?? Uint8List(0));
             }
             return readDevelopedJpeg(frameId);
           });
@@ -217,8 +225,9 @@ extension CaptureRollPayloadReadsIoX on CaptureRollPayloadIo {
     String? preferredKey,
     String? rawOwnerId,
   }) {
-    final primaryOwner =
-        (rawOwnerId != null && rawOwnerId.isNotEmpty) ? rawOwnerId : frameId;
+    final primaryOwner = (rawOwnerId != null && rawOwnerId.isNotEmpty)
+        ? rawOwnerId
+        : frameId;
     final primaryKey =
         preferredKey ?? CaptureRollPayloadIo.negativeBlobKey(primaryOwner);
     return _blobs.read(primaryKey).then((bytes) {
@@ -242,8 +251,9 @@ extension CaptureRollPayloadReadsIoX on CaptureRollPayloadIo {
     String? preferredKey,
     String? rawOwnerId,
   }) {
-    final primaryOwner =
-        (rawOwnerId != null && rawOwnerId.isNotEmpty) ? rawOwnerId : frameId;
+    final primaryOwner = (rawOwnerId != null && rawOwnerId.isNotEmpty)
+        ? rawOwnerId
+        : frameId;
     final primaryKey =
         preferredKey ?? CaptureRollStackIoX.originalJpegBlobKey(primaryOwner);
     return _blobs.read(primaryKey).then((bytes) {
@@ -263,7 +273,7 @@ extension CaptureRollPayloadReadsIoX on CaptureRollPayloadIo {
   /// Resolves the storage paths for [frameId]'s developed photo, DNG negative,
   /// and original JPEG when backed by filesystem storage.
   ({String jpegPath, String? dngPath, String? originalJpegPath})
-      describeFramePaths(
+  describeFramePaths(
     String frameId, {
     required bool hasNegative,
     bool hasOriginalJpeg = false,
@@ -280,18 +290,22 @@ extension CaptureRollPayloadReadsIoX on CaptureRollPayloadIo {
       photoFormat: photoFormat,
       rawOwnerId: rawOwnerId,
     );
-    final effectiveDevKey = indexedDevelopedKey ??
+    final effectiveDevKey =
+        indexedDevelopedKey ??
         files.developed ??
         '$frameId${StorageConstants.rollKeySeparator}${StorageConstants.rollDevelopedFileName}';
-    final effectiveNegKey =
-        hasNegative ? (indexedNegativeKey ?? files.negative) : null;
+    final effectiveNegKey = hasNegative
+        ? (indexedNegativeKey ?? files.negative)
+        : null;
     final effectiveOrigKey = indexedOriginalJpegKey ?? files.originalJpeg;
     return (
       jpegPath: _blobs.describe(effectiveDevKey),
-      dngPath:
-          effectiveNegKey != null ? _blobs.describe(effectiveNegKey) : null,
-      originalJpegPath:
-          effectiveOrigKey != null ? _blobs.describe(effectiveOrigKey) : null,
+      dngPath: effectiveNegKey != null
+          ? _blobs.describe(effectiveNegKey)
+          : null,
+      originalJpegPath: effectiveOrigKey != null
+          ? _blobs.describe(effectiveOrigKey)
+          : null,
     );
   }
 }

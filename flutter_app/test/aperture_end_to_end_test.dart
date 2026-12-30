@@ -22,8 +22,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'test_support.dart';
 
-const MethodChannel _cameraChannel =
-    MethodChannel(HardwareCameraChannelName.methods);
+const MethodChannel _cameraChannel = MethodChannel(
+  HardwareCameraChannelName.methods,
+);
 
 /// Builds a valid JPEG carrying a Little-Endian TIFF/EXIF `APP1` segment with
 /// `Make`, `Model`, `FNumber`, `ISOSpeedRatings`, `ExposureTime`,
@@ -81,9 +82,23 @@ Uint8List _injectExifApp1IntoJpeg({
   tiff.setUint16(ifd0Offset, ifd0Entries, Endian.little);
   var p = ifd0Offset + 2;
   p = _writeIfdEntry(
-      tiff, p, 0x010F, 2, makeBytes.length, makeOff.$1, makeBytes);
+    tiff,
+    p,
+    0x010F,
+    2,
+    makeBytes.length,
+    makeOff.$1,
+    makeBytes,
+  );
   p = _writeIfdEntry(
-      tiff, p, 0x0110, 2, modelBytes.length, modelOff.$1, modelBytes);
+    tiff,
+    p,
+    0x0110,
+    2,
+    modelBytes.length,
+    modelOff.$1,
+    modelBytes,
+  );
   p = _writeIfdScalar(tiff, p, 0x8769, 4, 1, exifIfdOffset);
   tiff.setUint32(p, 0, Endian.little);
 
@@ -115,7 +130,8 @@ Uint8List _injectExifApp1IntoJpeg({
     final marker = baseJpeg[pos + 1];
     if (marker == 0xDA) break;
     final segLen = (baseJpeg[pos + 2] << 8) | baseJpeg[pos + 3];
-    final isExifApp1 = marker == 0xE1 &&
+    final isExifApp1 =
+        marker == 0xE1 &&
         segLen >= 8 &&
         baseJpeg[pos + 4] == 0x45 &&
         baseJpeg[pos + 5] == 0x78;
@@ -154,7 +170,13 @@ int _writeIfdEntry(
 }
 
 int _writeIfdScalar(
-    ByteData tiff, int pos, int tag, int type, int count, int value) {
+  ByteData tiff,
+  int pos,
+  int tag,
+  int type,
+  int count,
+  int value,
+) {
   tiff.setUint16(pos, tag, Endian.little);
   tiff.setUint16(pos + 2, type, Endian.little);
   tiff.setUint32(pos + 4, count, Endian.little);
@@ -215,8 +237,7 @@ void main() {
     installDefaultMockCameraChannel();
   });
 
-  group('Part 3: End-to-End Aperture Accuracy, Display, Import EXIF & DoF SSOT',
-      () {
+  group('Part 3: End-to-End Aperture Accuracy, Display, Import EXIF & DoF SSOT', () {
     test(
       'B10: FmcExposureFormat & DialReadoutFormat format exact hundredths without rounding 1.68 to 1.7',
       () {
@@ -277,21 +298,21 @@ void main() {
         );
 
         Widget buildPlate({required bool dialsOpen}) => MaterialApp(
-              home: Scaffold(
-                body: TopTelemetryPlate(
-                  studioState: fixedLensState,
-                  showManualDials: dialsOpen,
-                  showToolsBar: false,
-                  showLiveScopes: false,
-                  onToggleManualDials: () {},
-                  onToggleToolsBar: () {},
-                  onToggleLiveScopes: () {},
-                  onToggleZebra: () {},
-                  onToggleFocusPeaking: () {},
-                  onCycleCaptureMode: () {},
-                ),
-              ),
-            );
+          home: Scaffold(
+            body: TopTelemetryPlate(
+              studioState: fixedLensState,
+              showManualDials: dialsOpen,
+              showToolsBar: false,
+              showLiveScopes: false,
+              onToggleManualDials: () {},
+              onToggleToolsBar: () {},
+              onToggleLiveScopes: () {},
+              onToggleZebra: () {},
+              onToggleFocusPeaking: () {},
+              onCycleCaptureMode: () {},
+            ),
+          ),
+        );
 
         await tester.pumpWidget(buildPlate(dialsOpen: false));
         await tester.pump();
@@ -319,8 +340,9 @@ void main() {
       (tester) async {
         final container = createTestContainer();
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await controller.triggerShutterCapture();
 
         final baseState = container.read(filmicStudioControllerProvider);
@@ -520,44 +542,46 @@ void main() {
         ];
 
         double apertureForId(String id) => switch (id) {
-              'uw' => 2.2,
-              'tele' => 2.8,
-              _ => 1.68,
-            };
+          'uw' => 2.2,
+          'tele' => 2.8,
+          _ => 1.68,
+        };
 
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(_cameraChannel, (call) async {
-          if (call.method == HardwareCameraMethod.probeCapabilities.wire ||
-              call.method == HardwareCameraMethod.selectPhysicalCamera.wire) {
-            if (call.method == HardwareCameraMethod.selectPhysicalCamera.wire) {
-              final args = call.arguments as Map<Object?, Object?>;
-              selectedCam = args[HardwareCameraArg.cameraId]! as String;
-            }
-            return <String, Object?>{
-              HardwareCameraKey.hasCameraHardware: true,
-              HardwareCameraKey.supportsRawSensor: true,
-              HardwareCameraKey.cameraId: selectedCam,
-              HardwareCameraKey.activePhysicalCameraId: selectedCam,
-              HardwareCameraKey.apertureFNumber: apertureForId(selectedCam),
-              HardwareCameraKey.deviceMake: 'Google',
-              HardwareCameraKey.deviceModel: 'Pixel 9 Pro',
-              HardwareCameraKey.cfaPattern: 'RGGB',
-              HardwareCameraKey.sensorWidth: 4000,
-              HardwareCameraKey.sensorHeight: 3000,
-              HardwareCameraKey.lensFacing: 'back',
-              HardwareCameraKey.sensorOrientationDegrees: 90,
-              HardwareCameraKey.rawResolutionMode: 'standard',
-              HardwareCameraKey.physicalCameras: physicalSpecs,
-            };
-          }
-          if (call.method == HardwareCameraMethod.startLiveStream.wire) {
-            return <String, Object?>{
-              HardwareCameraKey.started: true,
-              HardwareCameraKey.previewRenderMode: 'engineFrameStream',
-            };
-          }
-          return true;
-        });
+              if (call.method == HardwareCameraMethod.probeCapabilities.wire ||
+                  call.method ==
+                      HardwareCameraMethod.selectPhysicalCamera.wire) {
+                if (call.method ==
+                    HardwareCameraMethod.selectPhysicalCamera.wire) {
+                  final args = call.arguments as Map<Object?, Object?>;
+                  selectedCam = args[HardwareCameraArg.cameraId]! as String;
+                }
+                return <String, Object?>{
+                  HardwareCameraKey.hasCameraHardware: true,
+                  HardwareCameraKey.supportsRawSensor: true,
+                  HardwareCameraKey.cameraId: selectedCam,
+                  HardwareCameraKey.activePhysicalCameraId: selectedCam,
+                  HardwareCameraKey.apertureFNumber: apertureForId(selectedCam),
+                  HardwareCameraKey.deviceMake: 'Google',
+                  HardwareCameraKey.deviceModel: 'Pixel 9 Pro',
+                  HardwareCameraKey.cfaPattern: 'RGGB',
+                  HardwareCameraKey.sensorWidth: 4000,
+                  HardwareCameraKey.sensorHeight: 3000,
+                  HardwareCameraKey.lensFacing: 'back',
+                  HardwareCameraKey.sensorOrientationDegrees: 90,
+                  HardwareCameraKey.rawResolutionMode: 'standard',
+                  HardwareCameraKey.physicalCameras: physicalSpecs,
+                };
+              }
+              if (call.method == HardwareCameraMethod.startLiveStream.wire) {
+                return <String, Object?>{
+                  HardwareCameraKey.started: true,
+                  HardwareCameraKey.previewRenderMode: 'engineFrameStream',
+                };
+              }
+              return true;
+            });
 
         final camController = PlatformWebCameraController(
           platformOverride: HostCameraPlatform.android,
@@ -571,8 +595,9 @@ void main() {
             ),
           ],
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await controller.connectLiveCamera();
 
         var state = container.read(filmicStudioControllerProvider);
@@ -651,8 +676,9 @@ void main() {
         // Active studio state has different settings (24mm, f/1.8, ISO 64, 1/125s):
         final container = createTestContainer();
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         expect(
           controller.importExternalPhotoBytes(
@@ -663,8 +689,9 @@ void main() {
         );
         await controller.waitForPendingCaptureFlushes();
 
-        final imported =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final imported = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(imported.isImported, isTrue);
         expect(imported.lensApertureF, closeTo(1.68, 1e-4));
         expect(imported.recipeSnapshot.iso, equals(800));
@@ -677,8 +704,10 @@ void main() {
           equals(DateTime.utc(2026, 7, 20, 17, 45, 12)),
         );
         expect(imported.utcOffsetMinutes, equals(120));
-        expect(imported.effectiveExportBasename,
-            startsWith('FMC_20260720_194512'));
+        expect(
+          imported.effectiveExportBasename,
+          startsWith('FMC_20260720_194512'),
+        );
       },
     );
 
@@ -728,10 +757,7 @@ void main() {
           studioZone.nearLimitM,
           closeTo(phoneSensorZone.nearLimitM, 1e-3),
         );
-        expect(
-          studioZone.farLimitM,
-          closeTo(phoneSensorZone.farLimitM, 1e-3),
-        );
+        expect(studioZone.farLimitM, closeTo(phoneSensorZone.farLimitM, 1e-3));
       },
     );
   });

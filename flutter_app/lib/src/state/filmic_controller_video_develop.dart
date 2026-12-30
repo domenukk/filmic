@@ -1,7 +1,8 @@
 part of 'filmic_controller.dart';
 
-final Expando<String> _latestGradedClipPathOnLogSource =
-    Expando<String>('latestGradedClipPathOnLogSource');
+final Expando<String> _latestGradedClipPathOnLogSource = Expando<String>(
+  'latestGradedClipPathOnLogSource',
+);
 
 final Expando<Map<String, VideoRollItem>> _inFlightVideoDevelopSnapshots =
     Expando<Map<String, VideoRollItem>>('inFlightVideoDevelopSnapshots');
@@ -29,8 +30,9 @@ extension VideoRollItemPathAccessors on VideoRollItem {
 
 /// Post-recording video clip development, inline playback, and 10-bit Log grading (`S7`, `S7b`).
 extension FilmicStudioControllerVideoDevelopX on FilmicStudioController {
-  static const Duration _developProgressPollInterval =
-      Duration(milliseconds: 250);
+  static const Duration _developProgressPollInterval = Duration(
+    milliseconds: 250,
+  );
   static const double _developProgressPersistStep = 0.05;
   static const double _developProgressUiEpsilon = 0.005;
   static const String _mp4ContainerExtension = 'mp4';
@@ -92,10 +94,10 @@ extension FilmicStudioControllerVideoDevelopX on FilmicStudioController {
     late final Future<int> future;
     future = _reconcileCompletedVideoDevelopmentsOnDiskImpl(_session)
         .whenComplete(() {
-      if (identical(_inFlightReconcileCompletedVideos, future)) {
-        _inFlightReconcileCompletedVideos = null;
-      }
-    });
+          if (identical(_inFlightReconcileCompletedVideos, future)) {
+            _inFlightReconcileCompletedVideos = null;
+          }
+        });
     _inFlightReconcileCompletedVideos = future;
     return future;
   }
@@ -126,8 +128,9 @@ extension FilmicStudioControllerVideoDevelopX on FilmicStudioController {
       final candidatePath = _developedClipPath(clip.videoFilePath, jobId);
       bool completedOnDisk = false;
       try {
-        completedOnDisk =
-            await _cameraService.hasCompletedVideoFile(candidatePath);
+        completedOnDisk = await _cameraService.hasCompletedVideoFile(
+          candidatePath,
+        );
       } on Object catch (err) {
         debugPrint(
           'FilmicStudioController: completed video check failed for ${clip.id}: $err',
@@ -143,7 +146,8 @@ extension FilmicStudioControllerVideoDevelopX on FilmicStudioController {
         (c) => c.developedVideoPath == null
             ? c.copyWith(
                 developedVideoPath: candidatePath,
-                pendingLibraryAutoSave: shouldAutoSave &&
+                pendingLibraryAutoSave:
+                    shouldAutoSave &&
                     (!c.isSavedToLibrary || c.hasUnsavedEdits),
                 clearPendingDevelopJobId: true,
                 clearDevelopProgress: true,
@@ -254,21 +258,17 @@ extension FilmicStudioControllerVideoDevelopX on FilmicStudioController {
   bool _videoLookMatchesSnapshot(
     VideoRollItem current,
     VideoRollItem snapshot,
-  ) =>
-      !_computeVideoHasUnsavedEdits(
-        current,
-        snapshot,
-        includeBaselineFlag: false,
-      );
+  ) => !_computeVideoHasUnsavedEdits(
+    current,
+    snapshot,
+    includeBaselineFlag: false,
+  );
 
   /// Develops clip [clipId]'s negative into a graded positive with the recipe and stock it
   /// was recorded with, in the background (`S7`, `S7b`). Progress is mirrored into
   /// [VideoRollItem.developProgress]; the negative is kept, and a previous positive is
   /// replaced. Returns whether a positive was written.
-  Future<bool> developVideoClip(
-    String clipId, {
-    String? resumeJobId,
-  }) async {
+  Future<bool> developVideoClip(String clipId, {String? resumeJobId}) async {
     final session = _session;
     var clip = _findVideoClip(clipId);
     if (session == null ||
@@ -293,11 +293,13 @@ extension FilmicStudioControllerVideoDevelopX on FilmicStudioController {
         return false;
       }
     }
-    final jobId = resumeJobId ??
+    final jobId =
+        resumeJobId ??
         clip.pendingDevelopJobId ??
         '${clip.id}-${DateTime.now().microsecondsSinceEpoch}';
-    final initialProgress =
-        resumeJobId != null ? (clip.developProgress ?? 0.0) : 0.0;
+    final initialProgress = resumeJobId != null
+        ? (clip.developProgress ?? 0.0)
+        : 0.0;
     if (_shouldDeferVideoDevelopment) {
       return _enqueueDeferredVideoDevelopment(
         clipId: clipId,
@@ -388,11 +390,7 @@ extension FilmicStudioControllerVideoDevelopX on FilmicStudioController {
         'frames in ${developed.elapsed.inMilliseconds} ms',
       );
       if (isCurrent()) {
-        _applyCompletedVideoDevelopment(
-          clipId,
-          developed,
-          jobSnapshot: clip,
-        );
+        _applyCompletedVideoDevelopment(clipId, developed, jobSnapshot: clip);
       }
       return true;
     } on Object catch (err) {
@@ -428,9 +426,11 @@ extension FilmicStudioControllerVideoDevelopX on FilmicStudioController {
   }) {
     final existingClip = _findVideoClip(clipId);
     final previous = existingClip?.developedVideoPath;
-    final activelyEditingThisClip = _currentState.filmLabGradesSelectedPhoto &&
+    final activelyEditingThisClip =
+        _currentState.filmLabGradesSelectedPhoto &&
         _currentState.selectedVideoClip?.id == clipId;
-    final lookChangedWhileDeveloping = existingClip != null &&
+    final lookChangedWhileDeveloping =
+        existingClip != null &&
         !_videoLookMatchesSnapshot(existingClip, jobSnapshot);
     if (lookChangedWhileDeveloping) {
       if (developed.videoFilePath != previous &&
@@ -462,7 +462,8 @@ extension FilmicStudioControllerVideoDevelopX on FilmicStudioController {
         posterBmpBytes: activelyEditingThisClip
             ? c.posterBmpBytes
             : (developed.posterBmpBytes ?? c.posterBmpBytes),
-        rawLogPosterBmpBytes: c.rawLogPosterBmpBytes ??
+        rawLogPosterBmpBytes:
+            c.rawLogPosterBmpBytes ??
             (c.is10BitLog &&
                     c.developedVideoPath == null &&
                     c.posterBmpBytes.isNotEmpty
@@ -482,7 +483,8 @@ extension FilmicStudioControllerVideoDevelopX on FilmicStudioController {
     }
     final updatedClip = _findVideoClip(clipId);
     if (kIsWeb && developed.videoFilePath.startsWith('blob:')) {
-      final shouldWebAutoDownload = previous == null &&
+      final shouldWebAutoDownload =
+          previous == null &&
           updatedClip != null &&
           !updatedClip.hasUnsavedEdits &&
           _currentStateOrNull?.webAutoDownloadCaptures == true;
@@ -580,28 +582,25 @@ extension FilmicStudioControllerVideoDevelopX on FilmicStudioController {
         return;
       }
       if (progress != null) {
-        final shouldPersist = !kIsWeb &&
+        final shouldPersist =
+            !kIsWeb &&
             (progress - lastPersistedProgress) >= _developProgressPersistStep;
         if (shouldPersist) {
           lastPersistedProgress = progress;
         }
-        _updateVideoClip(
-          clipId,
-          (c) {
-            if (!c.isDeveloping) {
-              return c;
-            }
-            final current = c.developProgress;
-            final nextProgress = math.max(current ?? 0.0, progress!);
-            if (current != null &&
-                !shouldPersist &&
-                (nextProgress - current).abs() < _developProgressUiEpsilon) {
-              return c;
-            }
-            return c.copyWith(developProgress: nextProgress);
-          },
-          persistToDisk: shouldPersist,
-        );
+        _updateVideoClip(clipId, (c) {
+          if (!c.isDeveloping) {
+            return c;
+          }
+          final current = c.developProgress;
+          final nextProgress = math.max(current ?? 0.0, progress!);
+          if (current != null &&
+              !shouldPersist &&
+              (nextProgress - current).abs() < _developProgressUiEpsilon) {
+            return c;
+          }
+          return c.copyWith(developProgress: nextProgress);
+        }, persistToDisk: shouldPersist);
       }
     });
   }
@@ -610,8 +609,7 @@ extension FilmicStudioControllerVideoDevelopX on FilmicStudioController {
   /// mobile, desktop, and web platforms).
   static String developedVideoContainerExtension({
     HostCameraPlatform? platformOverride,
-  }) =>
-      _mp4ContainerExtension;
+  }) => _mp4ContainerExtension;
 
   /// `<negative stem>_dev_<job>.<mp4|mov>` next to the negative, so a re-develop
   /// never overwrites the clip that is currently playing.
@@ -741,8 +739,11 @@ extension FilmicStudioControllerVideoDevelopX on FilmicStudioController {
     final devIndex = _captureCounter;
     _captureCounter += 1;
     final developedClipId = '${sourceClip.id}-DEV-$devIndex';
-    final targetGradedPath =
-        _gradedClipTargetPath(sourceClip, effectiveStockId, devIndex);
+    final targetGradedPath = _gradedClipTargetPath(
+      sourceClip,
+      effectiveStockId,
+      devIndex,
+    );
     final capturedAt = _clockNow().toUtc().add(const Duration(milliseconds: 1));
     final provisionalClip = VideoRollItem(
       id: developedClipId,
@@ -846,8 +847,8 @@ extension FilmicStudioControllerVideoDevelopX on FilmicStudioController {
       recordedFrameBmps: gradedFrameSequence,
       pendingLibraryAutoSave:
           graded.fileStatus == VideoClipFileStatus.recorded &&
-              !kIsWeb &&
-              !_currentState.filmRollSession.arePreviewsHidden,
+          !kIsWeb &&
+          !_currentState.filmRollSession.arePreviewsHidden,
       trimStartMs: targetStockId == null ? sourceClip.trimStartMs : null,
       trimEndMs: targetStockId == null ? sourceClip.trimEndMs : null,
       playbackSpeed: targetStockId == null
@@ -864,12 +865,13 @@ extension FilmicStudioControllerVideoDevelopX on FilmicStudioController {
     );
 
     final latest = _currentState;
-    final existingIdx =
-        latest.capturedVideoClips.indexWhere((c) => c.id == developedClipId);
+    final existingIdx = latest.capturedVideoClips.indexWhere(
+      (c) => c.id == developedClipId,
+    );
     final updatedClips = pruneVideoRollRecordedFrameBmps(
       existingIdx >= 0
           ? (List<VideoRollItem>.of(latest.capturedVideoClips)
-            ..[existingIdx] = developedClip)
+              ..[existingIdx] = developedClip)
           : <VideoRollItem>[developedClip, ...latest.capturedVideoClips],
       pinnedClipId: developedClipId,
     );
@@ -900,10 +902,8 @@ extension FilmicStudioControllerVideoDevelopX on FilmicStudioController {
   }) async {
     List<Uint8List> fallbackFrames({required bool preferRecorded}) =>
         gradedPoster.isNotEmpty
-            ? <Uint8List>[gradedPoster]
-            : (preferRecorded
-                ? sourceClip.recordedFrameBmps
-                : const <Uint8List>[]);
+        ? <Uint8List>[gradedPoster]
+        : (preferRecorded ? sourceClip.recordedFrameBmps : const <Uint8List>[]);
     final rawBmps = sourceClip.recordedFrameBmps;
     if (rawBmps.isEmpty) {
       return fallbackFrames(preferRecorded: false);
@@ -916,7 +916,8 @@ extension FilmicStudioControllerVideoDevelopX on FilmicStudioController {
       stockId: effectiveStockId,
     );
     try {
-      final encoded = _captureWorker.runsSynchronouslyInTests ||
+      final encoded =
+          _captureWorker.runsSynchronouslyInTests ||
               isNativeRustOffloadSynchronous
           ? task()
           : await runNativeRustOffload(task, interactive: false);
@@ -1025,10 +1026,12 @@ extension FilmicStudioControllerVideoDevelopX on FilmicStudioController {
       );
       final wroteFile = serviceDeveloped.videoFilePath.isNotEmpty;
       return (
-        videoFilePath:
-            wroteFile ? serviceDeveloped.videoFilePath : targetGradedPath,
-        fileStatus:
-            wroteFile ? sourceClip.fileStatus : VideoClipFileStatus.placeholder,
+        videoFilePath: wroteFile
+            ? serviceDeveloped.videoFilePath
+            : targetGradedPath,
+        fileStatus: wroteFile
+            ? sourceClip.fileStatus
+            : VideoClipFileStatus.placeholder,
         posterBmpBytes: gradedPoster.isEmpty
             ? serviceDeveloped.posterBmpBytes
             : gradedPoster,

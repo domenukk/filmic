@@ -251,7 +251,8 @@ abstract final class AppConstants {
     var lastWasDash = false;
     for (final rune in recipeName.trim().runes) {
       final ch = String.fromCharCode(rune).toLowerCase();
-      final isAlphaNum = (rune >= 48 && rune <= 57) ||
+      final isAlphaNum =
+          (rune >= 48 && rune <= 57) ||
           (rune >= 65 && rune <= 90) ||
           (rune >= 97 && rune <= 122);
       if (isAlphaNum) {

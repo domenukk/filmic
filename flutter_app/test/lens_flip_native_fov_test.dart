@@ -53,8 +53,8 @@ class _CameraSwitchSyncFakeService extends CrossPlatformCameraService {
   final List<bool> whiteBalanceLockCalls = <bool>[];
   int autoFocusCallCount = 0;
 
-  final Map<String, HardwareCameraCapabilities> capabilitiesByCameraId =
-      <String, HardwareCameraCapabilities>{
+  final Map<String, HardwareCameraCapabilities>
+  capabilitiesByCameraId = <String, HardwareCameraCapabilities>{
     'cam_main': const HardwareCameraCapabilities(
       hasCameraHardware: true,
       supportsRawSensor: true,
@@ -80,10 +80,7 @@ class _CameraSwitchSyncFakeService extends CrossPlatformCameraService {
         maxEv: 3.0,
         stepEv: 1.0 / 3.0,
       ),
-      exposureTimeRangeNs: ExposureTimeRange(
-        minNs: 125000,
-        maxNs: 1000000000,
-      ),
+      exposureTimeRangeNs: ExposureTimeRange(minNs: 125000, maxNs: 1000000000),
       isoRange: IsoRange(minIso: 25, maxIso: 12800),
     ),
     'cam_tele': const HardwareCameraCapabilities(
@@ -111,10 +108,7 @@ class _CameraSwitchSyncFakeService extends CrossPlatformCameraService {
         maxEv: 2.0,
         stepEv: 1.0 / 3.0,
       ),
-      exposureTimeRangeNs: ExposureTimeRange(
-        minNs: 500000,
-        maxNs: 500000000,
-      ),
+      exposureTimeRangeNs: ExposureTimeRange(minNs: 500000, maxNs: 500000000),
       isoRange: IsoRange(minIso: 50, maxIso: 3200),
     ),
     'cam_front': const HardwareCameraCapabilities(
@@ -142,10 +136,7 @@ class _CameraSwitchSyncFakeService extends CrossPlatformCameraService {
         maxEv: 1.0,
         stepEv: 1.0 / 3.0,
       ),
-      exposureTimeRangeNs: ExposureTimeRange(
-        minNs: 1000000,
-        maxNs: 250000000,
-      ),
+      exposureTimeRangeNs: ExposureTimeRange(minNs: 1000000, maxNs: 250000000),
       isoRange: IsoRange(minIso: 64, maxIso: 1600),
     ),
   };
@@ -161,15 +152,14 @@ class _CameraSwitchSyncFakeService extends CrossPlatformCameraService {
 
   @override
   LiveStreamState get liveStreamState => const LiveStreamState(
-        started: true,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
+    started: true,
+    previewRenderMode: PreviewRenderMode.engineFrameStream,
+  );
 
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      capabilities;
+  }) async => capabilities;
 
   @override
   Future<bool> enableLiveCamera({
@@ -177,8 +167,9 @@ class _CameraSwitchSyncFakeService extends CrossPlatformCameraService {
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
   }) async {
-    activeCameraId =
-        lensFacing == CameraLensFacing.front ? 'cam_front' : 'cam_main';
+    activeCameraId = lensFacing == CameraLensFacing.front
+        ? 'cam_front'
+        : 'cam_main';
     return true;
   }
 
@@ -249,46 +240,53 @@ void main() {
   setUp(installDefaultMockCameraChannel);
 
   test(
-      'front flip zooms out to the native field of view and restores the rear preset',
-      () async {
-    final container = createTestContainer();
-    addTearDown(container.dispose);
-    final controller = container.read(filmicStudioControllerProvider.notifier);
-    await controller
-        .selectFeedSourceMode(CameraFeedSourceMode.calibrationBench);
+    'front flip zooms out to the native field of view and restores the rear preset',
+    () async {
+      final container = createTestContainer();
+      addTearDown(container.dispose);
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
+      await controller.selectFeedSourceMode(
+        CameraFeedSourceMode.calibrationBench,
+      );
 
-    var state = container.read(filmicStudioControllerProvider);
-    final rearCropStop = state.focalStops.firstWhere(
-      (s) => s.cropFactor > 1.0,
-      orElse: () => state.focalStops.last,
-    );
-    await controller.selectFocalStopWithRouting(rearCropStop);
-    state = container.read(filmicStudioControllerProvider);
-    expect(state.activeFocalStop, rearCropStop);
-    expect(state.effectiveViewfinderCropFactor, greaterThan(1.0));
+      var state = container.read(filmicStudioControllerProvider);
+      final rearCropStop = state.focalStops.firstWhere(
+        (s) => s.cropFactor > 1.0,
+        orElse: () => state.focalStops.last,
+      );
+      await controller.selectFocalStopWithRouting(rearCropStop);
+      state = container.read(filmicStudioControllerProvider);
+      expect(state.activeFocalStop, rearCropStop);
+      expect(state.effectiveViewfinderCropFactor, greaterThan(1.0));
 
-    await controller.flipCameraLensFacing();
-    state = container.read(filmicStudioControllerProvider);
-    expect(state.hardwareCapabilities.lensFacing, CameraLensFacing.front);
-    expect(state.activeFocalStop, state.focalStops.first);
-    expect(state.activeFocalStop?.isNativeStop, isTrue);
-    expect(state.effectiveViewfinderCropFactor,
-        LayoutConstants.unscaledCropFactor);
+      await controller.flipCameraLensFacing();
+      state = container.read(filmicStudioControllerProvider);
+      expect(state.hardwareCapabilities.lensFacing, CameraLensFacing.front);
+      expect(state.activeFocalStop, state.focalStops.first);
+      expect(state.activeFocalStop?.isNativeStop, isTrue);
+      expect(
+        state.effectiveViewfinderCropFactor,
+        LayoutConstants.unscaledCropFactor,
+      );
 
-    await controller.flipCameraLensFacing();
-    state = container.read(filmicStudioControllerProvider);
-    expect(state.hardwareCapabilities.lensFacing, CameraLensFacing.back);
-    expect(state.activeFocalStop, rearCropStop);
-    expect(state.activeFocalStop?.isNativeStop, isFalse);
-    expect(state.effectiveViewfinderCropFactor, greaterThan(1.0));
-  });
+      await controller.flipCameraLensFacing();
+      state = container.read(filmicStudioControllerProvider);
+      expect(state.hardwareCapabilities.lensFacing, CameraLensFacing.back);
+      expect(state.activeFocalStop, rearCropStop);
+      expect(state.activeFocalStop?.isNativeStop, isFalse);
+      expect(state.effectiveViewfinderCropFactor, greaterThan(1.0));
+    },
+  );
 
   test('pinching wider from a crop stop reaches the native stop', () async {
     final container = createTestContainer();
     addTearDown(container.dispose);
     final controller = container.read(filmicStudioControllerProvider.notifier);
-    await controller
-        .selectFeedSourceMode(CameraFeedSourceMode.calibrationBench);
+    await controller.selectFeedSourceMode(
+      CameraFeedSourceMode.calibrationBench,
+    );
 
     final state = container.read(filmicStudioControllerProvider);
     final cropStop = state.focalStops.firstWhere(
@@ -301,173 +299,189 @@ void main() {
     await controller.pinchStepFocalLens(0.5);
     final zoomedOut = container.read(filmicStudioControllerProvider);
     expect(zoomedOut.activeFocalStop, nativeStop);
-    expect(zoomedOut.effectiveViewfinderCropFactor,
-        LayoutConstants.unscaledCropFactor);
+    expect(
+      zoomedOut.effectiveViewfinderCropFactor,
+      LayoutConstants.unscaledCropFactor,
+    );
 
     await controller.pinchStepFocalLens(2.0);
-    expect(container.read(filmicStudioControllerProvider).activeFocalStop,
-        cropStop);
+    expect(
+      container.read(filmicStudioControllerProvider).activeFocalStop,
+      cropStop,
+    );
   });
 
   test(
-      'manual exposure SS and ISO are clamped to the new sensor range and re-dispatched across camera switches',
-      () async {
-    final fakeCamera = _CameraSwitchSyncFakeService();
-    final container = createTestContainer(
-      extraOverrides: [
-        crossPlatformCameraServiceProvider.overrideWithValue(fakeCamera),
-      ],
-    );
-    final controller = container.read(filmicStudioControllerProvider.notifier);
-    await controller.connectLiveCamera();
+    'manual exposure SS and ISO are clamped to the new sensor range and re-dispatched across camera switches',
+    () async {
+      final fakeCamera = _CameraSwitchSyncFakeService();
+      final container = createTestContainer(
+        extraOverrides: [
+          crossPlatformCameraServiceProvider.overrideWithValue(fakeCamera),
+        ],
+      );
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
+      await controller.connectLiveCamera();
 
-    await controller.setManualSensorExposure(
-      shutterDenominator: 8000,
-      iso: 12800,
-    );
-    var state = container.read(filmicStudioControllerProvider);
-    expect(state.isAutoExposure, isFalse);
-    expect(state.activeRecipe.iso, 12800);
-    expect(state.shutterSpeedS, closeTo(1.0 / 8000.0, 1e-7));
+      await controller.setManualSensorExposure(
+        shutterDenominator: 8000,
+        iso: 12800,
+      );
+      var state = container.read(filmicStudioControllerProvider);
+      expect(state.isAutoExposure, isFalse);
+      expect(state.activeRecipe.iso, 12800);
+      expect(state.shutterSpeedS, closeTo(1.0 / 8000.0, 1e-7));
 
-    fakeCamera.manualExposureCalls.clear();
-    final teleStop = state.focalStops.firstWhere(
-      (s) => s.physicalCameraId == 'cam_tele',
-    );
-    await controller.selectFocalStopWithRouting(teleStop);
+      fakeCamera.manualExposureCalls.clear();
+      final teleStop = state.focalStops.firstWhere(
+        (s) => s.physicalCameraId == 'cam_tele',
+      );
+      await controller.selectFocalStopWithRouting(teleStop);
 
-    state = container.read(filmicStudioControllerProvider);
-    expect(state.isAutoExposure, isFalse);
-    expect(state.activeRecipe.iso, 3200);
-    expect(state.shutterSpeedS, closeTo(0.0005, 1e-7));
-    expect(fakeCamera.manualExposureCalls, isNotEmpty);
-    expect(fakeCamera.manualExposureCalls.last.iso, 3200);
-    expect(fakeCamera.manualExposureCalls.last.exposureTimeNs, 500000);
+      state = container.read(filmicStudioControllerProvider);
+      expect(state.isAutoExposure, isFalse);
+      expect(state.activeRecipe.iso, 3200);
+      expect(state.shutterSpeedS, closeTo(0.0005, 1e-7));
+      expect(fakeCamera.manualExposureCalls, isNotEmpty);
+      expect(fakeCamera.manualExposureCalls.last.iso, 3200);
+      expect(fakeCamera.manualExposureCalls.last.exposureTimeNs, 500000);
 
-    fakeCamera.manualExposureCalls.clear();
-    await controller.flipCameraLensFacing();
-    state = container.read(filmicStudioControllerProvider);
-    expect(state.hardwareCapabilities.lensFacing, CameraLensFacing.front);
-    expect(state.isAutoExposure, isFalse);
-    expect(state.activeRecipe.iso, 1600);
-    expect(state.shutterSpeedS, closeTo(0.001, 1e-7));
-    expect(fakeCamera.manualExposureCalls, isNotEmpty);
-    expect(fakeCamera.manualExposureCalls.last.iso, 1600);
-    expect(fakeCamera.manualExposureCalls.last.exposureTimeNs, 1000000);
-  });
-
-  test(
-      'exposure compensation is preserved, clamped to new sensor EV bounds, and re-dispatched on lens switch and flip',
-      () async {
-    final fakeCamera = _CameraSwitchSyncFakeService();
-    final container = createTestContainer(
-      extraOverrides: [
-        crossPlatformCameraServiceProvider.overrideWithValue(fakeCamera),
-      ],
-    );
-    final controller = container.read(filmicStudioControllerProvider.notifier);
-    await controller.connectLiveCamera();
-
-    controller.setExposureCompensation(1.5);
-    await Future<void>.delayed(Duration.zero);
-    fakeCamera.exposureBiasCalls.clear();
-
-    await controller.selectPhysicalCameraDevice('cam_tele');
-    await Future<void>.delayed(Duration.zero);
-    var state = container.read(filmicStudioControllerProvider);
-    expect(state.focusExposureHud.exposureBiasEv, closeTo(1.5, 1e-4));
-    expect(fakeCamera.exposureBiasCalls, isNotEmpty);
-    expect(fakeCamera.exposureBiasCalls.last, closeTo(1.5, 1e-4));
-
-    fakeCamera.exposureBiasCalls.clear();
-    await controller.flipCameraLensFacing();
-    await Future<void>.delayed(Duration.zero);
-    state = container.read(filmicStudioControllerProvider);
-    // Front camera EV range is [-1.0, +1.0], so +1.5 EV clamps to +1.0 EV.
-    expect(state.focusExposureHud.exposureBiasEv, closeTo(1.0, 1e-4));
-    expect(state.activeRecipe.exposureCompensation, closeTo(1.0, 1e-4));
-    expect(fakeCamera.exposureBiasCalls, isNotEmpty);
-    expect(fakeCamera.exposureBiasCalls.last, closeTo(1.0, 1e-4));
-  });
+      fakeCamera.manualExposureCalls.clear();
+      await controller.flipCameraLensFacing();
+      state = container.read(filmicStudioControllerProvider);
+      expect(state.hardwareCapabilities.lensFacing, CameraLensFacing.front);
+      expect(state.isAutoExposure, isFalse);
+      expect(state.activeRecipe.iso, 1600);
+      expect(state.shutterSpeedS, closeTo(0.001, 1e-7));
+      expect(fakeCamera.manualExposureCalls, isNotEmpty);
+      expect(fakeCamera.manualExposureCalls.last.iso, 1600);
+      expect(fakeCamera.manualExposureCalls.last.exposureTimeNs, 1000000);
+    },
+  );
 
   test(
-      'manual focus re-dispatches clamped diopters on MF-capable lens switch and falls back to AF on fixed-focus front flip',
-      () async {
-    final fakeCamera = _CameraSwitchSyncFakeService();
-    final container = createTestContainer(
-      extraOverrides: [
-        crossPlatformCameraServiceProvider.overrideWithValue(fakeCamera),
-      ],
-    );
-    final controller = container.read(filmicStudioControllerProvider.notifier);
-    await controller.connectLiveCamera();
+    'exposure compensation is preserved, clamped to new sensor EV bounds, and re-dispatched on lens switch and flip',
+    () async {
+      final fakeCamera = _CameraSwitchSyncFakeService();
+      final container = createTestContainer(
+        extraOverrides: [
+          crossPlatformCameraServiceProvider.overrideWithValue(fakeCamera),
+        ],
+      );
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
+      await controller.connectLiveCamera();
 
-    controller.selectManualDial(ManualDialParameter.focusDistance);
-    await controller.setManualFocusWithLoupe(0.5);
-    var state = container.read(filmicStudioControllerProvider);
-    expect(state.isAutoFocus, isFalse);
-    expect(state.focusExposureHud.isMfDialActive, isTrue);
-    expect(fakeCamera.manualFocusCalls.last, closeTo(2.0, 1e-4));
+      controller.setExposureCompensation(1.5);
+      await Future<void>.delayed(Duration.zero);
+      fakeCamera.exposureBiasCalls.clear();
 
-    fakeCamera.manualFocusCalls.clear();
-    final teleStop = state.focalStops.firstWhere(
-      (s) => s.physicalCameraId == 'cam_tele',
-    );
-    await controller.selectFocalStopWithRouting(teleStop);
-    state = container.read(filmicStudioControllerProvider);
-    expect(state.isAutoFocus, isFalse);
-    // Telephoto minFocusDistanceDiopters is 1.5 D (0.67 m), so 2.0 D is clamped to 1.5 D.
-    expect(fakeCamera.manualFocusCalls, isNotEmpty);
-    expect(fakeCamera.manualFocusCalls.last, closeTo(1.5, 1e-4));
+      await controller.selectPhysicalCameraDevice('cam_tele');
+      await Future<void>.delayed(Duration.zero);
+      var state = container.read(filmicStudioControllerProvider);
+      expect(state.focusExposureHud.exposureBiasEv, closeTo(1.5, 1e-4));
+      expect(fakeCamera.exposureBiasCalls, isNotEmpty);
+      expect(fakeCamera.exposureBiasCalls.last, closeTo(1.5, 1e-4));
 
-    final prevAfCount = fakeCamera.autoFocusCallCount;
-    await controller.flipCameraLensFacing();
-    state = container.read(filmicStudioControllerProvider);
-    // Front camera has supportsManualFocus == false -> falls back to AF and closes MF loupe.
-    expect(state.isAutoFocus, isTrue);
-    expect(state.focusExposureHud.isMfDialActive, isFalse);
-    expect(state.focusExposureHud.activeLoupe, FocusLoupeMagnification.off);
-    expect(state.focusExposureHud.focusScale, FocusScaleMode.relative);
-    expect(state.activeDial, isNot(ManualDialParameter.focusDistance));
-    expect(fakeCamera.autoFocusCallCount, greaterThan(prevAfCount));
-  });
+      fakeCamera.exposureBiasCalls.clear();
+      await controller.flipCameraLensFacing();
+      await Future<void>.delayed(Duration.zero);
+      state = container.read(filmicStudioControllerProvider);
+      // Front camera EV range is [-1.0, +1.0], so +1.5 EV clamps to +1.0 EV.
+      expect(state.focusExposureHud.exposureBiasEv, closeTo(1.0, 1e-4));
+      expect(state.activeRecipe.exposureCompensation, closeTo(1.0, 1e-4));
+      expect(fakeCamera.exposureBiasCalls, isNotEmpty);
+      expect(fakeCamera.exposureBiasCalls.last, closeTo(1.0, 1e-4));
+    },
+  );
 
   test(
-      'AE/AF lock is re-applied when switching rear physical lenses and cleared when flipping front/back',
-      () async {
-    final fakeCamera = _CameraSwitchSyncFakeService();
-    final container = createTestContainer(
-      extraOverrides: [
-        crossPlatformCameraServiceProvider.overrideWithValue(fakeCamera),
-      ],
-    );
-    final controller = container.read(filmicStudioControllerProvider.notifier);
-    await controller.connectLiveCamera();
+    'manual focus re-dispatches clamped diopters on MF-capable lens switch and falls back to AF on fixed-focus front flip',
+    () async {
+      final fakeCamera = _CameraSwitchSyncFakeService();
+      final container = createTestContainer(
+        extraOverrides: [
+          crossPlatformCameraServiceProvider.overrideWithValue(fakeCamera),
+        ],
+      );
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
+      await controller.connectLiveCamera();
 
-    await controller.toggleAeAfLock(atPoint: const Offset(0.4, 0.6));
-    var state = container.read(filmicStudioControllerProvider);
-    expect(state.focusExposureHud.aeAfLocked, isTrue);
+      controller.selectManualDial(ManualDialParameter.focusDistance);
+      await controller.setManualFocusWithLoupe(0.5);
+      var state = container.read(filmicStudioControllerProvider);
+      expect(state.isAutoFocus, isFalse);
+      expect(state.focusExposureHud.isMfDialActive, isTrue);
+      expect(fakeCamera.manualFocusCalls.last, closeTo(2.0, 1e-4));
 
-    fakeCamera.aeAfLockCalls.clear();
-    final teleStop = state.focalStops.firstWhere(
-      (s) => s.physicalCameraId == 'cam_tele',
-    );
-    await controller.selectFocalStopWithRouting(teleStop);
-    state = container.read(filmicStudioControllerProvider);
-    expect(state.focusExposureHud.aeAfLocked, isTrue);
-    expect(fakeCamera.aeAfLockCalls, contains(true));
+      fakeCamera.manualFocusCalls.clear();
+      final teleStop = state.focalStops.firstWhere(
+        (s) => s.physicalCameraId == 'cam_tele',
+      );
+      await controller.selectFocalStopWithRouting(teleStop);
+      state = container.read(filmicStudioControllerProvider);
+      expect(state.isAutoFocus, isFalse);
+      // Telephoto minFocusDistanceDiopters is 1.5 D (0.67 m), so 2.0 D is clamped to 1.5 D.
+      expect(fakeCamera.manualFocusCalls, isNotEmpty);
+      expect(fakeCamera.manualFocusCalls.last, closeTo(1.5, 1e-4));
 
-    await controller.flipCameraLensFacing();
-    state = container.read(filmicStudioControllerProvider);
-    expect(state.focusExposureHud.aeAfLocked, isFalse);
-    expect(state.focusExposureHud.focusReticleNormalized, isNull);
-    expect(state.focusExposureHud.lastMappedSensorRegion, isNull);
+      final prevAfCount = fakeCamera.autoFocusCallCount;
+      await controller.flipCameraLensFacing();
+      state = container.read(filmicStudioControllerProvider);
+      // Front camera has supportsManualFocus == false -> falls back to AF and closes MF loupe.
+      expect(state.isAutoFocus, isTrue);
+      expect(state.focusExposureHud.isMfDialActive, isFalse);
+      expect(state.focusExposureHud.activeLoupe, FocusLoupeMagnification.off);
+      expect(state.focusExposureHud.focusScale, FocusScaleMode.relative);
+      expect(state.activeDial, isNot(ManualDialParameter.focusDistance));
+      expect(fakeCamera.autoFocusCallCount, greaterThan(prevAfCount));
+    },
+  );
 
-    // Explicit hardware WB lock (`smartAwb == false`) is re-synced across lens switches.
-    controller.setSmartAwb(false);
-    expect(fakeCamera.whiteBalanceLockCalls, equals(<bool>[true]));
-    fakeCamera.whiteBalanceLockCalls.clear();
-    await controller.flipCameraLensFacing();
-    expect(fakeCamera.whiteBalanceLockCalls, contains(true));
-  });
+  test(
+    'AE/AF lock is re-applied when switching rear physical lenses and cleared when flipping front/back',
+    () async {
+      final fakeCamera = _CameraSwitchSyncFakeService();
+      final container = createTestContainer(
+        extraOverrides: [
+          crossPlatformCameraServiceProvider.overrideWithValue(fakeCamera),
+        ],
+      );
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
+      await controller.connectLiveCamera();
+
+      await controller.toggleAeAfLock(atPoint: const Offset(0.4, 0.6));
+      var state = container.read(filmicStudioControllerProvider);
+      expect(state.focusExposureHud.aeAfLocked, isTrue);
+
+      fakeCamera.aeAfLockCalls.clear();
+      final teleStop = state.focalStops.firstWhere(
+        (s) => s.physicalCameraId == 'cam_tele',
+      );
+      await controller.selectFocalStopWithRouting(teleStop);
+      state = container.read(filmicStudioControllerProvider);
+      expect(state.focusExposureHud.aeAfLocked, isTrue);
+      expect(fakeCamera.aeAfLockCalls, contains(true));
+
+      await controller.flipCameraLensFacing();
+      state = container.read(filmicStudioControllerProvider);
+      expect(state.focusExposureHud.aeAfLocked, isFalse);
+      expect(state.focusExposureHud.focusReticleNormalized, isNull);
+      expect(state.focusExposureHud.lastMappedSensorRegion, isNull);
+
+      // Explicit hardware WB lock (`smartAwb == false`) is re-synced across lens switches.
+      controller.setSmartAwb(false);
+      expect(fakeCamera.whiteBalanceLockCalls, equals(<bool>[true]));
+      fakeCamera.whiteBalanceLockCalls.clear();
+      await controller.flipCameraLensFacing();
+      expect(fakeCamera.whiteBalanceLockCalls, contains(true));
+    },
+  );
 }

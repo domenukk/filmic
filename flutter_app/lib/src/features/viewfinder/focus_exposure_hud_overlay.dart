@@ -46,15 +46,13 @@ const double _pixelsPerEvThirdStop =
     );
   }
   final rawSteps = (accumulatedPx / stepPx).truncate();
-  final reachesZero = rawSteps.sign == -currentThirdStops.sign &&
+  final reachesZero =
+      rawSteps.sign == -currentThirdStops.sign &&
       rawSteps.abs() >= currentThirdStops.abs();
   if (reachesZero) {
     return (thirdStops: -currentThirdStops, remainderPx: 0.0);
   }
-  return (
-    thirdStops: rawSteps,
-    remainderPx: accumulatedPx - rawSteps * stepPx,
-  );
+  return (thirdStops: rawSteps, remainderPx: accumulatedPx - rawSteps * stepPx);
 }
 
 /// Exposure bias [exposureBiasEv] expressed in whole third stops.
@@ -192,7 +190,7 @@ class FocusExposureHudOverlay extends StatefulWidget {
   /// the image bottom (none when the pills sit under the frame).
   final ViewfinderChromePlacement chromePlacement;
   final void Function(Offset normalizedPoint, Size viewportSize)
-      onTapFocusAndMeter;
+  onTapFocusAndMeter;
   final ValueChanged<int> onDragEvThirdStops;
   final ValueChanged<Offset>? onLongPressAeAfLock;
 
@@ -291,19 +289,17 @@ class _FocusExposureHudOverlayState extends State<FocusExposureHudOverlay>
       vsync: this,
       duration: _reticleHoldAndFadeDuration,
     );
-    _reticleOpacityAnimation = Tween<double>(
-      begin: 1.0,
-      end: _reticleRestingOpacity,
-    ).animate(
-      CurvedAnimation(
-        parent: _reticleFadeController,
-        curve: const Interval(
-          _reticleFadeCurveStart,
-          1.0,
-          curve: Curves.easeOutCubic,
-        ),
-      ),
-    );
+    _reticleOpacityAnimation =
+        Tween<double>(begin: 1.0, end: _reticleRestingOpacity).animate(
+          CurvedAnimation(
+            parent: _reticleFadeController,
+            curve: const Interval(
+              _reticleFadeCurveStart,
+              1.0,
+              curve: Curves.easeOutCubic,
+            ),
+          ),
+        );
     _syncReticleFadeWithHud(null, widget.hudState);
   }
 
@@ -349,7 +345,8 @@ class _FocusExposureHudOverlayState extends State<FocusExposureHudOverlay>
       _resetReticleFadeToVisible();
       return;
     }
-    final isNewTap = prev == null ||
+    final isNewTap =
+        prev == null ||
         prev.focusReticleNormalized != reticleNorm ||
         prev.focusTapSequence != next.focusTapSequence;
     if (isNewTap || forceRestart) {
@@ -362,7 +359,7 @@ class _FocusExposureHudOverlayState extends State<FocusExposureHudOverlay>
     // remains held underneath.
     final alreadyFadingOrCleared =
         _settledTapSequence == next.focusTapSequence &&
-            _settledReticleNormalized == reticleNorm;
+        _settledReticleNormalized == reticleNorm;
     if (alreadyFadingOrCleared && prev != null && !prev.aeAfLocked) {
       return;
     }
@@ -439,21 +436,25 @@ class _FocusExposureHudOverlayState extends State<FocusExposureHudOverlay>
         );
         final reticleNorm = hud.focusReticleNormalized;
         final tracked = hud.trackedSubject;
-        final showTrackedBox = widget.isAutoFocus &&
+        final showTrackedBox =
+            widget.isAutoFocus &&
             !hud.spotMeterOnly &&
             hud.afTrackingMode.isEnabled &&
             tracked != null &&
             tracked.trackingLocked;
 
-        final suppressEvAtRest = widget.suppressRestingEvBadge ||
+        final suppressEvAtRest =
+            widget.suppressRestingEvBadge ||
             widget.suppressIntrinsicStockEvBadge;
-        final showEvPill = (!suppressEvAtRest || _isDraggingEv) &&
+        final showEvPill =
+            (!suppressEvAtRest || _isDraggingEv) &&
             FocusExposureHudWidgetConstants.shouldShowStandaloneEvBadge(
               hud,
               isDraggingEv: _isDraggingEv,
             );
-        final resetCallback =
-            widget.suppressRestingEvBadge ? null : widget.onResetExposureBias;
+        final resetCallback = widget.suppressRestingEvBadge
+            ? null
+            : widget.onResetExposureBias;
         final activeCropRect = _resolveActiveCropRect(viewportSize);
         final activeFramingGate = _resolveActiveFramingGateRect(viewportSize);
 
@@ -514,7 +515,8 @@ class _FocusExposureHudOverlayState extends State<FocusExposureHudOverlay>
               ),
             if (hud.isMfDialActive)
               Align(
-                alignment: widget.chromePlacement ==
+                alignment:
+                    widget.chromePlacement ==
                         ViewfinderChromePlacement.overFrame
                     ? _overFrameLoupeAlignment
                     : Alignment.center,
@@ -597,7 +599,8 @@ class _FocusExposureHudOverlayState extends State<FocusExposureHudOverlay>
     _dragTotalDy += uprightDelta.dy;
     _dragAccumulatedDy -= uprightDelta.dy;
 
-    final canDragHorizontally = widget.onSwipeStock != null ||
+    final canDragHorizontally =
+        widget.onSwipeStock != null ||
         (widget.splitCompareEnabled && widget.onUpdateSplitRatio != null);
     // Lock the gesture to one axis in the photographer's world-upright frame
     // so swiping up/down always adjusts brightness (exposure compensation)
@@ -727,10 +730,7 @@ class _FocusExposureHudOverlayState extends State<FocusExposureHudOverlay>
     _dragTotalDy = 0.0;
   }
 
-  Widget _buildGestureLayer(
-    Size viewportSize, {
-    required Widget overlayChild,
-  }) {
+  Widget _buildGestureLayer(Size viewportSize, {required Widget overlayChild}) {
     return Positioned(
       left: 0,
       right: 0,
@@ -755,15 +755,19 @@ class _FocusExposureHudOverlayState extends State<FocusExposureHudOverlay>
         onPointerDown: _handlePointerDown,
         onPointerUp: (event) {
           _latestPointerUpTimeStamp = event.timeStamp;
-          _activePointerCount =
-              (_activePointerCount - 1).clamp(0, _maxTrackedPointers);
+          _activePointerCount = (_activePointerCount - 1).clamp(
+            0,
+            _maxTrackedPointers,
+          );
           if (_activePointerCount == 0 && _gestureHadMultiTouch) {
             _gestureHadMultiTouch = false;
           }
         },
         onPointerCancel: (_) {
-          _activePointerCount =
-              (_activePointerCount - 1).clamp(0, _maxTrackedPointers);
+          _activePointerCount = (_activePointerCount - 1).clamp(
+            0,
+            _maxTrackedPointers,
+          );
           if (_activePointerCount == 0) {
             _gestureHadMultiTouch = false;
             if (_isDraggingEv) {
@@ -796,10 +800,9 @@ class _FocusExposureHudOverlayState extends State<FocusExposureHudOverlay>
   Map<Type, GestureRecognizerFactory> _gestureRecognizers(
     Size viewportSize,
     DeviceGestureSettings? gestureSettings,
-  ) =>
-      <Type, GestureRecognizerFactory>{
-        TapGestureRecognizer:
-            GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+  ) => <Type, GestureRecognizerFactory>{
+    TapGestureRecognizer:
+        GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
           () => TapGestureRecognizer(debugOwner: this),
           // `gestureSettings` goes first: a trailing cascade after an arrow-bodied handler
           // would be parsed into that handler's (void) body.
@@ -807,10 +810,11 @@ class _FocusExposureHudOverlayState extends State<FocusExposureHudOverlay>
             ..gestureSettings = gestureSettings
             ..onTapUp = (details) => _handleTapUp(details, viewportSize),
         ),
-        if (widget.onLongPressAeAfLock case final onLongPress?)
-          SingleTouchLongPressGestureRecognizer:
-              GestureRecognizerFactoryWithHandlers<
-                  SingleTouchLongPressGestureRecognizer>(
+    if (widget.onLongPressAeAfLock case final onLongPress?)
+      SingleTouchLongPressGestureRecognizer:
+          GestureRecognizerFactoryWithHandlers<
+            SingleTouchLongPressGestureRecognizer
+          >(
             () => SingleTouchLongPressGestureRecognizer(debugOwner: this),
             (instance) => instance
               ..gestureSettings = gestureSettings
@@ -818,13 +822,15 @@ class _FocusExposureHudOverlayState extends State<FocusExposureHudOverlay>
                 if (_activePointerCount >= 2 || _gestureHadMultiTouch) {
                   return;
                 }
-                final norm =
-                    _normalizeOffset(details.localPosition, viewportSize);
+                final norm = _normalizeOffset(
+                  details.localPosition,
+                  viewportSize,
+                );
                 onLongPress(norm);
               },
           ),
-        ScaleGestureRecognizer:
-            GestureRecognizerFactoryWithHandlers<ScaleGestureRecognizer>(
+    ScaleGestureRecognizer:
+        GestureRecognizerFactoryWithHandlers<ScaleGestureRecognizer>(
           () => ScaleGestureRecognizer(debugOwner: this),
           (instance) => instance
             ..gestureSettings = gestureSettings
@@ -832,7 +838,7 @@ class _FocusExposureHudOverlayState extends State<FocusExposureHudOverlay>
             ..onEnd = _handleScaleEnd
             ..onUpdate = (details) => _handleScaleUpdate(details, viewportSize),
         ),
-      };
+  };
 
   Widget _buildZoneFocusDofBadge(FocusExposureHudState hud) {
     return Positioned(

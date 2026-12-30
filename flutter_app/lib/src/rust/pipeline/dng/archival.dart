@@ -16,7 +16,6 @@ enum ArchivalDngOutcome {
 
   /// The file has no uncompressed Bayer CFA primary image this encoder can handle.
   notApplicable,
-  ;
 }
 
 /// Size report of [`compress_dng_archival_lossless_file`].

@@ -102,8 +102,7 @@ void main() {
 
   group('develop API on hosts without video develop', () {
     for (final platform in _noDevelopPlatforms) {
-      test(
-          '${platform.name}: developVideoClip fails typed, writes no file, '
+      test('${platform.name}: developVideoClip fails typed, writes no file, '
           'and never calls the method channel', () async {
         final source = File('${tempDir.path}/$_sourceClipName')
           ..writeAsBytesSync(const <int>[0]);
@@ -139,15 +138,16 @@ void main() {
     });
 
     File videoIndexFile(StorageLocations locations) => File(
-          joinStoragePath(
-            locations.rollDir,
-            StorageConstants.videoRollIndexFileName,
-          ),
-        );
+      joinStoragePath(
+        locations.rollDir,
+        StorageConstants.videoRollIndexFileName,
+      ),
+    );
 
     List<Map<String, Object?>> readPersistedClips(StorageLocations locations) {
-      final decoded = jsonDecode(videoIndexFile(locations).readAsStringSync())
-          as Map<String, Object?>;
+      final decoded =
+          jsonDecode(videoIndexFile(locations).readAsStringSync())
+              as Map<String, Object?>;
       return (decoded[VideoRollJsonKeys.clips]! as List<Object?>)
           .cast<Map<String, Object?>>();
     }
@@ -183,59 +183,70 @@ void main() {
       }
     }
 
-    test('linux: restoring the roll clears the stale job in memory and on disk',
-        () async {
-      final locations = createTestStorageLocations();
+    test(
+      'linux: restoring the roll clears the stale job in memory and on disk',
+      () async {
+        final locations = createTestStorageLocations();
 
-      final first = linuxStudio(locations);
-      await selectCalibrationBench(first);
-      final firstController =
-          first.read(filmicStudioControllerProvider.notifier);
-      firstController.setCaptureMode(CaptureMode.video);
-      await firstController.startVideoCapture();
-      await firstController.stopVideoCapture();
-      final clipId = first
-          .read(filmicStudioControllerProvider)
-          .capturedVideoClips
-          .single
-          .id;
-      await pollUntil(() => videoIndexFile(locations).existsSync());
-      injectStaleDevelopJob(locations);
-      expect(
-        readPersistedClips(locations).single[VideoRollJsonKeys.developProgress],
-        _staleDevelopProgress,
-      );
+        final first = linuxStudio(locations);
+        await selectCalibrationBench(first);
+        final firstController = first.read(
+          filmicStudioControllerProvider.notifier,
+        );
+        firstController.setCaptureMode(CaptureMode.video);
+        await firstController.startVideoCapture();
+        await firstController.stopVideoCapture();
+        final clipId = first
+            .read(filmicStudioControllerProvider)
+            .capturedVideoClips
+            .single
+            .id;
+        await pollUntil(() => videoIndexFile(locations).existsSync());
+        injectStaleDevelopJob(locations);
+        expect(
+          readPersistedClips(
+            locations,
+          ).single[VideoRollJsonKeys.developProgress],
+          _staleDevelopProgress,
+        );
 
-      // "Restart" on the same storage with a host that cannot develop video.
-      final restarted = linuxStudio(locations);
-      VideoRollItem? restoredClip() => restarted
-          .read(filmicStudioControllerProvider)
-          .capturedVideoClips
-          .where((clip) => clip.id == clipId)
-          .firstOrNull;
-      await pollUntil(() {
+        // "Restart" on the same storage with a host that cannot develop video.
+        final restarted = linuxStudio(locations);
+        VideoRollItem? restoredClip() => restarted
+            .read(filmicStudioControllerProvider)
+            .capturedVideoClips
+            .where((clip) => clip.id == clipId)
+            .firstOrNull;
+        await pollUntil(() {
+          final clip = restoredClip();
+          return clip != null &&
+              !clip.isDeveloping &&
+              clip.pendingDevelopJobId == null &&
+              !readPersistedClips(
+                locations,
+              ).single.containsKey(VideoRollJsonKeys.developProgress);
+        });
+
         final clip = restoredClip();
-        return clip != null &&
-            !clip.isDeveloping &&
-            clip.pendingDevelopJobId == null &&
-            !readPersistedClips(locations)
-                .single
-                .containsKey(VideoRollJsonKeys.developProgress);
-      });
-
-      final clip = restoredClip();
-      expect(clip, isNotNull, reason: 'the clip is restored from disk');
-      expect(clip!.isDeveloping, isFalse,
-          reason: 'no develop spinner that can never finish');
-      expect(clip.pendingDevelopJobId, isNull);
-      expect(clip.developedVideoPath, isNull);
-      final persisted = readPersistedClips(locations).single;
-      expect(persisted.containsKey(VideoRollJsonKeys.developProgress), isFalse,
-          reason: 'cleared state is persisted');
-      expect(
-        persisted.containsKey(VideoRollJsonKeys.pendingDevelopJobId),
-        isFalse,
-      );
-    });
+        expect(clip, isNotNull, reason: 'the clip is restored from disk');
+        expect(
+          clip!.isDeveloping,
+          isFalse,
+          reason: 'no develop spinner that can never finish',
+        );
+        expect(clip.pendingDevelopJobId, isNull);
+        expect(clip.developedVideoPath, isNull);
+        final persisted = readPersistedClips(locations).single;
+        expect(
+          persisted.containsKey(VideoRollJsonKeys.developProgress),
+          isFalse,
+          reason: 'cleared state is persisted',
+        );
+        expect(
+          persisted.containsKey(VideoRollJsonKeys.pendingDevelopJobId),
+          isFalse,
+        );
+      },
+    );
   });
 }

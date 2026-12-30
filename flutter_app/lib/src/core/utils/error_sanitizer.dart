@@ -78,8 +78,9 @@ abstract final class FilmicErrorSanitizer {
   static const String _genericHardwareCaptureFailedPrefix =
       'Camera capture failed (CAPTURE_FAILED):';
   static const String _timeoutExceptionPrefix = 'timeoutexception';
-  static final RegExp _platformExceptionPattern =
-      RegExp(r'^PlatformException\([^,]+,\s*([^,]+)');
+  static final RegExp _platformExceptionPattern = RegExp(
+    r'^PlatformException\([^,]+,\s*([^,]+)',
+  );
 
   static const List<String> _storageFullNeedles = <String>[
     'no space left on device',
@@ -174,7 +175,8 @@ abstract final class FilmicErrorSanitizer {
       return _webGpuUnavailableMessage;
     }
     final msgLower = error.message.toLowerCase();
-    final isOffline = _containsAny(msgLower, _offlineNeedles) ||
+    final isOffline =
+        _containsAny(msgLower, _offlineNeedles) ||
         msgLower.contains('not active') ||
         msgLower.contains('offline');
 
@@ -187,7 +189,8 @@ abstract final class FilmicErrorSanitizer {
           _containsAny(detailLower, _offlineNeedles)) {
         return _offlineMessage;
       }
-      final matchedKnown = _matchActionableHardwareNeedles(detailLower) ??
+      final matchedKnown =
+          _matchActionableHardwareNeedles(detailLower) ??
           _matchActionableHardwareNeedles(msgLower);
       if (matchedKnown != null) {
         return matchedKnown;
@@ -212,7 +215,8 @@ abstract final class FilmicErrorSanitizer {
     if (_containsAny(detailLower, _offlineNeedles)) {
       return _offlineMessage;
     }
-    final matchedKnown = _matchActionableHardwareNeedles(detailLower) ??
+    final matchedKnown =
+        _matchActionableHardwareNeedles(detailLower) ??
         _matchActionableHardwareNeedles(msgLower);
     if (matchedKnown != null) {
       return matchedKnown;

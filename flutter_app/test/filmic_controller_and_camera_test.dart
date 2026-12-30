@@ -29,8 +29,9 @@ void main() {
 
         await selectCalibrationBench(container);
         await controller.triggerShutterCapture();
-        final afterBenchCapture =
-            container.read(filmicStudioControllerProvider);
+        final afterBenchCapture = container.read(
+          filmicStudioControllerProvider,
+        );
         expect(afterBenchCapture.capturedRoll, hasLength(1));
         expect(afterBenchCapture.inspectedDngMetadata!.make, equals('Filmic'));
 
@@ -59,8 +60,10 @@ void main() {
               .exposureCompensation,
           greaterThan(0.0),
         );
-        expect(afterDials.focusDistanceM,
-            greaterThan(initialState.focusDistanceM));
+        expect(
+          afterDials.focusDistanceM,
+          greaterThan(initialState.focusDistanceM),
+        );
 
         // Switch optical focal length and synthetic scene.
         final targetStop = afterDials.focalStops.isNotEmpty
@@ -121,8 +124,9 @@ void main() {
       () async {
         final container = createTestContainer();
 
-        final cameraService =
-            container.read(crossPlatformCameraServiceProvider);
+        final cameraService = container.read(
+          crossPlatformCameraServiceProvider,
+        );
         final controller = container.read(
           filmicStudioControllerProvider.notifier,
         );
@@ -157,7 +161,9 @@ void main() {
         expect(overlayState.activeRecipe.falseColorEnabled, isTrue);
         expect(overlayState.activeRecipe.zebraStripesEnabled, isTrue);
         expect(
-            overlayState.activeRecipe.peakingSensitivity, closeTo(0.6, 1e-4));
+          overlayState.activeRecipe.peakingSensitivity,
+          closeTo(0.6, 1e-4),
+        );
 
         // Execute each CaptureMode and verify still roll + video clip growth.
         for (final mode in CaptureMode.values) {
@@ -183,8 +189,9 @@ void main() {
           }
         }
 
-        final finalRoll =
-            container.read(filmicStudioControllerProvider).capturedRoll;
+        final finalRoll = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(finalRoll.length, equals(CaptureMode.values.length - 1));
         expect(
           container.read(filmicStudioControllerProvider).capturedVideoClips,
@@ -290,8 +297,9 @@ void main() {
         );
 
         // 1. Update recipe metadata and all advanced sensor / matrix / peaking fields
-        final initial =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final initial = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         final updatedRecipe = initial.copyWith(
           name: 'Portra Gold 400',
           author: 'Rangefinder Specialist',
@@ -325,13 +333,19 @@ void main() {
         final updatedState = container.read(filmicStudioControllerProvider);
         expect(updatedState.activeRecipe.name, equals('Portra Gold 400'));
         expect(
-            updatedState.activeRecipe.author, equals('Rangefinder Specialist'));
+          updatedState.activeRecipe.author,
+          equals('Rangefinder Specialist'),
+        );
         expect(updatedState.activeRecipe.smartAwb, isTrue);
         expect(updatedState.activeRecipe.smartExposure, isTrue);
         expect(
-            updatedState.activeRecipe.facePriorityWeight, closeTo(0.85, 1e-4));
+          updatedState.activeRecipe.facePriorityWeight,
+          closeTo(0.85, 1e-4),
+        );
         expect(
-            updatedState.activeRecipe.peakingSensitivity, closeTo(0.70, 1e-4));
+          updatedState.activeRecipe.peakingSensitivity,
+          closeTo(0.70, 1e-4),
+        );
         expect(
           updatedState.activeRecipe.peakingColor,
           equals(FocusPeakingColor.yellow.toRust()),
@@ -346,8 +360,9 @@ void main() {
         final afterSave = container.read(filmicStudioControllerProvider);
         expect(afterSave.savedFilmicRecipes, isNotEmpty);
         expect(
-          afterSave.savedFilmicRecipes
-              .any((e) => e.recipe.name == 'Portra Gold 400'),
+          afterSave.savedFilmicRecipes.any(
+            (e) => e.recipe.name == 'Portra Gold 400',
+          ),
           isTrue,
         );
 
@@ -358,7 +373,9 @@ void main() {
 
         final link = await controller.copyActiveRecipeDeepLinkToClipboard();
         expect(
-            link.startsWith(AppConstants.recipeDeepLinkSchemePrefix), isTrue);
+          link.startsWith(AppConstants.recipeDeepLinkSchemePrefix),
+          isTrue,
+        );
 
         // 4. Load from .filmic file path on disk via Rust sanitizer
         controller.selectFilmStock(FilmStockId.standard);
@@ -393,17 +410,21 @@ void main() {
         expect(bundle, isNotNull);
         expect(bundle!.jpgPath.endsWith('.jpg'), isTrue);
         expect(
-            bundle.filmicSidecarPath.endsWith(AppConstants.filmicFileExtension),
-            isTrue);
+          bundle.filmicSidecarPath.endsWith(AppConstants.filmicFileExtension),
+          isTrue,
+        );
         if (bundle.dngPath != null) {
           expect(bundle.dngPath!.endsWith('.dng'), isTrue);
         }
 
         // 7. Import exported photo back into the Darkroom roll
-        final initialRollCount =
-            container.read(filmicStudioControllerProvider).capturedRoll.length;
-        final photoImported =
-            controller.importExternalPhotoFile(bundle.jpgPath);
+        final initialRollCount = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll
+            .length;
+        final photoImported = controller.importExternalPhotoFile(
+          bundle.jpgPath,
+        );
         expect(photoImported, isTrue);
         expect(
           container.read(filmicStudioControllerProvider).capturedRoll.length,

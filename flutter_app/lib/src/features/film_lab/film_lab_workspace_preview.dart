@@ -70,7 +70,8 @@ class FilmLabLivePreviewConsumer extends ConsumerWidget {
   final LoupeRoiCropResult? Function(
     FilmicStudioState studioState,
     CapturedFrameRecord? selectedCapture,
-  ) resolveLoupeRoiCrop;
+  )
+  resolveLoupeRoiCrop;
   final ValueListenable<LoupeRoiCropResult?>? loupeRoiListenable;
   final String? stockBannerLabel;
   final ValueChanged<int> onStepFilmStock;
@@ -168,8 +169,9 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final safeInsets = MediaQuery.paddingOf(context);
-    final effectiveBottomInset =
-        overlayBottomInset > 0.0 ? overlayBottomInset : safeInsets.bottom;
+    final effectiveBottomInset = overlayBottomInset > 0.0
+        ? overlayBottomInset
+        : safeInsets.bottom;
     final frameConfig = studioState.filmLabGradesSelectedPhoto
         ? controller.effectivePhotoFrameConfig
         : studioState.photoFrameConfig;
@@ -188,13 +190,14 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
         ),
         if (frameConfig.isEnabled)
           Positioned(
-            top: safeInsets.top +
+            top:
+                safeInsets.top +
                 (studioState.effectiveSplitCompareEnabled
                     ? LayoutConstants.space48
                     : LayoutConstants.space8),
             left:
                 (overlayLeftInset > 0.0 ? overlayLeftInset : safeInsets.left) +
-                    LayoutConstants.space8,
+                LayoutConstants.space8,
             child: _FilmLabActiveFrameBadge(
               preset: frameConfig.preset,
               onCyclePreset: () =>
@@ -238,18 +241,19 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
       );
     }
     return switch (studioState.effectiveLiveViewfinderFrame) {
-      final LiveViewfinderFrame frame =>
-        _buildLiveGradingPreview(frame, safeInsets),
+      final LiveViewfinderFrame frame => _buildLiveGradingPreview(
+        frame,
+        safeInsets,
+      ),
       null => ViewfinderPlate.forLiveState(
-          studioState,
-          onRetry: controller.connectLiveCamera,
-          onOpenSettings: controller.toggleFeedSourceMode,
-          onImportPhoto: () => unawaited(
-            controller.pickAndImportExternalPhoto(openInFilmLab: true),
-          ),
-          onOpenDarkroom: () =>
-              controller.selectWorkspace(WorkspaceTab.darkroom),
+        studioState,
+        onRetry: controller.connectLiveCamera,
+        onOpenSettings: controller.toggleFeedSourceMode,
+        onImportPhoto: () => unawaited(
+          controller.pickAndImportExternalPhoto(openInFilmLab: true),
         ),
+        onOpenDarkroom: () => controller.selectWorkspace(WorkspaceTab.darkroom),
+      ),
     };
   }
 
@@ -264,16 +268,17 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
     final gradedBytes = selectedVideoClip.posterBmpBytes.isNotEmpty
         ? selectedVideoClip.posterBmpBytes
         : (frameCount > 0
-            ? selectedVideoClip.recordedFrameBmps[clampedIdx]
-            : _emptyBmpBytes);
+              ? selectedVideoClip.recordedFrameBmps[clampedIdx]
+              : _emptyBmpBytes);
     final baselineBmp = selectedVideoClip.ungradedPosterBmpBytes;
     final ungradedBytes = (baselineBmp != null && baselineBmp.isNotEmpty)
         ? baselineBmp
         : (frameCount > 0
-            ? selectedVideoClip.recordedFrameBmps[clampedIdx]
-            : gradedBytes);
-    final entryEditBytes =
-        controller.entryEditCompareBytesForVideo(selectedVideoClip.id);
+              ? selectedVideoClip.recordedFrameBmps[clampedIdx]
+              : gradedBytes);
+    final entryEditBytes = controller.entryEditCompareBytesForVideo(
+      selectedVideoClip.id,
+    );
     final compare = _resolveCompareState(
       ungradedBytes: ungradedBytes,
       entryEditBytes: entryEditBytes,
@@ -338,8 +343,9 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
       gradedBytes: gradedBytes,
       ungradedBytes: ungradedBytes,
       compareBytes: compare.bytes,
-      interactiveBaselineLabel:
-          compare.showInteractivePill ? compare.pillText : null,
+      interactiveBaselineLabel: compare.showInteractivePill
+          ? compare.pillText
+          : null,
       frameWidth: selectedVideoClip.width,
       frameHeight: selectedVideoClip.height,
       safeInsets: safeInsets,
@@ -348,12 +354,13 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
   }
 
   ({Uint8List bytes, String? label, String pillText, bool showInteractivePill})
-      _resolveCompareState({
+  _resolveCompareState({
     required Uint8List ungradedBytes,
     required Uint8List? entryEditBytes,
     required String? sourceBadge,
   }) {
-    final useEntryEdit = entryEditBytes != null &&
+    final useEntryEdit =
+        entryEditBytes != null &&
         studioState.splitCompareBaseline ==
             SplitCompareBaseline.sessionEntryEdit;
     final label = useEntryEdit
@@ -363,7 +370,8 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
       bytes: useEntryEdit ? entryEditBytes : ungradedBytes,
       label: label,
       pillText: label ?? StringConstants.splitCompareUngradedLabel,
-      showInteractivePill: entryEditBytes != null &&
+      showInteractivePill:
+          entryEditBytes != null &&
           studioState.splitCompareEnabled &&
           !studioState.holdingOriginalCompare,
     );
@@ -396,8 +404,9 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
     Key? viewerKey,
     int imageQuarterTurns = 0,
   }) {
-    final contentAspect =
-        frameWidth > 0 && frameHeight > 0 ? frameWidth / frameHeight : null;
+    final contentAspect = frameWidth > 0 && frameHeight > 0
+        ? frameWidth / frameHeight
+        : null;
     final stagedCanvas = StudioStagePositionedFrame(
       isChromeHidden: false,
       leftOverlayClearance: overlayLeftInset,
@@ -415,7 +424,8 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
             ]),
             builder: (context, _) {
               final scrubState = activeDialScrubNotifier.value;
-              final showGrid = (scrubState?.showAlignmentGrid ?? false) ||
+              final showGrid =
+                  (scrubState?.showAlignmentGrid ?? false) ||
                   videoReframeAlignmentGridNotifier.value;
               if (!showGrid) {
                 return const SizedBox.shrink();
@@ -497,12 +507,14 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
           },
         ),
         Positioned(
-          left: (overlayLeftInset > 0.0 ? overlayLeftInset : safeInsets.left) +
+          left:
+              (overlayLeftInset > 0.0 ? overlayLeftInset : safeInsets.left) +
               LayoutConstants.space10,
           right:
               (overlayRightInset > 0.0 ? overlayRightInset : safeInsets.right) +
-                  LayoutConstants.space10,
-          bottom: math.max(overlayBottomInset, safeInsets.bottom) +
+              LayoutConstants.space10,
+          bottom:
+              math.max(overlayBottomInset, safeInsets.bottom) +
               LayoutConstants.space12,
           child: ValueListenableBuilder<FilmLabCanvasToolState>(
             valueListenable: filmLabCanvasToolNotifier,
@@ -531,8 +543,8 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
           DarkroomOneToOneLoupeConsumer(
             previewBmpBytes:
                 studioState.holdingOriginalCompare && compareBytes.isNotEmpty
-                    ? compareBytes
-                    : loupeGradedBytes,
+                ? compareBytes
+                : loupeGradedBytes,
             fullResRoiListenable: fullResLoupeRoiListenable,
             fullResRoiCrop: fullResLoupeRoiCrop,
             suppressFullResRoi: studioState.holdingOriginalCompare,
@@ -541,18 +553,18 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
                 : LayoutConstants.unscaledCropFactor,
             nativeImageWidth:
                 useFullResLoupe && !studioState.holdingOriginalCompare
-                    ? nativeLoupeWidth
-                    : 0,
+                ? nativeLoupeWidth
+                : 0,
             nativeImageHeight:
                 useFullResLoupe && !studioState.holdingOriginalCompare
-                    ? nativeLoupeHeight
-                    : 0,
+                ? nativeLoupeHeight
+                : 0,
             isChromeHidden:
                 DarkroomOneToOneLoupeOverlay.resolveLoupeChromeHidden(
-              isChromeHidden: isChromeHidden,
-              expandStageWhenChromeHidden: false,
-              centerInAvailableBounds: centerPreviewInStage,
-            ),
+                  isChromeHidden: isChromeHidden,
+                  expandStageWhenChromeHidden: false,
+                  centerInAvailableBounds: centerPreviewInStage,
+                ),
             viewportQuarterTurns: viewportQuarterTurns,
             imageQuarterTurns: imageQuarterTurns,
           ),
@@ -602,7 +614,8 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
                     heightFactor: 1.0,
                     child: ViewfinderCurtainPill(
                       label: label,
-                      isHighlighted: studioState.splitCompareBaseline ==
+                      isHighlighted:
+                          studioState.splitCompareBaseline ==
                           SplitCompareBaseline.sessionEntryEdit,
                       showCycleCue: true,
                     ),
@@ -623,10 +636,7 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
       centerInAvailableBounds: centerPreviewInStage,
       child: contentAspect != null && contentAspect > 0.0
           ? Center(
-              child: AspectRatio(
-                aspectRatio: contentAspect,
-                child: pill,
-              ),
+              child: AspectRatio(aspectRatio: contentAspect, child: pill),
             )
           : pill,
     );
@@ -637,8 +647,9 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
     EdgeInsets safeInsets,
   ) {
     final ungradedBytes = _resolveUngradedPhotoBytes(selectedCapture);
-    final entryEditBytes =
-        controller.entryEditCompareBytesForPhoto(selectedCapture.id);
+    final entryEditBytes = controller.entryEditCompareBytesForPhoto(
+      selectedCapture.id,
+    );
     final compare = _resolveCompareState(
       ungradedBytes: ungradedBytes,
       entryEditBytes: entryEditBytes,
@@ -648,21 +659,22 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
     );
     final canUseSavedDiskLoupeBytes =
         !controller.hasUncommittedFilmLabEdits(selectedCapture) &&
-            !studioState.editHistory.canUndo &&
-            studioState.activeRecipe == selectedCapture.recipeSnapshot &&
-            studioState.activeStockId == selectedCapture.stockPreset.id;
+        !studioState.editHistory.canUndo &&
+        studioState.activeRecipe == selectedCapture.recipeSnapshot &&
+        studioState.activeStockId == selectedCapture.stockPreset.id;
     final fullResBytes =
         canUseSavedDiskLoupeBytes && loadedFullResFrameId == selectedCapture.id
-            ? loadedFullResBytes
-            : null;
+        ? loadedFullResBytes
+        : null;
     return _buildInteractiveGradingStack(
       viewerKey: photoViewerKey,
       contentId: selectedCapture.id,
       gradedBytes: selectedCapture.summary.previewBmpBytes,
       ungradedBytes: ungradedBytes,
       compareBytes: compare.bytes,
-      interactiveBaselineLabel:
-          compare.showInteractivePill ? compare.pillText : null,
+      interactiveBaselineLabel: compare.showInteractivePill
+          ? compare.pillText
+          : null,
       clearBrightlineBrackets: selectedCapture.showFullNegative,
       frameWidth: selectedCapture.summary.width,
       frameHeight: selectedCapture.summary.height,
@@ -682,9 +694,9 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
         opticalAspectMaskInFullSensor: selectedCapture.showFullNegative,
         cropFactor: selectedCapture.showFullNegative
             ? (studioState
-                    .focalStopNearest(selectedCapture.lensFocalMm)
-                    ?.cropFactor ??
-                LayoutConstants.unscaledCropFactor)
+                      .focalStopNearest(selectedCapture.lensFocalMm)
+                      ?.cropFactor ??
+                  LayoutConstants.unscaledCropFactor)
             : LayoutConstants.unscaledCropFactor,
         frameWidth: selectedCapture.summary.width,
         frameHeight: selectedCapture.summary.height,
@@ -719,7 +731,8 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
     final effectiveCrop = studioState.displayedViewfinderCropFactor;
     final streamingEquivMm =
         studioState.displayedViewfinderSensorEquivalentFocalMm;
-    final isVideoLogFlat = (studioState.captureMode == CaptureMode.video ||
+    final isVideoLogFlat =
+        (studioState.captureMode == CaptureMode.video ||
             studioState.recordingState is RecordingActive) &&
         studioState.logFlatViewEnabled;
     final allowFlutterTexture = canRenderFlutterTextureLivePreview(
@@ -733,22 +746,21 @@ class FilmLabWorkspacePreviewStack extends StatelessWidget {
     final liveSurface = switch (studioState.livePreviewSurface) {
       LivePreviewSurface.bitmapFrames => null,
       LivePreviewSurface.gpuCanvas ||
-      LivePreviewSurface.flutterTexture =>
-        livePreviewSurfaceWidget(
-          studioState.livePreviewSurface,
-          previewTextureId: studioState.previewTextureId,
-          renderMode: studioState.previewRenderMode,
-          lensFacing: studioState.hardwareCapabilities.lensFacing,
-          cropScale: studioState.framingViewMode == FramingViewMode.cropView
-              ? effectiveCrop
-              : LayoutConstants.unscaledCropFactor,
-          frameCropFactor: studioState.liveFrameCropFactor,
-          framingViewMode: studioState.framingViewMode,
-          targetFocalMm: studioState.effectiveLensFocalMm,
-          streamingSensorEquivalentFocalMm: streamingEquivMm,
-          instantCropTransition: studioState.focusExposureHud.isPinchZooming,
-          allowFlutterTexture: allowFlutterTexture,
-        ),
+      LivePreviewSurface.flutterTexture => livePreviewSurfaceWidget(
+        studioState.livePreviewSurface,
+        previewTextureId: studioState.previewTextureId,
+        renderMode: studioState.previewRenderMode,
+        lensFacing: studioState.hardwareCapabilities.lensFacing,
+        cropScale: studioState.framingViewMode == FramingViewMode.cropView
+            ? effectiveCrop
+            : LayoutConstants.unscaledCropFactor,
+        frameCropFactor: studioState.liveFrameCropFactor,
+        framingViewMode: studioState.framingViewMode,
+        targetFocalMm: studioState.effectiveLensFocalMm,
+        streamingSensorEquivalentFocalMm: streamingEquivMm,
+        instantCropTransition: studioState.focusExposureHud.isPinchZooming,
+        allowFlutterTexture: allowFlutterTexture,
+      ),
     };
     // A portrait-locked phone held sideways rotates the whole stage so the
     // controls read upright. A captured photo should turn with it, but a live

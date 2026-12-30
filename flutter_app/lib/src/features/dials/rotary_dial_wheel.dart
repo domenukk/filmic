@@ -60,8 +60,10 @@ class _RotaryDialWheelState extends State<RotaryDialWheel> {
   static const double _fallbackTrackWidth = 180.0;
 
   static double _usableVernierTrackWidth(double width) =>
-      (width - (LayoutConstants.vernierDialHorizontalInset * 2.0))
-          .clamp(1.0, width);
+      (width - (LayoutConstants.vernierDialHorizontalInset * 2.0)).clamp(
+        1.0,
+        width,
+      );
 
   double get _effectiveNormalized =>
       (_dragNormalized ?? widget.normalizedPosition).clamp(0.0, 1.0);
@@ -78,8 +80,10 @@ class _RotaryDialWheelState extends State<RotaryDialWheel> {
           .clamp(0.0, 1.0);
     }
     if (widget.minValue < 0.0 && widget.maxValue > 0.0) {
-      return (-widget.minValue / (widget.maxValue - widget.minValue))
-          .clamp(0.0, 1.0);
+      return (-widget.minValue / (widget.maxValue - widget.minValue)).clamp(
+        0.0,
+        1.0,
+      );
     }
     return null;
   }
@@ -109,8 +113,10 @@ class _RotaryDialWheelState extends State<RotaryDialWheel> {
     }
     final now = DateTime.now();
     final dtSec =
-        (now.difference(_lastDragTime).inMicroseconds / microsPerSecond)
-            .clamp(_minDtSec, _maxDtSec);
+        (now.difference(_lastDragTime).inMicroseconds / microsPerSecond).clamp(
+          _minDtSec,
+          _maxDtSec,
+        );
     _lastDragTime = now;
     return dtSec;
   }
@@ -158,7 +164,8 @@ class _RotaryDialWheelState extends State<RotaryDialWheel> {
         nextNorm: nextNorm,
         totalDetents: _totalDetents,
       );
-      final snappedToOrigin = originNorm != null &&
+      final snappedToOrigin =
+          originNorm != null &&
           (currentNorm - originNorm).abs() >
               FilmicDialPhysics.originDetentEpsilonNorm &&
           (nextNorm - originNorm).abs() <=
@@ -201,13 +208,12 @@ class _RotaryDialWheelState extends State<RotaryDialWheel> {
               ? null
               : (details) {
                   final usableWidth = _usableVernierTrackWidth(trackWidth);
-                  final norm = ((details.localPosition.dx -
-                              LayoutConstants.vernierDialHorizontalInset) /
-                          usableWidth)
-                      .clamp(0.0, 1.0);
-                  unawaited(
-                    FilmicHapticService.instance.triggerDetent(),
-                  );
+                  final norm =
+                      ((details.localPosition.dx -
+                                  LayoutConstants.vernierDialHorizontalInset) /
+                              usableWidth)
+                          .clamp(0.0, 1.0);
+                  unawaited(FilmicHapticService.instance.triggerDetent());
                   setState(() {
                     _dragNormalized = norm;
                   });
@@ -284,8 +290,8 @@ class _RotaryDialWheelState extends State<RotaryDialWheel> {
         if (event is PointerScrollEvent) {
           final dominantDelta =
               event.scrollDelta.dx.abs() > event.scrollDelta.dy.abs()
-                  ? event.scrollDelta.dx
-                  : event.scrollDelta.dy;
+              ? event.scrollDelta.dx
+              : event.scrollDelta.dy;
           if (dominantDelta.abs() < _scrollDeltaThreshold) {
             return;
           }
@@ -297,8 +303,8 @@ class _RotaryDialWheelState extends State<RotaryDialWheel> {
             }
             final delta =
                 resolved.scrollDelta.dx.abs() > resolved.scrollDelta.dy.abs()
-                    ? resolved.scrollDelta.dx
-                    : resolved.scrollDelta.dy;
+                ? resolved.scrollDelta.dx
+                : resolved.scrollDelta.dy;
             if (delta < 0) {
               widget.onStepDelta(1);
             } else if (delta > 0) {
@@ -418,8 +424,9 @@ class _VernierDialScalePainter extends CustomPainter {
     ..color = FilmicColors.seleniumSecondary
     ..strokeWidth = _majorTickStrokeWidth;
   static final Paint _minorPaint = Paint()
-    ..color =
-        FilmicColors.engravingMuted.withValues(alpha: _minorTickMutedAlpha)
+    ..color = FilmicColors.engravingMuted.withValues(
+      alpha: _minorTickMutedAlpha,
+    )
     ..strokeWidth = _minorTickStrokeWidth;
   static final Paint _indicatorPaint = Paint()
     ..color = FilmicColors.silverHalidePrimary
@@ -479,7 +486,8 @@ class _VernierDialScalePainter extends CustomPainter {
       canvas.drawPath(_homeDetentPath, _brassDetentPaint);
     }
 
-    final pointerTipY = size.height -
+    final pointerTipY =
+        size.height -
         _tickBottomOffset -
         _majorTickHeight -
         _pointerGapAboveMajor;

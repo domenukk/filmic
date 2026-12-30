@@ -46,27 +46,27 @@ extension AwbAlgorithmUiX on AwbAlgorithm {
   static const String highlightsLabel = 'Highlights';
 
   String get code => switch (this) {
-        AwbAlgorithm.grayWorld => balancedLabel,
-        AwbAlgorithm.weightedGrayWorld => naturalLabel,
-        AwbAlgorithm.whitePatch => highlightsLabel,
-      };
+    AwbAlgorithm.grayWorld => balancedLabel,
+    AwbAlgorithm.weightedGrayWorld => naturalLabel,
+    AwbAlgorithm.whitePatch => highlightsLabel,
+  };
 
   String get label => switch (this) {
-        AwbAlgorithm.grayWorld => balancedLabel,
-        AwbAlgorithm.weightedGrayWorld => naturalLabel,
-        AwbAlgorithm.whitePatch => highlightsLabel,
-      };
+    AwbAlgorithm.grayWorld => balancedLabel,
+    AwbAlgorithm.weightedGrayWorld => naturalLabel,
+    AwbAlgorithm.whitePatch => highlightsLabel,
+  };
 }
 
 /// Clean Title Case pill labels on Rust `AfTrackingMode` for Camera Settings.
 extension AfTrackingModeSettingsUiX on AfTrackingMode {
   String get settingsPillLabel => switch (this) {
-        AfTrackingMode.off => StringConstants.afTrackingOffLabel,
-        AfTrackingMode.facePriority => StringConstants.afTrackingFaceLabel,
-        AfTrackingMode.objectTracking => StringConstants.afTrackingObjectLabel,
-        AfTrackingMode.faceAndObject =>
-          StringConstants.afTrackingFaceAndObjectLabel,
-      };
+    AfTrackingMode.off => StringConstants.afTrackingOffLabel,
+    AfTrackingMode.facePriority => StringConstants.afTrackingFaceLabel,
+    AfTrackingMode.objectTracking => StringConstants.afTrackingObjectLabel,
+    AfTrackingMode.faceAndObject =>
+      StringConstants.afTrackingFaceAndObjectLabel,
+  };
 }
 
 /// Viewfinder framing preview mode for prime lens crop factors (S3).
@@ -99,18 +99,18 @@ enum TabletShutterPlacement {
 /// UI metadata extensions on Rust `OutputResolution` (S2).
 extension OutputResolutionUiX on OutputResolution {
   String get code => switch (this) {
-        OutputResolution.native => StringConstants.outputResolutionNativeCode,
-        OutputResolution.mp24 => StringConstants.outputResolutionMp24Code,
-        OutputResolution.mp16 => StringConstants.outputResolutionMp16Code,
-        OutputResolution.mp12 => StringConstants.outputResolutionMp12Code,
-      };
+    OutputResolution.native => StringConstants.outputResolutionNativeCode,
+    OutputResolution.mp24 => StringConstants.outputResolutionMp24Code,
+    OutputResolution.mp16 => StringConstants.outputResolutionMp16Code,
+    OutputResolution.mp12 => StringConstants.outputResolutionMp12Code,
+  };
 
   String get label => switch (this) {
-        OutputResolution.native => StringConstants.outputResolutionNativeLabel,
-        OutputResolution.mp24 => StringConstants.outputResolutionMp24Label,
-        OutputResolution.mp16 => StringConstants.outputResolutionMp16Label,
-        OutputResolution.mp12 => StringConstants.outputResolutionMp12Label,
-      };
+    OutputResolution.native => StringConstants.outputResolutionNativeLabel,
+    OutputResolution.mp24 => StringConstants.outputResolutionMp24Label,
+    OutputResolution.mp16 => StringConstants.outputResolutionMp16Label,
+    OutputResolution.mp12 => StringConstants.outputResolutionMp12Label,
+  };
 }
 
 /// UI metadata extensions on Rust `LensRoute` (S3).
@@ -121,26 +121,26 @@ extension LensRouteUiX on LensRoute {
 /// UI metadata extensions on Rust `CaptureOrientation` (S4).
 extension CaptureOrientationUiX on CaptureOrientation {
   int get degrees => switch (this) {
-        CaptureOrientation.deg0 => 0,
-        CaptureOrientation.deg90 => 90,
-        CaptureOrientation.deg180 => 180,
-        CaptureOrientation.deg270 => 270,
-      };
+    CaptureOrientation.deg0 => 0,
+    CaptureOrientation.deg90 => 90,
+    CaptureOrientation.deg180 => 180,
+    CaptureOrientation.deg270 => 270,
+  };
 
   double get counterRotationTurns => switch (this) {
-        CaptureOrientation.deg0 => 0.0,
-        CaptureOrientation.deg90 => -LayoutConstants.counterRotationQuarterTurn,
-        CaptureOrientation.deg180 => LayoutConstants.counterRotationHalfTurn,
-        CaptureOrientation.deg270 => LayoutConstants.counterRotationQuarterTurn,
-      };
+    CaptureOrientation.deg0 => 0.0,
+    CaptureOrientation.deg90 => -LayoutConstants.counterRotationQuarterTurn,
+    CaptureOrientation.deg180 => LayoutConstants.counterRotationHalfTurn,
+    CaptureOrientation.deg270 => LayoutConstants.counterRotationQuarterTurn,
+  };
 
   /// Quarter-turn count (`RotatedBox.quarterTurns`) for rotating gallery media
   /// sideways when a portrait-locked phone is held in landscape.
   int get sidewaysGalleryQuarterTurns => switch (this) {
-        CaptureOrientation.deg0 || CaptureOrientation.deg180 => 0,
-        CaptureOrientation.deg90 => -1,
-        CaptureOrientation.deg270 => 1,
-      };
+    CaptureOrientation.deg0 || CaptureOrientation.deg180 => 0,
+    CaptureOrientation.deg90 => -1,
+    CaptureOrientation.deg270 => 1,
+  };
 }
 
 /// Self-timer shutter delay options in the camera UI.
@@ -209,33 +209,21 @@ enum CompositeBlendMode {
   final String description;
 
   MultiExposureBlendMode get toRust => switch (this) {
-        CompositeBlendMode.additive => MultiExposureBlendMode.additive,
-        CompositeBlendMode.average => MultiExposureBlendMode.average,
-        CompositeBlendMode.darken => MultiExposureBlendMode.darken,
-        CompositeBlendMode.lighten => MultiExposureBlendMode.lighten,
-        CompositeBlendMode.screen => MultiExposureBlendMode.screen,
-        CompositeBlendMode.multiply => MultiExposureBlendMode.multiply,
-        CompositeBlendMode.photometric => MultiExposureBlendMode.photometric,
-      };
+    CompositeBlendMode.additive => MultiExposureBlendMode.additive,
+    CompositeBlendMode.average => MultiExposureBlendMode.average,
+    CompositeBlendMode.darken => MultiExposureBlendMode.darken,
+    CompositeBlendMode.lighten => MultiExposureBlendMode.lighten,
+    CompositeBlendMode.screen => MultiExposureBlendMode.screen,
+    CompositeBlendMode.multiply => MultiExposureBlendMode.multiply,
+    CompositeBlendMode.photometric => MultiExposureBlendMode.photometric,
+  };
 }
 
 /// Real-time acquisition status of the device GPS / geolocation hardware.
 enum GpsFixStatus {
-  off(
-    code: 'OFF',
-    label: 'Off',
-    subtitle: 'Location metadata off',
-  ),
-  acquiring(
-    code: 'SYNC',
-    label: 'Acquiring',
-    subtitle: 'Searching for signal',
-  ),
-  locked(
-    code: 'LOCK',
-    label: 'Locked',
-    subtitle: 'Coordinate fix active',
-  ),
+  off(code: 'OFF', label: 'Off', subtitle: 'Location metadata off'),
+  acquiring(code: 'SYNC', label: 'Acquiring', subtitle: 'Searching for signal'),
+  locked(code: 'LOCK', label: 'Locked', subtitle: 'Coordinate fix active'),
   denied(
     code: 'DENIED',
     label: 'Denied',
@@ -282,10 +270,7 @@ enum LivePreviewSurface {
     description: 'Platform Texture(textureId) zero-copy surface.',
   );
 
-  const LivePreviewSurface({
-    required this.label,
-    required this.description,
-  });
+  const LivePreviewSurface({required this.label, required this.description});
 
   final String label;
   final String description;
@@ -332,10 +317,10 @@ enum PhotoFileFormat {
   final String mimeType;
 
   PhotoDeliveryFormat get toRust => switch (this) {
-        PhotoFileFormat.jpeg => PhotoDeliveryFormat.jpeg,
-        PhotoFileFormat.webp => PhotoDeliveryFormat.webp,
-        PhotoFileFormat.jxl => PhotoDeliveryFormat.jxl,
-      };
+    PhotoFileFormat.jpeg => PhotoDeliveryFormat.jpeg,
+    PhotoFileFormat.webp => PhotoDeliveryFormat.webp,
+    PhotoFileFormat.jxl => PhotoDeliveryFormat.jxl,
+  };
 
   static PhotoFileFormat fromRust(PhotoDeliveryFormat format) =>
       switch (format) {
@@ -358,21 +343,9 @@ enum PhotoFileFormat {
 
 /// Canonical lossy compression quality presets (`95` Maximum, `88` Standard, `80` Compact).
 enum PhotoQualityTier {
-  archival95(
-    quality: 95,
-    code: '95',
-    label: 'Maximum',
-  ),
-  balanced88(
-    quality: 88,
-    code: '88',
-    label: 'Standard',
-  ),
-  compact80(
-    quality: 80,
-    code: '80',
-    label: 'Compact',
-  );
+  archival95(quality: 95, code: '95', label: 'Maximum'),
+  balanced88(quality: 88, code: '88', label: 'Standard'),
+  compact80(quality: 80, code: '80', label: 'Compact');
 
   const PhotoQualityTier({
     required this.quality,

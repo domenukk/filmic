@@ -62,21 +62,20 @@ void main() {
           tester,
           driver: driver,
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await controller.triggerShutterCapture();
         await tester.pump();
 
-        final bannerFinder =
-            find.byKey(const Key('viewfinder_capture_error_banner'));
+        final bannerFinder = find.byKey(
+          const Key('viewfinder_capture_error_banner'),
+        );
         expect(bannerFinder, findsOneWidget);
         final bannerText = tester
             .widget<Text>(
-              find.descendant(
-                of: bannerFinder,
-                matching: find.byType(Text),
-              ),
+              find.descendant(of: bannerFinder, matching: find.byType(Text)),
             )
             .data;
         expect(bannerText, isNotNull);
@@ -93,13 +92,15 @@ void main() {
         controller.selectWorkspace(WorkspaceTab.diagnostics);
         await tester.pumpAndSettle();
 
-        final rowFinder =
-            find.byKey(const Key('diagnostics_last_capture_error_row'));
+        final rowFinder = find.byKey(
+          const Key('diagnostics_last_capture_error_row'),
+        );
         expect(rowFinder, findsOneWidget);
         expect(find.textContaining(_timeoutErrorDetail), findsOneWidget);
 
-        final dismissFinder =
-            find.byKey(const Key('diagnostics_dismiss_last_capture_error'));
+        final dismissFinder = find.byKey(
+          const Key('diagnostics_dismiss_last_capture_error'),
+        );
         await tester.ensureVisible(dismissFinder);
         await tester.tap(dismissFinder);
         await tester.pumpAndSettle();
@@ -154,22 +155,17 @@ void main() {
           driver: driver,
           captureQueue: failingQueue,
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await controller.triggerShutterCapture();
         await tester.pumpAndSettle();
 
         final state = container.read(filmicStudioControllerProvider);
         expect(state.lastCaptureFailureMessage, isNotNull);
-        expect(
-          state.lastCaptureFailureMessage,
-          contains(_queuedFailureDetail),
-        );
-        expect(
-          state.lastCaptureFailureMessage,
-          contains('DEVELOP_FAILED'),
-        );
+        expect(state.lastCaptureFailureMessage, contains(_queuedFailureDetail));
+        expect(state.lastCaptureFailureMessage, contains('DEVELOP_FAILED'));
 
         // Drain the 4-second HUD auto-dismiss timer and verify the error stays persisted.
         await tester.pump(_errorAutoDismissDelay);
@@ -184,77 +180,81 @@ void main() {
     );
   });
 
-  group('Track 2 Darkroom Loupe, Sideways Video Flip-Book & GaplessBmpImage',
-      () {
+  group('Track 2 Darkroom Loupe, Sideways Video Flip-Book & GaplessBmpImage', () {
     test(
-        'normalizeTransformedViewportPosition & resolveRenderedImageHorizontalBounds handle zoom and wrappers',
-        () {
-      const constraints = BoxConstraints.tightFor(
-        width: _zoomedViewportW,
-        height: _zoomedViewportH,
-      );
-      final zoomedMatrix = Matrix4.identity()
-        ..translate(_zoomedTestTranslateX, _zoomedTestTranslateY)
-        ..scale(_zoomedTestScale);
-      final norm =
-          DarkroomOneToOneLoupeGestureSpec.normalizeTransformedViewportPosition(
-        const Offset(_zoomedTouchX, _zoomedTouchY),
-        constraints,
-        zoomedMatrix,
-      );
-      expect(norm.dx, closeTo(_expectedZoomedNorm, _normTolerance));
-      expect(norm.dy, closeTo(_expectedZoomedNorm, _normTolerance));
+      'normalizeTransformedViewportPosition & resolveRenderedImageHorizontalBounds handle zoom and wrappers',
+      () {
+        const constraints = BoxConstraints.tightFor(
+          width: _zoomedViewportW,
+          height: _zoomedViewportH,
+        );
+        final zoomedMatrix = Matrix4.identity()
+          ..translate(_zoomedTestTranslateX, _zoomedTestTranslateY)
+          ..scale(_zoomedTestScale);
+        final norm =
+            DarkroomOneToOneLoupeGestureSpec.normalizeTransformedViewportPosition(
+              const Offset(_zoomedTouchX, _zoomedTouchY),
+              constraints,
+              zoomedMatrix,
+            );
+        expect(norm.dx, closeTo(_expectedZoomedNorm, _normTolerance));
+        expect(norm.dy, closeTo(_expectedZoomedNorm, _normTolerance));
 
-      final baseCanvas = ViewfinderCanvas(
-        gradedBmpBytes: Uint8List(0),
-        ungradedBmpBytes: Uint8List(0),
-        gridMode: ViewfinderGridMode.none,
-        framingViewMode: FramingViewMode.cropView,
-        cropFactor: LayoutConstants.unscaledCropFactor,
-        frameWidth: _altPreviewW,
-        frameHeight: _altPreviewH,
-        splitCompareEnabled: false,
-        splitCompareRatio: 0.5,
-        holdingOriginalCompare: false,
-        falseColorEnabled: false,
-        focusDistanceM: _benchFocusDistanceM,
-        focusSharpnessScore: 0.0,
-        stockCode: 'K64',
-        stockName: 'Chrome 64',
-        framingAspectRatio: FramingAspectRatio.openGate,
-        desqueezeFactor: AnamorphicDesqueezeFactor.spherical1_0x,
-        onUpdateSplitRatio: (_) {},
-      );
-      final wrapped = ClipRect(
-        child: ImageFiltered(
-          imageFilter: ui.ImageFilter.blur(
-            sigmaX: _blurSigma,
-            sigmaY: _blurSigma,
+        final baseCanvas = ViewfinderCanvas(
+          gradedBmpBytes: Uint8List(0),
+          ungradedBmpBytes: Uint8List(0),
+          gridMode: ViewfinderGridMode.none,
+          framingViewMode: FramingViewMode.cropView,
+          cropFactor: LayoutConstants.unscaledCropFactor,
+          frameWidth: _altPreviewW,
+          frameHeight: _altPreviewH,
+          splitCompareEnabled: false,
+          splitCompareRatio: 0.5,
+          holdingOriginalCompare: false,
+          falseColorEnabled: false,
+          focusDistanceM: _benchFocusDistanceM,
+          focusSharpnessScore: 0.0,
+          stockCode: 'K64',
+          stockName: 'Chrome 64',
+          framingAspectRatio: FramingAspectRatio.openGate,
+          desqueezeFactor: AnamorphicDesqueezeFactor.spherical1_0x,
+          onUpdateSplitRatio: (_) {},
+        );
+        final wrapped = ClipRect(
+          child: ImageFiltered(
+            imageFilter: ui.ImageFilter.blur(
+              sigmaX: _blurSigma,
+              sigmaY: _blurSigma,
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: <Widget>[baseCanvas, const SizedBox.shrink()],
+            ),
           ),
-          child: Stack(
-            fit: StackFit.expand,
-            children: <Widget>[baseCanvas, const SizedBox.shrink()],
-          ),
-        ),
-      );
-      const wideConstraints = BoxConstraints.tightFor(
-        width: _zoomedViewportH,
-        height: _zoomedViewportW,
-      );
-      final (directLeft, directWidth) =
-          DarkroomOneToOneLoupeGestureSpec.resolveRenderedImageHorizontalBounds(
-        wideConstraints,
-        baseCanvas,
-      );
-      final (wrappedLeft, wrappedWidth) =
-          DarkroomOneToOneLoupeGestureSpec.resolveRenderedImageHorizontalBounds(
-        wideConstraints,
-        wrapped,
-      );
-      expect(wrappedWidth, lessThan(_zoomedViewportH));
-      expect(wrappedLeft, closeTo(directLeft, _normTolerance));
-      expect(wrappedWidth, closeTo(directWidth, _normTolerance));
-    });
+        );
+        const wideConstraints = BoxConstraints.tightFor(
+          width: _zoomedViewportH,
+          height: _zoomedViewportW,
+        );
+        final (
+          directLeft,
+          directWidth,
+        ) = DarkroomOneToOneLoupeGestureSpec.resolveRenderedImageHorizontalBounds(
+          wideConstraints,
+          baseCanvas,
+        );
+        final (
+          wrappedLeft,
+          wrappedWidth,
+        ) = DarkroomOneToOneLoupeGestureSpec.resolveRenderedImageHorizontalBounds(
+          wideConstraints,
+          wrapped,
+        );
+        expect(wrappedWidth, lessThan(_zoomedViewportH));
+        expect(wrappedLeft, closeTo(directLeft, _normTolerance));
+        expect(wrappedWidth, closeTo(directWidth, _normTolerance));
+      },
+    );
 
     testWidgets(
       '1:1 Loupe clears holdingOriginalCompare at 350ms and inspects the graded image',
@@ -281,8 +281,9 @@ void main() {
           tester,
           driver: driver,
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.selectFilmStock(FilmStockId.tungsten800T);
 
         await controller.triggerShutterCapture();
@@ -291,16 +292,18 @@ void main() {
         controller.selectWorkspace(WorkspaceTab.darkroom);
         await tester.pumpAndSettle();
 
-        final selected =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final selected = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(selected.summary.ungradedBmpBytes, isNotEmpty);
         expect(
           selected.summary.previewBmpBytes,
           isNot(equals(selected.summary.ungradedBmpBytes)),
         );
 
-        final detector =
-            find.byKey(const Key('darkroom_loupe_gesture_detector'));
+        final detector = find.byKey(
+          const Key('darkroom_loupe_gesture_detector'),
+        );
         final gesture = await tester.startGesture(tester.getCenter(detector));
 
         // At 210ms (> 180ms, < 350ms): Before hold is active, 1:1 loupe is not yet active.
@@ -323,11 +326,13 @@ void main() {
           isTrue,
         );
 
-        final loupeFinder =
-            find.byKey(const Key('darkroom_one_to_one_loupe_overlay'));
+        final loupeFinder = find.byKey(
+          const Key('darkroom_one_to_one_loupe_overlay'),
+        );
         expect(loupeFinder, findsOneWidget);
-        final loupeWidget =
-            tester.widget<DarkroomOneToOneLoupeOverlay>(loupeFinder);
+        final loupeWidget = tester.widget<DarkroomOneToOneLoupeOverlay>(
+          loupeFinder,
+        );
         expect(
           loupeWidget.previewBmpBytes,
           equals(selected.summary.previewBmpBytes),
@@ -364,8 +369,9 @@ void main() {
           tester,
           driver: driver,
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await tester.runAsync(() async {
           await controller.startVideoCapture();
@@ -534,17 +540,16 @@ class _FileBackedSuccessDriver extends GravityAndErrorCameraDriver {
   @override
   Future<HardwareCameraPhotoPayload?> captureStillPhoto(
     HardwareCaptureRequest request,
-  ) async =>
-      HardwareCameraPhotoPayload(
-        tier: HardwareCameraCaptureTier.hardwareJpegFallback,
-        width: sidewaysPreviewW,
-        height: sidewaysPreviewH,
-        deviceMake: 'Google',
-        deviceModel: 'Pixel Test',
-        negatives: <CapturedNegative>[
-          FileNegative(path: jpegFile.path, kind: NegativeKind.jpeg),
-        ],
-        sensorOrientation: SensorMountOrientation.deg90,
-        lensFacing: CameraLensFacing.back,
-      );
+  ) async => HardwareCameraPhotoPayload(
+    tier: HardwareCameraCaptureTier.hardwareJpegFallback,
+    width: sidewaysPreviewW,
+    height: sidewaysPreviewH,
+    deviceMake: 'Google',
+    deviceModel: 'Pixel Test',
+    negatives: <CapturedNegative>[
+      FileNegative(path: jpegFile.path, kind: NegativeKind.jpeg),
+    ],
+    sensorOrientation: SensorMountOrientation.deg90,
+    lensFacing: CameraLensFacing.back,
+  );
 }

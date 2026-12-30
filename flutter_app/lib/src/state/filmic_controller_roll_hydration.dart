@@ -32,26 +32,25 @@ extension FilmicStudioControllerRollHydrationX on FilmicStudioController {
     CapturedFrameRecord record, {
     int? developedSizeBytes,
     int? negativeSizeBytes,
-  }) =>
-      record.copyWith(
-        developed: DevelopedFrameSummary(
-          width: record.developed.width,
-          height: record.developed.height,
-          previewBmpBytes: record.developed.previewBmpBytes,
-          ungradedBmpBytes: record.developed.hasInMemoryUngradedPreview
-              ? record.developed.ungradedBmpBytes
-              : null,
-          scopes: record.developed.scopes,
-          executionBackend: record.developed.executionBackend,
-          processingTimeMs: record.developed.processingTimeMs,
-          developedSizeBytes:
-              developedSizeBytes ?? record.developed.developedSizeBytes,
-          negativeSizeBytes:
-              record.developed.hasNegative && negativeSizeBytes != null
-                  ? negativeSizeBytes
-                  : record.developed.negativeSizeBytes,
-        ),
-      );
+  }) => record.copyWith(
+    developed: DevelopedFrameSummary(
+      width: record.developed.width,
+      height: record.developed.height,
+      previewBmpBytes: record.developed.previewBmpBytes,
+      ungradedBmpBytes: record.developed.hasInMemoryUngradedPreview
+          ? record.developed.ungradedBmpBytes
+          : null,
+      scopes: record.developed.scopes,
+      executionBackend: record.developed.executionBackend,
+      processingTimeMs: record.developed.processingTimeMs,
+      developedSizeBytes:
+          developedSizeBytes ?? record.developed.developedSizeBytes,
+      negativeSizeBytes:
+          record.developed.hasNegative && negativeSizeBytes != null
+          ? negativeSizeBytes
+          : record.developed.negativeSizeBytes,
+    ),
+  );
 
   void _applyRestampedSizesToRollRecord(
     String frameId,
@@ -72,8 +71,8 @@ extension FilmicStudioControllerRollHydrationX on FilmicStudioController {
           final nextDev = r.id == frameId ? sizes.developedSizeBytes : null;
           final nextNeg =
               r.effectiveRawOwnerId == rawOwnerId && r.developed.hasNegative
-                  ? sizes.negativeSizeBytes
-                  : null;
+              ? sizes.negativeSizeBytes
+              : null;
           final devChanged =
               nextDev != null && r.developed.developedSizeBytes != nextDev;
           final negChanged =
@@ -95,8 +94,8 @@ extension FilmicStudioControllerRollHydrationX on FilmicStudioController {
         () {
           final nextNeg =
               r.effectiveRawOwnerId == rawOwnerId && r.developed.hasNegative
-                  ? sizes.negativeSizeBytes
-                  : null;
+              ? sizes.negativeSizeBytes
+              : null;
           if (nextNeg == null || r.developed.negativeSizeBytes == nextNeg) {
             return r;
           }
@@ -126,8 +125,9 @@ extension FilmicStudioControllerRollHydrationX on FilmicStudioController {
     final session = _session;
     final restoreGate = _rollRestoreGate;
     final priorMetadataWrite = _metadataWriteChainByFrameId[frameId];
-    final priorCaptureFlush =
-        priorMetadataWrite == null ? _inFlightCaptureFlushes[frameId] : null;
+    final priorCaptureFlush = priorMetadataWrite == null
+        ? _inFlightCaptureFlushes[frameId]
+        : null;
 
     Future<void> runSerializedWrite() async {
       if (restoreGate != null) {
@@ -221,42 +221,40 @@ extension FilmicStudioControllerRollHydrationX on FilmicStudioController {
   static CapturedFrameRecord _withHydratedPreviewBytes(
     CapturedFrameRecord record,
     Uint8List previewBytes,
-  ) =>
-      record.copyWith(
-        developed: DevelopedFrameSummary(
-          width: record.developed.width,
-          height: record.developed.height,
-          previewBmpBytes: previewBytes,
-          ungradedBmpBytes: record.developed.hasInMemoryUngradedPreview
-              ? record.developed.ungradedBmpBytes
-              : null,
-          scopes: record.developed.scopes,
-          executionBackend: record.developed.executionBackend,
-          processingTimeMs: record.developed.processingTimeMs,
-          developedSizeBytes: record.developed.developedSizeBytes,
-          negativeSizeBytes: record.developed.negativeSizeBytes,
-        ),
-      );
+  ) => record.copyWith(
+    developed: DevelopedFrameSummary(
+      width: record.developed.width,
+      height: record.developed.height,
+      previewBmpBytes: previewBytes,
+      ungradedBmpBytes: record.developed.hasInMemoryUngradedPreview
+          ? record.developed.ungradedBmpBytes
+          : null,
+      scopes: record.developed.scopes,
+      executionBackend: record.developed.executionBackend,
+      processingTimeMs: record.developed.processingTimeMs,
+      developedSizeBytes: record.developed.developedSizeBytes,
+      negativeSizeBytes: record.developed.negativeSizeBytes,
+    ),
+  );
 
   static CapturedFrameRecord _withHydratedScopes(
     CapturedFrameRecord record,
     FrameScopes scopes,
-  ) =>
-      record.copyWith(
-        developed: DevelopedFrameSummary(
-          width: record.developed.width,
-          height: record.developed.height,
-          previewBmpBytes: record.developed.previewBmpBytes,
-          ungradedBmpBytes: record.developed.hasInMemoryUngradedPreview
-              ? record.developed.ungradedBmpBytes
-              : null,
-          scopes: scopes,
-          executionBackend: record.developed.executionBackend,
-          processingTimeMs: record.developed.processingTimeMs,
-          developedSizeBytes: record.developed.developedSizeBytes,
-          negativeSizeBytes: record.developed.negativeSizeBytes,
-        ),
-      );
+  ) => record.copyWith(
+    developed: DevelopedFrameSummary(
+      width: record.developed.width,
+      height: record.developed.height,
+      previewBmpBytes: record.developed.previewBmpBytes,
+      ungradedBmpBytes: record.developed.hasInMemoryUngradedPreview
+          ? record.developed.ungradedBmpBytes
+          : null,
+      scopes: scopes,
+      executionBackend: record.developed.executionBackend,
+      processingTimeMs: record.developed.processingTimeMs,
+      developedSizeBytes: record.developed.developedSizeBytes,
+      negativeSizeBytes: record.developed.negativeSizeBytes,
+    ),
+  );
 
   bool _needsManifestScopesHydration(CapturedFrameRecord record) =>
       !record.isDeveloping &&
@@ -315,8 +313,9 @@ extension FilmicStudioControllerRollHydrationX on FilmicStudioController {
       final trashedIdx = sourceTrashed.indexWhere((r) => r.id == candidateId);
       if (trashedIdx >= 0 && sourceTrashed[trashedIdx].hasLoadedPreview) {
         mutatedTrashed ??= List<CapturedFrameRecord>.of(current.trashedRoll);
-        mutatedTrashed[trashedIdx] =
-            _clearRecordPreviewBytes(mutatedTrashed[trashedIdx]);
+        mutatedTrashed[trashedIdx] = _clearRecordPreviewBytes(
+          mutatedTrashed[trashedIdx],
+        );
       }
     }
     if (mutatedRoll != null || mutatedTrashed != null) {
@@ -339,8 +338,8 @@ extension FilmicStudioControllerRollHydrationX on FilmicStudioController {
     if (_session == null || previewBytes.isEmpty) {
       return SynchronousFuture<void>(null);
     }
-    final batch =
-        _pendingPreviewBatches[this] ??= _PendingPreviewHydrationBatch();
+    final batch = _pendingPreviewBatches[this] ??=
+        _PendingPreviewHydrationBatch();
     batch.entries[frameId] = previewBytes;
     final completer = Completer<void>();
     batch.waiters.add(completer);
@@ -396,8 +395,10 @@ extension FilmicStudioControllerRollHydrationX on FilmicStudioController {
       if (beforeEdit != null &&
           beforeEdit.id == frameId &&
           !beforeEdit.hasLoadedPreview) {
-        _photoRecordBeforeEdit =
-            _withHydratedPreviewBytes(beforeEdit, previewBytes);
+        _photoRecordBeforeEdit = _withHydratedPreviewBytes(
+          beforeEdit,
+          previewBytes,
+        );
       }
       final pendingPreEdit =
           _quickUndoHistoryByController[this]?.pendingPreEditSnapshots[frameId];
@@ -412,8 +413,10 @@ extension FilmicStudioControllerRollHydrationX on FilmicStudioController {
         final record = sourceRoll[activeIdx];
         if (!record.hasLoadedPreview) {
           updatedRoll ??= List<CapturedFrameRecord>.of(roll);
-          updatedRoll[activeIdx] =
-              _withHydratedPreviewBytes(record, previewBytes);
+          updatedRoll[activeIdx] = _withHydratedPreviewBytes(
+            record,
+            previewBytes,
+          );
         }
         continue;
       }
@@ -424,8 +427,10 @@ extension FilmicStudioControllerRollHydrationX on FilmicStudioController {
         final record = sourceTrashed[trashedIdx];
         if (!record.hasLoadedPreview) {
           updatedTrashed ??= List<CapturedFrameRecord>.of(trashed);
-          updatedTrashed[trashedIdx] =
-              _withHydratedPreviewBytes(record, previewBytes);
+          updatedTrashed[trashedIdx] = _withHydratedPreviewBytes(
+            record,
+            previewBytes,
+          );
         }
       }
     }
@@ -458,8 +463,10 @@ extension FilmicStudioControllerRollHydrationX on FilmicStudioController {
         !FilmicStudioController.hasHydratedScopes(
           pendingPreEdit.summary.scopes,
         )) {
-      _quickUndoHistory.pendingPreEditSnapshots[frameId] =
-          _withHydratedScopes(pendingPreEdit, scopes);
+      _quickUndoHistory.pendingPreEditSnapshots[frameId] = _withHydratedScopes(
+        pendingPreEdit,
+        scopes,
+      );
     }
     final roll = _currentState.capturedRoll;
     final currentIdx = roll.indexWhere((r) => r.id == frameId);
@@ -522,23 +529,26 @@ extension FilmicStudioControllerRollHydrationX on FilmicStudioController {
     if (_scopesHydratedFrameIds.contains(frameId)) {
       return SynchronousFuture<void>(null);
     }
-    final hydrationFuture = _afterInFlightCaptureFlush(
-      frameId,
-      () => _rollStore.loadFrameScopesFromManifest(frameId),
-    ).then<void>((scopes) {
-      if (_session == null) {
-        return null;
-      }
-      _scopesHydratedFrameIds.add(frameId);
-      if (scopes == null) {
-        return null;
-      }
-      return _deliverPostFrameIfPersistentCallbacks(
-        () => _applyHydratedScopes(frameId, scopes),
-      );
-    }).whenComplete(() {
-      _inFlightScopesHydrations.remove(frameId);
-    });
+    final hydrationFuture =
+        _afterInFlightCaptureFlush(
+              frameId,
+              () => _rollStore.loadFrameScopesFromManifest(frameId),
+            )
+            .then<void>((scopes) {
+              if (_session == null) {
+                return null;
+              }
+              _scopesHydratedFrameIds.add(frameId);
+              if (scopes == null) {
+                return null;
+              }
+              return _deliverPostFrameIfPersistentCallbacks(
+                () => _applyHydratedScopes(frameId, scopes),
+              );
+            })
+            .whenComplete(() {
+              _inFlightScopesHydrations.remove(frameId);
+            });
     _inFlightScopesHydrations[frameId] = hydrationFuture;
     return hydrationFuture;
   }
@@ -565,7 +575,8 @@ extension FilmicStudioControllerRollHydrationX on FilmicStudioController {
     final existingRecord = activeIdx >= 0
         ? current.capturedRoll[activeIdx]
         : current.trashedRoll[trashedIdx];
-    final shouldHydrateScopes = hydrateScopes &&
+    final shouldHydrateScopes =
+        hydrateScopes &&
         (_needsManifestScopesHydration(existingRecord) ||
             _inFlightScopesHydrations.containsKey(frameId));
     if (existingRecord.hasLoadedPreview) {
@@ -581,17 +592,22 @@ extension FilmicStudioControllerRollHydrationX on FilmicStudioController {
     if (existingLoad != null) {
       return existingLoad.then<void>((_) => scopesFuture);
     }
-    final loadFuture = _afterInFlightCaptureFlush(
-      frameId,
-      () => _rollStore.readPreview(frameId),
-    ).then<void>((previewBytes) {
-      if (_session == null || previewBytes == null || previewBytes.isEmpty) {
-        return null;
-      }
-      return _enqueueHydratedPreviewBytes(frameId, previewBytes);
-    }).whenComplete(() {
-      _inFlightPreviewLoads.remove(frameId);
-    });
+    final loadFuture =
+        _afterInFlightCaptureFlush(
+              frameId,
+              () => _rollStore.readPreview(frameId),
+            )
+            .then<void>((previewBytes) {
+              if (_session == null ||
+                  previewBytes == null ||
+                  previewBytes.isEmpty) {
+                return null;
+              }
+              return _enqueueHydratedPreviewBytes(frameId, previewBytes);
+            })
+            .whenComplete(() {
+              _inFlightPreviewLoads.remove(frameId);
+            });
     _inFlightPreviewLoads[frameId] = loadFuture;
     return loadFuture.then<void>((_) => scopesFuture);
   }
@@ -612,9 +628,9 @@ extension FilmicStudioControllerRollHydrationX on FilmicStudioController {
 
   /// Loads the 16-bit DNG negative for [frameId] on demand, or `null` if none.
   Future<Uint8List?> loadNegative(String frameId) => _afterInFlightCaptureFlush(
-        frameId,
-        () => _rollStore.readNegative(frameId),
-      );
+    frameId,
+    () => _rollStore.readNegative(frameId),
+  );
 
   FutureOr<(Uint8List, Uint8List?)> _loadExportBytes(
     CapturedFrameRecord record,
@@ -641,8 +657,6 @@ extension FilmicStudioControllerRollHydrationX on FilmicStudioController {
     if (jpegDone && dngDone && syncJpeg != null) {
       return (syncJpeg!, syncDng);
     }
-    return jpegFuture.then(
-      (jpeg) => dngFuture.then((dng) => (jpeg, dng)),
-    );
+    return jpegFuture.then((jpeg) => dngFuture.then((dng) => (jpeg, dng)));
   }
 }

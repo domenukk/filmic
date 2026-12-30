@@ -101,12 +101,10 @@ void main() {
 
         // Pinch in (scale > 1.15) steps to next longer stop.
         await controller.pinchStepFocalLens(1.30);
-        final currentStop =
-            container.read(filmicStudioControllerProvider).activeFocalStop!;
-        expect(
-          currentStop.framedFocalMm,
-          greaterThan(mainStop.framedFocalMm),
-        );
+        final currentStop = container
+            .read(filmicStudioControllerProvider)
+            .activeFocalStop!;
+        expect(currentStop.framedFocalMm, greaterThan(mainStop.framedFocalMm));
         expect(currentStop.physicalCameraId, equals('cam_main'));
 
         await controller.selectFocalStopWithRouting(teleStop);
@@ -123,12 +121,10 @@ void main() {
         // Pinch out (scale < 0.85) steps from tele stop back down to cam_main.
         await controller.pinchStepFocalLens(0.75);
         await tester.pump();
-        final steppedDown =
-            container.read(filmicStudioControllerProvider).activeFocalStop!;
-        expect(
-          steppedDown.framedFocalMm,
-          lessThan(teleStop.framedFocalMm),
-        );
+        final steppedDown = container
+            .read(filmicStudioControllerProvider)
+            .activeFocalStop!;
+        expect(steppedDown.framedFocalMm, lessThan(teleStop.framedFocalMm));
         expect(cameraService.selectedCameraIds.last, equals('cam_main'));
       },
     );
@@ -329,7 +325,8 @@ void main() {
             .read(filmicStudioControllerProvider)
             .focalStops
             .firstWhere(
-                (s) => s.physicalCameraId == 'cam_tele' && s.cropFactor > 1.0);
+              (s) => s.physicalCameraId == 'cam_tele' && s.cropFactor > 1.0,
+            );
         final switchFuture = controller.selectFocalStopWithRouting(teleStop);
         await tester.pump();
 
@@ -340,10 +337,7 @@ void main() {
           cameraService.zoomFactorCalls.first,
           greaterThan(mainStop.cropFactor),
         );
-        expect(
-          cameraService.callOrderLog.first,
-          startsWith('setZoomFactor:'),
-        );
+        expect(cameraService.callOrderLog.first, startsWith('setZoomFactor:'));
         expect(
           cameraService.callOrderLog[1],
           equals('selectPhysicalCamera:cam_tele'),
@@ -368,8 +362,9 @@ void main() {
           matching: find.byType(Transform),
         );
         expect(cropTransformFinder, findsWidgets);
-        final midFlightTransform =
-            tester.widget<Transform>(cropTransformFinder.first);
+        final midFlightTransform = tester.widget<Transform>(
+          cropTransformFinder.first,
+        );
         final midFlightScale = midFlightTransform.transform.getMaxScaleOnAxis();
         expect(midFlightScale, greaterThan(mainStop.cropFactor));
 

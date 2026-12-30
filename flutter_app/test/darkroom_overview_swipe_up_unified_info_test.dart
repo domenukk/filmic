@@ -43,8 +43,9 @@ const Size _desktop1440 = Size(1440.0, 900.0);
 const String _editedCaption = 'Geneva Dusk Walk';
 const String _kyotoDtInput = '2025-10-14 21:30:45 +09:00';
 const String _expectedCivilText = '14 Oct 2025 · 21:30';
-final RegExp _friendlyCivilTimestampPattern =
-    RegExp(r'^\d{1,2} [A-Z][a-z]{2} \d{4} · \d{2}:\d{2}$');
+final RegExp _friendlyCivilTimestampPattern = RegExp(
+  r'^\d{1,2} [A-Z][a-z]{2} \d{4} · \d{2}:\d{2}$',
+);
 const String _expectedStemPrefix = 'FMC_20251014_213045';
 const String _invalidDtInput = '2025-02-30 99:88:77';
 const String _kyotoCoordsInput = '35.0116, 135.7681';
@@ -114,8 +115,9 @@ Future<void> _waitForPhotoState(
 ) async {
   await tester.runAsync(() async {
     for (var i = 0; i < _maxRedevelopPolls; i++) {
-      final photo =
-          container.read(filmicStudioControllerProvider).selectedCapture;
+      final photo = container
+          .read(filmicStudioControllerProvider)
+          .selectedCapture;
       if (photo != null && predicate(photo)) {
         break;
       }
@@ -145,8 +147,7 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group('S52.2b Unified Overview Swipe-Up Sheet & Reversible Swipe-Down UX',
-      () {
+  group('S52.2b Unified Overview Swipe-Up Sheet & Reversible Swipe-Down UX', () {
     testWidgets(
       '1. Swipe-up opens Overview (even from hidden chrome), swipe-down closes Overview before exiting Darkroom, header drag & EXIF tap work across viewports + deg90/deg270, and VideoRollItem swipe-up works',
       (tester) async {
@@ -177,7 +178,10 @@ void main() {
 
           // Swipe UP unhides chrome & opens Scopes-first Overview Info!
           await tester.fling(
-              find.byKey(_loupeKey), const Offset(0.0, -_flingPx), _flingSpeed);
+            find.byKey(_loupeKey),
+            const Offset(0.0, -_flingPx),
+            _flingSpeed,
+          );
           await tester.pumpAndSettle();
           for (final wrapper in tester.widgetList<FilmicAnimatedStudioChrome>(
             find.byType(FilmicAnimatedStudioChrome),
@@ -200,8 +204,10 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.byType(DarkroomOverviewInfoSheet), findsNothing);
-          expect(container.read(filmicStudioControllerProvider).activeWorkspace,
-              equals(WorkspaceTab.darkroom));
+          expect(
+            container.read(filmicStudioControllerProvider).activeWorkspace,
+            equals(WorkspaceTab.darkroom),
+          );
 
           // Verify Photo Border drawer opens cleanly via More menu & fits all 8 borderless tiles on 1 row on $vp!
           await tester.tap(find.byKey(FilmicDarkroomKeys.darkroomMoreButton));
@@ -254,16 +260,23 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.byType(DarkroomOverviewInfoSheet), findsNothing);
-          expect(container.read(filmicStudioControllerProvider).activeWorkspace,
-              equals(WorkspaceTab.darkroom));
+          expect(
+            container.read(filmicStudioControllerProvider).activeWorkspace,
+            equals(WorkspaceTab.darkroom),
+          );
 
           // 2nd swipe DOWN dismisses Darkroom back to Viewfinder!
           await tester.fling(
-              find.byKey(_loupeKey), const Offset(0.0, _flingPx), _flingSpeed);
+            find.byKey(_loupeKey),
+            const Offset(0.0, _flingPx),
+            _flingSpeed,
+          );
           await tester.pumpAndSettle();
           await tester.pump(_horizonSettleDrain);
-          expect(container.read(filmicStudioControllerProvider).activeWorkspace,
-              equals(WorkspaceTab.viewfinder));
+          expect(
+            container.read(filmicStudioControllerProvider).activeWorkspace,
+            equals(WorkspaceTab.viewfinder),
+          );
           expect(tester.takeException(), isNull);
         }
 
@@ -293,21 +306,35 @@ void main() {
                   _portrait390.height * _sidewaysHighFrac,
                 );
           await tester.flingFrom(
-              sidewaysPt, _screenVecForLocalDy(-_flingPx, turns), _flingSpeed);
+            sidewaysPt,
+            _screenVecForLocalDy(-_flingPx, turns),
+            _flingSpeed,
+          );
           await tester.pumpAndSettle();
           expect(find.byType(DarkroomOverviewInfoSheet), findsOneWidget);
 
           await tester.flingFrom(
-              sidewaysPt, _screenVecForLocalDy(_flingPx, turns), _flingSpeed);
+            sidewaysPt,
+            _screenVecForLocalDy(_flingPx, turns),
+            _flingSpeed,
+          );
           await tester.pumpAndSettle();
           expect(find.byType(DarkroomOverviewInfoSheet), findsNothing);
-          expect(sideC.read(filmicStudioControllerProvider).activeWorkspace,
-              equals(WorkspaceTab.darkroom));
+          expect(
+            sideC.read(filmicStudioControllerProvider).activeWorkspace,
+            equals(WorkspaceTab.darkroom),
+          );
         }
 
         // Reset upright and verify VideoRollItem swipe-up + inline look edit + reversible swipe-down!
-        sideCtrl.updateGravity(const GravityVector(
-            x: 0.0, y: -_earthG, z: 0.0, source: GravitySource.gravity));
+        sideCtrl.updateGravity(
+          const GravityVector(
+            x: 0.0,
+            y: -_earthG,
+            z: 0.0,
+            source: GravitySource.gravity,
+          ),
+        );
         await tester.runAsync(() async {
           sideCtrl.setCaptureMode(CaptureMode.video);
           await sideCtrl.startVideoCapture();
@@ -336,8 +363,9 @@ void main() {
 
         await _tapVisible(
           tester,
-          find.byKey(DarkroomFilmSimQuickEditor.stockPillKey(
-              FilmStockId.fadedNewsprint)),
+          find.byKey(
+            DarkroomFilmSimQuickEditor.stockPillKey(FilmStockId.fadedNewsprint),
+          ),
         );
         await tester.runAsync(sideCtrl.waitForPendingCaptureFlushes);
         await tester.pumpAndSettle();
@@ -356,14 +384,18 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byType(DarkroomOverviewInfoSheet), findsNothing);
-        expect(sideC.read(filmicStudioControllerProvider).activeWorkspace,
-            equals(WorkspaceTab.darkroom));
+        expect(
+          sideC.read(filmicStudioControllerProvider).activeWorkspace,
+          equals(WorkspaceTab.darkroom),
+        );
 
         await tester.fling(poster, const Offset(0.0, _flingPx), _flingSpeed);
         await tester.pumpAndSettle();
         await tester.pump(_horizonSettleDrain);
-        expect(sideC.read(filmicStudioControllerProvider).activeWorkspace,
-            equals(WorkspaceTab.viewfinder));
+        expect(
+          sideC.read(filmicStudioControllerProvider).activeWorkspace,
+          equals(WorkspaceTab.viewfinder),
+        );
       },
     );
 
@@ -393,8 +425,9 @@ void main() {
 
         await _tapVisible(
           tester,
-          find.byKey(DarkroomFilmSimQuickEditor.stockPillKey(
-              FilmStockId.tungsten800T)),
+          find.byKey(
+            DarkroomFilmSimQuickEditor.stockPillKey(FilmStockId.tungsten800T),
+          ),
         );
         await _waitForPhotoState(
           tester,
@@ -404,8 +437,10 @@ void main() {
         );
 
         expect(state().activeStockId, equals(FilmStockId.chrome64));
-        expect(state().selectedCapture!.stockPreset.id,
-            equals(FilmStockId.tungsten800T));
+        expect(
+          state().selectedCapture!.stockPreset.id,
+          equals(FilmStockId.tungsten800T),
+        );
         expect(find.byType(DarkroomQuickUndoBanner), findsOneWidget);
         expect(find.byType(DarkroomFrameStyleBar), findsNothing);
         expect(
@@ -421,10 +456,14 @@ void main() {
           (p) => p.stockPreset.id == FilmStockId.chrome64,
         );
 
-        expect(state().selectedCapture!.stockPreset.id,
-            equals(FilmStockId.chrome64));
-        expect(state().selectedCapture!.pushPullStop,
-            equals(FilmPushPullStop.boxSpeed));
+        expect(
+          state().selectedCapture!.stockPreset.id,
+          equals(FilmStockId.chrome64),
+        );
+        expect(
+          state().selectedCapture!.pushPullStop,
+          equals(FilmPushPullStop.boxSpeed),
+        );
 
         await _tapVisible(
           tester,
@@ -454,18 +493,23 @@ void main() {
         const bridge = FilmicBridgeService();
         await _captureRawAndOpenDarkroom(tester, ctrl);
 
-        final capId =
-            container.read(filmicStudioControllerProvider).selectedCapture!.id;
+        final capId = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!
+            .id;
         await tester.tap(find.byKey(_infoBtnKey));
         await tester.pumpAndSettle();
 
         final initCivil = tester
             .widget<Text>(
-                find.byKey(DarkroomOverviewInfoSheet.civilDateTimeTextKey))
+              find.byKey(DarkroomOverviewInfoSheet.civilDateTimeTextKey),
+            )
             .data!;
         expect(_friendlyCivilTimestampPattern.hasMatch(initCivil), isTrue);
         expect(
-            initCivil, isNot(contains(StringConstants.darkroomCivilUtcPrefix)));
+          initCivil,
+          isNot(contains(StringConstants.darkroomCivilUtcPrefix)),
+        );
         expect(_rawIsoTimestampPattern.hasMatch(initCivil), isFalse);
         expect(initCivil.endsWith(_utcZuluSuffix), isFalse);
 
@@ -475,11 +519,15 @@ void main() {
           StringConstants.rawInspectorFocusLabel,
           StringConstants.rawInspectorLensLabel,
         ]) {
-          expect(find.descendant(of: insp, matching: find.text(lbl)),
-              findsOneWidget);
+          expect(
+            find.descendant(of: insp, matching: find.text(lbl)),
+            findsOneWidget,
+          );
         }
-        expect(find.descendant(of: insp, matching: find.text('Location')),
-            findsNothing);
+        expect(
+          find.descendant(of: insp, matching: find.text('Location')),
+          findsNothing,
+        );
 
         CallbackShortcuts ancestorShortcutsOf(Finder target) =>
             tester.widget<CallbackShortcuts>(
@@ -496,8 +544,10 @@ void main() {
             of: field,
             matching: find.byType(EditableText),
           );
-          final initialText =
-              tester.widget<EditableText>(editableFinder).controller.text;
+          final initialText = tester
+              .widget<EditableText>(editableFinder)
+              .controller
+              .text;
           final scrollableState = Scrollable.maybeOf(tester.element(field));
           final savedScrollOffset = scrollableState?.position.pixels;
           expect(FilmicCameraApp.isTextInputActive(), isTrue);
@@ -553,8 +603,9 @@ void main() {
         }
 
         // (a) Caption guard + save
-        final expandCapBtn =
-            find.byKey(DarkroomOverviewInfoSheet.expandCaptionButtonKey);
+        final expandCapBtn = find.byKey(
+          DarkroomOverviewInfoSheet.expandCaptionButtonKey,
+        );
         if (expandCapBtn.evaluate().isNotEmpty) {
           await _tapVisible(tester, expandCapBtn);
           await tester.pumpAndSettle();
@@ -563,8 +614,9 @@ void main() {
         await verifyGuard(capField);
         await tester.enterText(capField, _editedCaption);
         await tester.pump();
-        final saveCapBtn =
-            find.byKey(DarkroomOverviewInfoSheet.saveCaptionButtonKey);
+        final saveCapBtn = find.byKey(
+          DarkroomOverviewInfoSheet.saveCaptionButtonKey,
+        );
         expect(saveCapBtn, findsOneWidget);
         await tester.ensureVisible(saveCapBtn);
         await tester.pumpAndSettle();
@@ -573,30 +625,40 @@ void main() {
         await tester.pumpAndSettle();
 
         // (b) Date/Time guard + validation error + civil update
-        await tester
-            .tap(find.byKey(DarkroomOverviewInfoSheet.editDateTimeButtonKey));
+        await tester.tap(
+          find.byKey(DarkroomOverviewInfoSheet.editDateTimeButtonKey),
+        );
         await tester.pump();
         final dtField = find.byKey(DarkroomOverviewInfoSheet.dateTimeFieldKey);
         await verifyGuard(dtField);
 
         await tester.enterText(dtField, _invalidDtInput);
-        await tester
-            .tap(find.byKey(DarkroomOverviewInfoSheet.applyDateTimeButtonKey));
+        await tester.tap(
+          find.byKey(DarkroomOverviewInfoSheet.applyDateTimeButtonKey),
+        );
         await tester.pump();
-        expect(find.byKey(DarkroomOverviewInfoSheet.dateTimeErrorTextKey),
-            findsOneWidget);
+        expect(
+          find.byKey(DarkroomOverviewInfoSheet.dateTimeErrorTextKey),
+          findsOneWidget,
+        );
 
         await tester.enterText(dtField, _kyotoDtInput);
-        await tester.runAsync(() => tester
-            .tap(find.byKey(DarkroomOverviewInfoSheet.applyDateTimeButtonKey)));
+        await tester.runAsync(
+          () => tester.tap(
+            find.byKey(DarkroomOverviewInfoSheet.applyDateTimeButtonKey),
+          ),
+        );
         await tester.runAsync(ctrl.waitForPendingCaptureFlushes);
         await tester.pumpAndSettle();
-        expect(find.byKey(DarkroomOverviewInfoSheet.dateTimeErrorTextKey),
-            findsNothing);
+        expect(
+          find.byKey(DarkroomOverviewInfoSheet.dateTimeErrorTextKey),
+          findsNothing,
+        );
         expect(
           tester
               .widget<Text>(
-                  find.byKey(DarkroomOverviewInfoSheet.civilDateTimeTextKey))
+                find.byKey(DarkroomOverviewInfoSheet.civilDateTimeTextKey),
+              )
               .data,
           equals(_expectedCivilText),
         );
@@ -613,8 +675,9 @@ void main() {
         );
 
         // (c) Location Map: enter edit mode (since tagged map tap opens Maps), tap-to-pin, text input, Use GPS, and Clear!
-        final editLocBtn =
-            find.byKey(DarkroomLocationMapCard.editLocationButtonKey);
+        final editLocBtn = find.byKey(
+          DarkroomLocationMapCard.editLocationButtonKey,
+        );
         await _tapVisible(tester, editLocBtn);
         await tester.pump();
         final mapCanvas = find.byKey(DarkroomLocationMapCard.mapCanvasKey);
@@ -625,8 +688,9 @@ void main() {
 
         final locField = find.byKey(DarkroomLocationMapCard.locationFieldKey);
         await verifyGuard(locField);
-        final applyLocBtn =
-            find.byKey(DarkroomLocationMapCard.applyLocationButtonKey);
+        final applyLocBtn = find.byKey(
+          DarkroomLocationMapCard.applyLocationButtonKey,
+        );
         await tester.ensureVisible(applyLocBtn);
         await tester.pump();
         await tester.runAsync(() => tester.tap(applyLocBtn));
@@ -652,21 +716,31 @@ void main() {
 
         await _tapVisible(tester, editLocBtn);
         await tester.pump();
-        final useGpsBtn =
-            find.byKey(DarkroomLocationMapCard.useCurrentGpsButtonKey);
+        final useGpsBtn = find.byKey(
+          DarkroomLocationMapCard.useCurrentGpsButtonKey,
+        );
         await tester.ensureVisible(useGpsBtn);
         await tester.pump();
         await tester.runAsync(() => tester.tap(useGpsBtn));
         await tester.runAsync(ctrl.waitForPendingCaptureFlushes);
         await tester.pumpAndSettle();
 
-        final updated =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final updated = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(updated.userCaption, equals(_editedCaption));
         expect(
           updated.capturedAt,
-          equals(DateTime.utc(
-              _expYear, _expMonth, _expDay, _expHour, _expMin, _expSec)),
+          equals(
+            DateTime.utc(
+              _expYear,
+              _expMonth,
+              _expDay,
+              _expHour,
+              _expMin,
+              _expSec,
+            ),
+          ),
         );
         expect(updated.utcOffsetMinutes, equals(_jstOffMins));
         expect(updated.gps!.latitudeDeg, closeTo(_zurichLat, _gpsEps));
@@ -681,22 +755,29 @@ void main() {
         late final Uint8List diskJpeg, diskDng;
         await tester.runAsync(() async {
           diskJpeg = _rollFile(
-                  locations, capId, StorageConstants.rollDevelopedFileName)
-              .readAsBytesSync();
-          diskDng =
-              _rollFile(locations, capId, StorageConstants.rollNegativeFileName)
-                  .readAsBytesSync();
+            locations,
+            capId,
+            StorageConstants.rollDevelopedFileName,
+          ).readAsBytesSync();
+          diskDng = _rollFile(
+            locations,
+            capId,
+            StorageConstants.rollNegativeFileName,
+          ).readAsBytesSync();
         });
         expect(bridge.extractPhotoUserCaption(diskJpeg), _editedCaption);
         expect(bridge.extractPhotoUserCaption(diskDng), _editedCaption);
         final parsedExif = FmcExifParser.parse(diskJpeg);
         expect(parsedExif.utcOffsetMinutes, equals(_jstOffMins));
         expect(parsedExif.gps!.latitudeDeg, closeTo(_zurichLat, _gpsEps));
-        expect(latin1.decode(diskDng, allowInvalid: true),
-            contains('filmic:GpsIso6709='));
+        expect(
+          latin1.decode(diskDng, allowInvalid: true),
+          contains('filmic:GpsIso6709='),
+        );
 
-        final clearBtn =
-            find.byKey(DarkroomLocationMapCard.clearLocationButtonKey);
+        final clearBtn = find.byKey(
+          DarkroomLocationMapCard.clearLocationButtonKey,
+        );
         await tester.ensureVisible(clearBtn);
         await tester.pump();
         await tester.runAsync(() => tester.tap(clearBtn));
@@ -710,8 +791,10 @@ void main() {
         late final Uint8List clearedJpeg;
         await tester.runAsync(() async {
           clearedJpeg = _rollFile(
-                  locations, capId, StorageConstants.rollDevelopedFileName)
-              .readAsBytesSync();
+            locations,
+            capId,
+            StorageConstants.rollDevelopedFileName,
+          ).readAsBytesSync();
         });
         expect(FmcExifParser.parse(clearedJpeg).gps, isNull);
         expect(tester.takeException(), isNull);

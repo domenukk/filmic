@@ -39,11 +39,11 @@ enum ToneCurveEditTarget {
   blue;
 
   Color get handleAccent => switch (this) {
-        ToneCurveEditTarget.master => FilmicColors.silverHalidePrimary,
-        ToneCurveEditTarget.red => FilmicColors.scopeRedChannel,
-        ToneCurveEditTarget.green => FilmicColors.scopeGreenChannel,
-        ToneCurveEditTarget.blue => FilmicColors.scopeBlueChannel,
-      };
+    ToneCurveEditTarget.master => FilmicColors.silverHalidePrimary,
+    ToneCurveEditTarget.red => FilmicColors.scopeRedChannel,
+    ToneCurveEditTarget.green => FilmicColors.scopeGreenChannel,
+    ToneCurveEditTarget.blue => FilmicColors.scopeBlueChannel,
+  };
 }
 
 /// Interactive tone curve canvas rendering the exact 64-point Rust/WGSL
@@ -160,38 +160,45 @@ class _ToneCurveCanvasCardState extends State<ToneCurveCanvasCard> {
     }
 
     final updated = switch (widget.editTarget) {
-      ToneCurveEditTarget.master =>
-        _applyMasterDrag(recipe, zone, dxRight, dyUp),
-      ToneCurveEditTarget.red => zone == ToneCurveDragZone.shadows
-          ? recipe.copyWith(
-              curvesToeR: (recipe.curvesToeR + dyUp * _channelDragSensitivity)
-                  .clamp(_minChannelOffset, _maxChannelOffset),
-            )
-          : recipe.copyWith(
-              curvesShoulderR:
-                  (recipe.curvesShoulderR + dyUp * _channelDragSensitivity)
-                      .clamp(_minChannelOffset, _maxChannelOffset),
-            ),
-      ToneCurveEditTarget.green => zone == ToneCurveDragZone.shadows
-          ? recipe.copyWith(
-              curvesToeG: (recipe.curvesToeG + dyUp * _channelDragSensitivity)
-                  .clamp(_minChannelOffset, _maxChannelOffset),
-            )
-          : recipe.copyWith(
-              curvesShoulderG:
-                  (recipe.curvesShoulderG + dyUp * _channelDragSensitivity)
-                      .clamp(_minChannelOffset, _maxChannelOffset),
-            ),
-      ToneCurveEditTarget.blue => zone == ToneCurveDragZone.shadows
-          ? recipe.copyWith(
-              curvesToeB: (recipe.curvesToeB + dyUp * _channelDragSensitivity)
-                  .clamp(_minChannelOffset, _maxChannelOffset),
-            )
-          : recipe.copyWith(
-              curvesShoulderB:
-                  (recipe.curvesShoulderB + dyUp * _channelDragSensitivity)
-                      .clamp(_minChannelOffset, _maxChannelOffset),
-            ),
+      ToneCurveEditTarget.master => _applyMasterDrag(
+        recipe,
+        zone,
+        dxRight,
+        dyUp,
+      ),
+      ToneCurveEditTarget.red =>
+        zone == ToneCurveDragZone.shadows
+            ? recipe.copyWith(
+                curvesToeR: (recipe.curvesToeR + dyUp * _channelDragSensitivity)
+                    .clamp(_minChannelOffset, _maxChannelOffset),
+              )
+            : recipe.copyWith(
+                curvesShoulderR:
+                    (recipe.curvesShoulderR + dyUp * _channelDragSensitivity)
+                        .clamp(_minChannelOffset, _maxChannelOffset),
+              ),
+      ToneCurveEditTarget.green =>
+        zone == ToneCurveDragZone.shadows
+            ? recipe.copyWith(
+                curvesToeG: (recipe.curvesToeG + dyUp * _channelDragSensitivity)
+                    .clamp(_minChannelOffset, _maxChannelOffset),
+              )
+            : recipe.copyWith(
+                curvesShoulderG:
+                    (recipe.curvesShoulderG + dyUp * _channelDragSensitivity)
+                        .clamp(_minChannelOffset, _maxChannelOffset),
+              ),
+      ToneCurveEditTarget.blue =>
+        zone == ToneCurveDragZone.shadows
+            ? recipe.copyWith(
+                curvesToeB: (recipe.curvesToeB + dyUp * _channelDragSensitivity)
+                    .clamp(_minChannelOffset, _maxChannelOffset),
+              )
+            : recipe.copyWith(
+                curvesShoulderB:
+                    (recipe.curvesShoulderB + dyUp * _channelDragSensitivity)
+                        .clamp(_minChannelOffset, _maxChannelOffset),
+              ),
     };
     if (updated != recipe) {
       onUpdate(updated);
@@ -206,33 +213,43 @@ class _ToneCurveCanvasCardState extends State<ToneCurveCanvasCard> {
   ) {
     return switch (zone) {
       ToneCurveDragZone.shadows => recipe.copyWith(
-          shadowLift: (recipe.shadowLift + dyUp * _shadowDragSensitivity)
-              .clamp(_minShadowLift, _maxShadowLift),
+        shadowLift: (recipe.shadowLift + dyUp * _shadowDragSensitivity).clamp(
+          _minShadowLift,
+          _maxShadowLift,
         ),
+      ),
       ToneCurveDragZone.midtones => recipe.copyWith(
-          // In apply_hd_zone_curve_scalar, lower hdGamma lifts midtones upward.
-          hdGamma: (recipe.hdGamma - dyUp * _gammaDragSensitivity)
-              .clamp(_minGamma, _maxGamma),
-          curvesMidpoint:
-              (recipe.curvesMidpoint + dxRight * _pivotDragSensitivity)
-                  .clamp(_minPivot, _maxPivot),
+        // In apply_hd_zone_curve_scalar, lower hdGamma lifts midtones upward.
+        hdGamma: (recipe.hdGamma - dyUp * _gammaDragSensitivity).clamp(
+          _minGamma,
+          _maxGamma,
         ),
-      ToneCurveDragZone.highlights => dyUp >= 0.0 && recipe.hdShoulder > 0.0
-          ? recipe.copyWith(
-              hdShoulder: (recipe.hdShoulder - dyUp * _highlightDragSensitivity)
-                  .clamp(0.0, 1.0),
-            )
-          : (dyUp < 0.0 && recipe.highlightRolloff <= 0.001
-              ? recipe.copyWith(
-                  hdShoulder:
-                      (recipe.hdShoulder + (-dyUp) * _highlightDragSensitivity)
-                          .clamp(0.0, 1.0),
-                )
-              : recipe.copyWith(
-                  highlightRolloff: (recipe.highlightRolloff +
-                          dyUp * _highlightDragSensitivity)
-                      .clamp(0.0, 1.0),
-                )),
+        curvesMidpoint:
+            (recipe.curvesMidpoint + dxRight * _pivotDragSensitivity).clamp(
+              _minPivot,
+              _maxPivot,
+            ),
+      ),
+      ToneCurveDragZone.highlights =>
+        dyUp >= 0.0 && recipe.hdShoulder > 0.0
+            ? recipe.copyWith(
+                hdShoulder:
+                    (recipe.hdShoulder - dyUp * _highlightDragSensitivity)
+                        .clamp(0.0, 1.0),
+              )
+            : (dyUp < 0.0 && recipe.highlightRolloff <= 0.001
+                  ? recipe.copyWith(
+                      hdShoulder:
+                          (recipe.hdShoulder +
+                                  (-dyUp) * _highlightDragSensitivity)
+                              .clamp(0.0, 1.0),
+                    )
+                  : recipe.copyWith(
+                      highlightRolloff:
+                          (recipe.highlightRolloff +
+                                  dyUp * _highlightDragSensitivity)
+                              .clamp(0.0, 1.0),
+                    )),
     };
   }
 
@@ -253,25 +270,25 @@ class _ToneCurveCanvasCardState extends State<ToneCurveCanvasCard> {
     final base = widget.baselineRecipe;
     final reset = switch (widget.editTarget) {
       ToneCurveEditTarget.master => recipe.copyWith(
-          shadowLift: base?.shadowLift ?? 0.0,
-          highlightRolloff: base?.highlightRolloff ?? _defaultHighlightRolloff,
-          hdGamma: base?.hdGamma ?? _defaultGamma,
-          hdToe: base?.hdToe ?? 0.0,
-          hdShoulder: base?.hdShoulder ?? 0.0,
-          curvesMidpoint: base?.curvesMidpoint ?? _defaultPivot,
-        ),
+        shadowLift: base?.shadowLift ?? 0.0,
+        highlightRolloff: base?.highlightRolloff ?? _defaultHighlightRolloff,
+        hdGamma: base?.hdGamma ?? _defaultGamma,
+        hdToe: base?.hdToe ?? 0.0,
+        hdShoulder: base?.hdShoulder ?? 0.0,
+        curvesMidpoint: base?.curvesMidpoint ?? _defaultPivot,
+      ),
       ToneCurveEditTarget.red => recipe.copyWith(
-          curvesToeR: base?.curvesToeR ?? 0.0,
-          curvesShoulderR: base?.curvesShoulderR ?? 0.0,
-        ),
+        curvesToeR: base?.curvesToeR ?? 0.0,
+        curvesShoulderR: base?.curvesShoulderR ?? 0.0,
+      ),
       ToneCurveEditTarget.green => recipe.copyWith(
-          curvesToeG: base?.curvesToeG ?? 0.0,
-          curvesShoulderG: base?.curvesShoulderG ?? 0.0,
-        ),
+        curvesToeG: base?.curvesToeG ?? 0.0,
+        curvesShoulderG: base?.curvesShoulderG ?? 0.0,
+      ),
       ToneCurveEditTarget.blue => recipe.copyWith(
-          curvesToeB: base?.curvesToeB ?? 0.0,
-          curvesShoulderB: base?.curvesShoulderB ?? 0.0,
-        ),
+        curvesToeB: base?.curvesToeB ?? 0.0,
+        curvesShoulderB: base?.curvesShoulderB ?? 0.0,
+      ),
     };
     if (reset != recipe) {
       unawaited(FilmicHapticService.instance.triggerDetent());
@@ -290,7 +307,8 @@ class _ToneCurveCanvasCardState extends State<ToneCurveCanvasCard> {
 
   @override
   Widget build(BuildContext context) {
-    final isCompactPhone = MediaQuery.sizeOf(context).shortestSide <
+    final isCompactPhone =
+        MediaQuery.sizeOf(context).shortestSide <
         LayoutConstants.tabletViewportBreakpoint;
     final curveHeight = isCompactPhone
         ? LayoutConstants.filmLabCompactToneCurveHeight
@@ -298,8 +316,9 @@ class _ToneCurveCanvasCardState extends State<ToneCurveCanvasCard> {
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: LayoutConstants.space12,
-        vertical:
-            isCompactPhone ? LayoutConstants.space2 : LayoutConstants.space6,
+        vertical: isCompactPhone
+            ? LayoutConstants.space2
+            : LayoutConstants.space6,
       ),
       child: SizedBox(
         height: curveHeight,
@@ -485,11 +504,11 @@ class ToneCurveGraphPainter extends CustomPainter {
   }
 
   List<double> _activeSeries() => switch (editTarget) {
-        ToneCurveEditTarget.master => samples.masterLuma,
-        ToneCurveEditTarget.red => samples.red,
-        ToneCurveEditTarget.green => samples.green,
-        ToneCurveEditTarget.blue => samples.blue,
-      };
+    ToneCurveEditTarget.master => samples.masterLuma,
+    ToneCurveEditTarget.red => samples.red,
+    ToneCurveEditTarget.green => samples.green,
+    ToneCurveEditTarget.blue => samples.blue,
+  };
 
   void _drawAllChannelCurves(Canvas canvas, Rect plot) {
     final masterColor = toner != ChemicalTonerType.none

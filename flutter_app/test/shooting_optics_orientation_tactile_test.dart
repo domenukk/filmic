@@ -431,8 +431,10 @@ void main() {
         expect(haptics.history, contains(HapticPattern.afLock));
 
         // Press Space -> Shutter capture + HapticPattern.shutterThump
-        final initialRollLen =
-            container.read(filmicStudioControllerProvider).capturedRoll.length;
+        final initialRollLen = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll
+            .length;
         haptics.clearHistory();
         await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
         await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
@@ -492,10 +494,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
-              body: TextField(
-                controller: textController,
-                focusNode: focusNode,
-              ),
+              body: TextField(controller: textController, focusNode: focusNode),
             ),
           ),
         );

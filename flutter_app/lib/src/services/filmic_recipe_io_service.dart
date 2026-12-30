@@ -158,7 +158,7 @@ class SavedFilmicRecipeEntry {
     required this.rawFilmicContent,
     String? accentColorHex,
   }) : accentColorHex =
-            accentColorHex ?? extractPresetAccentColorHex(rawFilmicContent);
+           accentColorHex ?? extractPresetAccentColorHex(rawFilmicContent);
 
   final String filePath;
   final String fileName;
@@ -214,15 +214,14 @@ void Function() _buildPersistFilterStackTask({
   required String serializedFilmicJson,
   required String? customPath,
   required String recipesDir,
-}) =>
-    () {
-      saveFilmicRecipePlatform(
-        recipe: namedRef,
-        serializedFilmicJson: serializedFilmicJson,
-        customPath: customPath,
-        recipesDir: recipesDir,
-      );
-    };
+}) => () {
+  saveFilmicRecipePlatform(
+    recipe: namedRef,
+    serializedFilmicJson: serializedFilmicJson,
+    customPath: customPath,
+    recipesDir: recipesDir,
+  );
+};
 
 /// Cross-platform `.filmic` recipe file & photo bundle I/O service.
 ///
@@ -254,13 +253,12 @@ class FilmicRecipeIoService {
     required FilmRecipe recipe,
     required String serializedFilmicJson,
     String? customPath,
-  }) =>
-      saveFilmicRecipeAsyncPlatform(
-        recipe: recipe,
-        serializedFilmicJson: serializedFilmicJson,
-        customPath: customPath,
-        recipesDir: locations.recipesDir,
-      );
+  }) => saveFilmicRecipeAsyncPlatform(
+    recipe: recipe,
+    serializedFilmicJson: serializedFilmicJson,
+    customPath: customPath,
+    recipesDir: locations.recipesDir,
+  );
 
   /// Persists a standalone `filmic-filter-stack-v1` document into the recipe library.
   SavedFilterStackEntry saveFilterStackToFilmicFile({
@@ -330,11 +328,10 @@ class FilmicRecipeIoService {
   /// so cold-boot and recipe library refreshes never block UI frames.
   Future<List<SavedFilmicRecipeEntry>> listSavedFilmicRecipesAsync(
     FilmRecipe Function(String) decodeFn,
-  ) =>
-      listSavedFilmicRecipesAsyncPlatform(
-        decodeFn: decodeFn,
-        recipesDir: locations.recipesDir,
-      );
+  ) => listSavedFilmicRecipesAsyncPlatform(
+    decodeFn: decodeFn,
+    recipesDir: locations.recipesDir,
+  );
 
   /// Deletes a saved `.filmic` recipe file.
   bool deleteSavedFilmicRecipe(String filePath) {
@@ -349,13 +346,12 @@ class FilmicRecipeIoService {
     required String title,
     required int dimension,
     required String cubeText,
-  }) =>
-      saveCubeLutToLibraryPlatform(
-        title: title,
-        dimension: dimension,
-        cubeText: cubeText,
-        recipesDir: locations.recipesDir,
-      );
+  }) => saveCubeLutToLibraryPlatform(
+    title: title,
+    dimension: dimension,
+    cubeText: cubeText,
+    recipesDir: locations.recipesDir,
+  );
 
   /// Lists all saved `.cube` 3D LUT library entries sorted newest-first.
   List<SavedCubeLutEntry> listSavedCubeLuts() =>
@@ -372,16 +368,12 @@ class FilmicRecipeIoService {
   }
 
   /// Reads the raw `.cube` text of a saved LUT library entry.
-  String readSavedCubeLutText(String filePath) => readSavedCubeLutTextPlatform(
-        filePath,
-        recipesDir: locations.recipesDir,
-      );
+  String readSavedCubeLutText(String filePath) =>
+      readSavedCubeLutTextPlatform(filePath, recipesDir: locations.recipesDir);
 
   /// Deletes a saved `.cube` LUT library entry.
-  bool deleteSavedCubeLut(String filePath) => deleteSavedCubeLutPlatform(
-        filePath,
-        recipesDir: locations.recipesDir,
-      );
+  bool deleteSavedCubeLut(String filePath) =>
+      deleteSavedCubeLutPlatform(filePath, recipesDir: locations.recipesDir);
 
   /// Reads raw text from a `.filmic` or `.cube` file path.
   String readTextFile(String filePath) {
@@ -444,11 +436,10 @@ class FilmicRecipeIoService {
   bool replaceFileIfExists({
     required String sourceTempPath,
     required String destinationPath,
-  }) =>
-      replaceFileIfExistsPlatform(
-        sourceTempPath: sourceTempPath,
-        destinationPath: destinationPath,
-      );
+  }) => replaceFileIfExistsPlatform(
+    sourceTempPath: sourceTempPath,
+    destinationPath: destinationPath,
+  );
 
   /// Allocates a unique ephemeral path inside OS `filmic_share_staging` for
   /// streaming file-to-file share scrubbers on native platforms (`null` on Web).
@@ -461,11 +452,10 @@ class FilmicRecipeIoService {
   Future<int> deleteExportedFilesForStem(
     String basename, {
     String? exportDirOverride,
-  }) =>
-      deleteExportedFilesForStemPlatform(
-        basename: basename,
-        exportDir: exportDirOverride ?? locations.exportsDir,
-      );
+  }) => deleteExportedFilesForStemPlatform(
+    basename: basename,
+    exportDir: exportDirOverride ?? locations.exportsDir,
+  );
 
   /// Stages [bytes] into an ephemeral share path (`OS temp / <fileName>` on native,
   /// offloaded off the UI isolate, or Web Share blob cache without triggering a
@@ -474,13 +464,12 @@ class FilmicRecipeIoService {
     required String fileName,
     required String mimeType,
     required Uint8List bytes,
-  }) =>
-      stageShareFileAsyncPlatform(
-        fileName: fileName,
-        mimeType: mimeType,
-        bytes: bytes,
-        exportDir: locations.exportsDir,
-      );
+  }) => stageShareFileAsyncPlatform(
+    fileName: fileName,
+    mimeType: mimeType,
+    bytes: bytes,
+    exportDir: locations.exportsDir,
+  );
 
   static const String defaultRawMimeType = 'image/x-adobe-dng';
 
@@ -502,7 +491,7 @@ class FilmicRecipeIoService {
   /// Sniffs container magic bytes (`JPEG XL`, `WebP`, `PNG`, `TIFF`, `BMP`, `JPEG`, or camera RAW) in Rust
   /// (`img-meta`) to resolve the true file extension and MIME type without Dart byte parsing.
   static ({String ext, String originalSuffix, String mimeType})
-      sniffEncodedImageContainer(Uint8List bytes) {
+  sniffEncodedImageContainer(Uint8List bytes) {
     final hdr = inspectEncodedImageHeader(photoBytes: bytes);
     return (
       ext: hdr.ext,
@@ -557,15 +546,13 @@ class FilmicRecipeIoService {
   Future<({Uint8List bytes, String mimeType})?> readWebVideoBlob(
     String urlOrPath, {
     String? clipId,
-  }) =>
-      readWebVideoBlobPlatform(urlOrPath, clipId: clipId);
+  }) => readWebVideoBlobPlatform(urlOrPath, clipId: clipId);
 
   /// Persists a recorded browser video clip into IndexedDB on Web so it survives page reloads (no-op on native I/O).
   Future<void> persistWebVideoClip({
     required String clipId,
     required String blobUrl,
-  }) =>
-      persistWebVideoClipPlatform(clipId: clipId, blobUrl: blobUrl);
+  }) => persistWebVideoClipPlatform(clipId: clipId, blobUrl: blobUrl);
 
   /// Rehydrates a live browser `blob:` URL from IndexedDB for [clipId] on Web (`null` on native I/O or absent).
   Future<String?> restoreWebVideoClipUrl(String clipId) =>
@@ -603,15 +590,14 @@ class FilmicRecipeIoService {
     Uint8List? dngBytes,
     Uint8List? originalJpegBytes,
     String? exportDirOverride,
-  }) =>
-      exportCaptureBundleAsyncPlatform(
-        frameId: frameId,
-        jpegBytes: jpegBytes,
-        serializedFilmicJson: serializedFilmicJson,
-        dngBytes: dngBytes,
-        originalJpegBytes: originalJpegBytes,
-        exportDir: exportDirOverride ?? locations.exportsDir,
-      );
+  }) => exportCaptureBundleAsyncPlatform(
+    frameId: frameId,
+    jpegBytes: jpegBytes,
+    serializedFilmicJson: serializedFilmicJson,
+    dngBytes: dngBytes,
+    originalJpegBytes: originalJpegBytes,
+    exportDir: exportDirOverride ?? locations.exportsDir,
+  );
 
   /// Writes a standalone 16-bit RAW `.dng` negative file to the exports location
   /// (or triggers a browser download on Web) and returns its exported path.
@@ -632,40 +618,37 @@ class FilmicRecipeIoService {
     required String frameId,
     required Uint8List dngBytes,
     String? exportDirOverride,
-  }) =>
-      exportRawNegativeAsyncPlatform(
-        frameId: frameId,
-        dngBytes: dngBytes,
-        exportDir: exportDirOverride ?? locations.exportsDir,
-      );
+  }) => exportRawNegativeAsyncPlatform(
+    frameId: frameId,
+    dngBytes: dngBytes,
+    exportDir: exportDirOverride ?? locations.exportsDir,
+  );
 
   static Uint8List Function() _buildExportCubeLutTask({
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     required String title,
-  }) =>
-      () {
-        final cubeText = exportAcesCctLookCubeLut(
-          recipe: recipe,
-          stockId: stockId,
-          title: title,
-        );
-        return Uint8List.fromList(utf8.encode(cubeText));
-      };
+  }) => () {
+    final cubeText = exportAcesCctLookCubeLut(
+      recipe: recipe,
+      stockId: stockId,
+      title: title,
+    );
+    return Uint8List.fromList(utf8.encode(cubeText));
+  };
 
   static Uint8List Function() _buildExportSrgbCubeLutTask({
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     required int dimension,
-  }) =>
-      () {
-        final cubeText = const FilmicBridgeService().exportRecipeToCubeLut(
-          recipe: recipe,
-          stockId: stockId,
-          dimension: dimension,
-        );
-        return Uint8List.fromList(utf8.encode(cubeText));
-      };
+  }) => () {
+    final cubeText = const FilmicBridgeService().exportRecipeToCubeLut(
+      recipe: recipe,
+      stockId: stockId,
+      dimension: dimension,
+    );
+    return Uint8List.fromList(utf8.encode(cubeText));
+  };
 
   static FrbLutExportResult Function() _buildExportLutBundleTask(
     FrbLutExportRequest request,
@@ -721,12 +704,7 @@ class FilmicRecipeIoService {
       interactive: false,
     );
     final payload = result.artifacts
-        .map(
-          (item) => (
-            relativePath: item.relativePath,
-            bytes: item.bytes,
-          ),
-        )
+        .map((item) => (relativePath: item.relativePath, bytes: item.bytes))
         .toList(growable: false);
     final primaryPath = await exportLutBundlePlatform(
       artifacts: payload,

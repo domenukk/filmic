@@ -27,15 +27,12 @@ void main() {
   });
 
   group('GaplessBmpImage Widget Tests', () {
-    testWidgets('renders empty placeholder without crashing on empty bytes',
-        (tester) async {
+    testWidgets('renders empty placeholder without crashing on empty bytes', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: GaplessBmpImage(
-              bmpBytes: Uint8List(0),
-            ),
-          ),
+          home: Scaffold(body: GaplessBmpImage(bmpBytes: Uint8List(0))),
         ),
       );
       await _pumpUntilDecoded(tester);
@@ -59,9 +56,7 @@ void main() {
             body: SizedBox(
               width: 100,
               height: 100,
-              child: GaplessBmpImage(
-                bmpBytes: bmpBytes,
-              ),
+              child: GaplessBmpImage(bmpBytes: bmpBytes),
             ),
           ),
         ),
@@ -76,8 +71,9 @@ void main() {
       expect(rawImage.image!.height, equals(_testImageDim));
     });
 
-    testWidgets('updates image when different frame bytes arrive',
-        (tester) async {
+    testWidgets('updates image when different frame bytes arrive', (
+      tester,
+    ) async {
       final frame1 = encodeSolidPosterBmpBytes(
         width: _testImageDim,
         height: _testImageDim,
@@ -95,11 +91,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: GaplessBmpImage(
-              bmpBytes: frame1,
-            ),
-          ),
+          home: Scaffold(body: GaplessBmpImage(bmpBytes: frame1)),
         ),
       );
       await _pumpUntilDecoded(tester);
@@ -108,11 +100,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: GaplessBmpImage(
-              bmpBytes: frame2,
-            ),
-          ),
+          home: Scaffold(body: GaplessBmpImage(bmpBytes: frame2)),
         ),
       );
       await _pumpUntilDecoded(tester);
@@ -120,8 +108,9 @@ void main() {
       expect(find.byType(RawImage), findsOneWidget);
     });
 
-    testWidgets('respects filterQuality and checkImageCache options',
-        (tester) async {
+    testWidgets('respects filterQuality and checkImageCache options', (
+      tester,
+    ) async {
       final bmpBytes = encodeSolidPosterBmpBytes(
         width: _testImageDim,
         height: _testImageDim,

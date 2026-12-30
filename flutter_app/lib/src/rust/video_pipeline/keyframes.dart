@@ -22,5 +22,4 @@ enum KeyframeEasing {
 
   /// Cubic Hermite smoothstep $e(t) = t^2(3 - 2t)$ (default for backwards compatibility).
   smoothstep,
-  ;
 }

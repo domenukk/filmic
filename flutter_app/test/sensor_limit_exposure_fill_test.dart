@@ -63,15 +63,18 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(FilmicCameraApp)),
       );
-      final base = container.read(filmicStudioControllerProvider).copyWith(
+      final base = container
+          .read(filmicStudioControllerProvider)
+          .copyWith(
             feedSourceMode: CameraFeedSourceMode.webOrDeviceCamera,
             hardwareCapabilities: _phoneCaps,
             isAutoExposure: true,
           );
       double softwareEv(double requestedEv, double shortfallEv) => base
           .copyWith(
-            activeRecipe:
-                base.activeRecipe.copyWith(exposureCompensation: requestedEv),
+            activeRecipe: base.activeRecipe.copyWith(
+              exposureCompensation: requestedEv,
+            ),
             autoExposureShortfallEv: shortfallEv,
           )
           .effectiveLiveOrCaptureRecipe
@@ -99,13 +102,13 @@ void main() {
 
   test('preview frames carry the shortfall and default to none', () {
     Map<Object?, Object?> frame([double? shortfallEv]) => <Object?, Object?>{
-          HardwareCameraKey.width: _frameEdgePx,
-          HardwareCameraKey.height: _frameEdgePx,
-          HardwareCameraKey.rgbBytes:
-              Uint8List(_frameEdgePx * _frameEdgePx * _rgbChannels),
-          if (shortfallEv != null)
-            HardwareCameraKey.exposureShortfallEv: shortfallEv,
-        };
+      HardwareCameraKey.width: _frameEdgePx,
+      HardwareCameraKey.height: _frameEdgePx,
+      HardwareCameraKey.rgbBytes: Uint8List(
+        _frameEdgePx * _frameEdgePx * _rgbChannels,
+      ),
+      HardwareCameraKey.exposureShortfallEv: ?shortfallEv,
+    };
     expect(decodePreviewFrame(frame()).sensorExposureShortfallEv, isZero);
     expect(
       decodePreviewFrame(frame(_deepShortfallEv)).sensorExposureShortfallEv,

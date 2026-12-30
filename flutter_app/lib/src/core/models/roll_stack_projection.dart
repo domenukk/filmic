@@ -48,9 +48,11 @@ int _compareStackRenders(CapturedFrameRecord a, CapturedFrameRecord b) {
   if (byOrdinal != 0) {
     return byOrdinal;
   }
-  final aSuffix = _tryParseVariantSuffixOrdinal(a.id, a.effectiveStackId) ??
+  final aSuffix =
+      _tryParseVariantSuffixOrdinal(a.id, a.effectiveStackId) ??
       a.renderOrdinal;
-  final bSuffix = _tryParseVariantSuffixOrdinal(b.id, b.effectiveStackId) ??
+  final bSuffix =
+      _tryParseVariantSuffixOrdinal(b.id, b.effectiveStackId) ??
       b.renderOrdinal;
   final bySuffix = aSuffix.compareTo(bSuffix);
   if (bySuffix != 0) {
@@ -110,14 +112,15 @@ List<PhotoRollItem> groupCapturesIntoStackItems(
     ];
     final primaryRecord = sortedRenders.first;
     final primaryIndex = bucket.members.first.$2;
-    final primaryCapturedAt = primaryRecord.capturedAt ??
+    final primaryCapturedAt =
+        primaryRecord.capturedAt ??
         sortedRenders.map((r) => r.capturedAt).nonNulls.firstOrNull ??
         legacyEpoch.add(Duration(seconds: captures.length - primaryIndex));
 
     final preferredRenderId = activeRenderIdByStackId[bucket.stackId];
     final activePhoto = preferredRenderId != null
         ? (sortedRenders.where((r) => r.id == preferredRenderId).firstOrNull ??
-            sortedRenders.last)
+              sortedRenders.last)
         : sortedRenders.last;
 
     indexedItems.add((
@@ -158,9 +161,7 @@ List<PhotoRollItem> groupCapturesIntoStackItems(
 /// 3. The group is NOT a sole `isRawOnly` record (`!(group.length == 1 && group.first.isRawOnly)`),
 ///    guaranteeing at least one valid rendered image survives after pruning the shared DNG.
 ({int count, int totalBytes, Set<String> prunableRawOwnerIds})
-    computeDeduplicatedPrunableRawStats(
-  Iterable<CapturedFrameRecord> captures,
-) {
+computeDeduplicatedPrunableRawStats(Iterable<CapturedFrameRecord> captures) {
   final groupsByOwner = <String, List<CapturedFrameRecord>>{};
   for (final record in captures) {
     groupsByOwner
@@ -180,8 +181,9 @@ List<PhotoRollItem> groupCapturesIntoStackItems(
       continue;
     }
     final isSoleRawOnly = group.length == 1 && group.first.isRawOnly;
-    final hasRenderedSurvivor =
-        group.any((r) => !r.isDeveloping && r.hasRenderedOutput);
+    final hasRenderedSurvivor = group.any(
+      (r) => !r.isDeveloping && r.hasRenderedOutput,
+    );
     if (isSoleRawOnly || !hasRenderedSurvivor) {
       continue;
     }
@@ -254,8 +256,9 @@ int nextRenderVariantOrdinal(
   if (candidate < _firstVariantOrdinal) {
     candidate = _firstVariantOrdinal;
   }
-  while (existingIds
-      .contains('$stackId${AppConstants.renderVariantIdInfix}$candidate')) {
+  while (existingIds.contains(
+    '$stackId${AppConstants.renderVariantIdInfix}$candidate',
+  )) {
     candidate += 1;
   }
   return candidate;
@@ -276,9 +279,11 @@ int _compareVideoStackRenders(VideoRollItem a, VideoRollItem b) {
   if (byOrdinal != 0) {
     return byOrdinal;
   }
-  final aSuffix = _tryParseVariantSuffixOrdinal(a.id, a.effectiveStackId) ??
+  final aSuffix =
+      _tryParseVariantSuffixOrdinal(a.id, a.effectiveStackId) ??
       a.renderOrdinal;
-  final bSuffix = _tryParseVariantSuffixOrdinal(b.id, b.effectiveStackId) ??
+  final bSuffix =
+      _tryParseVariantSuffixOrdinal(b.id, b.effectiveStackId) ??
       b.renderOrdinal;
   final bySuffix = aSuffix.compareTo(bSuffix);
   if (bySuffix != 0) {
@@ -340,7 +345,7 @@ List<VideoRollItem> groupVideoClipsIntoStackItems(
     final preferredId = activeRenderIdByStackId[bucket.stackId];
     final activeClip = preferredId != null
         ? (sortedRenders.where((c) => c.id == preferredId).firstOrNull ??
-            sortedRenders.last)
+              sortedRenders.last)
         : sortedRenders.last;
     indexedItems.add((
       item: activeClip.copyWith(
@@ -395,8 +400,9 @@ int nextVideoRenderVariantOrdinal(
   if (candidate < _firstVariantOrdinal) {
     candidate = _firstVariantOrdinal;
   }
-  while (existingIds
-      .contains('$stackId${AppConstants.renderVariantIdInfix}$candidate')) {
+  while (existingIds.contains(
+    '$stackId${AppConstants.renderVariantIdInfix}$candidate',
+  )) {
     candidate += 1;
   }
   return candidate;

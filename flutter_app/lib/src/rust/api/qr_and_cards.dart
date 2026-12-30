@@ -41,10 +41,13 @@ String canonicalWebStudioUrl() =>
 /// # Errors
 ///
 /// Returns an error string if serialization fails.
-String preferredRecipeShareUrl(
-        {required FilmRecipe recipe, String? webBaseUrl}) =>
-    RustLib.instance.api.crateApiQrAndCardsPreferredRecipeShareUrl(
-        recipe: recipe, webBaseUrl: webBaseUrl);
+String preferredRecipeShareUrl({
+  required FilmRecipe recipe,
+  String? webBaseUrl,
+}) => RustLib.instance.api.crateApiQrAndCardsPreferredRecipeShareUrl(
+  recipe: recipe,
+  webBaseUrl: webBaseUrl,
+);
 
 /// Encodes `payload` into a deterministic boolean QR module matrix for crisp UI or PNG rendering.
 ///
@@ -55,12 +58,15 @@ QrMatrix encodeQrMatrix({required String payload}) =>
     RustLib.instance.api.crateApiQrAndCardsEncodeQrMatrix(payload: payload);
 
 /// Scans an upright `RGB8` camera viewfinder buffer for QR codes and classifies the payload safely.
-QrScanDetection? scanQrFromRgb8(
-        {required List<int> rgbBytes,
-        required int width,
-        required int height}) =>
-    RustLib.instance.api.crateApiQrAndCardsScanQrFromRgb8(
-        rgbBytes: rgbBytes, width: width, height: height);
+QrScanDetection? scanQrFromRgb8({
+  required List<int> rgbBytes,
+  required int width,
+  required int height,
+}) => RustLib.instance.api.crateApiQrAndCardsScanQrFromRgb8(
+  rgbBytes: rgbBytes,
+  width: width,
+  height: height,
+);
 
 /// Decodes a BMP/JPEG/PNG/WebP/JXL image and scans it for QR codes (used for viewfinder preview
 /// BMPs and shared Recipe Card screenshots).
@@ -69,8 +75,9 @@ QrScanDetection? scanQrFromRgb8(
 ///
 /// Returns [`CaptureError`] if `image_bytes` cannot be decoded.
 QrScanDetection? scanQrFromEncodedImage({required List<int> imageBytes}) =>
-    RustLib.instance.api
-        .crateApiQrAndCardsScanQrFromEncodedImage(imageBytes: imageBytes);
+    RustLib.instance.api.crateApiQrAndCardsScanQrFromEncodedImage(
+      imageBytes: imageBytes,
+    );
 
 /// Renders a shareable `1080×1350` PNG Film Sim Recipe Card with sample photo preview, SDF
 /// typography, scannable QR code, and embedded Filmic XMP metadata.
@@ -78,16 +85,17 @@ QrScanDetection? scanQrFromEncodedImage({required List<int> imageBytes}) =>
 /// # Errors
 ///
 /// Returns [`CaptureError`] if QR encoding or PNG output fails.
-Uint8List renderRecipeQrCardPng(
-        {required FilmRecipe recipe,
-        Uint8List? samplePhotoBytes,
-        required String shareUrl,
-        required RecipeQrCardStyle style}) =>
-    RustLib.instance.api.crateApiQrAndCardsRenderRecipeQrCardPng(
-        recipe: recipe,
-        samplePhotoBytes: samplePhotoBytes,
-        shareUrl: shareUrl,
-        style: style);
+Uint8List renderRecipeQrCardPng({
+  required FilmRecipe recipe,
+  Uint8List? samplePhotoBytes,
+  required String shareUrl,
+  required RecipeQrCardStyle style,
+}) => RustLib.instance.api.crateApiQrAndCardsRenderRecipeQrCardPng(
+  recipe: recipe,
+  samplePhotoBytes: samplePhotoBytes,
+  shareUrl: shareUrl,
+  style: style,
+);
 
 /// Grades a single source preview image across all 12 built-in film stocks plus `custom_recipes`
 /// into compact BMP mini-thumbnails for the Film Lab `Stocks` grid.
@@ -95,11 +103,12 @@ Uint8List renderRecipeQrCardPng(
 /// # Errors
 ///
 /// Returns [`CaptureError`] if `source_image_bytes` cannot be decoded.
-List<StockCatalogThumbnail> renderStockCatalogThumbnails(
-        {required List<int> sourceImageBytes,
-        required List<FilmRecipe> customRecipes,
-        required int maxEdgePx}) =>
-    RustLib.instance.api.crateApiQrAndCardsRenderStockCatalogThumbnails(
-        sourceImageBytes: sourceImageBytes,
-        customRecipes: customRecipes,
-        maxEdgePx: maxEdgePx);
+List<StockCatalogThumbnail> renderStockCatalogThumbnails({
+  required List<int> sourceImageBytes,
+  required List<FilmRecipe> customRecipes,
+  required int maxEdgePx,
+}) => RustLib.instance.api.crateApiQrAndCardsRenderStockCatalogThumbnails(
+  sourceImageBytes: sourceImageBytes,
+  customRecipes: customRecipes,
+  maxEdgePx: maxEdgePx,
+);

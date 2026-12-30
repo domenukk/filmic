@@ -65,54 +65,65 @@ extension _DarkroomWorkspaceLayoutX on _DarkroomWorkspaceState {
     );
     final hasFoldableSplit =
         displayPosture.resolveFoldLayoutMode(studioConstraints.biggest) !=
-            DisplayFoldLayoutMode.standard;
-    final isLandscapeStudio = !hasFoldableSplit &&
+        DisplayFoldLayoutMode.standard;
+    final isLandscapeStudio =
+        !hasFoldableSplit &&
         StudioLayoutGeometry.isLandscapeStudio(studioConstraints);
     _lastDarkroomIsLandscape = isLandscapeStudio;
-    final isCompactLandscape =
-        StudioLayoutGeometry.isCompactLandscape(studioConstraints);
-    final sideDockWidth =
-        StudioLayoutGeometry.resolveSideDockWidth(studioConstraints.maxWidth);
+    final isCompactLandscape = StudioLayoutGeometry.isCompactLandscape(
+      studioConstraints,
+    );
+    final sideDockWidth = StudioLayoutGeometry.resolveSideDockWidth(
+      studioConstraints.maxWidth,
+    );
     final selectedVideo = selection is VideoRollItem ? selection : null;
-    final hasLandscapeTransport = selectedVideo != null &&
+    final hasLandscapeTransport =
+        selectedVideo != null &&
         (!selectedVideo.isLogOnly ||
             selectedVideo.fileStatus == VideoClipFileStatus.recorded);
     final hasLandscapeDevelopBadge = selectedVideo?.developProgress != null;
-    final landscapeDockedBarHeight = LayoutConstants.darkroomExifBarHeight +
+    final landscapeDockedBarHeight =
+        LayoutConstants.darkroomExifBarHeight +
         safeInsets.bottom +
         (hasLandscapeTransport ? _embeddedTransportRowHeight : 0.0) +
         (hasLandscapeDevelopBadge ? _embeddedBannerRowHeight : 0.0) +
         (studioState.quickUndoBanner != null ? _embeddedBannerRowHeight : 0.0);
     final landscapeBottomBarClearance =
         landscapeDockedBarHeight + LayoutConstants.space8;
-    final portraitBottomBarClearance = LayoutConstants.darkroomExifBarHeight +
+    final portraitBottomBarClearance =
+        LayoutConstants.darkroomExifBarHeight +
         LayoutConstants.contactSheetHeight +
         safeInsets.bottom;
     final videoBottomClearance = _isChromeHidden || hasFoldableSplit
         ? 0.0
         : (isLandscapeStudio
-            ? landscapeBottomBarClearance
-            : portraitBottomBarClearance);
-    final hasRollItems = studioState.unifiedRollItems.isNotEmpty ||
+              ? landscapeBottomBarClearance
+              : portraitBottomBarClearance);
+    final hasRollItems =
+        studioState.unifiedRollItems.isNotEmpty ||
         studioState.damagedRollEntries.isNotEmpty;
-    final showRightContactRail = isLandscapeStudio &&
+    final showRightContactRail =
+        isLandscapeStudio &&
         hasRollItems &&
         activeDrawer.keepsLandscapeContactRailVisible;
-    final rightRailClearance = (showRightContactRail
+    final rightRailClearance =
+        (showRightContactRail
             ? AppConstants.contactSheetVerticalRailWidth +
-                2 * LayoutConstants.studioFloatingEdgeMargin
+                  2 * LayoutConstants.studioFloatingEdgeMargin
             : LayoutConstants.studioFloatingEdgeMargin) +
         safeInsets.right;
     final photoRightDrawerClearance =
         isLandscapeStudio && activeDrawer.isTallInspector && !_isChromeHidden
-            ? sideDockWidth +
-                safeInsets.right +
-                2 * LayoutConstants.studioFloatingEdgeMargin
-            : 0.0;
-    final videoRightRailClearance =
-        showRightContactRail && !_isChromeHidden ? rightRailClearance : 0.0;
+        ? sideDockWidth +
+              safeInsets.right +
+              2 * LayoutConstants.studioFloatingEdgeMargin
+        : 0.0;
+    final videoRightRailClearance = showRightContactRail && !_isChromeHidden
+        ? rightRailClearance
+        : 0.0;
     final previewArea = DarkroomVideoOverlayScope(
-      suppressCenterPlayOverlay: (!isLandscapeStudio &&
+      suppressCenterPlayOverlay:
+          (!isLandscapeStudio &&
               !hasFoldableSplit &&
               activeDrawer != DarkroomActiveDrawer.none) ||
           _openPopupMenuCount > 0,
@@ -134,12 +145,13 @@ extension _DarkroomWorkspaceLayoutX on _DarkroomWorkspaceState {
         ),
       ),
     );
-    final defaultInfoSheetHeight = (studioConstraints.maxHeight *
-            LayoutConstants.darkroomInfoSheetHeightFactor)
-        .clamp(
-      LayoutConstants.darkroomInfoSheetMinHeight,
-      LayoutConstants.darkroomInfoSheetMaxHeight,
-    );
+    final defaultInfoSheetHeight =
+        (studioConstraints.maxHeight *
+                LayoutConstants.darkroomInfoSheetHeightFactor)
+            .clamp(
+              LayoutConstants.darkroomInfoSheetMinHeight,
+              LayoutConstants.darkroomInfoSheetMaxHeight,
+            );
     final expandedInfoCap = math.max(
       defaultInfoSheetHeight,
       studioConstraints.maxHeight -
@@ -155,9 +167,12 @@ extension _DarkroomWorkspaceLayoutX on _DarkroomWorkspaceState {
             LayoutConstants.darkroomInfoExpandedHeightFactor,
       ),
     );
-    final infoExpandTravelPx =
-        math.max(1.0, maxExpandedInfoHeight - defaultInfoSheetHeight);
-    final maxInfoSheetHeight = defaultInfoSheetHeight +
+    final infoExpandTravelPx = math.max(
+      1.0,
+      maxExpandedInfoHeight - defaultInfoSheetHeight,
+    );
+    final maxInfoSheetHeight =
+        defaultInfoSheetHeight +
         infoExpandTravelPx * _infoSheetExpandFraction.clamp(0.0, 1.0);
     final exifBar = _buildExifAndActionsBar(
       studioState,
@@ -216,7 +231,8 @@ extension _DarkroomWorkspaceLayoutX on _DarkroomWorkspaceState {
     required double sideDockWidth,
     required double landscapeBottomBarClearance,
   }) {
-    final maxInspectorHeight = studioConstraints.maxHeight -
+    final maxInspectorHeight =
+        studioConstraints.maxHeight -
         landscapeBottomBarClearance -
         safeInsets.top -
         LayoutConstants.studioFloatingEdgeMargin -
@@ -264,14 +280,15 @@ extension _DarkroomWorkspaceLayoutX on _DarkroomWorkspaceState {
                   maxAvailableHeight: maxInspectorHeight,
                   contactSheetBuilder: (boundedHeight) =>
                       _buildContactSheetSection(
-                    studioState,
-                    controller,
-                    activeDrawer: activeDrawer,
-                    scrollDirection: Axis.vertical,
-                    explicitExtent: AppConstants.contactSheetVerticalRailWidth,
-                    explicitCrossAxisExtent: boundedHeight,
-                    transparentSurface: true,
-                  ),
+                        studioState,
+                        controller,
+                        activeDrawer: activeDrawer,
+                        scrollDirection: Axis.vertical,
+                        explicitExtent:
+                            AppConstants.contactSheetVerticalRailWidth,
+                        explicitCrossAxisExtent: boundedHeight,
+                        transparentSurface: true,
+                      ),
                 ),
               ),
             ),
@@ -291,27 +308,29 @@ extension _DarkroomWorkspaceLayoutX on _DarkroomWorkspaceState {
                 _buildCompositeBar(studioState, controller, activeDrawer),
             onCloseDrawer: _closeActiveDrawer,
             safeInsets: safeInsets,
-            onTogglePhotoFrame: selection is PhotoRollItem &&
+            onTogglePhotoFrame:
+                selection is PhotoRollItem &&
                     !selection.photo.isDeveloping &&
                     !selection.photo.isRawOnly
                 ? () => _toggleDrawer(
-                      DarkroomActiveDrawer.photoFrame,
-                      currentEffective: activeDrawer,
-                    )
+                    DarkroomActiveDrawer.photoFrame,
+                    currentEffective: activeDrawer,
+                  )
                 : null,
           ),
         Positioned(
           left: safeInsets.left + LayoutConstants.studioFloatingEdgeMargin,
           right: floatingPillsRightClearance,
-          bottom: landscapeBottomBarClearance +
+          bottom:
+              landscapeBottomBarClearance +
               (activeDrawer == DarkroomActiveDrawer.filmRoll
                   ? LayoutConstants.darkroomFilmRollDrawerHeight +
-                      LayoutConstants.space8
+                        LayoutConstants.space8
                   : (activeDrawer != DarkroomActiveDrawer.none &&
-                          !activeDrawer.isTallInspector
-                      ? LayoutConstants.darkroomCompositeBarHeight +
-                          LayoutConstants.space12
-                      : 0.0)) -
+                            !activeDrawer.isTallInspector
+                        ? LayoutConstants.darkroomCompositeBarHeight +
+                              LayoutConstants.space12
+                        : 0.0)) -
               LayoutConstants.space8,
           child: FilmicAnimatedStudioChrome(
             isHidden: _isChromeHidden,
@@ -348,10 +367,7 @@ extension _DarkroomWorkspaceLayoutX on _DarkroomWorkspaceState {
                     ? Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          landscapeTopRows,
-                          exifBar,
-                        ],
+                        children: <Widget>[landscapeTopRows, exifBar],
                       )
                     : exifBar,
               ),
@@ -402,7 +418,7 @@ extension _DarkroomWorkspaceLayoutX on _DarkroomWorkspaceState {
           }
           final crossedDetent =
               (_infoSheetExpandFraction == 0.0 && clamped == 1.0) ||
-                  (_infoSheetExpandFraction == 1.0 && clamped == 0.0);
+              (_infoSheetExpandFraction == 1.0 && clamped == 0.0);
           _setInfoSheetExpandFraction(clamped);
           if (crossedDetent) {
             unawaited(FilmicHapticService.instance.triggerDetent());
@@ -416,18 +432,16 @@ extension _DarkroomWorkspaceLayoutX on _DarkroomWorkspaceState {
           _infoSheetExpandFraction = 0.0;
           _closeActiveDrawer();
         },
-        compositeBarBuilder: () => _buildCompositeBar(
-          studioState,
-          controller,
-          activeDrawer,
-        ),
-        onTogglePhotoFrame: selection is PhotoRollItem &&
+        compositeBarBuilder: () =>
+            _buildCompositeBar(studioState, controller, activeDrawer),
+        onTogglePhotoFrame:
+            selection is PhotoRollItem &&
                 !selection.photo.isDeveloping &&
                 !selection.photo.isRawOnly
             ? () => _toggleDrawer(
-                  DarkroomActiveDrawer.photoFrame,
-                  currentEffective: activeDrawer,
-                )
+                DarkroomActiveDrawer.photoFrame,
+                currentEffective: activeDrawer,
+              )
             : null,
       ),
       exifAndActionsBar: exifBar,
@@ -480,10 +494,7 @@ extension _DarkroomWorkspaceLayoutX on _DarkroomWorkspaceState {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                floatingPills,
-                portraitBottomStack,
-              ],
+              children: <Widget>[floatingPills, portraitBottomStack],
             ),
           ),
         ),

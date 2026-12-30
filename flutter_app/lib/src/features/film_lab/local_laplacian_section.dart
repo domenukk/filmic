@@ -40,8 +40,8 @@ class LocalLaplacianSection extends StatelessWidget {
 
   static Color _accentFor(double value, double defaultValue) =>
       (value - defaultValue).abs() > LayoutConstants.fineFloatComparisonEpsilon
-          ? FilmicColors.brassDialAccent
-          : FilmicColors.silverHalidePrimary;
+      ? FilmicColors.brassDialAccent
+      : FilmicColors.silverHalidePrimary;
 
   @override
   Widget build(BuildContext context) {

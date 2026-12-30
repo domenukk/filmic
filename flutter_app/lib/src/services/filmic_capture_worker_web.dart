@@ -27,8 +27,7 @@ const Duration _webFrameYieldDuration = Duration(milliseconds: 16);
 FilmicCaptureWorker createPlatformCaptureWorker({
   required FilmicBridgeService bridge,
   bool forceBackgroundIsolate = false,
-}) =>
-    _WebFilmicCaptureWorker(bridge: bridge);
+}) => _WebFilmicCaptureWorker(bridge: bridge);
 
 /// Lazily applies any worker-validated `.cube` LUT onto main-thread WASM only
 /// when the live WebGPU camera viewfinder actively consumes a custom LUT.
@@ -42,9 +41,8 @@ String activeWebCustomLutCubeText() =>
 final class _WebFilmicCaptureWorker
     with _WebFilmicCaptureWorkerAuxiliaryMixin
     implements PlatformExtendedCaptureWorker, AuxiliaryOffThreadCaptureWorker {
-  _WebFilmicCaptureWorker({required FilmicBridgeService bridge})
-      : _bridge = bridge,
-        _workerHost = _sharedWorkerHost;
+  _WebFilmicCaptureWorker({required this._bridge})
+    : _workerHost = _sharedWorkerHost;
 
   static final FilmicWebWasmWorkerHost _sharedWorkerHost =
       FilmicWebWasmWorkerHost();
@@ -75,35 +73,34 @@ final class _WebFilmicCaptureWorker
     required int iso,
     required double shutterSpeedS,
     required double focusDistanceM,
-  }) =>
-      runWebWorkerWithSafeFallback<Uint8List>(
-        runWorker: () async {
-          final bytes = await _workerHost.dispatchBytesOp(
-            op: FilmicWebWorkerOp.exportSyntheticDng,
-            requestJson: jsonEncode(<String, Object?>{
-              'scene': FilmicWebWasmWorkerHost.scenePresetToRustSerde(scene),
-              'width': width,
-              'height': height,
-              'iso': iso,
-              'shutter_speed_s': shutterSpeedS,
-              'focus_distance_m': focusDistanceM,
-            }),
-            skipLutReplay: true,
-          );
-          return (bytes != null && bytes.isNotEmpty) ? bytes : null;
-        },
-        runMainThreadFallback: () async {
-          await _yieldFrame();
-          return _bridge.exportSyntheticDng(
-            scene: scene,
-            width: width,
-            height: height,
-            iso: iso,
-            shutterSpeedS: shutterSpeedS,
-            focusDistanceM: focusDistanceM,
-          );
-        },
+  }) => runWebWorkerWithSafeFallback<Uint8List>(
+    runWorker: () async {
+      final bytes = await _workerHost.dispatchBytesOp(
+        op: FilmicWebWorkerOp.exportSyntheticDng,
+        requestJson: jsonEncode(<String, Object?>{
+          'scene': FilmicWebWasmWorkerHost.scenePresetToRustSerde(scene),
+          'width': width,
+          'height': height,
+          'iso': iso,
+          'shutter_speed_s': shutterSpeedS,
+          'focus_distance_m': focusDistanceM,
+        }),
+        skipLutReplay: true,
       );
+      return (bytes != null && bytes.isNotEmpty) ? bytes : null;
+    },
+    runMainThreadFallback: () async {
+      await _yieldFrame();
+      return _bridge.exportSyntheticDng(
+        scene: scene,
+        width: width,
+        height: height,
+        iso: iso,
+        shutterSpeedS: shutterSpeedS,
+        focusDistanceM: focusDistanceM,
+      );
+    },
+  );
 
   Future<SyntheticBurstCaptureOutput> _yieldAndMergeBurst({
     required List<Uint8List> frames,
@@ -114,41 +111,40 @@ final class _WebFilmicCaptureWorker
     double cropFactor = LayoutConstants.unscaledCropFactor,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
     int quality = AppConstants.defaultJpegQuality,
-  }) =>
-      runWebWorkerWithSafeFallback<SyntheticBurstCaptureOutput>(
-        runWorker: () async {
-          final workerOut = await _workerHost.mergeBurst(
-            bridge: _bridge,
-            frames: frames,
-            width: width,
-            height: height,
-            recipe: recipe,
-            stockId: stockId,
-            format: format,
-            quality: quality,
-            cropFactor: cropFactor,
-          );
-          if (workerOut == null) {
-            return null;
-          }
-          return (developed: workerOut.developed, metadata: workerOut.metadata);
-        },
-        runMainThreadFallback: () async {
-          await _yieldFrame();
-          _workerHost.syncMainThreadCustomLutIfDirty(_bridge);
-          return mergeBurstAndInspectSync(
-            _bridge,
-            frames: frames,
-            width: width,
-            height: height,
-            recipe: recipe,
-            stockId: stockId,
-            cropFactor: cropFactor,
-            format: format,
-            quality: quality,
-          );
-        },
+  }) => runWebWorkerWithSafeFallback<SyntheticBurstCaptureOutput>(
+    runWorker: () async {
+      final workerOut = await _workerHost.mergeBurst(
+        bridge: _bridge,
+        frames: frames,
+        width: width,
+        height: height,
+        recipe: recipe,
+        stockId: stockId,
+        format: format,
+        quality: quality,
+        cropFactor: cropFactor,
       );
+      if (workerOut == null) {
+        return null;
+      }
+      return (developed: workerOut.developed, metadata: workerOut.metadata);
+    },
+    runMainThreadFallback: () async {
+      await _yieldFrame();
+      _workerHost.syncMainThreadCustomLutIfDirty(_bridge);
+      return mergeBurstAndInspectSync(
+        _bridge,
+        frames: frames,
+        width: width,
+        height: height,
+        recipe: recipe,
+        stockId: stockId,
+        cropFactor: cropFactor,
+        format: format,
+        quality: quality,
+      );
+    },
+  );
 
   @override
   bool get runsSynchronouslyInTests => false;
@@ -168,19 +164,18 @@ final class _WebFilmicCaptureWorker
     required double prevPeakSharpness,
     required double prevSharpness,
     required double dialDeltaM,
-  }) =>
-      developLiveViewfinderFrameWithAf(
-        rgbBytes: rgbBytes,
-        width: width,
-        height: height,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-        computeRangefinder: computeRangefinder,
-        prevPeakSharpness: prevPeakSharpness,
-        prevSharpness: prevSharpness,
-        dialDeltaM: dialDeltaM,
-      );
+  }) => developLiveViewfinderFrameWithAf(
+    rgbBytes: rgbBytes,
+    width: width,
+    height: height,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+    computeRangefinder: computeRangefinder,
+    prevPeakSharpness: prevPeakSharpness,
+    prevSharpness: prevSharpness,
+    dialDeltaM: dialDeltaM,
+  );
 
   @override
   Future<LiveFrameDevelopOutput> developLiveViewfinderFrameWithAf({
@@ -196,42 +191,41 @@ final class _WebFilmicCaptureWorker
     required double dialDeltaM,
     AfTrackingRequest? afTrackingRequest,
     bool coalesceWithLivePreview = true,
-  }) =>
-      runWebWorkerWithSafeFallback<LiveFrameDevelopOutput>(
-        runWorker: () => _workerHost.developLiveViewfinder(
-          bridge: _bridge,
-          rgbBytes: rgbBytes,
-          width: width,
-          height: height,
-          recipe: recipe,
-          stockId: stockId,
-          jpegQuality: jpegQuality,
-          computeRangefinder: computeRangefinder,
-          prevPeakSharpness: prevPeakSharpness,
-          prevSharpness: prevSharpness,
-          dialDeltaM: dialDeltaM,
-          afTrackingRequest: afTrackingRequest,
-          coalesceWithLivePreview: coalesceWithLivePreview,
-        ),
-        runMainThreadFallback: () async {
-          await _yieldFrame();
-          _workerHost.syncMainThreadCustomLutIfDirty(_bridge);
-          return developLiveViewfinderFrameSync(
-            _bridge,
-            rgbBytes: rgbBytes,
-            width: width,
-            height: height,
-            recipe: recipe,
-            stockId: stockId,
-            jpegQuality: jpegQuality,
-            computeRangefinder: computeRangefinder,
-            prevPeakSharpness: prevPeakSharpness,
-            prevSharpness: prevSharpness,
-            dialDeltaM: dialDeltaM,
-            afTrackingRequest: afTrackingRequest,
-          );
-        },
+  }) => runWebWorkerWithSafeFallback<LiveFrameDevelopOutput>(
+    runWorker: () => _workerHost.developLiveViewfinder(
+      bridge: _bridge,
+      rgbBytes: rgbBytes,
+      width: width,
+      height: height,
+      recipe: recipe,
+      stockId: stockId,
+      jpegQuality: jpegQuality,
+      computeRangefinder: computeRangefinder,
+      prevPeakSharpness: prevPeakSharpness,
+      prevSharpness: prevSharpness,
+      dialDeltaM: dialDeltaM,
+      afTrackingRequest: afTrackingRequest,
+      coalesceWithLivePreview: coalesceWithLivePreview,
+    ),
+    runMainThreadFallback: () async {
+      await _yieldFrame();
+      _workerHost.syncMainThreadCustomLutIfDirty(_bridge);
+      return developLiveViewfinderFrameSync(
+        _bridge,
+        rgbBytes: rgbBytes,
+        width: width,
+        height: height,
+        recipe: recipe,
+        stockId: stockId,
+        jpegQuality: jpegQuality,
+        computeRangefinder: computeRangefinder,
+        prevPeakSharpness: prevPeakSharpness,
+        prevSharpness: prevSharpness,
+        dialDeltaM: dialDeltaM,
+        afTrackingRequest: afTrackingRequest,
       );
+    },
+  );
 
   @override
   Future<SimulatedFrameDevelopOutput> renderSimulatedViewfinderFrameAndPatch({
@@ -250,48 +244,47 @@ final class _WebFilmicCaptureWorker
     required double dialDeltaM,
     AfTrackingRequest? afTrackingRequest,
     bool coalesceWithLivePreview = true,
-  }) =>
-      runWebWorkerWithSafeFallback<SimulatedFrameDevelopOutput>(
-        runWorker: () => _workerHost.renderSimulatedViewfinder(
-          bridge: _bridge,
-          scene: scene,
-          width: width,
-          height: height,
-          recipe: recipe,
-          stockId: stockId,
-          iso: iso,
-          shutterSpeedS: shutterSpeedS,
-          focusDistanceM: focusDistanceM,
-          timeSec: timeSec,
-          useBayerRawPipeline: useBayerRawPipeline,
-          prevPeakSharpness: prevPeakSharpness,
-          prevSharpness: prevSharpness,
-          dialDeltaM: dialDeltaM,
-          afTrackingRequest: afTrackingRequest,
-          coalesceWithLivePreview: coalesceWithLivePreview,
-        ),
-        runMainThreadFallback: () async {
-          await _yieldFrame();
-          _workerHost.syncMainThreadCustomLutIfDirty(_bridge);
-          return renderSimulatedViewfinderFrameAndPatchSync(
-            _bridge,
-            scene: scene,
-            width: width,
-            height: height,
-            recipe: recipe,
-            stockId: stockId,
-            iso: iso,
-            shutterSpeedS: shutterSpeedS,
-            focusDistanceM: focusDistanceM,
-            timeSec: timeSec,
-            useBayerRawPipeline: useBayerRawPipeline,
-            prevPeakSharpness: prevPeakSharpness,
-            prevSharpness: prevSharpness,
-            dialDeltaM: dialDeltaM,
-            afTrackingRequest: afTrackingRequest,
-          );
-        },
+  }) => runWebWorkerWithSafeFallback<SimulatedFrameDevelopOutput>(
+    runWorker: () => _workerHost.renderSimulatedViewfinder(
+      bridge: _bridge,
+      scene: scene,
+      width: width,
+      height: height,
+      recipe: recipe,
+      stockId: stockId,
+      iso: iso,
+      shutterSpeedS: shutterSpeedS,
+      focusDistanceM: focusDistanceM,
+      timeSec: timeSec,
+      useBayerRawPipeline: useBayerRawPipeline,
+      prevPeakSharpness: prevPeakSharpness,
+      prevSharpness: prevSharpness,
+      dialDeltaM: dialDeltaM,
+      afTrackingRequest: afTrackingRequest,
+      coalesceWithLivePreview: coalesceWithLivePreview,
+    ),
+    runMainThreadFallback: () async {
+      await _yieldFrame();
+      _workerHost.syncMainThreadCustomLutIfDirty(_bridge);
+      return renderSimulatedViewfinderFrameAndPatchSync(
+        _bridge,
+        scene: scene,
+        width: width,
+        height: height,
+        recipe: recipe,
+        stockId: stockId,
+        iso: iso,
+        shutterSpeedS: shutterSpeedS,
+        focusDistanceM: focusDistanceM,
+        timeSec: timeSec,
+        useBayerRawPipeline: useBayerRawPipeline,
+        prevPeakSharpness: prevPeakSharpness,
+        prevSharpness: prevSharpness,
+        dialDeltaM: dialDeltaM,
+        afTrackingRequest: afTrackingRequest,
       );
+    },
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> mergeAndDevelopBurstFrames({
@@ -303,17 +296,16 @@ final class _WebFilmicCaptureWorker
     double cropFactor = LayoutConstants.unscaledCropFactor,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
     int quality = AppConstants.defaultJpegQuality,
-  }) =>
-      _yieldAndMergeBurst(
-        frames: frames,
-        width: width,
-        height: height,
-        recipe: recipe,
-        stockId: stockId,
-        cropFactor: cropFactor,
-        format: format,
-        quality: quality,
-      );
+  }) => _yieldAndMergeBurst(
+    frames: frames,
+    width: width,
+    height: height,
+    recipe: recipe,
+    stockId: stockId,
+    cropFactor: cropFactor,
+    format: format,
+    quality: quality,
+  );
 
   @override
   Future<SyntheticRawCaptureOutput> captureSyntheticRawDng({
@@ -325,17 +317,16 @@ final class _WebFilmicCaptureWorker
     required double focusDistanceM,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      captureSyntheticRawDngWithCrop(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => captureSyntheticRawDngWithCrop(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticRawCaptureOutput> captureSyntheticRawDngWithCrop({
@@ -391,18 +382,17 @@ final class _WebFilmicCaptureWorker
     required double timeSec,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      captureSyntheticFilmJpegWithCrop(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        timeSec: timeSec,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => captureSyntheticFilmJpegWithCrop(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    timeSec: timeSec,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> captureSyntheticFilmJpegWithCrop({
@@ -455,17 +445,16 @@ final class _WebFilmicCaptureWorker
     required double focusDistanceM,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      captureSyntheticBurstStackWithCrop(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => captureSyntheticBurstStackWithCrop(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticBurstStackWithCrop({
@@ -515,16 +504,15 @@ final class _WebFilmicCaptureWorker
     required double focusDistanceM,
     required FilmRecipe hdrRecipe,
     required FilmStockId? stockId,
-  }) =>
-      captureSyntheticBracketHdrWithCrop(
-        scene: scene,
-        width: width,
-        height: height,
-        baseShutterSpeedS: baseShutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        hdrRecipe: hdrRecipe,
-        stockId: stockId,
-      );
+  }) => captureSyntheticBracketHdrWithCrop(
+    scene: scene,
+    width: width,
+    height: height,
+    baseShutterSpeedS: baseShutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    hdrRecipe: hdrRecipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticBracketHdrWithCrop({
@@ -579,23 +567,22 @@ final class _WebFilmicCaptureWorker
     required double focusDistanceM,
     required FilmRecipe compositeRecipe,
     required FilmStockId? stockId,
-  }) =>
-      captureSyntheticMultiExposurePass2WithCrop(
-        scene: scene,
-        width: width,
-        height: height,
-        pass1Iso: pass1Iso,
-        pass1ShutterSpeedS: pass1ShutterSpeedS,
-        pass2Iso: pass2Iso,
-        pass2ShutterSpeedS: pass2ShutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        compositeRecipe: compositeRecipe,
-        stockId: stockId,
-      );
+  }) => captureSyntheticMultiExposurePass2WithCrop(
+    scene: scene,
+    width: width,
+    height: height,
+    pass1Iso: pass1Iso,
+    pass1ShutterSpeedS: pass1ShutterSpeedS,
+    pass2Iso: pass2Iso,
+    pass2ShutterSpeedS: pass2ShutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    compositeRecipe: compositeRecipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput>
-      captureSyntheticMultiExposurePass2WithCrop({
+  captureSyntheticMultiExposurePass2WithCrop({
     required SyntheticScenePreset scene,
     required int width,
     required int height,
@@ -649,45 +636,43 @@ final class _WebFilmicCaptureWorker
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     required bool includeDng,
-  }) =>
-      developInMemoryRawOrDngWithCrop(
-        bytes: bytes,
-        isTiff: isTiff,
-        sensorWidth: sensorWidth,
-        sensorHeight: sensorHeight,
-        deviceMake: deviceMake,
-        deviceModel: deviceModel,
-        recipe: recipe,
-        stockId: stockId,
-        includeDng: includeDng,
-      );
+  }) => developInMemoryRawOrDngWithCrop(
+    bytes: bytes,
+    isTiff: isTiff,
+    sensorWidth: sensorWidth,
+    sensorHeight: sensorHeight,
+    deviceMake: deviceMake,
+    deviceModel: deviceModel,
+    recipe: recipe,
+    stockId: stockId,
+    includeDng: includeDng,
+  );
 
   static rust_api.RawMetadataInfo _fallbackRawMetadata({
     required String deviceMake,
     required String deviceModel,
     required int sensorWidth,
     required int sensorHeight,
-  }) =>
-      rust_api.RawMetadataInfo(
-        make: deviceMake,
-        model: deviceModel,
-        width: sensorWidth,
-        height: sensorHeight,
-        cfaPattern: AppConstants.defaultBayerCfaPattern,
-        wbCoeffs: Float32List.fromList(const <double>[1.0, 1.0, 1.0, 1.0]),
-        blackLevels: Uint16List.fromList(const <int>[
-          AppConstants.default10BitBlackLevel,
-          AppConstants.default10BitBlackLevel,
-          AppConstants.default10BitBlackLevel,
-          AppConstants.default10BitBlackLevel,
-        ]),
-        whiteLevels: Uint16List.fromList(const <int>[
-          AppConstants.default10BitWhiteLevel,
-          AppConstants.default10BitWhiteLevel,
-          AppConstants.default10BitWhiteLevel,
-          AppConstants.default10BitWhiteLevel,
-        ]),
-      );
+  }) => rust_api.RawMetadataInfo(
+    make: deviceMake,
+    model: deviceModel,
+    width: sensorWidth,
+    height: sensorHeight,
+    cfaPattern: AppConstants.defaultBayerCfaPattern,
+    wbCoeffs: Float32List.fromList(const <double>[1.0, 1.0, 1.0, 1.0]),
+    blackLevels: Uint16List.fromList(const <int>[
+      AppConstants.default10BitBlackLevel,
+      AppConstants.default10BitBlackLevel,
+      AppConstants.default10BitBlackLevel,
+      AppConstants.default10BitBlackLevel,
+    ]),
+    whiteLevels: Uint16List.fromList(const <int>[
+      AppConstants.default10BitWhiteLevel,
+      AppConstants.default10BitWhiteLevel,
+      AppConstants.default10BitWhiteLevel,
+      AppConstants.default10BitWhiteLevel,
+    ]),
+  );
 
   @override
   Future<InMemoryRawCaptureOutput> developInMemoryRawOrDngWithCrop({
@@ -703,65 +688,65 @@ final class _WebFilmicCaptureWorker
     double cropFactor = LayoutConstants.unscaledCropFactor,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
     int quality = AppConstants.defaultJpegQuality,
-  }) =>
-      runWebWorkerWithSafeFallback<InMemoryRawCaptureOutput>(
-        runWorker: () async {
-          final workerOut = isTiff
-              ? await _workerHost.developSingleBuffer(
-                  bridge: _bridge,
-                  op: FilmicWebWorkerOp.developDng,
-                  bytes: bytes,
-                  recipe: recipe,
-                  stockId: stockId,
-                  format: format,
-                  quality: quality,
-                  cropFactor: cropFactor,
-                  inspectMetadata: true,
-                )
-              : await _workerHost.developBayerRaw(
-                  bridge: _bridge,
-                  rawBytes: bytes,
-                  width: sensorWidth,
-                  height: sensorHeight,
-                  recipe: recipe,
-                  stockId: stockId,
-                  format: format,
-                  quality: quality,
-                  includeDng: includeDng,
-                  cropFactor: cropFactor,
-                  inspectMetadata: true,
-                );
-          if (workerOut == null) {
-            return null;
-          }
-          final metadata = workerOut.metadata ??
-              _fallbackRawMetadata(
-                deviceMake: deviceMake,
-                deviceModel: deviceModel,
-                sensorWidth: sensorWidth,
-                sensorHeight: sensorHeight,
-              );
-          return (developed: workerOut.developed, metadata: metadata);
-        },
-        runMainThreadFallback: () async {
-          await _yieldFrame();
-          return developInMemoryRawOrDngSync(
-            _bridge,
-            bytes: bytes,
-            isTiff: isTiff,
-            sensorWidth: sensorWidth,
-            sensorHeight: sensorHeight,
+  }) => runWebWorkerWithSafeFallback<InMemoryRawCaptureOutput>(
+    runWorker: () async {
+      final workerOut = isTiff
+          ? await _workerHost.developSingleBuffer(
+              bridge: _bridge,
+              op: FilmicWebWorkerOp.developDng,
+              bytes: bytes,
+              recipe: recipe,
+              stockId: stockId,
+              format: format,
+              quality: quality,
+              cropFactor: cropFactor,
+              inspectMetadata: true,
+            )
+          : await _workerHost.developBayerRaw(
+              bridge: _bridge,
+              rawBytes: bytes,
+              width: sensorWidth,
+              height: sensorHeight,
+              recipe: recipe,
+              stockId: stockId,
+              format: format,
+              quality: quality,
+              includeDng: includeDng,
+              cropFactor: cropFactor,
+              inspectMetadata: true,
+            );
+      if (workerOut == null) {
+        return null;
+      }
+      final metadata =
+          workerOut.metadata ??
+          _fallbackRawMetadata(
             deviceMake: deviceMake,
             deviceModel: deviceModel,
-            recipe: recipe,
-            stockId: stockId,
-            includeDng: includeDng,
-            cropFactor: cropFactor,
-            format: format,
-            quality: quality,
+            sensorWidth: sensorWidth,
+            sensorHeight: sensorHeight,
           );
-        },
+      return (developed: workerOut.developed, metadata: metadata);
+    },
+    runMainThreadFallback: () async {
+      await _yieldFrame();
+      return developInMemoryRawOrDngSync(
+        _bridge,
+        bytes: bytes,
+        isTiff: isTiff,
+        sensorWidth: sensorWidth,
+        sensorHeight: sensorHeight,
+        deviceMake: deviceMake,
+        deviceModel: deviceModel,
+        recipe: recipe,
+        stockId: stockId,
+        includeDng: includeDng,
+        cropFactor: cropFactor,
+        format: format,
+        quality: quality,
       );
+    },
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> developEncodedPhoto({
@@ -769,13 +754,12 @@ final class _WebFilmicCaptureWorker
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     int jpegQuality = AppConstants.defaultJpegQuality,
-  }) =>
-      developEncodedPhotoWithCrop(
-        encodedBytes: encodedBytes,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-      );
+  }) => developEncodedPhotoWithCrop(
+    encodedBytes: encodedBytes,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> developEncodedPhotoWithCrop({
@@ -785,34 +769,33 @@ final class _WebFilmicCaptureWorker
     int jpegQuality = AppConstants.defaultJpegQuality,
     double cropFactor = LayoutConstants.unscaledCropFactor,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
-  }) =>
-      runWebWorkerWithSafeFallback<rust_api.DevelopedPhotoResult>(
-        runWorker: () async {
-          final workerOut = await _workerHost.developSingleBuffer(
-            bridge: _bridge,
-            op: FilmicWebWorkerOp.developEncoded,
-            bytes: encodedBytes,
-            recipe: recipe,
-            stockId: stockId,
-            format: format,
-            quality: jpegQuality,
-            cropFactor: cropFactor,
-          );
-          return workerOut?.developed;
-        },
-        runMainThreadFallback: () async {
-          await _yieldFrame();
-          _workerHost.syncMainThreadCustomLutIfDirty(_bridge);
-          return _bridge.developEncodedPhoto(
-            encodedBytes: encodedBytes,
-            recipe: recipe,
-            stockId: stockId,
-            jpegQuality: jpegQuality,
-            cropFactor: cropFactor,
-            format: format,
-          );
-        },
+  }) => runWebWorkerWithSafeFallback<rust_api.DevelopedPhotoResult>(
+    runWorker: () async {
+      final workerOut = await _workerHost.developSingleBuffer(
+        bridge: _bridge,
+        op: FilmicWebWorkerOp.developEncoded,
+        bytes: encodedBytes,
+        recipe: recipe,
+        stockId: stockId,
+        format: format,
+        quality: jpegQuality,
+        cropFactor: cropFactor,
       );
+      return workerOut?.developed;
+    },
+    runMainThreadFallback: () async {
+      await _yieldFrame();
+      _workerHost.syncMainThreadCustomLutIfDirty(_bridge);
+      return _bridge.developEncodedPhoto(
+        encodedBytes: encodedBytes,
+        recipe: recipe,
+        stockId: stockId,
+        jpegQuality: jpegQuality,
+        cropFactor: cropFactor,
+        format: format,
+      );
+    },
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> developDngFileBytes({
@@ -820,13 +803,12 @@ final class _WebFilmicCaptureWorker
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     int jpegQuality = AppConstants.defaultJpegQuality,
-  }) =>
-      developDngFileBytesWithCrop(
-        dngBytes: dngBytes,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-      );
+  }) => developDngFileBytesWithCrop(
+    dngBytes: dngBytes,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> developDngFileBytesWithCrop({
@@ -836,34 +818,33 @@ final class _WebFilmicCaptureWorker
     int jpegQuality = AppConstants.defaultJpegQuality,
     double cropFactor = LayoutConstants.unscaledCropFactor,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
-  }) =>
-      runWebWorkerWithSafeFallback<rust_api.DevelopedPhotoResult>(
-        runWorker: () async {
-          final workerOut = await _workerHost.developSingleBuffer(
-            bridge: _bridge,
-            op: FilmicWebWorkerOp.developDng,
-            bytes: dngBytes,
-            recipe: recipe,
-            stockId: stockId,
-            format: format,
-            quality: jpegQuality,
-            cropFactor: cropFactor,
-          );
-          return workerOut?.developed;
-        },
-        runMainThreadFallback: () async {
-          await _yieldFrame();
-          _workerHost.syncMainThreadCustomLutIfDirty(_bridge);
-          return _bridge.developDngFileBytes(
-            dngBytes: dngBytes,
-            recipe: recipe,
-            stockId: stockId,
-            jpegQuality: jpegQuality,
-            cropFactor: cropFactor,
-            format: format,
-          );
-        },
+  }) => runWebWorkerWithSafeFallback<rust_api.DevelopedPhotoResult>(
+    runWorker: () async {
+      final workerOut = await _workerHost.developSingleBuffer(
+        bridge: _bridge,
+        op: FilmicWebWorkerOp.developDng,
+        bytes: dngBytes,
+        recipe: recipe,
+        stockId: stockId,
+        format: format,
+        quality: jpegQuality,
+        cropFactor: cropFactor,
       );
+      return workerOut?.developed;
+    },
+    runMainThreadFallback: () async {
+      await _yieldFrame();
+      _workerHost.syncMainThreadCustomLutIfDirty(_bridge);
+      return _bridge.developDngFileBytes(
+        dngBytes: dngBytes,
+        recipe: recipe,
+        stockId: stockId,
+        jpegQuality: jpegQuality,
+        cropFactor: cropFactor,
+        format: format,
+      );
+    },
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> developImportedPhoto({
@@ -873,41 +854,40 @@ final class _WebFilmicCaptureWorker
     required FilmStockId? stockId,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
     int quality = AppConstants.defaultJpegQuality,
-  }) =>
-      runWebWorkerWithSafeFallback<SyntheticBurstCaptureOutput>(
-        runWorker: () async {
-          final workerOut = await _workerHost.developSingleBuffer(
-            bridge: _bridge,
-            op: isRaw
-                ? FilmicWebWorkerOp.developDng
-                : FilmicWebWorkerOp.developEncoded,
-            bytes: bytes,
-            recipe: recipe,
-            stockId: stockId,
-            format: format,
-            quality: quality,
-            cropFactor: LayoutConstants.unscaledCropFactor,
-            inspectMetadata: isRaw,
-          );
-          if (workerOut == null) {
-            return null;
-          }
-          return (developed: workerOut.developed, metadata: workerOut.metadata);
-        },
-        runMainThreadFallback: () async {
-          await _yieldFrame();
-          _workerHost.syncMainThreadCustomLutIfDirty(_bridge);
-          return developImportedPhotoSync(
-            _bridge,
-            bytes: bytes,
-            isRaw: isRaw,
-            recipe: recipe,
-            stockId: stockId,
-            format: format,
-            quality: quality,
-          );
-        },
+  }) => runWebWorkerWithSafeFallback<SyntheticBurstCaptureOutput>(
+    runWorker: () async {
+      final workerOut = await _workerHost.developSingleBuffer(
+        bridge: _bridge,
+        op: isRaw
+            ? FilmicWebWorkerOp.developDng
+            : FilmicWebWorkerOp.developEncoded,
+        bytes: bytes,
+        recipe: recipe,
+        stockId: stockId,
+        format: format,
+        quality: quality,
+        cropFactor: LayoutConstants.unscaledCropFactor,
+        inspectMetadata: isRaw,
       );
+      if (workerOut == null) {
+        return null;
+      }
+      return (developed: workerOut.developed, metadata: workerOut.metadata);
+    },
+    runMainThreadFallback: () async {
+      await _yieldFrame();
+      _workerHost.syncMainThreadCustomLutIfDirty(_bridge);
+      return developImportedPhotoSync(
+        _bridge,
+        bytes: bytes,
+        isRaw: isRaw,
+        recipe: recipe,
+        stockId: stockId,
+        format: format,
+        quality: quality,
+      );
+    },
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> compositeMultiExposureFrames({
@@ -919,39 +899,38 @@ final class _WebFilmicCaptureWorker
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
     int quality = AppConstants.defaultJpegQuality,
     double cropFactor = LayoutConstants.unscaledCropFactor,
-  }) =>
-      runWebWorkerWithSafeFallback<SyntheticBurstCaptureOutput>(
-        runWorker: () async {
-          final workerOut = await _workerHost.compositeFrames(
-            bridge: _bridge,
-            frames: frames,
-            blendMode: blendMode,
-            autoEv: autoEv,
-            recipe: recipe,
-            stockId: stockId,
-            format: format,
-            quality: quality,
-            cropFactor: cropFactor,
-          );
-          if (workerOut == null) {
-            return null;
-          }
-          return (developed: workerOut.developed, metadata: workerOut.metadata);
-        },
-        runMainThreadFallback: () async {
-          await _yieldFrame();
-          _workerHost.syncMainThreadCustomLutIfDirty(_bridge);
-          return compositeFramesAndInspectSync(
-            _bridge,
-            frames: frames,
-            blendMode: blendMode,
-            autoEv: autoEv,
-            recipe: recipe,
-            stockId: stockId,
-            format: format,
-            quality: quality,
-            cropFactor: cropFactor,
-          );
-        },
+  }) => runWebWorkerWithSafeFallback<SyntheticBurstCaptureOutput>(
+    runWorker: () async {
+      final workerOut = await _workerHost.compositeFrames(
+        bridge: _bridge,
+        frames: frames,
+        blendMode: blendMode,
+        autoEv: autoEv,
+        recipe: recipe,
+        stockId: stockId,
+        format: format,
+        quality: quality,
+        cropFactor: cropFactor,
       );
+      if (workerOut == null) {
+        return null;
+      }
+      return (developed: workerOut.developed, metadata: workerOut.metadata);
+    },
+    runMainThreadFallback: () async {
+      await _yieldFrame();
+      _workerHost.syncMainThreadCustomLutIfDirty(_bridge);
+      return compositeFramesAndInspectSync(
+        _bridge,
+        frames: frames,
+        blendMode: blendMode,
+        autoEv: autoEv,
+        recipe: recipe,
+        stockId: stockId,
+        format: format,
+        quality: quality,
+        cropFactor: cropFactor,
+      );
+    },
+  );
 }

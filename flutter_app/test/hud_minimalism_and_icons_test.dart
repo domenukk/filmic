@@ -36,8 +36,9 @@ const int _seedG = 110;
 const int _seedB = 82;
 const int _rollCapacityExp24 = 24;
 const int _staleTempBytesCount = 4096;
-const MethodChannel _shareChannel =
-    MethodChannel(AppConstants.cameraMethodChannel);
+const MethodChannel _shareChannel = MethodChannel(
+  AppConstants.cameraMethodChannel,
+);
 const String _mockLibraryChannelName = 'co.dmnk.filmic.test/s42_hud_library';
 const String _mockSavedJpegUri = 'content://media/external/images/media/901234';
 
@@ -76,10 +77,7 @@ final class _GatedReadBlobs implements CaptureRollBlobs {
   Future<Set<String>> topLevelNames() => _inner.topLevelNames();
 }
 
-Future<Uint8List> _rasterizeIconWidget(
-  WidgetTester tester,
-  Widget icon,
-) async {
+Future<Uint8List> _rasterizeIconWidget(WidgetTester tester, Widget icon) async {
   final boundaryKey = GlobalKey();
   await tester.pumpWidget(
     MaterialApp(
@@ -132,9 +130,7 @@ void main() {
         .setMockMethodCallHandler(_shareChannel, null);
   });
 
-  group(
-      'Track S42.2 Minimalist HUD, Distinct Geometric Icons & Darkroom/Storage UX',
-      () {
+  group('Track S42.2 Minimalist HUD, Distinct Geometric Icons & Darkroom/Storage UX', () {
     testWidgets(
       '1. Item 6 & Item 12 (UI): Startup RollRestoring shows calm Restoring roll… across empty states and skips fake shutter snap & stock banner flash on restore',
       (tester) async {
@@ -192,8 +188,9 @@ void main() {
             captureRollStoreProvider.overrideWithValue(gatedStore),
           ],
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await tester.pumpWidget(
           UncontrolledProviderScope(
@@ -312,8 +309,9 @@ void main() {
         // Now test Calibration Bench HUD minimalism + strict No-Peeking roll rewind banner:
         final container = createTestContainer();
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await tester.pumpWidget(
           UncontrolledProviderScope(
@@ -400,7 +398,9 @@ void main() {
           equals(FilmRollPhase.readyToRewind),
         );
         expect(
-            find.byKey(const Key('rewind_film_roll_button')), findsOneWidget);
+          find.byKey(const Key('rewind_film_roll_button')),
+          findsOneWidget,
+        );
 
         // Tap shutter while blocked by strict No-Peeking roll -> surfaces Rewind & Load New Roll banner!
         await tester.tap(find.byKey(const Key('shutter_release_button')));
@@ -418,8 +418,9 @@ void main() {
         );
 
         // Dismiss button hides the prompt cleanly, and another blocked tap brings it back.
-        await tester
-            .tap(find.byKey(ViewfinderRewindRollBanner.dismissButtonKey));
+        await tester.tap(
+          find.byKey(ViewfinderRewindRollBanner.dismissButtonKey),
+        );
         await tester.pumpAndSettle();
         expect(find.byType(ViewfinderRewindRollBanner), findsNothing);
 
@@ -457,52 +458,28 @@ void main() {
         final iconSpecs = <(String, Widget)>[
           (
             'ImportPhoto',
-            const ImportPhotoVectorIcon(
-              size: iconSize,
-              color: Colors.white,
-            ),
+            const ImportPhotoVectorIcon(size: iconSize, color: Colors.white),
           ),
           (
             'SaveToLibrary',
-            const SaveToLibraryVectorIcon(
-              size: iconSize,
-              color: Colors.white,
-            ),
+            const SaveToLibraryVectorIcon(size: iconSize, color: Colors.white),
           ),
-          (
-            'Share',
-            const ShareVectorIcon(
-              size: iconSize,
-              color: Colors.white,
-            ),
-          ),
+          ('Share', const ShareVectorIcon(size: iconSize, color: Colors.white)),
           (
             'RawNegative',
-            const RawNegativeVectorIcon(
-              size: iconSize,
-              color: Colors.white,
-            ),
+            const RawNegativeVectorIcon(size: iconSize, color: Colors.white),
           ),
           (
             'RecipeLink',
-            const RecipeLinkVectorIcon(
-              size: iconSize,
-              color: Colors.white,
-            ),
+            const RecipeLinkVectorIcon(size: iconSize, color: Colors.white),
           ),
           (
             'SettingsGear',
-            const SettingsGearVectorIcon(
-              size: iconSize,
-              color: Colors.white,
-            ),
+            const SettingsGearVectorIcon(size: iconSize, color: Colors.white),
           ),
           (
             'FrameStack',
-            const FrameStackVectorIcon(
-              size: iconSize,
-              color: Colors.white,
-            ),
+            const FrameStackVectorIcon(size: iconSize, color: Colors.white),
           ),
         ];
 
@@ -545,23 +522,23 @@ void main() {
         final shareCalls = <MethodCall>[];
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(_shareChannel, (call) async {
-          shareCalls.add(call);
-          return true;
-        });
+              shareCalls.add(call);
+              return true;
+            });
 
         const libChannel = MethodChannel(_mockLibraryChannelName);
         var librarySaveCallCount = 0;
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(libChannel, (call) async {
-          if (call.method == 'saveToSystemLibrary') {
-            librarySaveCallCount += 1;
-            return <String, Object?>{
-              'saved': true,
-              'savedJpegUri': _mockSavedJpegUri,
-            };
-          }
-          return true;
-        });
+              if (call.method == 'saveToSystemLibrary') {
+                librarySaveCallCount += 1;
+                return <String, Object?>{
+                  'saved': true,
+                  'savedJpegUri': _mockSavedJpegUri,
+                };
+              }
+              return true;
+            });
         addTearDown(() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
               .setMockMethodCallHandler(libChannel, null);
@@ -569,11 +546,12 @@ void main() {
 
         final locations = createTestStorageLocations();
         // Seed a stale temp cache file so Clear Temp Cache is testable in Settings.
-        final tempCapturesDir =
-            Directory(joinStoragePath(locations.exportsDir, 'stale_cache'))
-              ..createSync(recursive: true);
-        File(joinStoragePath(tempCapturesDir.path, 'orphan.tmp'))
-            .writeAsBytesSync(List<int>.filled(_staleTempBytesCount, 0x2A));
+        final tempCapturesDir = Directory(
+          joinStoragePath(locations.exportsDir, 'stale_cache'),
+        )..createSync(recursive: true);
+        File(
+          joinStoragePath(tempCapturesDir.path, 'orphan.tmp'),
+        ).writeAsBytesSync(List<int>.filled(_staleTempBytesCount, 0x2A));
 
         final container = createTestContainer(
           locations: locations,
@@ -588,8 +566,9 @@ void main() {
           ],
         );
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await tester.runAsync(() async {
           await controller.triggerShutterCapture();
@@ -608,8 +587,9 @@ void main() {
         await tester.pumpAndSettle();
 
         // Photo was auto-saved cleanly at capture -> inert Saved checkmark is omitted!
-        final saveBtn =
-            find.byKey(const Key('darkroom_save_to_library_button'));
+        final saveBtn = find.byKey(
+          const Key('darkroom_save_to_library_button'),
+        );
         final shareBtn = find.byKey(const Key('darkroom_share_button'));
         expect(saveBtn, findsNothing);
         expect(shareBtn, findsOneWidget);
@@ -729,8 +709,9 @@ void main() {
         );
 
         // Clear Temp Cache pill clears exportsDir/temp cache and updates storageBreakdown:
-        final clearCacheBtn =
-            find.byKey(const Key('settings_clear_temp_cache_button'));
+        final clearCacheBtn = find.byKey(
+          const Key('settings_clear_temp_cache_button'),
+        );
         expect(clearCacheBtn, findsOneWidget);
         await tester.ensureVisible(clearCacheBtn);
         await tester.runAsync(() async {

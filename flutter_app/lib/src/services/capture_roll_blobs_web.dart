@@ -33,8 +33,9 @@ final class _IndexedDbCaptureRollBlobs implements CaptureRollBlobs {
   Future<void> delete(String key) {
     final prefix =
         '${StorageConstants.indexedDbLocationPrefix}$_store${StorageConstants.rollKeySeparator}';
-    final normalized =
-        key.startsWith(prefix) ? key.substring(prefix.length) : key;
+    final normalized = key.startsWith(prefix)
+        ? key.substring(prefix.length)
+        : key;
     if (normalized.isEmpty) {
       return Future<void>.value();
     }
@@ -43,9 +44,9 @@ final class _IndexedDbCaptureRollBlobs implements CaptureRollBlobs {
 
   @override
   Future<Set<String>> topLevelNames() async => <String>{
-        for (final key in await _database.keys(_store))
-          key.split(StorageConstants.rollKeySeparator).first,
-      };
+    for (final key in await _database.keys(_store))
+      key.split(StorageConstants.rollKeySeparator).first,
+  };
 
   @override
   String describe(String key) =>

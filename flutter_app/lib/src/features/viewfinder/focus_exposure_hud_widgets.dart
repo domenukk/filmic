@@ -46,8 +46,7 @@ abstract final class FocusExposureHudWidgetConstants {
   static bool shouldShowEvBadge(
     FocusExposureHudState hud, {
     bool isDraggingEv = false,
-  }) =>
-      shouldShowStandaloneEvBadge(hud, isDraggingEv: isDraggingEv);
+  }) => shouldShowStandaloneEvBadge(hud, isDraggingEv: isDraggingEv);
 }
 
 /// Pill readout badge used for focus distance (`1.2 m`) and EV bias (`+0.3 EV`).
@@ -111,7 +110,8 @@ class HudExposureBiasBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final crop = activeCropRect;
-    final hasInsetCrop = crop != null &&
+    final hasInsetCrop =
+        crop != null &&
         (crop.top > FocusExposureHudWidgetConstants.insetCropDetectionEpsilon ||
             crop.left >
                 FocusExposureHudWidgetConstants.insetCropDetectionEpsilon);
@@ -337,10 +337,11 @@ class TrackedSubjectOverlayWidget extends StatelessWidget {
     );
     final rawHeight =
         ((tracked.bottomNorm - tracked.topNorm) * viewportSize.height).clamp(
-      minDim,
-      (viewportSize.height - margin).clamp(minDim, double.infinity),
-    );
-    final showEvBadge = (!suppressRestingEvBadge || isDraggingEv) &&
+          minDim,
+          (viewportSize.height - margin).clamp(minDim, double.infinity),
+        );
+    final showEvBadge =
+        (!suppressRestingEvBadge || isDraggingEv) &&
         FocusExposureHudWidgetConstants.shouldShowStandaloneEvBadge(
           hud,
           isDraggingEv: isDraggingEv,
@@ -348,17 +349,23 @@ class TrackedSubjectOverlayWidget extends StatelessWidget {
     final rightInset = showEvBadge
         ? LayoutConstants.focusReticleEvBadgeRightInset
         : clampInset;
-    final maxLeft = (viewportSize.width - rawWidth - rightInset)
-        .clamp(clampInset, double.infinity);
-    final maxTop = (viewportSize.height -
-            rawHeight -
-            chromePlacement.imageBottomInset -
-            clampInset)
-        .clamp(clampInset, double.infinity);
+    final maxLeft = (viewportSize.width - rawWidth - rightInset).clamp(
+      clampInset,
+      double.infinity,
+    );
+    final maxTop =
+        (viewportSize.height -
+                rawHeight -
+                chromePlacement.imageBottomInset -
+                clampInset)
+            .clamp(clampInset, double.infinity);
     final left = (leftNorm * viewportSize.width).clamp(clampInset, maxLeft);
-    final top =
-        (tracked.topNorm * viewportSize.height).clamp(clampInset, maxTop);
-    final resolvedTrackDistanceM = hud.halFocusDistanceM ??
+    final top = (tracked.topNorm * viewportSize.height).clamp(
+      clampInset,
+      maxTop,
+    );
+    final resolvedTrackDistanceM =
+        hud.halFocusDistanceM ??
         ((tracked.estimatedFocusDistanceM - AppConstants.defaultFocusDistanceM)
                     .abs() >
                 LayoutConstants.floatComparisonEpsilon
@@ -476,7 +483,8 @@ class ViewfinderOverlaySafeInsetsScope extends InheritedWidget {
   static double bottomOf(BuildContext context) =>
       context
           .dependOnInheritedWidgetOfExactType<
-              ViewfinderOverlaySafeInsetsScope>()
+            ViewfinderOverlaySafeInsetsScope
+          >()
           ?.insets
           .bottom ??
       0.0;
@@ -524,7 +532,8 @@ class FocusReticleOverlayWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     const boxSize = FocusExposureHudWidgetConstants.reticleBoxSize;
     const clampInset = FocusExposureHudWidgetConstants.reticleEdgeClampInset;
-    final showEvBadge = (!suppressRestingEvBadge || isDraggingEv) &&
+    final showEvBadge =
+        (!suppressRestingEvBadge || isDraggingEv) &&
         FocusExposureHudWidgetConstants.shouldShowStandaloneEvBadge(
           hud,
           isDraggingEv: isDraggingEv,
@@ -533,8 +542,9 @@ class FocusReticleOverlayWidget extends StatelessWidget {
         ? LayoutConstants.focusReticleEvBadgeRightInset
         : clampInset;
     final isSideways = (counterRotationTurns.abs() * 4).round().isOdd;
-    final distanceGap =
-        isSideways ? LayoutConstants.space16 : LayoutConstants.space8;
+    final distanceGap = isSideways
+        ? LayoutConstants.space16
+        : LayoutConstants.space8;
     // Single-Mirror Contract (`A2`, `AF-02`): `reticleNorm` is in screen-space `[0..1]`.
     final displayDx = reticleNorm.dx;
     final gate = activeFramingGateRect;
@@ -551,7 +561,8 @@ class FocusReticleOverlayWidget extends StatelessWidget {
       bottomSafeInset,
       ViewfinderOverlaySafeInsetsScope.bottomOf(context),
     );
-    final viewportMaxTop = viewportSize.height -
+    final viewportMaxTop =
+        viewportSize.height -
         boxSize -
         LayoutConstants.space28 -
         math.max(chromePlacement.imageBottomInset, effectiveBottomSafeInset);

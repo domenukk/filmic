@@ -75,7 +75,8 @@ class _ShutterSnapOverlayState extends State<ShutterSnapOverlay> {
                 animation: widget.animation,
                 builder: (context, _) {
                   final t = widget.animation.value;
-                  final showFlight = !innerViewfinderRect.isEmpty &&
+                  final showFlight =
+                      !innerViewfinderRect.isEmpty &&
                       !targetRollRect.isEmpty &&
                       t >= LayoutConstants.shutterCurtainCloseEnd &&
                       t <= LayoutConstants.shutterFlightLandT;
@@ -119,7 +120,7 @@ class _ShutterSnapOverlayState extends State<ShutterSnapOverlay> {
     )!;
     final cornerRadius =
         LayoutConstants.radiusViewfinder * (1.0 - geometry.flightProgress) +
-            LayoutConstants.radiusSmall * geometry.flightProgress;
+        LayoutConstants.radiusSmall * geometry.flightProgress;
 
     return Positioned.fromRect(
       rect: geometry.rect,
@@ -129,7 +130,8 @@ class _ShutterSnapOverlayState extends State<ShutterSnapOverlay> {
           key: FilmicViewfinderKeys.shutterFlyingCaptureCard,
           decoration: BoxDecoration(
             color: FilmicColors.obsidianChassis.withValues(
-              alpha: ShutterSnapOverlay._flightFillAlpha *
+              alpha:
+                  ShutterSnapOverlay._flightFillAlpha *
                   (1.0 - geometry.flightProgress),
             ),
             borderRadius: BorderRadius.circular(cornerRadius),
@@ -173,18 +175,21 @@ class _OpticalShutterBlinkPainter extends CustomPainter {
       final p = (t / LayoutConstants.shutterCurtainCloseEnd).clamp(0.0, 1.0);
       envelope = Curves.easeOutQuad.transform(p);
     } else {
-      final p = ((t - LayoutConstants.shutterCurtainCloseEnd) /
-              (LayoutConstants.shutterCurtainOpenEnd -
-                  LayoutConstants.shutterCurtainCloseEnd))
-          .clamp(0.0, 1.0);
+      final p =
+          ((t - LayoutConstants.shutterCurtainCloseEnd) /
+                  (LayoutConstants.shutterCurtainOpenEnd -
+                      LayoutConstants.shutterCurtainCloseEnd))
+              .clamp(0.0, 1.0);
       envelope = 1.0 - Curves.easeOutCubic.transform(p);
     }
     if (envelope > 0.0) {
       workPaint
         ..style = PaintingStyle.fill
         ..color = FilmicColors.obsidianChassis.withValues(
-          alpha:
-              (envelope * ShutterSnapOverlay._blinkPeakAlpha).clamp(0.0, 1.0),
+          alpha: (envelope * ShutterSnapOverlay._blinkPeakAlpha).clamp(
+            0.0,
+            1.0,
+          ),
         );
       canvas.drawRect(viewportRect, workPaint);
     }
@@ -212,31 +217,38 @@ final class _FlyingCardGeometry {
     required Rect sourceRect,
     required Rect destinationRect,
   }) {
-    final rawProgress = ((t - LayoutConstants.shutterCurtainCloseEnd) /
-            (LayoutConstants.shutterFlightLandT -
-                LayoutConstants.shutterCurtainCloseEnd))
-        .clamp(0.0, 1.0);
+    final rawProgress =
+        ((t - LayoutConstants.shutterCurtainCloseEnd) /
+                (LayoutConstants.shutterFlightLandT -
+                    LayoutConstants.shutterCurtainCloseEnd))
+            .clamp(0.0, 1.0);
     final curvedProgress = Curves.easeInOutCubic.transform(rawProgress);
     final double startScale;
     final double opacity;
     if (rawProgress <= ShutterSnapOverlay._flightPeakFraction) {
-      final lift = (rawProgress / ShutterSnapOverlay._flightPeakFraction)
-          .clamp(0.0, 1.0);
+      final lift = (rawProgress / ShutterSnapOverlay._flightPeakFraction).clamp(
+        0.0,
+        1.0,
+      );
       final easedLift = Curves.easeOutCubic.transform(lift);
-      startScale = ShutterSnapOverlay._flightStartScale +
+      startScale =
+          ShutterSnapOverlay._flightStartScale +
           (ShutterSnapOverlay._flightPeakScale -
                   ShutterSnapOverlay._flightStartScale) *
               easedLift;
-      opacity = ShutterSnapOverlay._flightStartOpacity +
+      opacity =
+          ShutterSnapOverlay._flightStartOpacity +
           (ShutterSnapOverlay._flightMidOpacity -
                   ShutterSnapOverlay._flightStartOpacity) *
               easedLift;
     } else {
-      final glide = ((rawProgress - ShutterSnapOverlay._flightPeakFraction) /
-              (1.0 - ShutterSnapOverlay._flightPeakFraction))
-          .clamp(0.0, 1.0);
+      final glide =
+          ((rawProgress - ShutterSnapOverlay._flightPeakFraction) /
+                  (1.0 - ShutterSnapOverlay._flightPeakFraction))
+              .clamp(0.0, 1.0);
       startScale = ShutterSnapOverlay._flightPeakScale;
-      opacity = ShutterSnapOverlay._flightMidOpacity +
+      opacity =
+          ShutterSnapOverlay._flightMidOpacity +
           (ShutterSnapOverlay._flightEndOpacity -
                   ShutterSnapOverlay._flightMidOpacity) *
               glide;
@@ -252,8 +264,11 @@ final class _FlyingCardGeometry {
       width: initialWidth,
       height: initialHeight,
     );
-    final interpolatedRect =
-        Rect.lerp(initialRect, destinationRect, curvedProgress)!;
+    final interpolatedRect = Rect.lerp(
+      initialRect,
+      destinationRect,
+      curvedProgress,
+    )!;
     return _FlyingCardGeometry(
       rect: interpolatedRect,
       opacity: opacity.clamp(0.0, 1.0),

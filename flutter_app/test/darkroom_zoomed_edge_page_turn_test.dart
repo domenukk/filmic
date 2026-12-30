@@ -69,8 +69,9 @@ Future<void> _doubleTapZoomAtCentre(WidgetTester tester) async {
 /// Drags one finger by [totalDx] in small steps, then rests before lifting so the release
 /// carries no fling velocity.
 Future<void> _slowHorizontalDrag(WidgetTester tester, double totalDx) async {
-  final gesture =
-      await tester.startGesture(tester.getCenter(find.byKey(_gestureKey)));
+  final gesture = await tester.startGesture(
+    tester.getCenter(find.byKey(_gestureKey)),
+  );
   for (var step = 0; step < _dragSteps; step++) {
     await gesture.moveBy(Offset(totalDx / _dragSteps, 0.0));
     await tester.pump(_frame);
@@ -146,37 +147,41 @@ void main() {
   });
 
   group('DarkroomInteractiveViewer zoomed page turns', () {
-    testWidgets('pulling a zoomed photo past its right edge opens the next one',
-        (tester) async {
-      final log = await _pumpViewer(tester);
-      await _doubleTapZoomAtCentre(tester);
+    testWidgets(
+      'pulling a zoomed photo past its right edge opens the next one',
+      (tester) async {
+        final log = await _pumpViewer(tester);
+        await _doubleTapZoomAtCentre(tester);
 
-      await _slowHorizontalDrag(
-        tester,
-        -(_centreToEdgeDx + LayoutConstants.zoomedEdgePageTurnDistance * 2),
-      );
+        await _slowHorizontalDrag(
+          tester,
+          -(_centreToEdgeDx + LayoutConstants.zoomedEdgePageTurnDistance * 2),
+        );
 
-      expect(log.next, 1);
-      expect(log.previous, 0);
-    });
+        expect(log.next, 1);
+        expect(log.previous, 0);
+      },
+    );
 
     testWidgets(
-        'pulling a zoomed photo past its left edge opens the previous one',
-        (tester) async {
-      final log = await _pumpViewer(tester);
-      await _doubleTapZoomAtCentre(tester);
+      'pulling a zoomed photo past its left edge opens the previous one',
+      (tester) async {
+        final log = await _pumpViewer(tester);
+        await _doubleTapZoomAtCentre(tester);
 
-      await _slowHorizontalDrag(
-        tester,
-        _centreToEdgeDx + LayoutConstants.zoomedEdgePageTurnDistance * 2,
-      );
+        await _slowHorizontalDrag(
+          tester,
+          _centreToEdgeDx + LayoutConstants.zoomedEdgePageTurnDistance * 2,
+        );
 
-      expect(log.previous, 1);
-      expect(log.next, 0);
-    });
+        expect(log.previous, 1);
+        expect(log.next, 0);
+      },
+    );
 
-    testWidgets('panning a zoomed photo to its edge keeps the frame and zoom',
-        (tester) async {
+    testWidgets('panning a zoomed photo to its edge keeps the frame and zoom', (
+      tester,
+    ) async {
       final log = await _pumpViewer(tester);
       await _doubleTapZoomAtCentre(tester);
 
@@ -194,8 +199,9 @@ void main() {
       );
     });
 
-    testWidgets('pulling past the last frame bounces instead of turning',
-        (tester) async {
+    testWidgets('pulling past the last frame bounces instead of turning', (
+      tester,
+    ) async {
       final log = await _pumpViewer(tester, canSwipeNext: false);
       await _doubleTapZoomAtCentre(tester);
 

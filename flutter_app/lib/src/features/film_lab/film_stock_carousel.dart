@@ -63,18 +63,16 @@ String displayLutTitle(CustomLutSummary summary) {
   if (!title.endsWith(latticeToken)) {
     return title;
   }
-  final stripped =
-      title.substring(0, title.length - latticeToken.length).trimRight();
+  final stripped = title
+      .substring(0, title.length - latticeToken.length)
+      .trimRight();
   return stripped.isEmpty ? title : stripped;
 }
 
 /// Controls whether [FilmStockCatalogPanel] renders both scrollable stocks and
 /// bottom thumb dock together, or omits the dock when `FilmLabWorkspace` pins
 /// a separate [FilmStockThumbDock] beneath the scrolling list.
-enum FilmStockCatalogDisplayMode {
-  full,
-  scrollableListOnly,
-}
+enum FilmStockCatalogDisplayMode { full, scrollableListOnly }
 
 /// Borderless film stock catalog with scrollable built-in stocks and saved
 /// presets on top, and the readable description plus primary actions
@@ -154,15 +152,15 @@ class _FilmStockCatalogPanelState extends State<FilmStockCatalogPanel> {
         sourceBytesLen = photo.summary.ungradedBmpBytes.isNotEmpty
             ? photo.summary.ungradedBmpBytes.length
             : (photo.summary.previewBmpBytes.isNotEmpty
-                ? photo.summary.previewBmpBytes.length
-                : null);
+                  ? photo.summary.previewBmpBytes.length
+                  : null);
       } else if (video != null) {
         final ungraded = video.ungradedPosterBmpBytes;
         sourceBytesLen = (ungraded != null && ungraded.isNotEmpty)
             ? ungraded.length
             : (video.posterBmpBytes.isNotEmpty
-                ? video.posterBmpBytes.length
-                : null);
+                  ? video.posterBmpBytes.length
+                  : null);
       } else {
         sourceBytesLen = null;
       }
@@ -171,10 +169,10 @@ class _FilmStockCatalogPanelState extends State<FilmStockCatalogPanel> {
       sourceBytesLen = frame == null
           ? null
           : (frame.ungradedBmpBytes.isNotEmpty
-              ? frame.ungradedBmpBytes.length
-              : (frame.gradedBmpBytes.isNotEmpty
-                  ? frame.gradedBmpBytes.length
-                  : null));
+                ? frame.ungradedBmpBytes.length
+                : (frame.gradedBmpBytes.isNotEmpty
+                      ? frame.gradedBmpBytes.length
+                      : null));
     }
     if (sourceBytesLen == null) {
       return;
@@ -227,8 +225,9 @@ class _FilmStockCatalogPanelState extends State<FilmStockCatalogPanel> {
         return;
       }
       final targetCtx = _activePresetTileKey.currentContext;
-      final scrollable =
-          targetCtx == null ? null : Scrollable.maybeOf(targetCtx);
+      final scrollable = targetCtx == null
+          ? null
+          : Scrollable.maybeOf(targetCtx);
       if (targetCtx == null || scrollable == null) {
         return;
       }
@@ -276,8 +275,10 @@ class _FilmStockCatalogPanelState extends State<FilmStockCatalogPanel> {
 
   FilmicStudioController? _maybeController(BuildContext context) {
     if (_hasProviderScope(context)) {
-      return ProviderScope.containerOf(context, listen: false)
-          .read(filmicStudioControllerProvider.notifier);
+      return ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(filmicStudioControllerProvider.notifier);
     }
     return null;
   }
@@ -298,8 +299,10 @@ class _FilmStockCatalogPanelState extends State<FilmStockCatalogPanel> {
     if (ctrl == null) {
       return;
     }
-    final state = ProviderScope.containerOf(context, listen: false)
-        .read(filmicStudioControllerProvider);
+    final state = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(filmicStudioControllerProvider);
     await showProLutExportSheet(
       context: context,
       recipeTitle: state.activeRecipe.name,
@@ -454,20 +457,23 @@ class _FilmStockCatalogPanelState extends State<FilmStockCatalogPanel> {
         final stashedCameraRecipe = ctrl.stashedCameraLookRecipe;
         final stashedName = stashedCameraRecipe?.name.trim() ?? '';
         final activeName = state.activeRecipe.name.trim();
-        final hasDistinctCameraLookName = stashedName.isNotEmpty &&
+        final hasDistinctCameraLookName =
+            stashedName.isNotEmpty &&
             (stashedCameraRecipe?.filmStock != state.activeRecipe.filmStock ||
                 stashedName.toLowerCase() != activeName.toLowerCase());
-        final showCameraLookChip = state.filmLabGradesSelectedPhoto &&
+        final showCameraLookChip =
+            state.filmLabGradesSelectedPhoto &&
             stashedCameraRecipe != null &&
             stashedCameraRecipe != state.activeRecipe;
         final cameraLookLabel = hasDistinctCameraLookName
             ? '${FilmicFilmLabStrings.stocksCameraLookPrefix}$stashedName'
             : FilmicFilmLabStrings.stocksCameraLookPrefix
-                .replaceFirst(StringConstants.readoutSeparator, '')
-                .trimRight();
+                  .replaceFirst(StringConstants.readoutSeparator, '')
+                  .trimRight();
         SavedFilmicRecipeEntry? activeCustomEntry;
         for (final entry in customEntries) {
-          final isMatch = state.activeRecipe.name == entry.recipe.name &&
+          final isMatch =
+              state.activeRecipe.name == entry.recipe.name &&
               (entry.recipe == state.activeRecipe ||
                   widget.catalog.every(
                     (p) =>
@@ -566,17 +572,18 @@ class _FilmStockCatalogPanelState extends State<FilmStockCatalogPanel> {
                     ),
                   ),
                   const SizedBox(height: LayoutConstants.space10),
-                  for (var rowStart = 0;
-                      rowStart < FilmicPresetAccentSwatch.values.length;
-                      rowStart += _presetOptionsSwatchesPerRow)
+                  for (
+                    var rowStart = 0;
+                    rowStart < FilmicPresetAccentSwatch.values.length;
+                    rowStart += _presetOptionsSwatchesPerRow
+                  )
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: <Widget>[
-                        for (final swatch in FilmicPresetAccentSwatch.values
-                            .skip(
-                              rowStart,
-                            )
-                            .take(_presetOptionsSwatchesPerRow))
+                        for (final swatch
+                            in FilmicPresetAccentSwatch.values
+                                .skip(rowStart)
+                                .take(_presetOptionsSwatchesPerRow))
                           Semantics(
                             button: true,
                             selected: entry.accentColorHex == swatch.hex,
@@ -602,8 +609,8 @@ class _FilmStockCatalogPanelState extends State<FilmStockCatalogPanel> {
                                       alignment: Alignment.center,
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
-                                        color: entry.accentColorHex ==
-                                                swatch.hex
+                                        color:
+                                            entry.accentColorHex == swatch.hex
                                             ? FilmicColors.silverHalidePrimary
                                             : Colors.transparent,
                                       ),
@@ -615,8 +622,8 @@ class _FilmStockCatalogPanelState extends State<FilmStockCatalogPanel> {
                                           shape: BoxShape.circle,
                                           color:
                                               entry.accentColorHex == swatch.hex
-                                                  ? FilmicColors.obsidianChassis
-                                                  : Colors.transparent,
+                                              ? FilmicColors.obsidianChassis
+                                              : Colors.transparent,
                                         ),
                                         child: Container(
                                           width: _presetOptionsSwatchDotSize,
@@ -640,8 +647,9 @@ class _FilmStockCatalogPanelState extends State<FilmStockCatalogPanel> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: <Widget>[
                       BorderlessShelfActionButton(
-                        buttonKey:
-                            FilmicFilmLabKeys.shareSavedFilmic(entry.fileName),
+                        buttonKey: FilmicFilmLabKeys.shareSavedFilmic(
+                          entry.fileName,
+                        ),
                         label: FilmicFilmLabStrings.stocksShareLabel,
                         icon: const ExportShareVectorIcon(
                           size: LayoutConstants.menuIconSize,
@@ -653,8 +661,9 @@ class _FilmStockCatalogPanelState extends State<FilmStockCatalogPanel> {
                         },
                       ),
                       BorderlessShelfActionButton(
-                        buttonKey:
-                            FilmicFilmLabKeys.deleteSavedFilmic(entry.fileName),
+                        buttonKey: FilmicFilmLabKeys.deleteSavedFilmic(
+                          entry.fileName,
+                        ),
                         label: FilmicFilmLabStrings.stocksDeletePresetLabel,
                         icon: const TrashCanVectorIcon(
                           size: LayoutConstants.menuIconSize,
@@ -704,7 +713,8 @@ class _FilmStockCatalogPanelState extends State<FilmStockCatalogPanel> {
         }(),
       for (final entry in customEntries)
         () {
-          final isSelected = activeCustomEntry != null &&
+          final isSelected =
+              activeCustomEntry != null &&
               activeCustomEntry.filePath == entry.filePath;
           final tile = _FilmStockRow.fromSavedPreset(
             entry: entry,
@@ -712,18 +722,19 @@ class _FilmStockCatalogPanelState extends State<FilmStockCatalogPanel> {
             isSelected: isSelected,
             thumbnailBmpBytes: stockThumbnails[entry.recipe.name.trim()],
             onTap: () => onSelectCustom?.call(entry),
-            onLongPress: (onRecolorCustom != null &&
+            onLongPress:
+                (onRecolorCustom != null &&
                     onShareCustom != null &&
                     onDeleteCustom != null)
                 ? () => unawaited(
-                      _showCustomPresetOptionsSheet(
-                        context,
-                        entry: entry,
-                        onRecolor: onRecolorCustom,
-                        onShare: onShareCustom,
-                        onDelete: onDeleteCustom,
-                      ),
-                    )
+                    _showCustomPresetOptionsSheet(
+                      context,
+                      entry: entry,
+                      onRecolor: onRecolorCustom,
+                      onShare: onShareCustom,
+                      onDelete: onDeleteCustom,
+                    ),
+                  )
                 : null,
           );
           return isSelected
@@ -757,8 +768,9 @@ class _FilmStockCatalogPanelState extends State<FilmStockCatalogPanel> {
           Consumer(
             builder: (context, ref, _) {
               final stockIntensity = ref.watch(
-                filmicStudioControllerProvider
-                    .select((s) => s.activeRecipe.stockIntensity),
+                filmicStudioControllerProvider.select(
+                  (s) => s.activeRecipe.stockIntensity,
+                ),
               );
               final ctrl = ref.read(filmicStudioControllerProvider.notifier);
               return FilmicDialRowPadding(

@@ -31,58 +31,59 @@ Map<Object?, Object?> _payloadMap({
   required HardwareCameraCaptureTier tier,
   required List<Object?> negatives,
   int sensorOrientation = _backSensorMount,
-}) =>
-    <Object?, Object?>{
-      HardwareCameraKey.tier: tier.wire,
-      HardwareCameraKey.width: _width,
-      HardwareCameraKey.height: _height,
-      HardwareCameraKey.deviceMake: 'Google',
-      HardwareCameraKey.deviceModel: 'Pixel 9 Pro',
-      HardwareCameraKey.negatives: negatives,
-      HardwareCameraKey.sensorOrientationDegrees: sensorOrientation,
-      HardwareCameraKey.lensFacing: CameraLensFacing.back.wire,
-      HardwareCameraKey.fallbackReason: null,
-    };
+}) => <Object?, Object?>{
+  HardwareCameraKey.tier: tier.wire,
+  HardwareCameraKey.width: _width,
+  HardwareCameraKey.height: _height,
+  HardwareCameraKey.deviceMake: 'Google',
+  HardwareCameraKey.deviceModel: 'Pixel 9 Pro',
+  HardwareCameraKey.negatives: negatives,
+  HardwareCameraKey.sensorOrientationDegrees: sensorOrientation,
+  HardwareCameraKey.lensFacing: CameraLensFacing.back.wire,
+  HardwareCameraKey.fallbackReason: null,
+};
 
 Map<Object?, Object?> _capabilitiesMap() => <Object?, Object?>{
-      HardwareCameraKey.hasCameraHardware: true,
-      HardwareCameraKey.supportsRawSensor: true,
-      HardwareCameraKey.cameraId: '0',
-      HardwareCameraKey.deviceMake: 'Google',
-      HardwareCameraKey.deviceModel: 'Pixel 9 Pro',
-      HardwareCameraKey.cfaPattern: 'RGGB',
-      HardwareCameraKey.sensorWidth: _width,
-      HardwareCameraKey.sensorHeight: _height,
-      HardwareCameraKey.lensFacing: CameraLensFacing.front.wire,
-      HardwareCameraKey.sensorOrientationDegrees: _frontSensorMount,
-      HardwareCameraKey.rawResolutionMode:
-          RawResolutionMode.maximumResolution.wire,
-      HardwareCameraKey.fallbackReason: null,
-    };
+  HardwareCameraKey.hasCameraHardware: true,
+  HardwareCameraKey.supportsRawSensor: true,
+  HardwareCameraKey.cameraId: '0',
+  HardwareCameraKey.deviceMake: 'Google',
+  HardwareCameraKey.deviceModel: 'Pixel 9 Pro',
+  HardwareCameraKey.cfaPattern: 'RGGB',
+  HardwareCameraKey.sensorWidth: _width,
+  HardwareCameraKey.sensorHeight: _height,
+  HardwareCameraKey.lensFacing: CameraLensFacing.front.wire,
+  HardwareCameraKey.sensorOrientationDegrees: _frontSensorMount,
+  HardwareCameraKey.rawResolutionMode: RawResolutionMode.maximumResolution.wire,
+  HardwareCameraKey.fallbackReason: null,
+};
 
-final Matcher _throwsProtocolError =
-    throwsA(isA<HardwareCameraProtocolException>());
+final Matcher _throwsProtocolError = throwsA(
+  isA<HardwareCameraProtocolException>(),
+);
 
 void main() {
   group('decodePhotoPayload', () {
-    test('RAW payload yields one DNG FileNegative with sensor mount + facing',
-        () {
-      final payload = decodePhotoPayload(
-        _payloadMap(
-          tier: HardwareCameraCaptureTier.hardwareRaw16Dng,
-          negatives: <Object?>[_negative(_dngPath, NegativeKind.dng)],
-        ),
-      );
-      expect(payload.tier, HardwareCameraCaptureTier.hardwareRaw16Dng);
-      expect(payload.width, _width);
-      expect(payload.height, _height);
-      expect(payload.sensorOrientationDegrees, _backSensorMount);
-      expect(payload.lensFacing, CameraLensFacing.back);
-      final negative = payload.negatives.single;
-      expect(negative, isA<FileNegative>());
-      expect((negative as FileNegative).path, _dngPath);
-      expect(negative.kind, NegativeKind.dng);
-    });
+    test(
+      'RAW payload yields one DNG FileNegative with sensor mount + facing',
+      () {
+        final payload = decodePhotoPayload(
+          _payloadMap(
+            tier: HardwareCameraCaptureTier.hardwareRaw16Dng,
+            negatives: <Object?>[_negative(_dngPath, NegativeKind.dng)],
+          ),
+        );
+        expect(payload.tier, HardwareCameraCaptureTier.hardwareRaw16Dng);
+        expect(payload.width, _width);
+        expect(payload.height, _height);
+        expect(payload.sensorOrientationDegrees, _backSensorMount);
+        expect(payload.lensFacing, CameraLensFacing.back);
+        final negative = payload.negatives.single;
+        expect(negative, isA<FileNegative>());
+        expect((negative as FileNegative).path, _dngPath);
+        expect(negative.kind, NegativeKind.dng);
+      },
+    );
 
     test('burst payload keeps one DNG file per frame', () {
       final payload = decodePhotoPayload(
@@ -126,12 +127,13 @@ void main() {
     });
 
     test('legacy byte payload without negatives is rejected', () {
-      final legacy = _payloadMap(
-        tier: HardwareCameraCaptureTier.hardwareJpegFallback,
-        negatives: const <Object?>[],
-      )
-        ..remove(HardwareCameraKey.negatives)
-        ..['encodedImageBytes'] = Uint8List(_burstFrames);
+      final legacy =
+          _payloadMap(
+              tier: HardwareCameraCaptureTier.hardwareJpegFallback,
+              negatives: const <Object?>[],
+            )
+            ..remove(HardwareCameraKey.negatives)
+            ..['encodedImageBytes'] = Uint8List(_burstFrames);
       expect(() => decodePhotoPayload(legacy), _throwsProtocolError);
     });
 
@@ -200,37 +202,40 @@ void main() {
       expect(caps.supportsStillCaptureWhileRecording, isFalse);
     });
 
-    test('mid-recording switch/still support decodes and survives copyWith',
-        () {
-      final caps = decodeCapabilities(
-        _capabilitiesMap()
-          ..[HardwareCameraKey.supportsCameraSwitchWhileRecording] = true
-          ..[HardwareCameraKey.supportsStillCaptureWhileRecording] = true,
-      );
-      expect(caps.supportsCameraSwitchWhileRecording, isTrue);
-      expect(caps.supportsStillCaptureWhileRecording, isTrue);
-      final flipped = caps.copyWith(lensFacing: CameraLensFacing.back);
-      expect(flipped.supportsCameraSwitchWhileRecording, isTrue);
-      expect(flipped.supportsStillCaptureWhileRecording, isTrue);
-    });
+    test(
+      'mid-recording switch/still support decodes and survives copyWith',
+      () {
+        final caps = decodeCapabilities(
+          _capabilitiesMap()
+            ..[HardwareCameraKey.supportsCameraSwitchWhileRecording] = true
+            ..[HardwareCameraKey.supportsStillCaptureWhileRecording] = true,
+        );
+        expect(caps.supportsCameraSwitchWhileRecording, isTrue);
+        expect(caps.supportsStillCaptureWhileRecording, isTrue);
+        final flipped = caps.copyWith(lensFacing: CameraLensFacing.back);
+        expect(flipped.supportsCameraSwitchWhileRecording, isTrue);
+        expect(flipped.supportsStillCaptureWhileRecording, isTrue);
+      },
+    );
 
     test(
-        'optional maxSensorWidth and maxSensorHeight enable supportsMaxResolutionCapture',
-        () {
-      final withoutMax = decodeCapabilities(_capabilitiesMap());
-      expect(withoutMax.maxSensorWidth, 0);
-      expect(withoutMax.maxSensorHeight, 0);
-      expect(withoutMax.supportsMaxResolutionCapture, isFalse);
+      'optional maxSensorWidth and maxSensorHeight enable supportsMaxResolutionCapture',
+      () {
+        final withoutMax = decodeCapabilities(_capabilitiesMap());
+        expect(withoutMax.maxSensorWidth, 0);
+        expect(withoutMax.maxSensorHeight, 0);
+        expect(withoutMax.supportsMaxResolutionCapture, isFalse);
 
-      final withMax = decodeCapabilities(<Object?, Object?>{
-        ..._capabilitiesMap(),
-        HardwareCameraKey.maxSensorWidth: 8160,
-        HardwareCameraKey.maxSensorHeight: 6144,
-      });
-      expect(withMax.maxSensorWidth, 8160);
-      expect(withMax.maxSensorHeight, 6144);
-      expect(withMax.supportsMaxResolutionCapture, isTrue);
-    });
+        final withMax = decodeCapabilities(<Object?, Object?>{
+          ..._capabilitiesMap(),
+          HardwareCameraKey.maxSensorWidth: 8160,
+          HardwareCameraKey.maxSensorHeight: 6144,
+        });
+        expect(withMax.maxSensorWidth, 8160);
+        expect(withMax.maxSensorHeight, 6144);
+        expect(withMax.supportsMaxResolutionCapture, isTrue);
+      },
+    );
   });
 
   group('gravity + request encoding', () {

@@ -303,7 +303,7 @@ extension FilmicStudioControllerSessionLifecycleX on FilmicStudioController {
   }
 
   ({List<SavedFilmicRecipeEntry> savedFilmicRecipes, String? initialSavedPath})
-      _seedDefaultRecipesIfEmpty(FilmRecipe sanitizedRecipe) {
+  _seedDefaultRecipesIfEmpty(FilmRecipe sanitizedRecipe) {
     var savedFilmicRecipes = _recipeIo.listSavedFilmicRecipes(_bridge.fromJson);
     String? initialSavedPath;
     if (savedFilmicRecipes.isEmpty) {
@@ -337,8 +337,9 @@ extension FilmicStudioControllerSessionLifecycleX on FilmicStudioController {
     FilmRecipe sanitizedRecipe,
   ) async {
     try {
-      var savedFilmicRecipes =
-          await _recipeIo.listSavedFilmicRecipesAsync(_bridge.fromJson);
+      var savedFilmicRecipes = await _recipeIo.listSavedFilmicRecipesAsync(
+        _bridge.fromJson,
+      );
       if (!identical(_session, session)) {
         return;
       }
@@ -354,8 +355,9 @@ extension FilmicStudioControllerSessionLifecycleX on FilmicStudioController {
             recipe: cinePreset.recipe,
             serializedFilmicJson: _bridge.toJson(cinePreset.recipe),
           );
-          savedFilmicRecipes =
-              await _recipeIo.listSavedFilmicRecipesAsync(_bridge.fromJson);
+          savedFilmicRecipes = await _recipeIo.listSavedFilmicRecipesAsync(
+            _bridge.fromJson,
+          );
         } on Object catch (err) {
           debugPrint(
             'FilmicStudioController: async initial .filmic seed skipped (sandbox/read-only): $err',

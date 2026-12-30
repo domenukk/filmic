@@ -19,10 +19,11 @@ import '../dials/tactile_dial_row.dart';
 import 'film_lab_canvas_tool_overlay.dart';
 
 /// Optional callback hook for testing 1-tap `Auto Dust` without native FFI.
-typedef AutoDustDetector = Future<List<SpotHealStroke>> Function(
-  Uint8List photoBytes,
-  List<SpotHealStroke> existingStrokes,
-);
+typedef AutoDustDetector =
+    Future<List<SpotHealStroke>> Function(
+      Uint8List photoBytes,
+      List<SpotHealStroke> existingStrokes,
+    );
 
 /// Optional Layer-1 Undo-integrated Auto Dust solver callback returning the
 /// count of newly added dust spot heal strokes (`null` on error/unavailable).
@@ -129,10 +130,7 @@ class _SpotHealRetouchSectionState extends State<SpotHealRetouchSection> {
         return;
       }
       final added = detected.take(remainingBudget).toList(growable: false);
-      final merged = <SpotHealStroke>[
-        ...widget.recipe.spotHeals,
-        ...added,
-      ];
+      final merged = <SpotHealStroke>[...widget.recipe.spotHeals, ...added];
       widget.onUpdateRecipe(widget.recipe.copyWith(spotHeals: merged));
       setState(() => _autoDustStatus = _formatAddedSpotsStatus(added.length));
     } on Object catch (err) {
@@ -150,8 +148,9 @@ class _SpotHealRetouchSectionState extends State<SpotHealRetouchSection> {
     final recipe = widget.recipe;
     final hasPhotoInput =
         (widget.photoBytes != null && widget.photoBytes!.isNotEmpty) ||
-            widget.onAutoSolveDust != null;
-    final canAutoDust = hasPhotoInput &&
+        widget.onAutoSolveDust != null;
+    final canAutoDust =
+        hasPhotoInput &&
         recipe.spotHeals.length < GradingToolsBounds.maxSpotHealStrokes;
 
     return ValueListenableBuilder<FilmLabCanvasToolState>(
@@ -208,8 +207,9 @@ class _SpotHealRetouchSectionState extends State<SpotHealRetouchSection> {
                   InkWell(
                     key: GradingToolsKeys.spotHealToggleButton,
                     canRequestFocus: false,
-                    borderRadius:
-                        BorderRadius.circular(LayoutConstants.radiusPill),
+                    borderRadius: BorderRadius.circular(
+                      LayoutConstants.radiusPill,
+                    ),
                     onTap: () => notifier.value = toolState.copyWith(
                       mode: isActive
                           ? FilmLabCanvasToolMode.none
@@ -284,8 +284,9 @@ class _SpotHealRetouchSectionState extends State<SpotHealRetouchSection> {
                     child: InkWell(
                       key: GradingToolsKeys.autoDustButton,
                       canRequestFocus: false,
-                      borderRadius:
-                          BorderRadius.circular(LayoutConstants.radiusPill),
+                      borderRadius: BorderRadius.circular(
+                        LayoutConstants.radiusPill,
+                      ),
                       onTap: canAutoDust && !_isDetectingDust
                           ? () => unawaited(_runAutoDust())
                           : null,
@@ -341,9 +342,7 @@ class _SpotHealRetouchSectionState extends State<SpotHealRetouchSection> {
                       onTap: () {
                         final list = List<SpotHealStroke>.of(recipe.spotHeals)
                           ..removeLast();
-                        widget.onUpdateRecipe(
-                          recipe.copyWith(spotHeals: list),
-                        );
+                        widget.onUpdateRecipe(recipe.copyWith(spotHeals: list));
                         notifier.value = toolState.copyWith(
                           clearSelectedSpotIndex: true,
                         );
@@ -427,7 +426,8 @@ class _SpotHealRetouchSectionState extends State<SpotHealRetouchSection> {
                 max: GradingToolsBounds.maxSpotRadius,
                 step: _spotRadiusDialStep,
                 defaultValue: GradingToolsBounds.defaultSpotRadius,
-                accentColor: (toolState.spotRadius -
+                accentColor:
+                    (toolState.spotRadius -
                                 GradingToolsBounds.defaultSpotRadius)
                             .abs() >
                         LayoutConstants.fineFloatComparisonEpsilon
@@ -450,7 +450,8 @@ class _SpotHealRetouchSectionState extends State<SpotHealRetouchSection> {
                 max: 1.0,
                 step: _spotFeatherDialStep,
                 defaultValue: GradingToolsBounds.defaultSpotFeather,
-                accentColor: (toolState.spotFeather -
+                accentColor:
+                    (toolState.spotFeather -
                                 GradingToolsBounds.defaultSpotFeather)
                             .abs() >
                         LayoutConstants.fineFloatComparisonEpsilon

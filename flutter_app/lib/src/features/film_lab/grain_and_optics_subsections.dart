@@ -279,10 +279,7 @@ class _AperturePolygonChip extends StatelessWidget {
 }
 
 class _LabeledOptionStripRow extends StatelessWidget {
-  const _LabeledOptionStripRow({
-    required this.label,
-    required this.children,
-  });
+  const _LabeledOptionStripRow({required this.label, required this.children});
 
   final String label;
   final List<Widget> children;
@@ -310,10 +307,7 @@ class _LabeledOptionStripRow extends StatelessWidget {
                   left: LayoutConstants.space6,
                   right: LayoutConstants.space16,
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: children,
-                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: children),
               ),
             ),
           ),
@@ -468,10 +462,7 @@ class GrainAndOpticsOptionPill extends StatelessWidget {
         Container(
           width: LayoutConstants.chemistryDotIndicatorSize,
           height: LayoutConstants.chemistryDotIndicatorSize,
-          decoration: BoxDecoration(
-            color: dotColor,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
         ),
         const SizedBox(width: LayoutConstants.space4),
       ];
@@ -520,8 +511,9 @@ class GrainAndOpticsOptionPill extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: baseStyle.copyWith(
                         color: fgColor,
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
                         fontFeatures: const <FontFeature>[
                           FontFeature.tabularFigures(),
                         ],
@@ -785,8 +777,8 @@ class InfraredSubSection extends StatelessWidget {
     final base = baselineRecipe;
     final defaultIntensity =
         base != null && base.typedInfraredMode == activeMode
-            ? base.infraredIntensity
-            : _defaultInfraredIntensity;
+        ? base.infraredIntensity
+        : _defaultInfraredIntensity;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -802,9 +794,7 @@ class InfraredSubSection extends StatelessWidget {
           dotColorBuilder: (mode) =>
               mode == InfraredMode.none ? null : mode.accentColor,
           isOffBuilder: (mode) => mode == InfraredMode.none,
-          onSelect: (mode) => onUpdateRecipe(
-            recipe.withInfraredMode(mode),
-          ),
+          onSelect: (mode) => onUpdateRecipe(recipe.withInfraredMode(mode)),
         ),
         if (activeMode != InfraredMode.none)
           FilmicDialRowPadding(
@@ -819,9 +809,8 @@ class InfraredSubSection extends StatelessWidget {
               defaultValue: defaultIntensity,
               formatted:
                   '${(recipe.infraredIntensity * LayoutConstants.percentScale).round()}${StringConstants.percentSuffix}',
-              onChanged: (val) => onUpdateRecipe(
-                recipe.copyWith(infraredIntensity: val),
-              ),
+              onChanged: (val) =>
+                  onUpdateRecipe(recipe.copyWith(infraredIntensity: val)),
             ),
           ),
       ],

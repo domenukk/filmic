@@ -166,10 +166,12 @@ class ApertureIrisPainter extends CustomPainter {
       final bladePath = Path()..moveTo(pivot.dx, pivot.dy);
 
       // Inward curve from outer pivot to inner pupil edge.
-      final ctrlX1 = (pivot.dx + pupilStart.dx) * 0.5 +
+      final ctrlX1 =
+          (pivot.dx + pupilStart.dx) * 0.5 +
           ((pupilStart.dy - pivot.dy) *
               ApertureIrisConstants.bladeCurveCurvature);
-      final ctrlY1 = (pivot.dy + pupilStart.dy) * 0.5 -
+      final ctrlY1 =
+          (pivot.dy + pupilStart.dy) * 0.5 -
           ((pupilStart.dx - pivot.dx) *
               ApertureIrisConstants.bladeCurveCurvature);
       bladePath.quadraticBezierTo(ctrlX1, ctrlY1, pupilStart.dx, pupilStart.dy);
@@ -178,10 +180,12 @@ class ApertureIrisPainter extends CustomPainter {
       bladePath.lineTo(pupilEnd.dx, pupilEnd.dy);
 
       // Outward curve from pupil end to next outer pivot.
-      final ctrlX2 = (pupilEnd.dx + nextPivot.dx) * 0.5 -
+      final ctrlX2 =
+          (pupilEnd.dx + nextPivot.dx) * 0.5 -
           ((nextPivot.dy - pupilEnd.dy) *
               ApertureIrisConstants.bladeCurveCurvature);
-      final ctrlY2 = (pupilEnd.dy + nextPivot.dy) * 0.5 +
+      final ctrlY2 =
+          (pupilEnd.dy + nextPivot.dy) * 0.5 +
           ((nextPivot.dx - pupilEnd.dx) *
               ApertureIrisConstants.bladeCurveCurvature);
       bladePath.quadraticBezierTo(ctrlX2, ctrlY2, nextPivot.dx, nextPivot.dy);
@@ -278,10 +282,7 @@ class ApertureIrisPainter extends CustomPainter {
     const startAngleOffset = -math.pi * 0.5;
     return List<Offset>.generate(count, (i) {
       final angle = startAngleOffset + (i * deltaAngle);
-      return Offset(
-        cx + (r * math.cos(angle)),
-        cy + (r * math.sin(angle)),
-      );
+      return Offset(cx + (r * math.cos(angle)), cy + (r * math.sin(angle)));
     });
   }
 
@@ -294,7 +295,8 @@ class ApertureIrisPainter extends CustomPainter {
       ApertureIrisConstants.minApertureF,
       ApertureIrisConstants.maxApertureF,
     );
-    final t = (clamped - ApertureIrisConstants.minApertureF) /
+    final t =
+        (clamped - ApertureIrisConstants.minApertureF) /
         (ApertureIrisConstants.maxApertureF -
             ApertureIrisConstants.minApertureF);
     return ApertureIrisConstants.maxPupilRatio -
@@ -384,17 +386,17 @@ class FrameStackVectorPainter extends CustomPainter {
         h * FrameStackIconConstants.backOffsetYRatio,
       ),
     );
-    final cornerRadius =
-        Radius.circular(w * FrameStackIconConstants.cornerRadiusRatio);
+    final cornerRadius = Radius.circular(
+      w * FrameStackIconConstants.cornerRadiusRatio,
+    );
 
     // Clip out the front frame interior so the stacked rear frame never bleeds through.
     final rearClip = Path.combine(
       PathOperation.difference,
       Path()..addRect(Offset.zero & size),
-      Path()
-        ..addRRect(
-          RRect.fromRectAndRadius(frontRect.inflate(1.2), cornerRadius),
-        ),
+      Path()..addRRect(
+        RRect.fromRectAndRadius(frontRect.inflate(1.2), cornerRadius),
+      ),
     );
     final backPaint = Paint()
       ..color = color.withValues(
@@ -495,9 +497,15 @@ class RangefinderFramelinesPainter extends CustomPainter {
     // Top-Left L-bracket (`⌜`) + parallax compensation notch
     if (showLeftBrackets) {
       canvas.drawLine(
-          Offset(left, top), Offset(left + arm, top), brightlinePaint);
+        Offset(left, top),
+        Offset(left + arm, top),
+        brightlinePaint,
+      );
       canvas.drawLine(
-          Offset(left, top), Offset(left, top + arm), brightlinePaint);
+        Offset(left, top),
+        Offset(left, top + arm),
+        brightlinePaint,
+      );
       canvas.drawLine(
         Offset(left + arm, top),
         Offset(left + arm, top + tick),
@@ -579,11 +587,7 @@ class RangefinderFramelinesPainter extends CustomPainter {
       Offset(cx + halfLen, top),
       brightlinePaint,
     );
-    canvas.drawLine(
-      Offset(cx, top),
-      Offset(cx, top + depth),
-      brightlinePaint,
-    );
+    canvas.drawLine(Offset(cx, top), Offset(cx, top + depth), brightlinePaint);
 
     if (showBottomBrackets && showBottomCenterTick) {
       canvas.drawLine(

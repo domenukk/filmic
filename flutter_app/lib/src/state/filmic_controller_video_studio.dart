@@ -145,8 +145,9 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
       _videoClipBeforeEdit = beforeEdit.copyWith(scopes: scopes);
     }
     final current = _currentState;
-    final activeIdx =
-        current.capturedVideoClips.indexWhere((c) => c.id == clipId);
+    final activeIdx = current.capturedVideoClips.indexWhere(
+      (c) => c.id == clipId,
+    );
     if (activeIdx >= 0) {
       final clip = current.capturedVideoClips[activeIdx];
       if (clip.scopes == null ||
@@ -159,8 +160,9 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
       }
       return;
     }
-    final trashedIdx =
-        current.trashedVideoClips.indexWhere((c) => c.id == clipId);
+    final trashedIdx = current.trashedVideoClips.indexWhere(
+      (c) => c.id == clipId,
+    );
     if (trashedIdx >= 0) {
       final clip = current.trashedVideoClips[trashedIdx];
       if (clip.scopes == null ||
@@ -211,21 +213,18 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
     final posterBytes = clip.posterBmpBytes;
     final awbAlgo = current.awbAlgorithm;
     final future = _captureWorker
-        .computePreviewScopes(
-      encodedBytes: posterBytes,
-      awbAlgorithm: awbAlgo,
-    )
+        .computePreviewScopes(encodedBytes: posterBytes, awbAlgorithm: awbAlgo)
         .then<void>((scopes) {
-      if (scopes == null || _session == null) {
-        return null;
-      }
-      return FilmicStudioControllerRollHydrationX
-          ._deliverPostFrameIfPersistentCallbacks(
-        () => _applyHydratedVideoClipScopes(clipId, scopes),
-      );
-    }).whenComplete(() {
-      cache.inFlightVideoScopeHydrations.remove(clipId);
-    });
+          if (scopes == null || _session == null) {
+            return null;
+          }
+          return FilmicStudioControllerRollHydrationX._deliverPostFrameIfPersistentCallbacks(
+            () => _applyHydratedVideoClipScopes(clipId, scopes),
+          );
+        })
+        .whenComplete(() {
+          cache.inFlightVideoScopeHydrations.remove(clipId);
+        });
     cache.inFlightVideoScopeHydrations[clipId] = future;
     return future;
   }
@@ -238,8 +237,9 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
     if (current == null) {
       return SynchronousFuture<Uint8List>(Uint8List(0));
     }
-    final clip =
-        current.capturedVideoClips.where((c) => c.id == clipId).firstOrNull;
+    final clip = current.capturedVideoClips
+        .where((c) => c.id == clipId)
+        .firstOrNull;
     if (clip == null || !clip.is10BitLog) {
       return SynchronousFuture<Uint8List>(Uint8List(0));
     }
@@ -269,19 +269,20 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
     final neutralRecipe = _bridge.presetForStock(FilmStockId.standard).recipe;
     return _captureWorker
         .developLogVideoPreview(
-      sourcePosterBmp: sourceBmp,
-      recipe: neutralRecipe,
-      source: effectiveSource,
-      stockId: FilmStockId.standard,
-      awbAlgorithm: current.awbAlgorithm,
-      includeNeutralBaseline: false,
-    )
+          sourcePosterBmp: sourceBmp,
+          recipe: neutralRecipe,
+          source: effectiveSource,
+          stockId: FilmStockId.standard,
+          awbAlgorithm: current.awbAlgorithm,
+          includeNeutralBaseline: false,
+        )
         .then((out) {
-      if (out.gradedBmpBytes.isNotEmpty) {
-        _videoStudioCache.neutralLogBaselines[cacheKey] = out.gradedBmpBytes;
-      }
-      return out.gradedBmpBytes;
-    });
+          if (out.gradedBmpBytes.isNotEmpty) {
+            _videoStudioCache.neutralLogBaselines[cacheKey] =
+                out.gradedBmpBytes;
+          }
+          return out.gradedBmpBytes;
+        });
   }
 
   /// Resolves the best ungraded source frame for interactive Film Lab grading of
@@ -297,11 +298,11 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
     final rawLogPoster = originalClip.rawLogPosterBmpBytes;
     final ungradedPoster = originalClip.is10BitLog
         ? (rawLogPoster != null && rawLogPoster.isNotEmpty
-            ? rawLogPoster
-            : Uint8List(0))
+              ? rawLogPoster
+              : Uint8List(0))
         : (originalClip.developedVideoPath == null
-            ? originalClip.posterBmpBytes
-            : Uint8List(0));
+              ? originalClip.posterBmpBytes
+              : Uint8List(0));
     if (frames.isNotEmpty) {
       final clampedIdx = frameIdx.clamp(0, frames.length - 1);
       final frame = frames[clampedIdx];
@@ -326,7 +327,8 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
     if (clip.recordedFrameBmps.length < 2) {
       return false;
     }
-    final hasDiskSource = clip.videoFilePath.trim().isNotEmpty ||
+    final hasDiskSource =
+        clip.videoFilePath.trim().isNotEmpty ||
         (clip.developedVideoPath?.trim().isNotEmpty ?? false);
     if (!hasDiskSource) {
       return true;
@@ -449,8 +451,9 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
     if (nextReframe == null && nextKeyframes == null) {
       return clip;
     }
-    final baseline =
-        _videoClipBeforeEdit?.id == clip.id ? _videoClipBeforeEdit! : clip;
+    final baseline = _videoClipBeforeEdit?.id == clip.id
+        ? _videoClipBeforeEdit!
+        : clip;
     _updateVideoClip(clip.id, (c) {
       final drafted = c.copyWith(
         cropZoom: nextReframe?.cropZoom,
@@ -543,27 +546,28 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
         : 0;
     final exactMs = videoClip.selectedPreviewTimeMs;
     final currentFraction = videoClip.activePreviewFraction;
-    final onPinnedKeyframe = findPinnedVideoKeyframeIndex(
+    final onPinnedKeyframe =
+        findPinnedVideoKeyframeIndex(
           videoClip.gradeKeyframes,
           currentFraction,
         ) >=
         0;
     final timelineEval =
         videoClip.gradeKeyframes.length >= 2 && !onPinnedKeyframe
-            ? evaluateVideoGradeTimeline(
-                videoClip.gradeKeyframes,
-                currentFraction,
-              )
-            : null;
+        ? evaluateVideoGradeTimeline(videoClip.gradeKeyframes, currentFraction)
+        : null;
     final gradedRecipe = timelineEval?.recipe ?? _currentState.activeRecipe;
     final gradedStock = timelineEval?.stockId != null
         ? _bridge.presetForStock(timelineEval!.stockId!)
         : _currentState.activeStockPreset;
     final gradedPushPull = _currentState.activePushPullStop;
     final cache = _videoStudioCache;
-    final effectiveExactMs =
-        _resolvedVideoPreviewTimeMs(videoClip, originalClip);
-    final exactBmp = (cache.exactFrameClipId == targetId &&
+    final effectiveExactMs = _resolvedVideoPreviewTimeMs(
+      videoClip,
+      originalClip,
+    );
+    final exactBmp =
+        (cache.exactFrameClipId == targetId &&
             cache.exactFrameTimeMs == effectiveExactMs &&
             cache.exactFrameBmp != null &&
             cache.exactFrameBmp!.isNotEmpty)
@@ -619,63 +623,66 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
       final cachedNeutral = cache.neutralLogBaselines[cacheKey];
       final needsNeutralNow =
           (cachedNeutral == null || cachedNeutral.isEmpty) &&
-              (!fromTimelineScrub ||
-                  _currentState.splitCompareEnabled ||
-                  _currentState.holdingOriginalCompare);
-      final useLogSentinel = kIsWeb &&
+          (!fromTimelineScrub ||
+              _currentState.splitCompareEnabled ||
+              _currentState.holdingOriginalCompare);
+      final useLogSentinel =
+          kIsWeb &&
           !needsNeutralNow &&
           cache.lastUploadedLogFrameKey == logUploadKey;
-      final payloadBmp =
-          useLogSentinel ? _cachedEncodedPhotoSentinel : sourceBmp;
+      final payloadBmp = useLogSentinel
+          ? _cachedEncodedPhotoSentinel
+          : sourceBmp;
       unawaited(
         _captureWorker
             .developLogVideoPreview(
-          sourcePosterBmp: payloadBmp,
-          recipe: lodGradedRecipe,
-          source: effectiveSource,
-          stockId: gradedStock.id,
-          awbAlgorithm: _currentState.awbAlgorithm,
-          includeNeutralBaseline: needsNeutralNow,
-        )
+              sourcePosterBmp: payloadBmp,
+              recipe: lodGradedRecipe,
+              source: effectiveSource,
+              stockId: gradedStock.id,
+              awbAlgorithm: _currentState.awbAlgorithm,
+              includeNeutralBaseline: needsNeutralNow,
+            )
             .then(
-          (previewOut) {
-            if (!useLogSentinel && previewOut.gradedBmpBytes.isNotEmpty) {
-              cache.lastUploadedLogFrameKey = logUploadKey;
-            }
-            final computed = previewOut.neutralBmpBytes;
-            if (computed != null && computed.isNotEmpty) {
-              cache.neutralLogBaselines[cacheKey] = computed;
-            }
-            _commitAsyncGradedVideoPreview(
-              generation: generation,
-              targetId: targetId,
-              stopCount: stopCount,
-              frameIdx: frameIdx,
-              exactMs: exactMs,
-              baseline: originalClip,
-              gradedStockId: gradedStock.id,
-              gradedRecipe: gradedRecipe,
-              gradedPushPull: gradedPushPull,
-              gradedBmp: previewOut.gradedBmpBytes,
-              ungradedBmp: cache.neutralLogBaselines[cacheKey] ?? sourceBmp,
-              scopes: previewOut.scopes,
-            );
-          },
-          onError: (Object err, StackTrace _) {
-            cache.lastUploadedLogFrameKey = null;
-            debugPrint(
-              'FilmicStudioController: interactive 10-bit Log preview grade failed: $err',
-            );
-          },
-        ).whenComplete(_finishAsyncGradedVideoPreview),
+              (previewOut) {
+                if (!useLogSentinel && previewOut.gradedBmpBytes.isNotEmpty) {
+                  cache.lastUploadedLogFrameKey = logUploadKey;
+                }
+                final computed = previewOut.neutralBmpBytes;
+                if (computed != null && computed.isNotEmpty) {
+                  cache.neutralLogBaselines[cacheKey] = computed;
+                }
+                _commitAsyncGradedVideoPreview(
+                  generation: generation,
+                  targetId: targetId,
+                  stopCount: stopCount,
+                  frameIdx: frameIdx,
+                  exactMs: exactMs,
+                  baseline: originalClip,
+                  gradedStockId: gradedStock.id,
+                  gradedRecipe: gradedRecipe,
+                  gradedPushPull: gradedPushPull,
+                  gradedBmp: previewOut.gradedBmpBytes,
+                  ungradedBmp: cache.neutralLogBaselines[cacheKey] ?? sourceBmp,
+                  scopes: previewOut.scopes,
+                );
+              },
+              onError: (Object err, StackTrace _) {
+                cache.lastUploadedLogFrameKey = null;
+                debugPrint(
+                  'FilmicStudioController: interactive 10-bit Log preview grade failed: $err',
+                );
+              },
+            )
+            .whenComplete(_finishAsyncGradedVideoPreview),
       );
       return;
     }
 
     final needsLinearOrNoDenoise =
         lodGradedRecipe.typedLogMode != SensorLogMode.linearScene ||
-            lodGradedRecipe.denoiseLuma != 0.0 ||
-            lodGradedRecipe.denoiseChroma != 0.0;
+        lodGradedRecipe.denoiseLuma != 0.0 ||
+        lodGradedRecipe.denoiseChroma != 0.0;
     final previewRecipe = needsLinearOrNoDenoise
         ? lodGradedRecipe.copyWith(
             logMode: SensorLogMode.linearScene.toRust(),
@@ -687,34 +694,36 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
         'vid:$targetId:$frameIdx:${exactBmp != null ? (exactMs ?? -1) : -1}';
     unawaited(
       _developEncodedPreviewWithCache(
-        targetId: videoCacheCaptureId,
-        sourceKind: _EncodedPreviewSourceKind.ungradedPreview,
-        encodedBytes: sourceBmp,
-        recipe: previewRecipe,
-        stockId: gradedStock.id,
-        cropFactor: LayoutConstants.unscaledCropFactor,
-        jpegQuality: AppConstants.livePreviewGradedOnlyQuality,
-      ).then(
-        (previewResult) => _commitAsyncGradedVideoPreview(
-          generation: generation,
-          targetId: targetId,
-          stopCount: stopCount,
-          frameIdx: frameIdx,
-          exactMs: exactMs,
-          baseline: originalClip,
-          gradedStockId: gradedStock.id,
-          gradedRecipe: gradedRecipe,
-          gradedPushPull: gradedPushPull,
-          gradedBmp: previewResult.previewBmpBytes,
-          ungradedBmp: sourceBmp,
-          scopes: previewResult.scopes,
-        ),
-        onError: (Object err, StackTrace _) {
-          debugPrint(
-            'FilmicStudioController: interactive SDR video preview grade failed: $err',
-          );
-        },
-      ).whenComplete(_finishAsyncGradedVideoPreview),
+            targetId: videoCacheCaptureId,
+            sourceKind: _EncodedPreviewSourceKind.ungradedPreview,
+            encodedBytes: sourceBmp,
+            recipe: previewRecipe,
+            stockId: gradedStock.id,
+            cropFactor: LayoutConstants.unscaledCropFactor,
+            jpegQuality: AppConstants.livePreviewGradedOnlyQuality,
+          )
+          .then(
+            (previewResult) => _commitAsyncGradedVideoPreview(
+              generation: generation,
+              targetId: targetId,
+              stopCount: stopCount,
+              frameIdx: frameIdx,
+              exactMs: exactMs,
+              baseline: originalClip,
+              gradedStockId: gradedStock.id,
+              gradedRecipe: gradedRecipe,
+              gradedPushPull: gradedPushPull,
+              gradedBmp: previewResult.previewBmpBytes,
+              ungradedBmp: sourceBmp,
+              scopes: previewResult.scopes,
+            ),
+            onError: (Object err, StackTrace _) {
+              debugPrint(
+                'FilmicStudioController: interactive SDR video preview grade failed: $err',
+              );
+            },
+          )
+          .whenComplete(_finishAsyncGradedVideoPreview),
     );
   }
 
@@ -726,8 +735,9 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
     if (current == null || !_cameraService.supportsVideoDevelop) {
       return SynchronousFuture<void>(null);
     }
-    final clip =
-        current.capturedVideoClips.where((c) => c.id == clipId).firstOrNull;
+    final clip = current.capturedVideoClips
+        .where((c) => c.id == clipId)
+        .firstOrNull;
     if (clip == null || _hasAdequateResolutionScrubFrames(clip)) {
       return SynchronousFuture<void>(null);
     }
@@ -744,40 +754,48 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
     }
     final future = _cameraService
         .extractVideoScrubFrames(
-      videoPath: sourcePath,
-      frameCount: VideoRollItem.defaultTimelineScrubStops,
-      maxEdge: _videoScrubDragMaxEdgePx,
-    )
+          videoPath: sourcePath,
+          frameCount: VideoRollItem.defaultTimelineScrubStops,
+          maxEdge: _videoScrubDragMaxEdgePx,
+        )
         .then<void>((frames) {
-      if (frames.length < 2 || _session == null) {
-        return;
-      }
-      final beforeEdit = _videoClipBeforeEdit;
-      if (beforeEdit != null && beforeEdit.id == clipId) {
-        _videoClipBeforeEdit = beforeEdit.copyWith(recordedFrameBmps: frames);
-      }
-      VideoRollItem? updated;
-      _updateVideoClip(
-        clipId,
-        (c) => updated = c.copyWith(
-          recordedFrameBmps: frames,
-          selectedPreviewFrameIndex:
-              c.selectedPreviewFrameIndex.clamp(0, frames.length - 1),
-        ),
-      );
-      if (updated != null &&
-          _currentState.filmLabGradesSelectedPhoto &&
-          _currentState.selectedVideoClip?.id == clipId) {
-        _gradeInteractiveVideoPreview(updated!,
-            suppressKeyframeWriteback: true);
-      }
-    }).catchError((Object err) {
-      debugPrint(
-        'FilmicStudioController: hydrateVideoScrubFramesForEdit($clipId) failed: $err',
-      );
-    }).whenComplete(() {
-      cache.inFlightScrubFrameHydrations.remove(clipId);
-    });
+          if (frames.length < 2 || _session == null) {
+            return;
+          }
+          final beforeEdit = _videoClipBeforeEdit;
+          if (beforeEdit != null && beforeEdit.id == clipId) {
+            _videoClipBeforeEdit = beforeEdit.copyWith(
+              recordedFrameBmps: frames,
+            );
+          }
+          VideoRollItem? updated;
+          _updateVideoClip(
+            clipId,
+            (c) => updated = c.copyWith(
+              recordedFrameBmps: frames,
+              selectedPreviewFrameIndex: c.selectedPreviewFrameIndex.clamp(
+                0,
+                frames.length - 1,
+              ),
+            ),
+          );
+          if (updated != null &&
+              _currentState.filmLabGradesSelectedPhoto &&
+              _currentState.selectedVideoClip?.id == clipId) {
+            _gradeInteractiveVideoPreview(
+              updated!,
+              suppressKeyframeWriteback: true,
+            );
+          }
+        })
+        .catchError((Object err) {
+          debugPrint(
+            'FilmicStudioController: hydrateVideoScrubFramesForEdit($clipId) failed: $err',
+          );
+        })
+        .whenComplete(() {
+          cache.inFlightScrubFrameHydrations.remove(clipId);
+        });
     cache.inFlightScrubFrameHydrations[clipId] = future;
     return future;
   }
@@ -797,7 +815,7 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
       undoLabel:
           '${StringConstants.undoLabelCameraLookPrefix}${selectedClip.id}',
       forceVideoApply: true,
-      resolveTarget: (_, __, ___) => (
+      resolveTarget: (_, _, _) => (
         stock: cameraStock,
         recipe: cameraRecipe,
         pushPullStop: cameraPushPull,
@@ -823,7 +841,8 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
     if (rawSourceBmp.isEmpty) {
       return null;
     }
-    final hasUngradedLogFrame = frameCount > 0 ||
+    final hasUngradedLogFrame =
+        frameCount > 0 ||
         (clip.rawLogPosterBmpBytes != null &&
             clip.rawLogPosterBmpBytes!.isNotEmpty) ||
         clip.developedVideoPath == null;
@@ -854,10 +873,12 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
       developed = DevelopedPhotoResult(
         jpegBytes: encodedOut.jpegBytes,
         dngBytes: encodedOut.dngBytes,
-        previewBmpBytes:
-            gradedBmp.isNotEmpty ? gradedBmp : encodedOut.previewBmpBytes,
-        ungradedBmpBytes:
-            neutralBmp.isNotEmpty ? neutralBmp : encodedOut.ungradedBmpBytes,
+        previewBmpBytes: gradedBmp.isNotEmpty
+            ? gradedBmp
+            : encodedOut.previewBmpBytes,
+        ungradedBmpBytes: neutralBmp.isNotEmpty
+            ? neutralBmp
+            : encodedOut.ungradedBmpBytes,
         width: encodedOut.width > 0 ? encodedOut.width : clip.width,
         height: encodedOut.height > 0 ? encodedOut.height : clip.height,
         scopes: encodedOut.scopes,
@@ -868,10 +889,10 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
       final bool gradeSource = frameCount > 0;
       final encodeRecipe = gradeSource
           ? (clip.recipeSnapshot.typedLogMode == SensorLogMode.linearScene
-              ? clip.recipeSnapshot
-              : clip.recipeSnapshot.copyWith(
-                  logMode: SensorLogMode.linearScene.toRust(),
-                ))
+                ? clip.recipeSnapshot
+                : clip.recipeSnapshot.copyWith(
+                    logMode: SensorLogMode.linearScene.toRust(),
+                  ))
           : _bridge.defaultRecipe();
       developed = await _captureWorker.developEncodedPhoto(
         encodedBytes: rawSourceBmp,
@@ -885,8 +906,9 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
     }
 
     final shutterDenom = _bridge.default180DegreeShutterDenominator(clip.fps);
-    final shutterSpeedS =
-        shutterDenom > 0 ? (1.0 / shutterDenom) : _currentState.shutterSpeedS;
+    final shutterSpeedS = shutterDenom > 0
+        ? (1.0 / shutterDenom)
+        : _currentState.shutterSpeedS;
     final sourceInstant = (
       instant: clip.capturedAt.toUtc(),
       timestamp: FmcMediaNaming.captureTimestampFrom(
@@ -922,13 +944,11 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
       _replaceRollRecordIfPresent(extractedRecord);
       persistFuture = persistFuture.then<void>((_) async {
         if (extractedRecord.userCaption != null) {
-          final updatedSizes =
-              await _rollStore.updateFrameEditableMetadata(extractedRecord);
+          final updatedSizes = await _rollStore.updateFrameEditableMetadata(
+            extractedRecord,
+          );
           if (_session != null && updatedSizes != null) {
-            _applyRestampedSizesToRollRecord(
-              extractedRecord.id,
-              updatedSizes,
-            );
+            _applyRestampedSizesToRollRecord(extractedRecord.id, updatedSizes);
           }
         } else {
           await _rollStore.updateFrameSaveMetadata(extractedRecord);
@@ -953,10 +973,10 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
     bool isExternalImport = false,
   }) {
     final current = _currentState;
-    final updatedClips = pruneVideoRollRecordedFrameBmps(
-      <VideoRollItem>[item, ...current.capturedVideoClips],
-      pinnedClipId: clipId,
-    );
+    final updatedClips = pruneVideoRollRecordedFrameBmps(<VideoRollItem>[
+      item,
+      ...current.capturedVideoClips,
+    ], pinnedClipId: clipId);
     final shouldSelectClip = _shouldSelectNewlyQueuedItem(
       current,
       explicitForegroundAction: true,
@@ -965,8 +985,9 @@ extension FilmicStudioControllerVideoStudioX on FilmicStudioController {
       current.copyWith(
         capturedVideoClips: updatedClips,
         selectedRollItemId: shouldSelectClip ? clipId : null,
-        selectedVideoClipId:
-            shouldSelectClip ? clipId : current.selectedVideoClipId,
+        selectedVideoClipId: shouldSelectClip
+            ? clipId
+            : current.selectedVideoClipId,
         clearInspectedDngMetadata: shouldSelectClip,
         recordingState: RecordingSaved(clipId: clipId),
       ),

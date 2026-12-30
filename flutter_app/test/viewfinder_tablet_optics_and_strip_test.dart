@@ -23,9 +23,7 @@ void main() {
     FilmicHapticService.instance.clearHistory();
   });
 
-  group(
-      'Tablet Responsive Viewport, Selfie Mirroring & Aspect Ratio Viewfinder',
-      () {
+  group('Tablet Responsive Viewport, Selfie Mirroring & Aspect Ratio Viewfinder', () {
     testWidgets(
       'expands FilmicStudioShell on tablet viewport and renders split layouts in Film Lab and Darkroom',
       (tester) async {
@@ -116,8 +114,9 @@ void main() {
         );
         await tester.pump();
 
-        final liveFrame =
-            container.read(filmicStudioControllerProvider).liveFrame!;
+        final liveFrame = container
+            .read(filmicStudioControllerProvider)
+            .liveFrame!;
 
         Offset? tappedFocusPoint;
         await tester.pumpWidget(
@@ -188,8 +187,7 @@ void main() {
     );
   });
 
-  group('S22.4 & S22.5 Optical vs. Crop Lens Badges & Rangefinder Top Plate',
-      () {
+  group('S22.4 & S22.5 Optical vs. Crop Lens Badges & Rangefinder Top Plate', () {
     testWidgets(
       'toggles optical camera (OPT 12 / OPT 24 / OPT 113) vs digital sensor crop (1.5× / 2.1× / 3.5×) micro-badges on active pill tap or long-press',
       (tester) async {
@@ -326,16 +324,19 @@ void main() {
         expect(topPlateFinder, findsOneWidget);
         expect(
           find.byKey(
-              const Key('viewfinder_rangefinder_top_plate_engraving_mode')),
+            const Key('viewfinder_rangefinder_top_plate_engraving_mode'),
+          ),
           findsOneWidget,
         );
         expect(
           find.byKey(
-              const Key('viewfinder_rangefinder_top_plate_histogram_mode')),
+            const Key('viewfinder_rangefinder_top_plate_histogram_mode'),
+          ),
           findsNothing,
         );
-        final initialStop =
-            container.read(filmicStudioControllerProvider).activeFocalStop;
+        final initialStop = container
+            .read(filmicStudioControllerProvider)
+            .activeFocalStop;
         final initialEngraving = lensEngravingForStop(
           initialStop,
           apertureFNumber: container
@@ -360,8 +361,11 @@ void main() {
         );
         expect(
           tester
-              .widget<Semantics>(find.byKey(
-                  const Key('viewfinder_rangefinder_top_plate_engraving_mode')))
+              .widget<Semantics>(
+                find.byKey(
+                  const Key('viewfinder_rangefinder_top_plate_engraving_mode'),
+                ),
+              )
               .properties
               .label,
           startsWith(initialEngraving),
@@ -371,10 +375,7 @@ void main() {
         final nextStop = container
             .read(filmicStudioControllerProvider)
             .focalStops
-            .firstWhere(
-              (s) => s != initialStop,
-              orElse: () => initialStop!,
-            );
+            .firstWhere((s) => s != initialStop, orElse: () => initialStop!);
         controller.selectFocalStop(nextStop);
         await tester.pump();
         final nextEngraving = lensEngravingForStop(
@@ -392,8 +393,11 @@ void main() {
         );
         expect(
           tester
-              .widget<Semantics>(find.byKey(
-                  const Key('viewfinder_rangefinder_top_plate_engraving_mode')))
+              .widget<Semantics>(
+                find.byKey(
+                  const Key('viewfinder_rangefinder_top_plate_engraving_mode'),
+                ),
+              )
               .properties
               .label,
           startsWith(nextEngraving),
@@ -404,12 +408,14 @@ void main() {
         await tester.pump();
         expect(
           find.byKey(
-              const Key('viewfinder_rangefinder_top_plate_histogram_mode')),
+            const Key('viewfinder_rangefinder_top_plate_histogram_mode'),
+          ),
           findsOneWidget,
         );
         expect(
           find.byKey(
-              const Key('viewfinder_rangefinder_top_plate_engraving_mode')),
+            const Key('viewfinder_rangefinder_top_plate_engraving_mode'),
+          ),
           findsNothing,
         );
 
@@ -420,7 +426,8 @@ void main() {
         await tester.pump();
         expect(
           find.byKey(
-              const Key('viewfinder_rangefinder_top_plate_engraving_mode')),
+            const Key('viewfinder_rangefinder_top_plate_engraving_mode'),
+          ),
           findsOneWidget,
         );
       },
@@ -464,16 +471,18 @@ void main() {
       'quick flick velocity, single-detent swipe clamping without runaway momentum, and viewfinder_stock_banner transition',
       (tester) async {
         final (container, controller) = await pumpBenchViewfinder(tester);
-        final catalog =
-            container.read(filmicStudioControllerProvider).filmStockCatalog;
+        final catalog = container
+            .read(filmicStudioControllerProvider)
+            .filmStockCatalog;
         controller.selectFilmStock(catalog[0].id);
         await tester.pump();
         FilmStockId activeStock() =>
             container.read(filmicStudioControllerProvider).activeStockId;
         expect(activeStock(), equals(catalog[0].id));
 
-        final hudArea =
-            find.byKey(const Key('focus_exposure_hud_gesture_area'));
+        final hudArea = find.byKey(
+          const Key('focus_exposure_hud_gesture_area'),
+        );
         final bannerFinder = find.byKey(const Key('viewfinder_stock_banner'));
         expect(bannerFinder, findsOneWidget);
 
@@ -482,16 +491,21 @@ void main() {
         await tester.pump();
         expect(activeStock(), equals(catalog[1].id));
         expect(
-            tester.widget<AnimatedOpacity>(bannerFinder).opacity, equals(1.0));
+          tester.widget<AnimatedOpacity>(bannerFinder).opacity,
+          equals(1.0),
+        );
         expect(
           find.descendant(
-              of: bannerFinder,
-              matching: find.text(catalog[1].name.toUpperCase())),
+            of: bannerFinder,
+            matching: find.text(catalog[1].name.toUpperCase()),
+          ),
           findsOneWidget,
         );
         expect(
           find.descendant(
-              of: bannerFinder, matching: find.byType(AnimatedSwitcher)),
+            of: bannerFinder,
+            matching: find.byType(AnimatedSwitcher),
+          ),
           findsOneWidget,
         );
 
@@ -516,8 +530,9 @@ void main() {
       'QuickFilmStockStrip scrubbing reaches and keeps the first and last stock (no bounce-back)',
       (tester) async {
         final (container, controller) = await pumpBenchViewfinder(tester);
-        final catalog =
-            container.read(filmicStudioControllerProvider).filmStockCatalog;
+        final catalog = container
+            .read(filmicStudioControllerProvider)
+            .filmStockCatalog;
         FilmStockId activeStock() =>
             container.read(filmicStudioControllerProvider).activeStockId;
         final stripFinder = find.byKey(const Key('quick_film_stock_strip'));
@@ -549,8 +564,9 @@ void main() {
       'interactive QuickFilmStockStrip scrubbing, zero ghost-pill banner overlap, and invariant bottom deck Y across B&W/IR stocks',
       (tester) async {
         final (container, controller) = await pumpBenchViewfinder(tester);
-        final catalog =
-            container.read(filmicStudioControllerProvider).filmStockCatalog;
+        final catalog = container
+            .read(filmicStudioControllerProvider)
+            .filmStockCatalog;
         controller.selectFilmStock(catalog[0].id);
         await tester.pumpAndSettle();
 
@@ -576,7 +592,9 @@ void main() {
         );
         expect(
           find.descendant(
-              of: bannerFinder, matching: find.text('Iron & Silver')),
+            of: bannerFinder,
+            matching: find.text('Iron & Silver'),
+          ),
           findsNothing,
         );
         await tester.pumpAndSettle();
@@ -602,16 +620,20 @@ void main() {
         }
         final monoStrip = find.byKey(const Key('mono_contrast_filter_strip'));
         expect(monoStrip, findsOneWidget);
-        expect(tester.getBottomRight(monoStrip).dy,
-            lessThanOrEqualTo(baseTelemetryDy));
+        expect(
+          tester.getBottomRight(monoStrip).dy,
+          lessThanOrEqualTo(baseTelemetryDy),
+        );
         controller.setInfraredMode(InfraredMode.aerochromeEir);
         await tester.pumpAndSettle();
         expect(telemetryDy(), equals(baseTelemetryDy));
         expect(lens24Dy(), equals(baseLensDy));
         final irStrip = find.byKey(const Key('infrared_filter_glass_strip'));
         expect(irStrip, findsOneWidget);
-        expect(tester.getBottomRight(irStrip).dy,
-            lessThanOrEqualTo(baseTelemetryDy));
+        expect(
+          tester.getBottomRight(irStrip).dy,
+          lessThanOrEqualTo(baseTelemetryDy),
+        );
       },
     );
 

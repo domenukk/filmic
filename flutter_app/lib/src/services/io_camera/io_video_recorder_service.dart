@@ -68,33 +68,24 @@ final class ActiveIoVideoRecording {
 /// mode benchmarking, and offline 10-bit Log clip development.
 class IoVideoRecorderService {
   IoVideoRecorderService({
-    required Future<Object?> Function(
-      HardwareCameraMethod method,
-      Map<String, Object?> arguments,
-    ) invokeRaw,
-    required Future<Map<Object?, Object?>> Function(
-      HardwareCameraMethod method,
-      Map<String, Object?> arguments,
-    ) invokeMap,
-    required Future<Directory> Function() resolveCaptureCacheDir,
-    required CapturedRgbCameraFrame? Function() grabCurrentRgbFrame,
-    @visibleForTesting bool forceDesktopFfmpegEncoder = false,
-    @visibleForTesting String? ffmpegExecutableOverride,
-  })  : _invokeRaw = invokeRaw,
-        _invokeMap = invokeMap,
-        _resolveCaptureCacheDir = resolveCaptureCacheDir,
-        _grabCurrentRgbFrame = grabCurrentRgbFrame,
-        _forceDesktopFfmpegEncoder = forceDesktopFfmpegEncoder,
-        _ffmpegExecutableOverride = ffmpegExecutableOverride;
+    required this._invokeRaw,
+    required this._invokeMap,
+    required this._resolveCaptureCacheDir,
+    required this._grabCurrentRgbFrame,
+    @visibleForTesting this._forceDesktopFfmpegEncoder = false,
+    @visibleForTesting this._ffmpegExecutableOverride,
+  });
 
   final Future<Object?> Function(
     HardwareCameraMethod method,
     Map<String, Object?> arguments,
-  ) _invokeRaw;
+  )
+  _invokeRaw;
   final Future<Map<Object?, Object?>> Function(
     HardwareCameraMethod method,
     Map<String, Object?> arguments,
-  ) _invokeMap;
+  )
+  _invokeMap;
   final Future<Directory> Function() _resolveCaptureCacheDir;
   final CapturedRgbCameraFrame? Function() _grabCurrentRgbFrame;
   final bool _forceDesktopFfmpegEncoder;
@@ -112,7 +103,7 @@ class IoVideoRecorderService {
     }
     final isFlutterTest =
         Platform.environment[_IoVideoRecorderConstants.flutterTestEnvKey] ==
-            'true';
+        'true';
     return !isFlutterTest;
   }
 
@@ -170,8 +161,8 @@ class IoVideoRecorderService {
       record10BitLog: request.record10BitLog,
       logSource:
           request.record10BitLog && request.logSource == HardwareLogSource.none
-              ? capabilities.supportedLogSource
-              : request.logSource,
+          ? capabilities.supportedLogSource
+          : request.logSource,
       recipeJson: request.recipeJson,
       enableAudio: request.enableAudio,
       gps: request.gps,
@@ -222,7 +213,8 @@ class IoVideoRecorderService {
           'Desktop camera recording produces 8-bit SDR H.264 MP4; 10-bit Log is unavailable',
         );
       }
-      final outDir = effectiveRequest.outputDirectory != null &&
+      final outDir =
+          effectiveRequest.outputDirectory != null &&
               effectiveRequest.outputDirectory!.isNotEmpty
           ? Directory(effectiveRequest.outputDirectory!)
           : await _resolveCaptureCacheDir();
@@ -238,7 +230,8 @@ class IoVideoRecorderService {
         enableAudio: effectiveRequest.enableAudio,
         platform: platform,
         gps: effectiveRequest.gps,
-        ffmpegExecutable: _ffmpegExecutableOverride ??
+        ffmpegExecutable:
+            _ffmpegExecutableOverride ??
             DesktopFfmpegVideoEncoder.defaultFfmpegExecutable,
       );
       await encoder.verifyAvailable();
@@ -321,11 +314,13 @@ class IoVideoRecorderService {
     final timestampMs = DateTime.now().millisecondsSinceEpoch;
     final req = active.request;
     final suffix = req.record10BitLog ? 'log10' : 'sdr';
-    final elapsedMs =
-        DateTime.now().difference(active.startedAt).inMilliseconds.clamp(
-              _IoVideoRecorderConstants.minRecordingDurationMs,
-              _IoVideoRecorderConstants.maxRecordingDurationMs,
-            );
+    final elapsedMs = DateTime.now()
+        .difference(active.startedAt)
+        .inMilliseconds
+        .clamp(
+          _IoVideoRecorderConstants.minRecordingDurationMs,
+          _IoVideoRecorderConstants.maxRecordingDurationMs,
+        );
     final desktopEncoder = active.desktopEncoder;
     if (desktopEncoder != null) {
       final latestFrame = _grabCurrentRgbFrame();
@@ -333,8 +328,10 @@ class IoVideoRecorderService {
       await desktopEncoder.finalize(fallbackFrame: latestFrame);
       String? xmpSidecarPath;
       if (req.recipeJson != null && req.recipeJson!.isNotEmpty) {
-        final xmpPath = desktopEncoder.outputPath
-                .endsWith(_IoVideoRecorderConstants.mp4FileExtension)
+        final xmpPath =
+            desktopEncoder.outputPath.endsWith(
+              _IoVideoRecorderConstants.mp4FileExtension,
+            )
             ? '${desktopEncoder.outputPath.substring(0, desktopEncoder.outputPath.length - _IoVideoRecorderConstants.mp4FileExtension.length)}${_IoVideoRecorderConstants.xmpFileExtension}'
             : '${desktopEncoder.outputPath}${_IoVideoRecorderConstants.xmpFileExtension}';
         final xmpXml = buildVideoRecipeXmpSidecar(
@@ -368,8 +365,9 @@ class IoVideoRecorderService {
       '${cacheDir.path}/filmic_clip_${timestampMs}_$suffix.mp4',
     );
 
-    final colrBoxBytes =
-        req.record10BitLog ? buildMp4ColrBox10Bit(req.logSource) : null;
+    final colrBoxBytes = req.record10BitLog
+        ? buildMp4ColrBox10Bit(req.logSource)
+        : null;
     final mp4Bytes = buildMinimalMp4ContainerBytes(
       width: req.width,
       height: req.height,
@@ -470,7 +468,7 @@ class IoVideoRecorderService {
   }) {
     final isFlutterTest =
         Platform.environment[_IoVideoRecorderConstants.flutterTestEnvKey] ==
-            'true';
+        'true';
     if (!isFlutterTest) {
       return false;
     }
@@ -629,12 +627,12 @@ class IoVideoRecorderService {
       return decodeRecordedVideoClip(rawMap);
     }
 
-    final gradedPosterBmp =
-        await const FilmicBridgeService().developRecipeLogPosterBmp(
-      sourcePosterBmp: sourceClip.posterBmpBytes,
-      recipeJson: recipeJson,
-      source: sourceClip.logSource,
-    );
+    final gradedPosterBmp = await const FilmicBridgeService()
+        .developRecipeLogPosterBmp(
+          sourcePosterBmp: sourceClip.posterBmpBytes,
+          recipeJson: recipeJson,
+          source: sourceClip.logSource,
+        );
 
     final developedMp4Bytes = buildMinimalMp4ContainerBytes(
       width: sourceClip.width,
@@ -646,10 +644,9 @@ class IoVideoRecorderService {
       payloadTag:
           'FILMIC_DEVELOPED_FROM_LOG:${sourceClip.logSource.wire}:$recipeJson',
     );
-    File(resolvedOutputClipPath).writeAsBytesSync(
-      developedMp4Bytes,
-      flush: true,
-    );
+    File(
+      resolvedOutputClipPath,
+    ).writeAsBytesSync(developedMp4Bytes, flush: true);
 
     return RecordedVideoClip(
       videoFilePath: resolvedOutputClipPath,

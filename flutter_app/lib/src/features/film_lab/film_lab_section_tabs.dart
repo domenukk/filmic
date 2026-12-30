@@ -50,10 +50,7 @@ class FilmLabSectionTabs extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionTab(
-    FilmLabSection section, {
-    required bool isSelected,
-  }) {
+  Widget _buildSectionTab(FilmLabSection section, {required bool isSelected}) {
     return Semantics(
       button: true,
       selected: isSelected,
@@ -80,10 +77,7 @@ class FilmLabSectionTabs extends StatelessWidget {
                   isActive: isSelected,
                 ),
                 const SizedBox(height: LayoutConstants.space4),
-                FilmicBrassTally(
-                  isActive: isSelected,
-                  width: _tabTallyWidth,
-                ),
+                FilmicBrassTally(isActive: isSelected, width: _tabTallyWidth),
               ],
             ),
           ),

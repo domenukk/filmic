@@ -70,7 +70,7 @@ final Uint8List _sampleVideoBytes = Uint8List.fromList(<int>[
 /// implementation while recording every [saveCapture] and [saveVideo] invocation.
 class _RecordingSystemPhotoLibraryService extends SystemPhotoLibraryService {
   _RecordingSystemPhotoLibraryService({required String picturesDirOverride})
-      : super(picturesDirOverride: picturesDirOverride);
+    : super(picturesDirOverride: picturesDirOverride);
 
   final List<SystemLibrarySaveResult> savedCaptures =
       <SystemLibrarySaveResult>[];
@@ -262,8 +262,9 @@ class _MultiLensLifecycleCameraService extends CrossPlatformCameraService {
   @override
   Future<RecordedVideoClip> stopVideoRecording() async {
     _recordingVideo = false;
-    final videoFile =
-        File(joinStoragePath(videoOutputDir, _recordedVideoFileName));
+    final videoFile = File(
+      joinStoragePath(videoOutputDir, _recordedVideoFileName),
+    );
     videoFile.writeAsBytesSync(_sampleVideoBytes, flush: true);
     return RecordedVideoClip(
       videoFilePath: videoFile.path,
@@ -303,8 +304,9 @@ void main() {
             crossPlatformCameraServiceProvider.overrideWithValue(cameraService),
           ],
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.debugClockNow = () => currentTime;
 
         await controller.connectLiveCamera();
@@ -328,7 +330,10 @@ void main() {
           isFalse,
         );
         controller.updateRecipe(
-          container.read(filmicStudioControllerProvider).activeRecipe.copyWith(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .copyWith(
                 saturation: _customSaturationBoost,
                 highlightRolloff: _customHighlightRolloff,
               ),
@@ -336,7 +341,9 @@ void main() {
         final stops = container.read(filmicStudioControllerProvider).focalStops;
         final teleStop = stops.last;
         expect(
-            teleStop.framedFocalMm, greaterThan(defaultMainStop.framedFocalMm));
+          teleStop.framedFocalMm,
+          greaterThan(defaultMainStop.framedFocalMm),
+        );
         await controller.routeLensLatestWins(teleStop);
         controller.selectWorkspace(WorkspaceTab.darkroom);
 
@@ -401,21 +408,12 @@ void main() {
           afterLongResume.effectiveLensFocalMm,
           closeTo(defaultMainStop.framedFocalMm, 1e-3),
         );
-        expect(
-          afterLongResume.activeLensRoute?.physicalCameraId,
-          equals('0'),
-        );
-        expect(
-          afterLongResume.activeLensRoute?.cropFactor,
-          closeTo(1.0, 1e-4),
-        );
+        expect(afterLongResume.activeLensRoute?.physicalCameraId, equals('0'));
+        expect(afterLongResume.activeLensRoute?.cropFactor, closeTo(1.0, 1e-4));
         expect(afterLongResume.selfTimer, equals(SelfTimerDuration.off));
         expect(afterLongResume.isAutoFocus, isTrue);
         expect(afterLongResume.showLevelIndicator, isFalse);
-        expect(
-          afterLongResume.activeStockId,
-          equals(FilmStockId.tungsten800T),
-        );
+        expect(afterLongResume.activeStockId, equals(FilmStockId.tungsten800T));
         expect(
           afterLongResume.activeRecipe.saturation,
           closeTo(_customSaturationBoost, 1e-3),
@@ -432,8 +430,9 @@ void main() {
       () async {
         final locations = createTestStorageLocations();
         final container1 = createTestContainer(locations: locations);
-        final controller1 =
-            container1.read(filmicStudioControllerProvider.notifier);
+        final controller1 = container1.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await selectCalibrationBench(container1);
         await controller1.waitForPendingCaptureFlushes();
 
@@ -457,8 +456,9 @@ void main() {
 
         // Simulate cold restart on the same persistent storage.
         final container2 = createTestContainer(locations: locations);
-        final controller2 =
-            container2.read(filmicStudioControllerProvider.notifier);
+        final controller2 = container2.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await controller2.waitForPendingCaptureFlushes();
 
         final restoredState = container2.read(filmicStudioControllerProvider);
@@ -473,8 +473,7 @@ void main() {
     );
   });
 
-  group('Default Auto-Save of Photos & Videos + Dedicated RAW (.dng) Export',
-      () {
+  group('Default Auto-Save of Photos & Videos + Dedicated RAW (.dng) Export', () {
     test(
       'capturing a photo automatically saves it to the system library / disk, and Export RAW (.dng) writes standalone 16-bit DNG',
       () async {
@@ -489,8 +488,9 @@ void main() {
             systemPhotoLibraryServiceProvider.overrideWithValue(photoLibrary),
           ],
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.debugClockNow = () => _photoCaptureUtc;
         await selectCalibrationBench(container);
         await controller.waitForPendingCaptureFlushes();
@@ -501,8 +501,9 @@ void main() {
 
         // 1. Photo is automatically saved to system library / disk by default
         //    under its canonical FmcMediaNaming basename (`FMC_YYYYMMDD_HHMMSS`).
-        final expectedPhotoBasename =
-            FmcMediaNaming.formatBasename(_photoCaptureUtc);
+        final expectedPhotoBasename = FmcMediaNaming.formatBasename(
+          _photoCaptureUtc,
+        );
         expect(photoLibrary.savedCaptures, isNotEmpty);
         final autoSaved = photoLibrary.savedCaptures.first;
         expect(autoSaved.saved, isTrue);
@@ -518,14 +519,12 @@ void main() {
         expect(autoSavedJpegFile.lengthSync(), greaterThan(512));
 
         // 2. Darkroom Export menu offers dedicated Export RAW (.dng) & Share RAW (.dng) for RAW photos.
-        final selected =
-            container.read(filmicStudioControllerProvider).selectedCapture;
+        final selected = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture;
         expect(selected, isNotNull);
         expect(selected!.summary.hasNegative, isTrue);
-        expect(
-          selected.effectiveExportBasename,
-          equals(expectedPhotoBasename),
-        );
+        expect(selected.effectiveExportBasename, equals(expectedPhotoBasename));
         final photoActions = DarkroomExportAction.photoActionsFor(
           hasRawNegative: selected.summary.hasNegative,
         );
@@ -590,8 +589,9 @@ void main() {
             crossPlatformCameraServiceProvider.overrideWithValue(cameraService),
           ],
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.debugClockNow = () => _videoCaptureUtc;
         await controller.connectLiveCamera();
         await controller.waitForPendingCaptureFlushes();
@@ -601,8 +601,9 @@ void main() {
         await controller.waitForPendingCaptureFlushes();
         await Future<void>.delayed(const Duration(milliseconds: 40));
 
-        final expectedVideoBasename =
-            FmcMediaNaming.formatBasename(_videoCaptureUtc);
+        final expectedVideoBasename = FmcMediaNaming.formatBasename(
+          _videoCaptureUtc,
+        );
         expect(photoLibrary.savedVideos, isNotEmpty);
         final autoSavedVideo = photoLibrary.savedVideos.first;
         expect(autoSavedVideo.saved, isTrue);
@@ -631,13 +632,11 @@ void main() {
         expect(photoLibrary.savedVideos.length, equals(previousSaveCount));
 
         // Explicit Save Copy writes an _edit1 copy on demand.
-        final manualCopyLocation =
-            await controller.exportSelectedVideoClip(saveAsCopy: true);
-        expect(manualCopyLocation, isNotNull);
-        expect(
-          photoLibrary.savedVideos.length,
-          equals(previousSaveCount + 1),
+        final manualCopyLocation = await controller.exportSelectedVideoClip(
+          saveAsCopy: true,
         );
+        expect(manualCopyLocation, isNotNull);
+        expect(photoLibrary.savedVideos.length, equals(previousSaveCount + 1));
         expect(
           photoLibrary.savedVideos.last.basename,
           equals('${expectedVideoBasename}_edit1'),
@@ -650,18 +649,21 @@ void main() {
       () async {
         final locations = createTestStorageLocations();
         final container = createTestContainer(locations: locations);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await selectCalibrationBench(container);
 
         await controller.triggerShutterCapture();
         await controller.waitForPendingCaptureFlushes();
 
-        final beforeEdit =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final beforeEdit = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(beforeEdit.summary.hasNegative, isTrue);
-        final initialPreviewBytes =
-            Uint8List.fromList(beforeEdit.summary.previewBmpBytes);
+        final initialPreviewBytes = Uint8List.fromList(
+          beforeEdit.summary.previewBmpBytes,
+        );
 
         controller.openSelectedPhotoInFilmLab();
         expect(
@@ -674,15 +676,16 @@ void main() {
         // Switch film simulation and boost exposure/contrast while editing the RAW photo.
         controller.selectFilmStock(FilmStockId.ironAndSilver);
         controller.updateRecipe(
-          container.read(filmicStudioControllerProvider).activeRecipe.copyWith(
-                exposureCompensation: 0.85,
-                contrast: 1.30,
-              ),
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .copyWith(exposureCompensation: 0.85, contrast: 1.30),
         );
         await Future<void>.delayed(const Duration(milliseconds: 30));
 
-        final duringEdit =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final duringEdit = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(duringEdit.stockPreset.id, equals(FilmStockId.ironAndSilver));
         expect(
           duringEdit.summary.previewBmpBytes,

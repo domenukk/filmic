@@ -68,9 +68,8 @@ Future<ProviderContainer> _seedRoll(
   return container;
 }
 
-T _iconIn<T extends Widget>(WidgetTester t, Key k) => t.widget<T>(
-      find.descendant(of: find.byKey(k), matching: find.byType(T)),
-    );
+T _iconIn<T extends Widget>(WidgetTester t, Key k) =>
+    t.widget<T>(find.descendant(of: find.byKey(k), matching: find.byType(T)));
 
 void _expectNoBorders(
   WidgetTester tester,
@@ -78,13 +77,16 @@ void _expectNoBorders(
   bool forbidFill = false,
 }) {
   if (forbidFill) {
-    expect(find.descendant(of: root, matching: find.byType(ColoredBox)),
-        findsNothing);
+    expect(
+      find.descendant(of: root, matching: find.byType(ColoredBox)),
+      findsNothing,
+    );
   }
   final boxes = find.descendant(
     of: root,
-    matching:
-        find.byWidgetPredicate((w) => w is Container || w is DecoratedBox),
+    matching: find.byWidgetPredicate(
+      (w) => w is Container || w is DecoratedBox,
+    ),
   );
   for (final e in boxes.evaluate()) {
     final Decoration? dec = switch (e.widget) {
@@ -135,32 +137,31 @@ Widget _barHost(
   RollItem sel, {
   required bool info,
   required bool roll,
-}) =>
-    UncontrolledProviderScope(
-      container: c,
-      child: MaterialApp(
-        home: Scaffold(
-          body: DarkroomExifAndActionsBar(
-            studioState: s,
-            controller: ctrl,
-            selection: sel,
-            showRollControls: roll,
-            showInfoSheet: info,
-            compositeModeActive: false,
-            showTrashBin: false,
-            onToggleRollControls: () {},
-            onToggleInfoSheet: () {},
-            onShareSelected: () {},
-            onSaveSelected: () {},
-            onTrashSelected: () {},
-            onQuickUndo: () {},
-            onToggleTrashBin: () {},
-            onSelectExportAction: (_) {},
-            onSelectMoreAction: (_) {},
-          ),
-        ),
+}) => UncontrolledProviderScope(
+  container: c,
+  child: MaterialApp(
+    home: Scaffold(
+      body: DarkroomExifAndActionsBar(
+        studioState: s,
+        controller: ctrl,
+        selection: sel,
+        showRollControls: roll,
+        showInfoSheet: info,
+        compositeModeActive: false,
+        showTrashBin: false,
+        onToggleRollControls: () {},
+        onToggleInfoSheet: () {},
+        onShareSelected: () {},
+        onSaveSelected: () {},
+        onTrashSelected: () {},
+        onQuickUndo: () {},
+        onToggleTrashBin: () {},
+        onSelectExportAction: (_) {},
+        onSelectMoreAction: (_) {},
       ),
-    );
+    ),
+  ),
+);
 
 void main() {
   setUpAll(() async {
@@ -168,16 +169,17 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group('S75.5 — Ideal Darkroom Borderless Overview & Monochrome Action Bar',
+  group('S75.5 — Ideal Darkroom Borderless Overview & Monochrome Action Bar', () {
+    test(
+      'scopeGraticuleLine uses whisper-subtle translucent alpha (< 0.2)',
       () {
-    test('scopeGraticuleLine uses whisper-subtle translucent alpha (< 0.2)',
-        () {
-      expect(FilmicColors.scopeGraticuleLine.a, greaterThan(0.0));
-      expect(
-        FilmicColors.scopeGraticuleLine.a,
-        lessThan(_maxTranslucentGraticuleAlpha),
-      );
-    });
+        expect(FilmicColors.scopeGraticuleLine.a, greaterThan(0.0));
+        expect(
+          FilmicColors.scopeGraticuleLine.a,
+          lessThan(_maxTranslucentGraticuleAlpha),
+        );
+      },
+    );
 
     testWidgets(
       'Overview, Trash, Roll Controls, Contact Rail, and Empty Roll render zero Dividers and zero hairline borders',
@@ -196,15 +198,20 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester
-            .tap(find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton));
+        await tester.tap(
+          find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton),
+        );
         await tester.pumpAndSettle();
         final infoSheet = find.byType(DarkroomOverviewInfoSheet);
         expect(infoSheet, findsOneWidget);
-        expect(find.descendant(of: infoSheet, matching: find.byType(Divider)),
-            findsNothing);
+        expect(
+          find.descendant(of: infoSheet, matching: find.byType(Divider)),
+          findsNothing,
+        );
         final fadeMask = find.descendant(
-            of: infoSheet, matching: find.byType(VerticalEdgeFadeMask));
+          of: infoSheet,
+          matching: find.byType(VerticalEdgeFadeMask),
+        );
         expect(fadeMask, findsOneWidget);
         final maskWidget = tester.widget<VerticalEdgeFadeMask>(fadeMask);
         expect(maskWidget.child, isA<SingleChildScrollView>());
@@ -213,17 +220,21 @@ void main() {
           equals(Axis.vertical),
         );
         expect(
-            find.descendant(
-                of: fadeMask,
-                matching:
-                    find.byKey(FilmicDarkroomKeys.darkroomInfoSheetHeader)),
-            findsNothing);
+          find.descendant(
+            of: fadeMask,
+            matching: find.byKey(FilmicDarkroomKeys.darkroomInfoSheetHeader),
+          ),
+          findsNothing,
+        );
         final stops = maskWidget.stops;
         expect(stops.first, equals(0.0));
         expect(stops.last, equals(1.0));
         expect(stops[stops.length - 2], lessThan(1.0));
-        _expectPill(tester, DarkroomOverviewInfoSheet.editDateTimeButtonKey,
-            active: false);
+        _expectPill(
+          tester,
+          DarkroomOverviewInfoSheet.editDateTimeButtonKey,
+          active: false,
+        );
 
         await tester.pumpWidget(
           UncontrolledProviderScope(
@@ -240,7 +251,9 @@ void main() {
                         onClose: () {},
                       ),
                       FilmRollModeControls(
-                          studioState: state, controller: ctrl),
+                        studioState: state,
+                        controller: ctrl,
+                      ),
                       SizedBox(
                         height: _samplePanelHeight,
                         child: FilmRollContactSheet(
@@ -270,12 +283,12 @@ void main() {
 
         for (final t in const <Type>[
           DarkroomTrashSheet,
-          FilmRollModeControls
+          FilmRollModeControls,
         ]) {
           expect(
-              find.descendant(
-                  of: find.byType(t), matching: find.byType(Divider)),
-              findsNothing);
+            find.descendant(of: find.byType(t), matching: find.byType(Divider)),
+            findsNothing,
+          );
         }
         final trashedId = state.trashedRollItems.first.id;
         for (final key in <Key>[
@@ -291,34 +304,41 @@ void main() {
           DarkroomTrashSheet.restoreAllButtonKey,
           FilmicDarkroomKeys.trashRestoreItem(trashedId),
         ]) {
-          expect(_iconIn<RestoreFromTrashVectorIcon>(tester, key).color,
-              equals(FilmicColors.seleniumSecondary));
+          expect(
+            _iconIn<RestoreFromTrashVectorIcon>(tester, key).color,
+            equals(FilmicColors.seleniumSecondary),
+          );
         }
         for (final key in <Key>[
           DarkroomTrashSheet.emptyAllButtonKey,
           FilmicDarkroomKeys.trashDeletePermanentlyItem(trashedId),
         ]) {
-          expect(_iconIn<TrashCanVectorIcon>(tester, key).color,
-              equals(FilmicColors.safelightRedAccent));
+          expect(
+            _iconIn<TrashCanVectorIcon>(tester, key).color,
+            equals(FilmicColors.safelightRedAccent),
+          );
         }
         final railBox = tester.widget<Container>(
           find
               .descendant(
-                  of: find.byType(FilmRollContactSheet),
-                  matching: find.byType(Container))
+                of: find.byType(FilmRollContactSheet),
+                matching: find.byType(Container),
+              )
               .first,
         );
         expect((railBox.decoration as BoxDecoration?)?.border, isNull);
         expect(
           find.descendant(
-              of: find.byType(DarkroomEmptyRollState),
-              matching: find.byType(OutlinedButton)),
+            of: find.byType(DarkroomEmptyRollState),
+            matching: find.byType(OutlinedButton),
+          ),
           findsNothing,
         );
         expect(
           _iconIn<TrashCanVectorIcon>(
-                  tester, DarkroomEmptyRollState.openTrashButtonKey)
-              .color,
+            tester,
+            DarkroomEmptyRollState.openTrashButtonKey,
+          ).color,
           equals(FilmicColors.seleniumSecondary),
         );
         await tester.pump(_postSettleFlush);
@@ -332,8 +352,9 @@ void main() {
         final container = await _seedRoll(tester);
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
         final baseState = container.read(filmicStudioControllerProvider);
-        final editedPhoto =
-            baseState.capturedRoll.first.copyWith(hasUnsavedEdits: true);
+        final editedPhoto = baseState.capturedRoll.first.copyWith(
+          hasUnsavedEdits: true,
+        );
         final undoState = baseState.copyWith(
           capturedRoll: <CapturedFrameRecord>[editedPhoto],
           quickUndoStackLabel: 'Undo Edit',
@@ -344,16 +365,27 @@ void main() {
           capturedAt: editedPhoto.capturedAt ?? DateTime.utc(_sampleYear),
         );
 
-        await tester.pumpWidget(_barHost(container, undoState, ctrl, selection,
-            info: false, roll: false));
+        await tester.pumpWidget(
+          _barHost(
+            container,
+            undoState,
+            ctrl,
+            selection,
+            info: false,
+            roll: false,
+          ),
+        );
         await tester.pump(_settleStep);
 
         _expectNoBorders(
-            tester, find.byKey(FilmicWidgetKeys.workspaceNavViewfinder));
+          tester,
+          find.byKey(FilmicWidgetKeys.workspaceNavViewfinder),
+        );
         expect(
           _iconIn<BackChevronVectorIcon>(
-                  tester, FilmicWidgetKeys.workspaceNavViewfinder)
-              .color,
+            tester,
+            FilmicWidgetKeys.workspaceNavViewfinder,
+          ).color,
           equals(FilmicColors.seleniumSecondary),
         );
         for (final key in const <Key>[
@@ -369,12 +401,15 @@ void main() {
         }
         expect(
           _iconIn<HistoryArrowVectorIcon>(
-                  tester, FilmicDarkroomKeys.darkroomUndoActionButton)
-              .color,
+            tester,
+            FilmicDarkroomKeys.darkroomUndoActionButton,
+          ).color,
           equals(FilmicColors.seleniumSecondary),
         );
         final saveIcon = _iconIn<SaveToLibraryVectorIcon>(
-            tester, FilmicDarkroomKeys.darkroomSaveToLibraryButton);
+          tester,
+          FilmicDarkroomKeys.darkroomSaveToLibraryButton,
+        );
         expect(saveIcon.isActive, isFalse);
         expect(saveIcon.color, equals(FilmicColors.seleniumSecondary));
 
@@ -389,24 +424,39 @@ void main() {
             character: FilmRollCharacterConfig(),
           ),
         );
-        await tester.pumpWidget(_barHost(
-            container, loadedState, ctrl, selection,
-            info: true, roll: true));
+        await tester.pumpWidget(
+          _barHost(
+            container,
+            loadedState,
+            ctrl,
+            selection,
+            info: true,
+            roll: true,
+          ),
+        );
         await tester.pump(_settleStep);
-        _expectPill(tester, FilmicDarkroomKeys.darkroomToggleInfoButton,
-            active: true);
-        _expectPill(tester, FilmicDarkroomKeys.darkroomToggleRollControlsButton,
-            active: true);
+        _expectPill(
+          tester,
+          FilmicDarkroomKeys.darkroomToggleInfoButton,
+          active: true,
+        );
+        _expectPill(
+          tester,
+          FilmicDarkroomKeys.darkroomToggleRollControlsButton,
+          active: true,
+        );
         expect(
           _iconIn<ExifInfoVectorIcon>(
-                  tester, FilmicDarkroomKeys.darkroomToggleInfoButton)
-              .color,
+            tester,
+            FilmicDarkroomKeys.darkroomToggleInfoButton,
+          ).color,
           equals(FilmicColors.silverHalidePrimary),
         );
         expect(
           _iconIn<FilmRollCanisterVectorIcon>(
-                  tester, FilmicDarkroomKeys.darkroomToggleRollControlsButton)
-              .color,
+            tester,
+            FilmicDarkroomKeys.darkroomToggleRollControlsButton,
+          ).color,
           equals(FilmicColors.silverHalidePrimary),
         );
 
@@ -427,13 +477,26 @@ void main() {
           stockId: FilmStockId.golden200,
           recipeSnapshot: baseState.activeRecipe,
         );
-        await tester.pumpWidget(_barHost(container, undoState, ctrl, logClip,
-            info: false, roll: false));
+        await tester.pumpWidget(
+          _barHost(
+            container,
+            undoState,
+            ctrl,
+            logClip,
+            info: false,
+            roll: false,
+          ),
+        );
         await tester.pump(_settleStep);
-        _expectPill(tester, FilmicDarkroomKeys.darkroomDevelopLogClipButton,
-            active: false);
+        _expectPill(
+          tester,
+          FilmicDarkroomKeys.darkroomDevelopLogClipButton,
+          active: false,
+        );
         final devIcon = _iconIn<RedevelopSparkVectorIcon>(
-            tester, FilmicDarkroomKeys.darkroomDevelopLogClipButton);
+          tester,
+          FilmicDarkroomKeys.darkroomDevelopLogClipButton,
+        );
         expect(devIcon.isActive, isFalse);
         expect(devIcon.color, equals(FilmicColors.seleniumSecondary));
         await tester.pump(_postSettleFlush);
@@ -449,18 +512,20 @@ void main() {
           ..writeAsBytesSync(Uint8List.fromList(_minimalFtypBoxBytes));
         final staged =
             await MediaMetadataScrubber.stageScrubbedVideoFileForShare(
-          sourcePath: srcFile.path,
-          displayFileName: r'../../escape/nested\clip.mp4',
-        );
+              sourcePath: srcFile.path,
+              displayFileName: r'../../escape/nested\clip.mp4',
+            );
         addTearDown(
-            () => MediaMetadataScrubber.deleteStagedShareFileQuietly(staged));
+          () => MediaMetadataScrubber.deleteStagedShareFileQuietly(staged),
+        );
         final stagedFile = File(staged);
         expect(stagedFile.existsSync(), isTrue);
         expect(
-            stagedFile.parent.path
-                .replaceAll(r'\', '/')
-                .endsWith('/filmic_share_staging'),
-            isTrue);
+          stagedFile.parent.path
+              .replaceAll(r'\', '/')
+              .endsWith('/filmic_share_staging'),
+          isTrue,
+        );
         expect(stagedFile.uri.pathSegments.last.endsWith('clip.mp4'), isTrue);
       },
     );
@@ -549,7 +614,9 @@ void main() {
         final updatedState = container.read(filmicStudioControllerProvider);
         expect(updatedState.activeRecipe.name, equals(_draftRecipeName));
         expect(
-            updatedState.savedFilmicRecipes.length, equals(initialSavedCount));
+          updatedState.savedFilmicRecipes.length,
+          equals(initialSavedCount),
+        );
         expect(activeShelf, equals(FilmStockActiveShelf.saveRecipe));
 
         // Verify FilmStockCatalogPanel in full mode mounts the single shared FilmStockThumbDock.

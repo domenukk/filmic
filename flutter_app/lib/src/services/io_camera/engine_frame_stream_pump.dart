@@ -10,24 +10,16 @@ import '../hardware_camera_models.dart';
 /// when using the method channel fallback.
 final class EngineFrameStreamPump {
   EngineFrameStreamPump({
-    required MethodChannel channel,
-    required StreamController<CapturedRgbCameraFrame> previewFramesSink,
-    required Duration pollInterval,
-    required CapturedRgbCameraFrame Function(Map<Object?, Object?>) decodeFrame,
-    required void Function(CapturedRgbCameraFrame) onFramePolled,
-    Future<CapturedRgbCameraFrame?> Function()? pollDesktopFrame,
-    MethodChannel Function()? channelResolver,
-    Duration Function()? pollIntervalResolver,
-    void Function(Map<Object?, Object?>)? onRawFrameMapPolled,
-  })  : _channel = channel,
-        _channelResolver = channelResolver,
-        _previewFramesSink = previewFramesSink,
-        _pollInterval = pollInterval,
-        _pollIntervalResolver = pollIntervalResolver,
-        _decodeFrame = decodeFrame,
-        _onFramePolled = onFramePolled,
-        _onRawFrameMapPolled = onRawFrameMapPolled,
-        _pollDesktopFrame = pollDesktopFrame;
+    required this._channel,
+    required this._previewFramesSink,
+    required this._pollInterval,
+    required this._decodeFrame,
+    required this._onFramePolled,
+    this._pollDesktopFrame,
+    this._channelResolver,
+    this._pollIntervalResolver,
+    this._onRawFrameMapPolled,
+  });
 
   final MethodChannel _channel;
   final MethodChannel Function()? _channelResolver;
@@ -50,8 +42,9 @@ final class EngineFrameStreamPump {
   static const Duration textureIdlePollInterval = Duration(milliseconds: 1000);
   static const Duration _pollInvokeTimeout = Duration(milliseconds: 1200);
   static const Duration _emptyPollRetryInterval = Duration(milliseconds: 6);
-  static const Duration _switchFirstFrameRetryInterval =
-      Duration(milliseconds: 20);
+  static const Duration _switchFirstFrameRetryInterval = Duration(
+    milliseconds: 20,
+  );
   static const int _maxSwitchFirstFrameRetries = 30;
   static const int _throttledEmptyRetryDivisor = 2;
 
@@ -311,7 +304,8 @@ final class EngineFrameStreamPump {
             delay = _switchFirstFrameRetryInterval;
           } else if (effectivePollInterval > _emptyPollRetryInterval) {
             final halfInterval = Duration(
-              microseconds: effectivePollInterval.inMicroseconds ~/
+              microseconds:
+                  effectivePollInterval.inMicroseconds ~/
                   _throttledEmptyRetryDivisor,
             );
             delay = halfInterval > _emptyPollRetryInterval
@@ -340,7 +334,8 @@ final class EngineFrameStreamPump {
     } finally {
       _isActive = false;
       final canPoll = usesNativeChannel || _pollDesktopFrame != null;
-      final shouldRestart = (_needsReschedule ||
+      final shouldRestart =
+          (_needsReschedule ||
               (generation == _pumpGeneration &&
                   _previewFramesSink.hasListener)) &&
           canPoll &&
@@ -391,18 +386,18 @@ final class EngineFrameStreamPump {
             };
       final frameMap = await activeChannel
           .invokeMethod<Object?>(
-        HardwareCameraMethod.pollPreviewFrame.wire,
-        pollArgs,
-      )
+            HardwareCameraMethod.pollPreviewFrame.wire,
+            pollArgs,
+          )
           .timeout(
-        _pollInvokeTimeout,
-        onTimeout: () {
-          debugPrint(
-            'EngineFrameStreamPump: pollPreviewFrame timed out after ${_pollInvokeTimeout.inMilliseconds}ms',
+            _pollInvokeTimeout,
+            onTimeout: () {
+              debugPrint(
+                'EngineFrameStreamPump: pollPreviewFrame timed out after ${_pollInvokeTimeout.inMilliseconds}ms',
+              );
+              return null;
+            },
           );
-          return null;
-        },
-      );
       if (generation != _pumpGeneration || !isStreaming()) {
         return false;
       }

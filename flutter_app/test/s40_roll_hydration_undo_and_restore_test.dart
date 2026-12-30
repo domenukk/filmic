@@ -179,18 +179,21 @@ void main() {
         final container = createTestContainer(locations: locations);
         await selectCalibrationBench(container);
         await _awaitCondition(
-          () => container.read(filmicStudioControllerProvider).rollRestore
-              is RollRestored,
+          () =>
+              container.read(filmicStudioControllerProvider).rollRestore
+                  is RollRestored,
         );
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
         FilmicStudioState state() =>
             container.read(filmicStudioControllerProvider);
 
         // Oldest two frames (#17 and #18 from newest) start unhydrated on cold restore.
-        final idx1 =
-            state().capturedRoll.indexWhere((f) => f.id == _firstFrameId);
-        final idx2 =
-            state().capturedRoll.indexWhere((f) => f.id == _secondFrameId);
+        final idx1 = state().capturedRoll.indexWhere(
+          (f) => f.id == _firstFrameId,
+        );
+        final idx2 = state().capturedRoll.indexWhere(
+          (f) => f.id == _secondFrameId,
+        );
         expect(state().capturedRoll[idx1].hasLoadedPreview, isFalse);
         expect(state().capturedRoll[idx2].hasLoadedPreview, isFalse);
 
@@ -200,36 +203,33 @@ void main() {
           ..selectCapturedFrame(idx1)
           ..openSelectedPhotoInFilmLab();
         await _awaitCondition(
-          () => state()
-              .capturedRoll
+          () => state().capturedRoll
               .firstWhere((f) => f.id == _firstFrameId)
               .hasLoadedPreview,
         );
         expect(state().selectedCapture?.hasLoadedPreview, isTrue);
 
         ctrl.updateRecipe(
-          state()
-              .activeRecipe
-              .copyWith(exposureCompensation: _editedExposureEv),
+          state().activeRecipe.copyWith(
+            exposureCompensation: _editedExposureEv,
+          ),
         );
         ctrl.revertPhotoEdit();
         expect(
-          state()
-              .capturedRoll
+          state().capturedRoll
               .firstWhere((f) => f.id == _firstFrameId)
               .hasLoadedPreview,
           isTrue,
         );
 
         ctrl.updateRecipe(
-          state()
-              .activeRecipe
-              .copyWith(exposureCompensation: _editedExposureEv),
+          state().activeRecipe.copyWith(
+            exposureCompensation: _editedExposureEv,
+          ),
         );
         ctrl.finishPhotoEdit(keepChanges: false);
         expect(
-          state()
-              .capturedRoll
+          state().capturedRoll
               .firstWhere((f) => f.id == _firstFrameId)
               .hasLoadedPreview,
           isTrue,
@@ -237,8 +237,7 @@ void main() {
 
         // 2. Editing an unhydrated #17+ frame pushes Quick Undo, and undoing hydrates its snapshot.
         expect(
-          state()
-              .capturedRoll
+          state().capturedRoll
               .firstWhere((f) => f.id == _secondFrameId)
               .hasLoadedPreview,
           isFalse,
@@ -255,13 +254,13 @@ void main() {
         );
         await ctrl.undoLastQuickAction();
         await _awaitCondition(
-          () => state()
-              .capturedRoll
+          () => state().capturedRoll
               .firstWhere((f) => f.id == _secondFrameId)
               .hasLoadedPreview,
         );
-        final undoneSecond =
-            state().capturedRoll.firstWhere((f) => f.id == _secondFrameId);
+        final undoneSecond = state().capturedRoll.firstWhere(
+          (f) => f.id == _secondFrameId,
+        );
         expect(undoneSecond.stockPreset.id, FilmStockId.chrome64);
         expect(undoneSecond.hasLoadedPreview, isTrue);
 
@@ -345,8 +344,9 @@ void main() {
           container = createTestContainer(locations: locations);
           await selectCalibrationBench(container);
           await _awaitCondition(
-            () => container.read(filmicStudioControllerProvider).rollRestore
-                is RollRestored,
+            () =>
+                container.read(filmicStudioControllerProvider).rollRestore
+                    is RollRestored,
           );
         });
 
@@ -360,12 +360,13 @@ void main() {
         );
         late final Object resizedCacheKey;
         await tester.runAsync(() async {
-          resizedCacheKey =
-              await resizedProvider.obtainKey(ImageConfiguration.empty);
+          resizedCacheKey = await resizedProvider.obtainKey(
+            ImageConfiguration.empty,
+          );
           final c1 = Completer<void>();
           final s1 = memProvider.resolve(ImageConfiguration.empty);
           late final ImageStreamListener l1;
-          l1 = ImageStreamListener((_, __) {
+          l1 = ImageStreamListener((_, _) {
             s1.removeListener(l1);
             if (!c1.isCompleted) c1.complete();
           });
@@ -375,7 +376,7 @@ void main() {
           final c2 = Completer<void>();
           final s2 = resizedProvider.resolve(ImageConfiguration.empty);
           late final ImageStreamListener l2;
-          l2 = ImageStreamListener((_, __) {
+          l2 = ImageStreamListener((_, _) {
             s2.removeListener(l2);
             if (!c2.isCompleted) c2.complete();
           });
@@ -392,7 +393,7 @@ void main() {
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
         final oldestIdx =
             container.read(filmicStudioControllerProvider).capturedRoll.length -
-                1;
+            1;
         ctrl
           ..selectWorkspace(WorkspaceTab.darkroom)
           ..selectCapturedFrame(oldestIdx);
@@ -427,254 +428,270 @@ void main() {
   });
 
   group(
-      'S40.2 Batch Prune Partial-Trash Survival, Crash-Safe Restore & Library Safety',
-      () {
-    test(
-      'partial permanent Trash deletion after pruneAllRollRawNegatives preserves surviving .pruned.dng files and Quick Undo restores surviving RAW negatives',
-      () async {
-        final locations = createTestStorageLocations();
-        final blobs = openCaptureRollBlobs(locations);
-        final container = createTestContainer(locations: locations);
-        await selectCalibrationBench(container);
-        final ctrl = container.read(filmicStudioControllerProvider.notifier);
-        FilmicStudioState state() =>
-            container.read(filmicStudioControllerProvider);
+    'S40.2 Batch Prune Partial-Trash Survival, Crash-Safe Restore & Library Safety',
+    () {
+      test(
+        'partial permanent Trash deletion after pruneAllRollRawNegatives preserves surviving .pruned.dng files and Quick Undo restores surviving RAW negatives',
+        () async {
+          final locations = createTestStorageLocations();
+          final blobs = openCaptureRollBlobs(locations);
+          final container = createTestContainer(locations: locations);
+          await selectCalibrationBench(container);
+          final ctrl = container.read(filmicStudioControllerProvider.notifier);
+          FilmicStudioState state() =>
+              container.read(filmicStudioControllerProvider);
 
-        await captureBenchFrame(container, CaptureMode.singleRawDng);
-        await captureBenchFrame(container, CaptureMode.singleRawDng);
-        await captureBenchFrame(container, CaptureMode.singleRawDng);
-        await ctrl.waitForPendingCaptureFlushes();
+          await captureBenchFrame(container, CaptureMode.singleRawDng);
+          await captureBenchFrame(container, CaptureMode.singleRawDng);
+          await captureBenchFrame(container, CaptureMode.singleRawDng);
+          await ctrl.waitForPendingCaptureFlushes();
 
-        expect(await ctrl.pruneAllRollRawNegatives(), 3);
-        expect(state().quickUndoBanner?.actionKind,
-            QuickUndoActionKind.pruneAllRaws);
+          expect(await ctrl.pruneAllRollRawNegatives(), 3);
+          expect(
+            state().quickUndoBanner?.actionKind,
+            QuickUndoActionKind.pruneAllRaws,
+          );
 
-        // Trash and permanently delete ONLY FRM-0002; FRM-0001 and FRM-0003 must keep .pruned.dng!
-        await ctrl.trashPhotoById(_secondFrameId);
-        await ctrl.permanentlyDeleteTrashedItem(_secondFrameId);
-        await Future<void>.delayed(_pollStep);
+          // Trash and permanently delete ONLY FRM-0002; FRM-0001 and FRM-0003 must keep .pruned.dng!
+          await ctrl.trashPhotoById(_secondFrameId);
+          await ctrl.permanentlyDeleteTrashedItem(_secondFrameId);
+          await Future<void>.delayed(_pollStep);
 
-        expect(
-          await blobs.exists(
-            CaptureRollPayloadIo.prunedNegativeBlobKey(_secondFrameId),
-          ),
-          isFalse,
-        );
-        expect(
-          await blobs.exists(
-            CaptureRollPayloadIo.prunedNegativeBlobKey(_firstFrameId),
-          ),
-          isTrue,
-        );
-        expect(
-          await blobs.exists(
-            CaptureRollPayloadIo.prunedNegativeBlobKey(_thirdFrameId),
-          ),
-          isTrue,
-        );
-        expect(state().canQuickUndo, isTrue);
-
-        // Undo batch prune: surviving FRM-0001 and FRM-0003 recover their 16-bit RAW negatives!
-        await ctrl.undoLastQuickAction();
-        final restoredIds = state()
-            .capturedRoll
-            .where((f) => f.developed.hasNegative && f.rawMetadata != null)
-            .map((f) => f.id)
-            .toSet();
-        expect(restoredIds, equals(<String>{_firstFrameId, _thirdFrameId}));
-        expect(
-          await blobs
-              .exists(CaptureRollPayloadIo.negativeBlobKey(_firstFrameId)),
-          isTrue,
-        );
-        expect(
-          await blobs
-              .exists(CaptureRollPayloadIo.negativeBlobKey(_thirdFrameId)),
-          isTrue,
-        );
-      },
-    );
-
-    test(
-      'restorePrunedFrameNegatives commits roll_index.json before moving .pruned.dng, auto-heals interrupted restore, and serializes load() behind _activeWriteTail',
-      () async {
-        final locations = createTestStorageLocations();
-        final spyBlobs = _OrderedMutationSpyBlobs(
-          openCaptureRollBlobs(locations),
-        );
-        const bridge = FilmicBridgeService();
-        final store = CaptureRollStore(blobs: spyBlobs, bridge: bridge);
-        final container = createTestContainer(
-          locations: locations,
-          extraOverrides: <Override>[
-            captureRollStoreProvider.overrideWithValue(store),
-          ],
-        );
-        await selectCalibrationBench(container);
-        final ctrl = container.read(filmicStudioControllerProvider.notifier);
-
-        await captureBenchFrame(container, CaptureMode.singleRawDng);
-        await ctrl.waitForPendingCaptureFlushes();
-        final prePruneSnapshot =
-            container.read(filmicStudioControllerProvider).capturedRoll.single;
-
-        await store
-            .softPruneFrameNegatives(<CapturedFrameRecord>[prePruneSnapshot]);
-        spyBlobs.mutationLog.clear();
-
-        // 1. Normal restore: roll_index.json write MUST precede negative.pruned.dng -> negative.dng move and manifest write.
-        final restored = await store.restorePrunedFrameNegatives(
-          <CapturedFrameRecord>[prePruneSnapshot],
-        );
-        expect(restored, hasLength(1));
-        final indexWritePos = spyBlobs.mutationLog
-            .indexOf('write:${StorageConstants.rollIndexFileName}');
-        final movePos = spyBlobs.mutationLog.indexOf(
-          'move:${CaptureRollPayloadIo.prunedNegativeBlobKey(_firstFrameId)}->${CaptureRollPayloadIo.negativeBlobKey(_firstFrameId)}',
-        );
-        final manifestPos = spyBlobs.mutationLog.indexOf(
-          'write:$_firstFrameId/${StorageConstants.rollManifestFileName}',
-        );
-        expect(indexWritePos, greaterThanOrEqualTo(0));
-        expect(movePos, greaterThan(indexWritePos));
-        expect(manifestPos, greaterThan(movePos));
-
-        // 2. Crash right after roll_index.json write (before move): cold-boot load() auto-heals .pruned.dng -> negative.dng!
-        await store
-            .softPruneFrameNegatives(<CapturedFrameRecord>[prePruneSnapshot]);
-        spyBlobs.failMoveAfterNextIndexWrite = true;
-        await expectLater(
-          store.restorePrunedFrameNegatives(
-              <CapturedFrameRecord>[prePruneSnapshot]),
-          throwsA(isA<StateError>()),
-        );
-        expect(
-          await spyBlobs.exists(
-            CaptureRollPayloadIo.prunedNegativeBlobKey(_firstFrameId),
-          ),
-          isTrue,
-        );
-        final crashRecovered = await CaptureRollStore(
-          blobs: openCaptureRollBlobs(locations),
-          bridge: bridge,
-        ).load();
-        expect(crashRecovered.damaged, isEmpty);
-        expect(crashRecovered.frames.single.developed.hasNegative, isTrue);
-
-        // 3. load() awaits in-flight _activeWriteTail before clearing _entries or reading roll_index.json.
-        final preset = bridge.presetForStock(FilmStockId.chrome64);
-        final dev = _buildFixtureDeveloped(bridge, preset);
-        final secondRecord = CapturedFrameRecord(
-          id: _secondFrameId,
-          timestampIso: _frameTimestampLabel,
-          captureMode: CaptureMode.singleFilmJpeg,
-          stockPreset: preset,
-          recipeSnapshot: preset.recipe,
-          baseRecipeSnapshot: preset.recipe,
-          developed: DevelopedFrameSummary.of(dev),
-          shutterSpeedS: AppConstants.defaultShutterSpeedS,
-          focusDistanceM: AppConstants.defaultFocusDistanceM,
-          lensFocalMm: _fixtureFocalMm,
-          savedJpegLibraryUri: _macPersistedJpegPath,
-          savedPhotosLibraryUri: _macPersistedPhotosUri,
-          capturedAt: DateTime.utc(2026, 11, 12, 15, 0, 0),
-        );
-        final gate = Completer<void>();
-        final entered = Completer<void>();
-        spyBlobs
-          ..writeIndexGate = gate
-          ..enteredIndexWrite = entered;
-        final inFlightPersist = store.persist(secondRecord, dev);
-        await entered.future;
-        var loadFinished = false;
-        final concurrentLoad = store.load().then((r) {
-          loadFinished = true;
-          return r;
-        });
-        await Future<void>.delayed(_pollStep);
-        expect(loadFinished, isFalse);
-        spyBlobs.writeIndexGate = null;
-        gate.complete();
-        await inFlightPersist;
-        final serializedRoll = await concurrentLoad;
-        expect(serializedRoll.damaged, isEmpty);
-        final restoredSecond =
-            serializedRoll.frames.firstWhere((f) => f.id == _secondFrameId);
-        expect(restoredSecond.savedPhotosLibraryUri,
-            equals(_macPersistedPhotosUri));
-      },
-    );
-
-    test(
-      'iOS JPEG-only re-save omits replaceJpegUri when savedDngLibraryUri shares the combined PhotoKit PHAsset',
-      () async {
-        const channel = MethodChannel(_iosMockChannelName);
-        final saveArgsLog = <Map<Object?, Object?>>[];
-        var callIndex = 0;
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(channel, (call) async {
-          if (call.method == HardwareCameraMethod.saveToSystemLibrary.wire) {
-            final args = call.arguments as Map<Object?, Object?>;
-            saveArgsLog.add(args);
-            callIndex += 1;
-            if (callIndex == 1) {
-              return <String, Object?>{
-                HardwareCameraKey.saved: true,
-                HardwareCameraKey.savedPhotosUri: _iosCombinedAssetUri,
-                HardwareCameraKey.savedJpegUri: _iosCombinedAssetUri,
-                HardwareCameraKey.savedDngUri: _iosCombinedAssetUri,
-              };
-            }
-            return <String, Object?>{
-              HardwareCameraKey.saved: true,
-              HardwareCameraKey.savedPhotosUri: _iosReplacedJpegUri,
-              HardwareCameraKey.savedJpegUri: _iosReplacedJpegUri,
-            };
-          }
-          return true;
-        });
-        addTearDown(
-          () => TestDefaultBinaryMessengerBinding
-              .instance.defaultBinaryMessenger
-              .setMockMethodCallHandler(channel, null),
-        );
-
-        final locations = createTestStorageLocations();
-        final container = createTestContainer(
-          locations: locations,
-          includeDefaultPhotoLibrary: false,
-          extraOverrides: <Override>[
-            systemPhotoLibraryServiceProvider.overrideWithValue(
-              SystemPhotoLibraryService(
-                platformOverride: HostCameraPlatform.ios,
-                controlChannelOverride: channel,
-              ),
+          expect(
+            await blobs.exists(
+              CaptureRollPayloadIo.prunedNegativeBlobKey(_secondFrameId),
             ),
-          ],
-        );
-        await selectCalibrationBench(container);
-        final ctrl = container.read(filmicStudioControllerProvider.notifier);
+            isFalse,
+          );
+          expect(
+            await blobs.exists(
+              CaptureRollPayloadIo.prunedNegativeBlobKey(_firstFrameId),
+            ),
+            isTrue,
+          );
+          expect(
+            await blobs.exists(
+              CaptureRollPayloadIo.prunedNegativeBlobKey(_thirdFrameId),
+            ),
+            isTrue,
+          );
+          expect(state().canQuickUndo, isTrue);
 
-        await captureBenchFrame(container, CaptureMode.singleRawDng);
-        await ctrl.waitForPendingCaptureFlushes();
-        await Future<void>.delayed(_pollStep);
-        expect(saveArgsLog, hasLength(1));
+          // Undo batch prune: surviving FRM-0001 and FRM-0003 recover their 16-bit RAW negatives!
+          await ctrl.undoLastQuickAction();
+          final restoredIds = state().capturedRoll
+              .where((f) => f.developed.hasNegative && f.rawMetadata != null)
+              .map((f) => f.id)
+              .toSet();
+          expect(restoredIds, equals(<String>{_firstFrameId, _thirdFrameId}));
+          expect(
+            await blobs.exists(
+              CaptureRollPayloadIo.negativeBlobKey(_firstFrameId),
+            ),
+            isTrue,
+          );
+          expect(
+            await blobs.exists(
+              CaptureRollPayloadIo.negativeBlobKey(_thirdFrameId),
+            ),
+            isTrue,
+          );
+        },
+      );
 
-        // Prune internal RAW negative; external DNG lives inside _iosCombinedAssetUri in Apple Photos!
-        expect(await ctrl.pruneSelectedCaptureRawNegative(), isTrue);
+      test(
+        'restorePrunedFrameNegatives commits roll_index.json before moving .pruned.dng, auto-heals interrupted restore, and serializes load() behind _activeWriteTail',
+        () async {
+          final locations = createTestStorageLocations();
+          final spyBlobs = _OrderedMutationSpyBlobs(
+            openCaptureRollBlobs(locations),
+          );
+          const bridge = FilmicBridgeService();
+          final store = CaptureRollStore(blobs: spyBlobs, bridge: bridge);
+          final container = createTestContainer(
+            locations: locations,
+            extraOverrides: <Override>[
+              captureRollStoreProvider.overrideWithValue(store),
+            ],
+          );
+          await selectCalibrationBench(container);
+          final ctrl = container.read(filmicStudioControllerProvider.notifier);
 
-        // Re-save edited JPEG: must NOT pass replaceJpegUri (which would delete _iosCombinedAssetUri)!
-        await ctrl.saveSelectedCaptureToLibrary();
-        expect(saveArgsLog, hasLength(2));
-        expect(saveArgsLog[1][HardwareCameraArg.replaceJpegUri], isNull);
-        expect(saveArgsLog[1][HardwareCameraArg.dngPath], isNull);
+          await captureBenchFrame(container, CaptureMode.singleRawDng);
+          await ctrl.waitForPendingCaptureFlushes();
+          final prePruneSnapshot = container
+              .read(filmicStudioControllerProvider)
+              .capturedRoll
+              .single;
 
-        // External DNG URI stays preserved on the record while JPEG URI points to the new asset.
-        final afterSave =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
-        expect(afterSave.savedDngLibraryUri, equals(_iosCombinedAssetUri));
-        expect(afterSave.savedJpegLibraryUri, equals(_iosReplacedJpegUri));
-      },
-    );
-  });
+          await store.softPruneFrameNegatives(<CapturedFrameRecord>[
+            prePruneSnapshot,
+          ]);
+          spyBlobs.mutationLog.clear();
+
+          // 1. Normal restore: roll_index.json write MUST precede negative.pruned.dng -> negative.dng move and manifest write.
+          final restored = await store.restorePrunedFrameNegatives(
+            <CapturedFrameRecord>[prePruneSnapshot],
+          );
+          expect(restored, hasLength(1));
+          final indexWritePos = spyBlobs.mutationLog.indexOf(
+            'write:${StorageConstants.rollIndexFileName}',
+          );
+          final movePos = spyBlobs.mutationLog.indexOf(
+            'move:${CaptureRollPayloadIo.prunedNegativeBlobKey(_firstFrameId)}->${CaptureRollPayloadIo.negativeBlobKey(_firstFrameId)}',
+          );
+          final manifestPos = spyBlobs.mutationLog.indexOf(
+            'write:$_firstFrameId/${StorageConstants.rollManifestFileName}',
+          );
+          expect(indexWritePos, greaterThanOrEqualTo(0));
+          expect(movePos, greaterThan(indexWritePos));
+          expect(manifestPos, greaterThan(movePos));
+
+          // 2. Crash right after roll_index.json write (before move): cold-boot load() auto-heals .pruned.dng -> negative.dng!
+          await store.softPruneFrameNegatives(<CapturedFrameRecord>[
+            prePruneSnapshot,
+          ]);
+          spyBlobs.failMoveAfterNextIndexWrite = true;
+          await expectLater(
+            store.restorePrunedFrameNegatives(<CapturedFrameRecord>[
+              prePruneSnapshot,
+            ]),
+            throwsA(isA<StateError>()),
+          );
+          expect(
+            await spyBlobs.exists(
+              CaptureRollPayloadIo.prunedNegativeBlobKey(_firstFrameId),
+            ),
+            isTrue,
+          );
+          final crashRecovered = await CaptureRollStore(
+            blobs: openCaptureRollBlobs(locations),
+            bridge: bridge,
+          ).load();
+          expect(crashRecovered.damaged, isEmpty);
+          expect(crashRecovered.frames.single.developed.hasNegative, isTrue);
+
+          // 3. load() awaits in-flight _activeWriteTail before clearing _entries or reading roll_index.json.
+          final preset = bridge.presetForStock(FilmStockId.chrome64);
+          final dev = _buildFixtureDeveloped(bridge, preset);
+          final secondRecord = CapturedFrameRecord(
+            id: _secondFrameId,
+            timestampIso: _frameTimestampLabel,
+            captureMode: CaptureMode.singleFilmJpeg,
+            stockPreset: preset,
+            recipeSnapshot: preset.recipe,
+            baseRecipeSnapshot: preset.recipe,
+            developed: DevelopedFrameSummary.of(dev),
+            shutterSpeedS: AppConstants.defaultShutterSpeedS,
+            focusDistanceM: AppConstants.defaultFocusDistanceM,
+            lensFocalMm: _fixtureFocalMm,
+            savedJpegLibraryUri: _macPersistedJpegPath,
+            savedPhotosLibraryUri: _macPersistedPhotosUri,
+            capturedAt: DateTime.utc(2026, 11, 12, 15, 0, 0),
+          );
+          final gate = Completer<void>();
+          final entered = Completer<void>();
+          spyBlobs
+            ..writeIndexGate = gate
+            ..enteredIndexWrite = entered;
+          final inFlightPersist = store.persist(secondRecord, dev);
+          await entered.future;
+          var loadFinished = false;
+          final concurrentLoad = store.load().then((r) {
+            loadFinished = true;
+            return r;
+          });
+          await Future<void>.delayed(_pollStep);
+          expect(loadFinished, isFalse);
+          spyBlobs.writeIndexGate = null;
+          gate.complete();
+          await inFlightPersist;
+          final serializedRoll = await concurrentLoad;
+          expect(serializedRoll.damaged, isEmpty);
+          final restoredSecond = serializedRoll.frames.firstWhere(
+            (f) => f.id == _secondFrameId,
+          );
+          expect(
+            restoredSecond.savedPhotosLibraryUri,
+            equals(_macPersistedPhotosUri),
+          );
+        },
+      );
+
+      test(
+        'iOS JPEG-only re-save omits replaceJpegUri when savedDngLibraryUri shares the combined PhotoKit PHAsset',
+        () async {
+          const channel = MethodChannel(_iosMockChannelName);
+          final saveArgsLog = <Map<Object?, Object?>>[];
+          var callIndex = 0;
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(channel, (call) async {
+                if (call.method ==
+                    HardwareCameraMethod.saveToSystemLibrary.wire) {
+                  final args = call.arguments as Map<Object?, Object?>;
+                  saveArgsLog.add(args);
+                  callIndex += 1;
+                  if (callIndex == 1) {
+                    return <String, Object?>{
+                      HardwareCameraKey.saved: true,
+                      HardwareCameraKey.savedPhotosUri: _iosCombinedAssetUri,
+                      HardwareCameraKey.savedJpegUri: _iosCombinedAssetUri,
+                      HardwareCameraKey.savedDngUri: _iosCombinedAssetUri,
+                    };
+                  }
+                  return <String, Object?>{
+                    HardwareCameraKey.saved: true,
+                    HardwareCameraKey.savedPhotosUri: _iosReplacedJpegUri,
+                    HardwareCameraKey.savedJpegUri: _iosReplacedJpegUri,
+                  };
+                }
+                return true;
+              });
+          addTearDown(
+            () => TestDefaultBinaryMessengerBinding
+                .instance
+                .defaultBinaryMessenger
+                .setMockMethodCallHandler(channel, null),
+          );
+
+          final locations = createTestStorageLocations();
+          final container = createTestContainer(
+            locations: locations,
+            includeDefaultPhotoLibrary: false,
+            extraOverrides: <Override>[
+              systemPhotoLibraryServiceProvider.overrideWithValue(
+                SystemPhotoLibraryService(
+                  platformOverride: HostCameraPlatform.ios,
+                  controlChannelOverride: channel,
+                ),
+              ),
+            ],
+          );
+          await selectCalibrationBench(container);
+          final ctrl = container.read(filmicStudioControllerProvider.notifier);
+
+          await captureBenchFrame(container, CaptureMode.singleRawDng);
+          await ctrl.waitForPendingCaptureFlushes();
+          await Future<void>.delayed(_pollStep);
+          expect(saveArgsLog, hasLength(1));
+
+          // Prune internal RAW negative; external DNG lives inside _iosCombinedAssetUri in Apple Photos!
+          expect(await ctrl.pruneSelectedCaptureRawNegative(), isTrue);
+
+          // Re-save edited JPEG: must NOT pass replaceJpegUri (which would delete _iosCombinedAssetUri)!
+          await ctrl.saveSelectedCaptureToLibrary();
+          expect(saveArgsLog, hasLength(2));
+          expect(saveArgsLog[1][HardwareCameraArg.replaceJpegUri], isNull);
+          expect(saveArgsLog[1][HardwareCameraArg.dngPath], isNull);
+
+          // External DNG URI stays preserved on the record while JPEG URI points to the new asset.
+          final afterSave = container
+              .read(filmicStudioControllerProvider)
+              .selectedCapture!;
+          expect(afterSave.savedDngLibraryUri, equals(_iosCombinedAssetUri));
+          expect(afterSave.savedJpegLibraryUri, equals(_iosReplacedJpegUri));
+        },
+      );
+    },
+  );
 }

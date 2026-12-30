@@ -63,8 +63,9 @@ class _VideoRecordingTracker {
 
 final Expando<_VideoRecordingTracker> _videoRecordingTracker =
     Expando<_VideoRecordingTracker>('videoRecordingTracker');
-final Expando<double> _shutterSpeedBeforeVideoMode =
-    Expando<double>('shutterSpeedBeforeVideoMode');
+final Expando<double> _shutterSpeedBeforeVideoMode = Expando<double>(
+  'shutterSpeedBeforeVideoMode',
+);
 
 extension FilmicStudioControllerVideoX on FilmicStudioController {
   /// Default cinema frame rate (fps) when entering `CaptureMode.video` (`S7`).
@@ -127,9 +128,9 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
       );
       final targetShutterS =
           prefs.proVideoShutterAngle.shutterSpeedSecondsFor(targetFps) ??
-              (_currentState.isAutoExposure
-                  ? 1.0 / shutterDenom
-                  : _currentState.shutterSpeedS);
+          (_currentState.isAutoExposure
+              ? 1.0 / shutterDenom
+              : _currentState.shutterSpeedS);
       final (nextRecipe, nextCurves, _) = _syncRecipeLogMode(
         logEnabled: _currentState.logRecordingEnabled,
       );
@@ -151,23 +152,26 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
     final wasVideoMode = _currentState.captureMode == CaptureMode.video;
     final restoredShutterSpeedS = wasVideoMode
         ? (_shutterSpeedBeforeVideoMode[this] ??
-            AppConstants.defaultShutterSpeedS)
+              AppConstants.defaultShutterSpeedS)
         : _currentState.shutterSpeedS;
     if (wasVideoMode) {
       _shutterSpeedBeforeVideoMode[this] = null;
     }
-    final (nextRecipe, nextCurves, needsLinearRestore) =
-        _syncRecipeLogMode(logEnabled: false);
+    final (nextRecipe, nextCurves, needsLinearRestore) = _syncRecipeLogMode(
+      logEnabled: false,
+    );
     final wasFlatView = _currentState.logFlatViewEnabled;
-    final nextPreferredSingle =
-        mode.isSingleShotPhoto ? mode : _currentState.preferredSinglePhotoMode;
+    final nextPreferredSingle = mode.isSingleShotPhoto
+        ? mode
+        : _currentState.preferredSinglePhotoMode;
     _setStateResyncingEditDocument(
       _currentState.copyWith(
         captureMode: mode,
         preferredSinglePhotoMode: nextPreferredSingle,
         shutterSpeedS: restoredShutterSpeedS,
-        recordingState:
-            wasRecording ? _currentState.recordingState : const RecordingIdle(),
+        recordingState: wasRecording
+            ? _currentState.recordingState
+            : const RecordingIdle(),
         logFlatViewEnabled: false,
         activeRecipe: nextRecipe,
         toneCurveSamples: nextCurves,
@@ -187,9 +191,7 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
   /// photo format (`JPEG + DNG` or `JPEG Only`).
   void returnToSinglePhotoMode() {
     final preferred = _currentState.preferredSinglePhotoMode;
-    setCaptureMode(
-      preferred.isSingleShotPhoto ? preferred : CaptureMode.photo,
-    );
+    setCaptureMode(preferred.isSingleShotPhoto ? preferred : CaptureMode.photo);
   }
 
   /// Updates the photographer's preferred single-shot photo format
@@ -236,7 +238,8 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
       return;
     }
     final inVideoMode = _currentState.captureMode == CaptureMode.video;
-    final wantsLog = inVideoMode &&
+    final wantsLog =
+        inVideoMode &&
         _currentState.canEnableLogRecording &&
         _currentState.logRecordingEnabled;
     final prefs = _currentState.proStudioPrefs;
@@ -248,9 +251,11 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
       fps: fps,
       inVideoMode: inVideoMode,
       videoStabilizationMode: inVideoMode ? prefs.videoStabilizationMode : null,
-      exposureTimeNs:
-          inVideoMode ? _resolveLockedVideoExposureTimeNs(fps) : null,
-      lock180ShutterAngle: inVideoMode &&
+      exposureTimeNs: inVideoMode
+          ? _resolveLockedVideoExposureTimeNs(fps)
+          : null,
+      lock180ShutterAngle:
+          inVideoMode &&
           prefs.proVideoShutterAngle == ProVideoShutterAngle.deg180,
     );
     if (changed) {
@@ -275,10 +280,12 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
       _currentState.copyWith(
         canEnableLogRecording: available,
         logSourceLabel: logSourceLabel,
-        logRecordingEnabled:
-            available ? _currentState.logRecordingEnabled : false,
-        logFlatViewEnabled:
-            available ? _currentState.logFlatViewEnabled : false,
+        logRecordingEnabled: available
+            ? _currentState.logRecordingEnabled
+            : false,
+        logFlatViewEnabled: available
+            ? _currentState.logFlatViewEnabled
+            : false,
       ),
     );
   }
@@ -308,8 +315,9 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
     _setStateResyncingEditDocument(
       _currentState.copyWith(
         logRecordingEnabled: nextEnabled,
-        logFlatViewEnabled:
-            nextEnabled ? _currentState.logFlatViewEnabled : false,
+        logFlatViewEnabled: nextEnabled
+            ? _currentState.logFlatViewEnabled
+            : false,
         activeRecipe: nextRecipe,
         toneCurveSamples: nextCurves,
       ),
@@ -354,9 +362,10 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
     final shutterDenom = _bridge.default180DegreeShutterDenominator(
       effectiveFps,
     );
-    final lockedAngleShutterS =
-        prefs.proVideoShutterAngle.shutterSpeedSecondsFor(effectiveFps);
-    final effectiveShutterS = lockedAngleShutterS ??
+    final lockedAngleShutterS = prefs.proVideoShutterAngle
+        .shutterSpeedSecondsFor(effectiveFps);
+    final effectiveShutterS =
+        lockedAngleShutterS ??
         (_currentState.isAutoExposure
             ? 1.0 / shutterDenom
             : _currentState.shutterSpeedS);
@@ -380,7 +389,8 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
     if (_currentState.gpsTaggingMode == GpsTaggingMode.on && !kIsWeb) {
       unawaited(refreshGpsLocation());
     }
-    final recordLog = _currentState.canEnableLogRecording &&
+    final recordLog =
+        _currentState.canEnableLogRecording &&
         _currentState.logRecordingEnabled;
     if (_currentState.feedSourceMode ==
             CameraFeedSourceMode.webOrDeviceCamera &&
@@ -487,7 +497,8 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
     try {
       final proAngle = _currentState.proStudioPrefs.proVideoShutterAngle;
       final exposureTimeNsOverride = _resolveLockedVideoExposureTimeNs(fps);
-      final captureGps = _currentState.gpsTaggingMode == GpsTaggingMode.on &&
+      final captureGps =
+          _currentState.gpsTaggingMode == GpsTaggingMode.on &&
               _currentState.gpsFixStatus == GpsFixStatus.locked
           ? _currentState.lastGpsCoordinates
           : null;
@@ -497,14 +508,16 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
           fps: VideoFrameRate.fromFps(fps),
           orientationDegrees: _currentState.captureOrientation.degrees,
           record10BitLog: recordLog,
-          logSource:
-              recordLog ? _resolveEffectiveLogSource() : HardwareLogSource.none,
+          logSource: recordLog
+              ? _resolveEffectiveLogSource()
+              : HardwareLogSource.none,
           recipeJson: _bridge.toJson(
             _currentState.effectiveLiveOrCaptureRecipe,
           ),
           gps: captureGps,
-          outputDirectory:
-              _ref.read(storageLocationsProvider).videoNegativesDir,
+          outputDirectory: _ref
+              .read(storageLocationsProvider)
+              .videoNegativesDir,
           flashMode: _currentState.effectiveFlashMode,
           exposureTimeNsOverride: exposureTimeNsOverride,
           lock180ShutterAngle: proAngle == ProVideoShutterAngle.deg180,
@@ -525,7 +538,8 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
           }
         }
       }
-      tracker.appleLogClip = recordLog &&
+      tracker.appleLogClip =
+          recordLog &&
           _resolveEffectiveLogSource() == HardwareLogSource.appleLog;
       tracker.audioMutedByPermission =
           _cameraService.lastRecordingAudioPermissionDenied;
@@ -569,10 +583,7 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
   }
 
   /// Advances the active recording timer and dropped-frame counter (`S7`).
-  void advanceRecordingElapsed(
-    Duration elapsed, {
-    int droppedFrames = 0,
-  }) {
+  void advanceRecordingElapsed(Duration elapsed, {int droppedFrames = 0}) {
     final tracker = _videoRecordingTracker[this];
     if (tracker != null) {
       tracker.hasExplicitElapsedOverride = true;
@@ -641,36 +652,33 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
     _videoRecordingTracker[this] = null;
     if (currentRec is RecordingArming) {
       tracker?.cancelledWhileArming = true;
-      _setState(
-        _currentState.copyWith(
-          recordingState: const RecordingIdle(),
-        ),
-      );
+      _setState(_currentState.copyWith(recordingState: const RecordingIdle()));
       return;
     }
 
     final initialDuration = _resolveInitialDuration(currentRec, tracker);
-    final recordedDroppedFrames =
-        currentRec is RecordingActive ? currentRec.droppedFrames : 0;
+    final recordedDroppedFrames = currentRec is RecordingActive
+        ? currentRec.droppedFrames
+        : 0;
 
     _setState(
-      _currentState.copyWith(
-        recordingState: const RecordingFinalizing(),
-      ),
+      _currentState.copyWith(recordingState: const RecordingFinalizing()),
     );
 
     final clipNumber = _captureCounter;
     _captureCounter += 1;
     final clipId = 'VID-${clipNumber.toString().padLeft(4, '0')}';
-    final recordLog = _currentState.canEnableLogRecording &&
+    final recordLog =
+        _currentState.canEnableLogRecording &&
         _currentState.logRecordingEnabled;
     final rollDir = _ref.read(storageLocationsProvider).rollDir;
 
     final trackerPosterBmp =
         tracker != null && tracker.recordedFrameBmps.isNotEmpty
-            ? tracker.recordedFrameBmps.last
-            : null;
-    final liveBmp = trackerPosterBmp ??
+        ? tracker.recordedFrameBmps.last
+        : null;
+    final liveBmp =
+        trackerPosterBmp ??
         (_currentState.logFlatViewEnabled
             ? _currentState.liveFrame?.ungradedBmpBytes
             : _currentState.liveFrame?.gradedBmpBytes);
@@ -709,9 +717,11 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
         liveBmp: liveBmp,
         initialDuration: initialDuration,
         initialDroppedFrames: recordedDroppedFrames,
-        fps: tracker?.targetFps ??
+        fps:
+            tracker?.targetFps ??
             _currentState.proStudioPrefs.proVideoFrameRate.fps,
-        orientationDegrees: tracker?.captureOrientationDegrees ??
+        orientationDegrees:
+            tracker?.captureOrientationDegrees ??
             _currentState.captureOrientation.degrees,
       );
       if (_session == null) {
@@ -753,10 +763,10 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
     );
     final relocatedVideoPath =
         await _adoptPurgeableFile(hwClip.videoFilePath, rollVideosDir) ??
-            hwClip.videoFilePath;
+        hwClip.videoFilePath;
     final relocatedXmpPath = hwClip.xmpSidecarPath != null
         ? (await _adoptPurgeableFile(hwClip.xmpSidecarPath, rollVideosDir) ??
-            hwClip.xmpSidecarPath)
+              hwClip.xmpSidecarPath)
         : null;
     var duration = initialDuration;
     if (hwClip.durationMs > 0 &&
@@ -767,8 +777,9 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
         ? hwClip.droppedFrames
         : initialDroppedFrames;
     final isLog = hwClip.is10BitLog;
-    final defaultXmp =
-        isLog ? joinPlatformStoragePath(rollDir, '$clipId.xmp') : null;
+    final defaultXmp = isLog
+        ? joinPlatformStoragePath(rollDir, '$clipId.xmp')
+        : null;
     return (
       width: hwClip.width,
       height: hwClip.height,
@@ -805,8 +816,9 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
       fps: fps,
       videoFilePath: joinPlatformStoragePath(rollDir, '$clipId.mp4'),
       fileStatus: VideoClipFileStatus.placeholder,
-      xmpSidecarPath:
-          recordLog ? joinPlatformStoragePath(rollDir, '$clipId.xmp') : null,
+      xmpSidecarPath: recordLog
+          ? joinPlatformStoragePath(rollDir, '$clipId.xmp')
+          : null,
       recordedDuration: initialDuration,
       recordedDroppedFrames: initialDroppedFrames,
       orientationDegrees: orientationDegrees,
@@ -826,8 +838,8 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
     final poster = clipData.posterBmpBytes;
     final recordedFrames =
         (tracker != null && tracker.recordedFrameBmps.isNotEmpty)
-            ? List<Uint8List>.unmodifiable(tracker.recordedFrameBmps)
-            : (poster.isNotEmpty ? <Uint8List>[poster] : const <Uint8List>[]);
+        ? List<Uint8List>.unmodifiable(tracker.recordedFrameBmps)
+        : (poster.isNotEmpty ? <Uint8List>[poster] : const <Uint8List>[]);
     final shutterInstant = _snapshotShutterInstant();
     final exportBasename = FmcMediaNaming.nextUniqueBasenameFromTimestamp(
       shutterInstant.timestamp,
@@ -841,8 +853,9 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
       fileStatus: clipData.fileStatus,
       xmpSidecarPath: clipData.xmpSidecarPath,
       posterBmpBytes: poster,
-      rawLogPosterBmpBytes:
-          clipData.is10BitLog && poster.isNotEmpty ? poster : null,
+      rawLogPosterBmpBytes: clipData.is10BitLog && poster.isNotEmpty
+          ? poster
+          : null,
       width: clipData.width,
       height: clipData.height,
       fps: clipData.fps,
@@ -861,8 +874,8 @@ extension FilmicStudioControllerVideoX on FilmicStudioController {
       exportBasename: exportBasename,
       pendingLibraryAutoSave:
           clipData.fileStatus == VideoClipFileStatus.recorded &&
-              !kIsWeb &&
-              !_currentState.filmRollSession.arePreviewsHidden,
+          !kIsWeb &&
+          !_currentState.filmRollSession.arePreviewsHidden,
       hasUnsavedEdits: kIsWeb,
     );
   }

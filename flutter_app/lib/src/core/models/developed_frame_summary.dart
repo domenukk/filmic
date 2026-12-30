@@ -19,8 +19,8 @@ final class DevelopedFrameSummary {
     required this.processingTimeMs,
     required this.developedSizeBytes,
     required this.negativeSizeBytes,
-    Uint8List? ungradedBmpBytes,
-  }) : _ungradedBmpBytes = ungradedBmpBytes;
+    this._ungradedBmpBytes,
+  });
 
   /// Summary of a freshly developed frame; the full buffers of [developed]
   /// are not retained.
@@ -59,8 +59,8 @@ final class DevelopedFrameSummary {
   /// Falls back to [previewBmpBytes] when no separate ungraded buffer is resident.
   Uint8List get ungradedBmpBytes =>
       (_ungradedBmpBytes != null && _ungradedBmpBytes.isNotEmpty)
-          ? _ungradedBmpBytes
-          : previewBmpBytes;
+      ? _ungradedBmpBytes
+      : previewBmpBytes;
 
   final FrameScopes scopes;
   final String executionBackend;
@@ -78,14 +78,14 @@ final class DevelopedFrameSummary {
   /// Returns a copy with [negativeSizeBytes] cleared (`null`) while preserving
   /// all developed dimensions, scopes, and resident preview buffers.
   DevelopedFrameSummary withoutNegative() => DevelopedFrameSummary(
-        width: width,
-        height: height,
-        previewBmpBytes: previewBmpBytes,
-        ungradedBmpBytes: _ungradedBmpBytes,
-        scopes: scopes,
-        executionBackend: executionBackend,
-        processingTimeMs: processingTimeMs,
-        developedSizeBytes: developedSizeBytes,
-        negativeSizeBytes: null,
-      );
+    width: width,
+    height: height,
+    previewBmpBytes: previewBmpBytes,
+    ungradedBmpBytes: _ungradedBmpBytes,
+    scopes: scopes,
+    executionBackend: executionBackend,
+    processingTimeMs: processingTimeMs,
+    developedSizeBytes: developedSizeBytes,
+    negativeSizeBytes: null,
+  );
 }

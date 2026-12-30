@@ -43,9 +43,7 @@ FilmLabConceptPreviewInput resolveFilmLabConceptPreviewSource({
   }
   for (final record in studioState.capturedRoll) {
     if (record.summary.hasInMemoryUngradedPreview) {
-      return FilmLabConceptPreviewInput(
-        bytes: record.summary.ungradedBmpBytes,
-      );
+      return FilmLabConceptPreviewInput(bytes: record.summary.ungradedBmpBytes);
     }
   }
   return const FilmLabConceptPreviewInput();
@@ -56,12 +54,11 @@ Uint8List? resolveFilmLabConceptPreviewSourceBytes({
   required FilmicStudioState studioState,
   required Uint8List? analysisSourceBytes,
   required bool analysisSourceAlreadyGraded,
-}) =>
-    resolveFilmLabConceptPreviewSource(
-      studioState: studioState,
-      analysisSourceBytes: analysisSourceBytes,
-      analysisSourceAlreadyGraded: analysisSourceAlreadyGraded,
-    ).bytes;
+}) => resolveFilmLabConceptPreviewSource(
+  studioState: studioState,
+  analysisSourceBytes: analysisSourceBytes,
+  analysisSourceAlreadyGraded: analysisSourceAlreadyGraded,
+).bytes;
 
 extension _FilmLabWorkspaceLayoutsX on _FilmLabWorkspaceState {
   (double defaultHeight, double expandedHeight) _computePortraitControlsBounds(
@@ -70,7 +67,8 @@ extension _FilmLabWorkspaceLayoutsX on _FilmLabWorkspaceState {
     double bottomSafeInset = 0.0,
     double extraFixedChromeHeight = 0.0,
   }) {
-    final fixedBarsHeight = LayoutConstants.filmLabSheetGrabberHeight +
+    final fixedBarsHeight =
+        LayoutConstants.filmLabSheetGrabberHeight +
         LayoutConstants.topTelemetryPlateHeight +
         LayoutConstants.filmLabSectionTabsHeight +
         LayoutConstants.fineHairlineThickness +
@@ -81,14 +79,17 @@ extension _FilmLabWorkspaceLayoutsX on _FilmLabWorkspaceState {
         : LayoutConstants.filmLabDefaultFallbackBodyHeight;
     const rawMinSheetHeight = LayoutConstants.filmLabStandardSheetMinHeight;
     const rawMaxSheetHeight = LayoutConstants.filmLabTallSheetMaxHeight;
-    final maxDefaultHeight =
-        rawMaxSheetHeight < bodyHeight ? rawMaxSheetHeight : bodyHeight;
+    final maxDefaultHeight = rawMaxSheetHeight < bodyHeight
+        ? rawMaxSheetHeight
+        : bodyHeight;
     final minSheetHeight = rawMinSheetHeight < maxDefaultHeight
         ? rawMinSheetHeight
         : maxDefaultHeight;
     final defaultHeight =
-        (bodyHeight * LayoutConstants.filmLabStandardSheetHeightFactor)
-            .clamp(minSheetHeight, maxDefaultHeight);
+        (bodyHeight * LayoutConstants.filmLabStandardSheetHeightFactor).clamp(
+          minSheetHeight,
+          maxDefaultHeight,
+        );
     // Keep a dedicated unobstructed live preview band above the expanded phone
     // sheet so users can always see their edits without covering the photo.
     final minPreviewReserve = math.max(
@@ -165,10 +166,10 @@ extension _FilmLabWorkspaceLayoutsX on _FilmLabWorkspaceState {
   }) {
     _lastFilmLabLoupeChromeHidden =
         DarkroomOneToOneLoupeOverlay.resolveLoupeChromeHidden(
-      isChromeHidden: _isChromeHidden,
-      expandStageWhenChromeHidden: false,
-      centerInAvailableBounds: centerPreviewInStage,
-    );
+          isChromeHidden: _isChromeHidden,
+          expandStageWhenChromeHidden: false,
+          centerInAvailableBounds: centerPreviewInStage,
+        );
     return LayoutBuilder(
       builder: (context, previewConstraints) {
         if (previewConstraints.maxWidth.isFinite &&
@@ -223,15 +224,17 @@ extension _FilmLabWorkspaceLayoutsX on _FilmLabWorkspaceState {
       onUpdateReframe: controller.setVideoReframe,
       onReframeGestureActiveChanged: controller.setVideoReframeGestureActive,
       onToggleKeyframe: controller.toggleVideoGradeKeyframeAtCurrentFrame,
-      isKeyframeAtCurrentFrame:
-          controller.hasVideoGradeKeyframeAtCurrentFrame(clip),
+      isKeyframeAtCurrentFrame: controller.hasVideoGradeKeyframeAtCurrentFrame(
+        clip,
+      ),
       activeKeyframeEasing: controller.activeVideoGradeKeyframeEasing(clip),
       onSelectKeyframeEasing:
           controller.setVideoGradeKeyframeEasingAtCurrentFrame,
       onToggleTrimStart: controller.toggleVideoTrimStartAtCurrentFrame,
       onToggleTrimEnd: controller.toggleVideoTrimEndAtCurrentFrame,
-      isTrimStartAtCurrentFrame:
-          controller.isVideoTrimStartAtCurrentFrame(clip),
+      isTrimStartAtCurrentFrame: controller.isVideoTrimStartAtCurrentFrame(
+        clip,
+      ),
       isTrimEndAtCurrentFrame: controller.isVideoTrimEndAtCurrentFrame(clip),
     );
   }
@@ -251,12 +254,14 @@ extension _FilmLabWorkspaceLayoutsX on _FilmLabWorkspaceState {
     final isOverlay = _sideDockOverlayMode;
     final isImmersive = _isChromeHidden || isOverlay;
     final hudClearance = isImmersive ? 0.0 : sideDockWidth + edgeSafeInset;
-    final activeOverlayInset =
-        (isOverlay && !_isChromeHidden) ? sideDockWidth + edgeSafeInset : 0.0;
+    final activeOverlayInset = (isOverlay && !_isChromeHidden)
+        ? sideDockWidth + edgeSafeInset
+        : 0.0;
     // Docked, the preview also stays clear of a cutout on the edge opposite
     // the dock (the Dynamic Island when the phone is turned the other way).
-    final farEdgeSafeInset =
-        isImmersive ? 0.0 : (isLeftDocked ? safeInsets.right : safeInsets.left);
+    final farEdgeSafeInset = isImmersive
+        ? 0.0
+        : (isLeftDocked ? safeInsets.right : safeInsets.left);
     final previewWidget = _buildPreviewConsumer(
       controller,
       sidewaysQuarterTurns: sidewaysQuarterTurns,
@@ -279,10 +284,7 @@ extension _FilmLabWorkspaceLayoutsX on _FilmLabWorkspaceState {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           const SizedBox(height: LayoutConstants.space8),
-          if (_buildDockedVideoTimelineIfActive(
-            studioState,
-            controller,
-          )
+          if (_buildDockedVideoTimelineIfActive(studioState, controller)
               case final Widget videoTimeline)
             videoTimeline,
           Expanded(
@@ -403,7 +405,8 @@ extension _FilmLabWorkspaceLayoutsX on _FilmLabWorkspaceState {
     required BoxConstraints studioConstraints,
     required int sidewaysQuarterTurns,
   }) {
-    final rawTotalHeight = studioConstraints.maxHeight.isFinite &&
+    final rawTotalHeight =
+        studioConstraints.maxHeight.isFinite &&
             studioConstraints.maxHeight > 0.0
         ? studioConstraints.maxHeight
         : MediaQuery.sizeOf(context).height;
@@ -418,8 +421,9 @@ extension _FilmLabWorkspaceLayoutsX on _FilmLabWorkspaceState {
       studioState,
       controller,
     );
-    final videoTimelineHeight =
-        dockedVideoTimeline != null ? LayoutConstants.minTouchTargetSize : 0.0;
+    final videoTimelineHeight = dockedVideoTimeline != null
+        ? LayoutConstants.minTouchTargetSize
+        : 0.0;
 
     return ValueListenableBuilder<bool>(
       valueListenable: videoMotionDrawerOpenNotifier,
@@ -435,7 +439,8 @@ extension _FilmLabWorkspaceLayoutsX on _FilmLabWorkspaceState {
           extraFixedChromeHeight: extraVideoChromeHeight,
         );
         _lastExpandTravelPx = math.max(1.0, expandedHeight - defaultHeight);
-        final fixedSheetChromeHeight = extraVideoChromeHeight +
+        final fixedSheetChromeHeight =
+            extraVideoChromeHeight +
             LayoutConstants.filmLabSheetGrabberHeight +
             LayoutConstants.fineHairlineThickness +
             LayoutConstants.topTelemetryPlateHeight +
@@ -448,11 +453,11 @@ extension _FilmLabWorkspaceLayoutsX on _FilmLabWorkspaceState {
         final controlsHeight = keyboardInset > 0.0
             ? math.min(defaultHeight, maxKeyboardBody)
             : (ui.lerpDouble(
-                  defaultHeight,
-                  expandedHeight,
-                  _sheetExpandFraction.clamp(0.0, 1.0),
-                ) ??
-                defaultHeight);
+                    defaultHeight,
+                    expandedHeight,
+                    _sheetExpandFraction.clamp(0.0, 1.0),
+                  ) ??
+                  defaultHeight);
         final effectiveTotalSheet = math.min(
           availableHeight,
           controlsHeight + fixedSheetChromeHeight,
@@ -466,10 +471,7 @@ extension _FilmLabWorkspaceLayoutsX on _FilmLabWorkspaceState {
             final previewTopInset = isSheetHidden ? 0.0 : safeInsets.top;
             final previewBottomInset = isSheetHidden
                 ? 0.0
-                : math.min(
-                    rawTotalHeight,
-                    effectiveTotalSheet + keyboardInset,
-                  );
+                : math.min(rawTotalHeight, effectiveTotalSheet + keyboardInset);
             final previewWidget = MediaQuery.removePadding(
               context: context,
               removeTop: !isSheetHidden,
@@ -596,11 +598,11 @@ extension _FilmLabWorkspaceLayoutsX on _FilmLabWorkspaceState {
     final latest = ref.read(filmicStudioControllerProvider);
     final effective =
         latest.isAutoExposure && !latest.filmLabGradesSelectedPhoto
-            ? updated.copyWith(
-                iso: latest.activeRecipe.iso,
-                exposureTimeNs: latest.activeRecipe.exposureTimeNs,
-              )
-            : updated;
+        ? updated.copyWith(
+            iso: latest.activeRecipe.iso,
+            exposureTimeNs: latest.activeRecipe.exposureTimeNs,
+          )
+        : updated;
     controller.updateRecipe(effective);
   }
 
@@ -662,8 +664,8 @@ extension _FilmLabWorkspaceLayoutsX on _FilmLabWorkspaceState {
     }
 
     final conceptPreviewWorker = ref.read(filmicCaptureWorkerProvider);
-    final conceptPreviewSource = conceptPreviewWorker
-            is PlatformExtendedCaptureWorker
+    final conceptPreviewSource =
+        conceptPreviewWorker is PlatformExtendedCaptureWorker
         ? FilmicConceptPreviewSource(
             worker: conceptPreviewWorker,
             resolveSourceBytes: () => resolveLatestConceptPreviewSource().bytes,
@@ -671,8 +673,8 @@ extension _FilmLabWorkspaceLayoutsX on _FilmLabWorkspaceState {
             // sideways-rotated stage, like the live preview itself.
             resolveSourceQuarterTurns: () =>
                 resolveLatestConceptPreviewSource().isLiveFrame
-                    ? -_sidewaysQuarterTurns
-                    : 0,
+                ? -_sidewaysQuarterTurns
+                : 0,
           )
         : null;
 
@@ -688,178 +690,184 @@ extension _FilmLabWorkspaceLayoutsX on _FilmLabWorkspaceState {
     } else {
       body = switch (studioState.activeFilmLabSection) {
         FilmLabSection.filmStocks => _buildStocksCatalog(
-            studioState,
-            controller,
-            displayMode: FilmStockCatalogDisplayMode.scrollableListOnly,
-          ),
+          studioState,
+          controller,
+          displayMode: FilmStockCatalogDisplayMode.scrollableListOnly,
+        ),
         FilmLabSection.toneCurves => ToneCurvesPanel(
-            recipe: studioState.activeRecipe,
-            baselineRecipe: studioState.activeStockPreset.recipe,
-            curveSamples: studioState.toneCurveSamples,
-            onUpdateRecipe: updateRecipe,
-            selectedPushPullStop: studioState.activePushPullStop,
-            onSelectPushPullStop: controller.selectPushPullStop,
-            onAutoSolveTone: () =>
-                unawaited(controller.runLayer1AutoSolve(AutoSolveKind.tone)),
-          ),
+          recipe: studioState.activeRecipe,
+          baselineRecipe: studioState.activeStockPreset.recipe,
+          curveSamples: studioState.toneCurveSamples,
+          onUpdateRecipe: updateRecipe,
+          selectedPushPullStop: studioState.activePushPullStop,
+          onSelectPushPullStop: controller.selectPushPullStop,
+          onAutoSolveTone: () =>
+              unawaited(controller.runLayer1AutoSolve(AutoSolveKind.tone)),
+        ),
         FilmLabSection.hslColorMixer => HslColorMixerPanel(
-            recipe: studioState.activeRecipe,
-            baselineRecipe: studioState.activeStockPreset.recipe,
-            onUpdateRecipe: updateRecipe,
-            baselineAwbShiftKelvin:
-                studioState.activeStockPreset.recipe.awbShiftKelvin,
-            baselineAwbShiftTint:
-                studioState.activeStockPreset.recipe.awbShiftTint,
-            onAutoSolveWb: () => unawaited(
-              controller.runLayer1AutoSolve(AutoSolveKind.whiteBalance),
-            ),
+          recipe: studioState.activeRecipe,
+          baselineRecipe: studioState.activeStockPreset.recipe,
+          onUpdateRecipe: updateRecipe,
+          baselineAwbShiftKelvin:
+              studioState.activeStockPreset.recipe.awbShiftKelvin,
+          baselineAwbShiftTint:
+              studioState.activeStockPreset.recipe.awbShiftTint,
+          onAutoSolveWb: () => unawaited(
+            controller.runLayer1AutoSolve(AutoSolveKind.whiteBalance),
           ),
+        ),
         FilmLabSection.splitToning => SplitToningPanel(
-            recipe: studioState.activeRecipe,
-            baselineRecipe: studioState.activeStockPreset.recipe,
-            onUpdateRecipe: updateRecipe,
-            showColorWheels: false,
-            previewSource: conceptPreviewSource,
-            onSampleNegativeBorder: studioState.filmLabGradesSelectedPhoto
-                ? () => unawaited(
-                      controller.runLayer1AutoSolve(AutoSolveKind.negativeDmin),
-                    )
-                : null,
-            filterStackHeader: FilmicAdvancedDisclosure(
-              headerKey: S92UiPolishKeys.chemistryFilterStackDisclosure,
-              title: S92UiPolishStrings.chemistryFilterStackTitle,
-              svgPathData: FilmicSpectralAndLutSvgPaths.layersDetailPath,
-              summary: studioState.activeModifiers.isEmpty
-                  ? null
-                  : '${studioState.activeModifiers.where((m) => m.enabled).length}',
-              hasNonDefaultValue: studioState.activeModifiers.isNotEmpty,
-              initiallyExpanded: studioState.activeModifiers.isNotEmpty,
-              child: FilterStackPanel(
-                showHeaderLabel: false,
-                modifiers: studioState.activeModifiers,
-                savedStacks: studioState.savedFilterStacks,
-                isRollStockLocked: !studioState.filmLabGradesSelectedPhoto &&
-                    studioState.filmRollSession.isStockLocked,
-                isEditingVideo: studioState.filmLabGradesSelectedPhoto &&
-                    studioState.selectedVideoClip != null,
-                onToggleOrAddKind: controller.toggleOrAddModifierKind,
-                onToggleModifier: controller.toggleModifierById,
-                onChangeStrength: controller.setModifierStrength,
-                onCycleBlendMode: controller.cycleModifierBlendMode,
-                onUpdateModifier: controller.upsertModifier,
-                onRemoveModifier: controller.removeModifierById,
-                onClearAll: controller.clearAllUnlockedModifiers,
-                onApplySavedStack: controller.applySavedFilterStack,
-                onSaveStackPressed: () => unawaited(
-                  showDualSaveRecipeOrStackDialog(
-                    context,
-                    suggestedName:
-                        '${studioState.activeStockPreset.name} Stack',
-                    hasPointColorSlices:
-                        studioState.activeRecipe.colorSlices.isNotEmpty,
-                  ).then((res) {
-                    if (res == null) return;
-                    if (res.choice == DualSaveDocumentChoice.filterStack) {
-                      controller.saveCurrentFilterStack(name: res.name);
-                    } else {
-                      final presetRecipe = controller
-                          .extractCurrentFilmRecipePreset(
-                            includePointColor: res.includePointColor,
-                          )
-                          .copyWith(name: res.name);
-                      controller.updateRecipe(presetRecipe);
-                    }
-                  }),
-                ),
+          recipe: studioState.activeRecipe,
+          baselineRecipe: studioState.activeStockPreset.recipe,
+          onUpdateRecipe: updateRecipe,
+          showColorWheels: false,
+          previewSource: conceptPreviewSource,
+          onSampleNegativeBorder: studioState.filmLabGradesSelectedPhoto
+              ? () => unawaited(
+                  controller.runLayer1AutoSolve(AutoSolveKind.negativeDmin),
+                )
+              : null,
+          filterStackHeader: FilmicAdvancedDisclosure(
+            headerKey: S92UiPolishKeys.chemistryFilterStackDisclosure,
+            title: S92UiPolishStrings.chemistryFilterStackTitle,
+            svgPathData: FilmicSpectralAndLutSvgPaths.layersDetailPath,
+            summary: studioState.activeModifiers.isEmpty
+                ? null
+                : '${studioState.activeModifiers.where((m) => m.enabled).length}',
+            hasNonDefaultValue: studioState.activeModifiers.isNotEmpty,
+            initiallyExpanded: studioState.activeModifiers.isNotEmpty,
+            child: FilterStackPanel(
+              showHeaderLabel: false,
+              modifiers: studioState.activeModifiers,
+              savedStacks: studioState.savedFilterStacks,
+              isRollStockLocked:
+                  !studioState.filmLabGradesSelectedPhoto &&
+                  studioState.filmRollSession.isStockLocked,
+              isEditingVideo:
+                  studioState.filmLabGradesSelectedPhoto &&
+                  studioState.selectedVideoClip != null,
+              onToggleOrAddKind: controller.toggleOrAddModifierKind,
+              onToggleModifier: controller.toggleModifierById,
+              onChangeStrength: controller.setModifierStrength,
+              onCycleBlendMode: controller.cycleModifierBlendMode,
+              onUpdateModifier: controller.upsertModifier,
+              onRemoveModifier: controller.removeModifierById,
+              onClearAll: controller.clearAllUnlockedModifiers,
+              onApplySavedStack: controller.applySavedFilterStack,
+              onSaveStackPressed: () => unawaited(
+                showDualSaveRecipeOrStackDialog(
+                  context,
+                  suggestedName: '${studioState.activeStockPreset.name} Stack',
+                  hasPointColorSlices:
+                      studioState.activeRecipe.colorSlices.isNotEmpty,
+                ).then((res) {
+                  if (res == null) return;
+                  if (res.choice == DualSaveDocumentChoice.filterStack) {
+                    controller.saveCurrentFilterStack(name: res.name);
+                  } else {
+                    final presetRecipe = controller
+                        .extractCurrentFilmRecipePreset(
+                          includePointColor: res.includePointColor,
+                        )
+                        .copyWith(name: res.name);
+                    controller.updateRecipe(presetRecipe);
+                  }
+                }),
               ),
             ),
           ),
+        ),
         FilmLabSection.grainAndOptics => GrainAndOpticsPanel(
-            recipe: studioState.activeRecipe,
-            baselineRecipe: studioState.activeStockPreset.recipe,
-            isEditingPhoto: studioState.filmLabGradesSelectedPhoto &&
-                studioState.selectedVideoClip == null &&
-                studioState.selectedCapture != null,
-            isEditingMedia: studioState.filmLabGradesSelectedPhoto &&
-                (studioState.selectedCapture != null ||
-                    studioState.selectedVideoClip != null),
-            onUpdateRecipe: updateRecipe,
-            cropFactor: studioState.filmLabGradesSelectedPhoto &&
-                    studioState.selectedVideoClip == null
-                ? (studioState.selectedCapture?.cropFactor ??
+          recipe: studioState.activeRecipe,
+          baselineRecipe: studioState.activeStockPreset.recipe,
+          isEditingPhoto:
+              studioState.filmLabGradesSelectedPhoto &&
+              studioState.selectedVideoClip == null &&
+              studioState.selectedCapture != null,
+          isEditingMedia:
+              studioState.filmLabGradesSelectedPhoto &&
+              (studioState.selectedCapture != null ||
+                  studioState.selectedVideoClip != null),
+          onUpdateRecipe: updateRecipe,
+          cropFactor:
+              studioState.filmLabGradesSelectedPhoto &&
+                  studioState.selectedVideoClip == null
+              ? (studioState.selectedCapture?.cropFactor ??
                     LayoutConstants.unscaledCropFactor)
-                : studioState.effectiveViewfinderCropFactor,
-            onChangedCropFactor: studioState.filmLabGradesSelectedPhoto &&
-                    studioState.selectedVideoClip != null
-                ? null
-                : controller.setFramingCropFactor,
-            onResetFramingToFullSensor:
-                studioState.filmLabGradesSelectedPhoto &&
-                        studioState.selectedVideoClip != null
-                    ? null
-                    : controller.resetFramingToFullSensor,
-            photoFrameConfig: studioState.filmLabGradesSelectedPhoto &&
-                    studioState.selectedVideoClip != null
-                ? null
-                : controller.effectivePhotoFrameConfig,
-            onSelectPhotoFramePreset: studioState.filmLabGradesSelectedPhoto &&
-                    studioState.selectedVideoClip != null
-                ? null
-                : controller.setPhotoFramePreset,
-            onTogglePhotoFrameFilmSim:
-                controller.setPhotoFrameShowFilmSimulation,
-            onTogglePhotoFrameExif:
-                controller.setPhotoFrameShowExposureMetadata,
-            onTogglePhotoFrameCaption: controller.setPhotoFrameShowCaptionLabel,
-            photoBytesForAnalysis: analysisSource.bytes,
-            analysisBytesAlreadyGraded: analysisSource.alreadyGraded,
-            onAutoSolveLevel: studioState.filmLabGradesSelectedPhoto
-                ? () async {
-                    final res = await controller.runLayer1AutoSolve(
-                      AutoSolveKind.level,
-                    );
-                    if (res == null) {
-                      return null;
-                    }
-                    return (
-                      horizonRollDeg: res.horizonRollDeg,
-                      keystonePitch: res.keystonePitch,
-                      confidence: res.confidence,
-                    );
+              : studioState.effectiveViewfinderCropFactor,
+          onChangedCropFactor:
+              studioState.filmLabGradesSelectedPhoto &&
+                  studioState.selectedVideoClip != null
+              ? null
+              : controller.setFramingCropFactor,
+          onResetFramingToFullSensor:
+              studioState.filmLabGradesSelectedPhoto &&
+                  studioState.selectedVideoClip != null
+              ? null
+              : controller.resetFramingToFullSensor,
+          photoFrameConfig:
+              studioState.filmLabGradesSelectedPhoto &&
+                  studioState.selectedVideoClip != null
+              ? null
+              : controller.effectivePhotoFrameConfig,
+          onSelectPhotoFramePreset:
+              studioState.filmLabGradesSelectedPhoto &&
+                  studioState.selectedVideoClip != null
+              ? null
+              : controller.setPhotoFramePreset,
+          onTogglePhotoFrameFilmSim: controller.setPhotoFrameShowFilmSimulation,
+          onTogglePhotoFrameExif: controller.setPhotoFrameShowExposureMetadata,
+          onTogglePhotoFrameCaption: controller.setPhotoFrameShowCaptionLabel,
+          photoBytesForAnalysis: analysisSource.bytes,
+          analysisBytesAlreadyGraded: analysisSource.alreadyGraded,
+          onAutoSolveLevel: studioState.filmLabGradesSelectedPhoto
+              ? () async {
+                  final res = await controller.runLayer1AutoSolve(
+                    AutoSolveKind.level,
+                  );
+                  if (res == null) {
+                    return null;
                   }
-                : null,
-            onAutoSolveDust: studioState.filmLabGradesSelectedPhoto &&
-                    studioState.selectedVideoClip == null &&
-                    studioState.selectedCapture != null
-                ? () async {
-                    final res = await controller.runLayer1AutoSolve(
-                      AutoSolveKind.dust,
-                    );
-                    return res?.addedDustSpots;
-                  }
-                : null,
-          ),
+                  return (
+                    horizonRollDeg: res.horizonRollDeg,
+                    keystonePitch: res.keystonePitch,
+                    confidence: res.confidence,
+                  );
+                }
+              : null,
+          onAutoSolveDust:
+              studioState.filmLabGradesSelectedPhoto &&
+                  studioState.selectedVideoClip == null &&
+                  studioState.selectedCapture != null
+              ? () async {
+                  final res = await controller.runLayer1AutoSolve(
+                    AutoSolveKind.dust,
+                  );
+                  return res?.addedDustSpots;
+                }
+              : null,
+        ),
         FilmLabSection.rawSensorPreDemosaic => RawSensorPanel(
-            recipe: studioState.activeRecipe,
-            baselineRecipe: studioState.activeStockPreset.recipe,
-            onUpdateRecipe: updateRecipe,
-            previewSource: conceptPreviewSource,
-            editingVideoClip: studioState.filmLabGradesSelectedPhoto
-                ? studioState.selectedVideoClip
-                : null,
-            onStepVideoMotionGrain: controller.stepVideoMotionGrainSeed,
-            onAutoSolveDenoise: () => unawaited(
-              controller.runLayer1AutoSolve(AutoSolveKind.denoise),
-            ),
-            hasBayerRawInput: studioState.filmLabGradesSelectedPhoto
-                ? (studioState.selectedVideoClip == null &&
+          recipe: studioState.activeRecipe,
+          baselineRecipe: studioState.activeStockPreset.recipe,
+          onUpdateRecipe: updateRecipe,
+          previewSource: conceptPreviewSource,
+          editingVideoClip: studioState.filmLabGradesSelectedPhoto
+              ? studioState.selectedVideoClip
+              : null,
+          onStepVideoMotionGrain: controller.stepVideoMotionGrainSeed,
+          onAutoSolveDenoise: () =>
+              unawaited(controller.runLayer1AutoSolve(AutoSolveKind.denoise)),
+          hasBayerRawInput: studioState.filmLabGradesSelectedPhoto
+              ? (studioState.selectedVideoClip == null &&
                     (studioState.selectedCapture?.summary.hasNegative ?? false))
-                : studioState.canUseRawCaptureModes,
-          ),
+              : studioState.canUseRawCaptureModes,
+        ),
       };
     }
 
-    final showMonoFilterStrip = !_showHistoryPanel &&
+    final showMonoFilterStrip =
+        !_showHistoryPanel &&
         studioState.activeRecipe.monochromeMode &&
         (studioState.activeFilmLabSection == FilmLabSection.filmStocks ||
             studioState.activeFilmLabSection == FilmLabSection.hslColorMixer);

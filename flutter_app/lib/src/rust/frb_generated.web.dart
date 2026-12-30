@@ -85,9 +85,8 @@ part 'frb_generated_web_sse.dart';
 part 'frb_generated_web_sse_2.dart';
 part 'frb_generated_web_sse_encode.dart';
 part 'frb_generated_web_sse_encode_2.dart';
-part 'frb_generated_web_wire.dart';
 
-abstract class RustLibApiImplPlatform extends RustLibApiImplPlatformWire {
+abstract class RustLibApiImplPlatform extends RustLibApiImplPlatformSseEncode2 {
   RustLibApiImplPlatform({
     required super.handler,
     required super.wire,

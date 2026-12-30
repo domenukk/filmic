@@ -64,27 +64,28 @@ abstract final class _SystemPhotoLibraryConstants {
 /// - Desktop (Linux / macOS / Windows): copies `<basename>.jpg`, `<basename>.dng`, and `<basename>.mp4` into `~/Pictures/Filmic`.
 class SystemPhotoLibraryService {
   SystemPhotoLibraryService({
-    String? picturesDirOverride,
+    this._picturesDirOverride,
     @visibleForTesting HostCameraPlatform? platformOverride,
     @visibleForTesting MethodChannel? controlChannelOverride,
-  })  : _picturesDirOverride = picturesDirOverride,
-        _platform = platformOverride ?? HostCameraPlatform.current,
-        _controlChannel = controlChannelOverride ?? _defaultControlChannel;
+  }) : _platform = platformOverride ?? HostCameraPlatform.current,
+       _controlChannel = controlChannelOverride ?? _defaultControlChannel;
 
   /// Creates a [SystemPhotoLibraryService] that routes to [exportsDir] during
   /// automated `flutter test` runs while writing to the user's real Pictures /
   /// Camera Roll library in production.
-  factory SystemPhotoLibraryService.forStorageLocations(String exportsDir) =>
-      SystemPhotoLibraryService(
-        picturesDirOverride: Platform.environment[
-                    _SystemPhotoLibraryConstants.flutterTestEnvKey] ==
-                'true'
-            ? exportsDir
-            : null,
-      );
+  factory SystemPhotoLibraryService.forStorageLocations(
+    String exportsDir,
+  ) => SystemPhotoLibraryService(
+    picturesDirOverride:
+        Platform.environment[_SystemPhotoLibraryConstants.flutterTestEnvKey] ==
+            'true'
+        ? exportsDir
+        : null,
+  );
 
-  static const MethodChannel _defaultControlChannel =
-      MethodChannel(HardwareCameraChannelName.control);
+  static const MethodChannel _defaultControlChannel = MethodChannel(
+    HardwareCameraChannelName.control,
+  );
 
   final String? _picturesDirOverride;
   final HostCameraPlatform _platform;
@@ -302,7 +303,7 @@ class SystemPhotoLibraryService {
   /// `ph://` / PhotoKit assets, and desktop `Pictures/Filmic` copies), returning
   /// both [deletedCount] and whether any native library URIs remained unresolved (`S38.2`).
   Future<({int deletedCount, bool hadUnresolvedNativeUris})>
-      deleteExportedCaptureDetailed({
+  deleteExportedCaptureDetailed({
     required String basename,
     List<String> savedUris = const <String>[],
     String? protectedDirectoryPrefix,
@@ -355,8 +356,9 @@ class SystemPhotoLibraryService {
     if (photoKitUris.isNotEmpty) {
       if (_platform == HostCameraPlatform.ios ||
           _platform == HostCameraPlatform.macos) {
-        final nativeDeleted =
-            await _deleteNativeSystemLibraryUris(photoKitUris);
+        final nativeDeleted = await _deleteNativeSystemLibraryUris(
+          photoKitUris,
+        );
         deletedCount += nativeDeleted;
         if (nativeDeleted < seenPhotoKitIds.length) {
           hadUnresolvedNativeUris = true;
@@ -366,7 +368,8 @@ class SystemPhotoLibraryService {
       }
     }
 
-    final isDesktop = _platform == HostCameraPlatform.linux ||
+    final isDesktop =
+        _platform == HostCameraPlatform.linux ||
         _platform == HostCameraPlatform.macos ||
         _platform == HostCameraPlatform.windows;
     if ((_picturesDirOverride != null || isDesktop) &&
@@ -410,8 +413,9 @@ class SystemPhotoLibraryService {
         return null;
       }
     }
-    if (!rawUriOrPath
-        .contains(_SystemPhotoLibraryConstants.uriSchemeSeparator)) {
+    if (!rawUriOrPath.contains(
+      _SystemPhotoLibraryConstants.uriSchemeSeparator,
+    )) {
       return rawUriOrPath;
     }
     return null;
@@ -426,11 +430,9 @@ class SystemPhotoLibraryService {
       return false;
     }
     final normalizedProtected = _SystemPhotoLibraryIoHelpersX._normalizePath(
-      Directory(protectedDirectoryPrefix.trim())
-          .absolute
-          .uri
-          .normalizePath()
-          .toFilePath(),
+      Directory(
+        protectedDirectoryPrefix.trim(),
+      ).absolute.uri.normalizePath().toFilePath(),
     );
     if (normalizedProtected.isEmpty) {
       return false;
@@ -446,9 +448,11 @@ class SystemPhotoLibraryService {
       final candidateFile = File(candidatePath);
       if (protectedDir.existsSync() && candidateFile.existsSync()) {
         final resolvedProtected = _SystemPhotoLibraryIoHelpersX._normalizePath(
-            protectedDir.resolveSymbolicLinksSync());
+          protectedDir.resolveSymbolicLinksSync(),
+        );
         final resolvedCandidate = _SystemPhotoLibraryIoHelpersX._normalizePath(
-            candidateFile.resolveSymbolicLinksSync());
+          candidateFile.resolveSymbolicLinksSync(),
+        );
         if (_isSameOrChildPath(resolvedCandidate, resolvedProtected)) {
           return true;
         }
@@ -484,9 +488,7 @@ class SystemPhotoLibraryService {
     try {
       final raw = await _controlChannel.invokeMethod<Object?>(
         HardwareCameraMethod.deleteFromSystemLibrary.wire,
-        <String, Object?>{
-          HardwareCameraArg.uris: uris,
-        },
+        <String, Object?>{HardwareCameraArg.uris: uris},
       );
       if (raw is Map<Object?, Object?>) {
         return (raw[HardwareCameraKey.deletedCount] as int?) ?? 0;

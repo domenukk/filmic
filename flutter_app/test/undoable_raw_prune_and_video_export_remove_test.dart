@@ -87,7 +87,7 @@ final class _RecordedDeleteCall {
 /// + macOS secondary `savedPhotosLocation` while delegating local file cleanup.
 class _SpyAndroidMacPhotoLibraryService extends SystemPhotoLibraryService {
   _SpyAndroidMacPhotoLibraryService({required String picturesDirOverride})
-      : super(picturesDirOverride: picturesDirOverride);
+    : super(picturesDirOverride: picturesDirOverride);
 
   final List<_RecordedSaveCall> saveCalls = <_RecordedSaveCall>[];
   final List<_RecordedDeleteCall> deleteCalls = <_RecordedDeleteCall>[];
@@ -118,7 +118,8 @@ class _SpyAndroidMacPhotoLibraryService extends SystemPhotoLibraryService {
     final normalized = normalizeCaptureBasename(basename ?? stem ?? 'FMC_TEST');
     final hasDng =
         (dngPath != null && dngPath.isNotEmpty) || (dngBytes != null);
-    final jpegUri = replaceJpegUri ??
+    final jpegUri =
+        replaceJpegUri ??
         (_nextMediaId++ == 1
             ? _mockAndroidJpegUri
             : '$_mockAndroidJpegUri/$_nextMediaId');
@@ -135,7 +136,7 @@ class _SpyAndroidMacPhotoLibraryService extends SystemPhotoLibraryService {
 
   @override
   Future<({int deletedCount, bool hadUnresolvedNativeUris})>
-      deleteExportedCaptureDetailed({
+  deleteExportedCaptureDetailed({
     required String basename,
     List<String> savedUris = const <String>[],
     String? protectedDirectoryPrefix,
@@ -247,8 +248,7 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group('S38.3 Undoable RAW Pruning, Video Export Removal & Re-Save De-Dup',
-      () {
+  group('S38.3 Undoable RAW Pruning, Video Export Removal & Re-Save De-Dup', () {
     test(
       '1. FmcByteFormat.formatBytes and domain projections compute exact byte labels and badges',
       () {
@@ -278,14 +278,17 @@ void main() {
       () async {
         final locations = createTestStorageLocations();
         final container = createTestContainer(locations: locations);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await selectCalibrationBench(container);
         controller.selectCaptureMode(CaptureMode.singleRawDng);
 
         // Zoom to the furthest digital stop (> 1.4x) so captures carry non-1.0 cropFactor.
-        final zoomedStop =
-            container.read(filmicStudioControllerProvider).focalStops.last;
+        final zoomedStop = container
+            .read(filmicStudioControllerProvider)
+            .focalStops
+            .last;
         expect(zoomedStop.cropFactor, greaterThan(_minZoomedCropThreshold));
         await controller.routeLensLatestWins(zoomedStop);
 
@@ -310,15 +313,13 @@ void main() {
         final expectedSingleBytes = target.dngSizeBytes;
         final savedExternalDngUri = target.savedDngLibraryUri;
         expect(target.archiveFormatBadge, equals('RAW'));
-        expect(
-          target.cropFactor,
-          closeTo(zoomedStop.cropFactor, _cropEpsilon),
-        );
+        expect(target.cropFactor, closeTo(zoomedStop.cropFactor, _cropEpsilon));
         expect(target.showFullNegative, isTrue);
         expect(savedExternalDngUri, isNotNull);
 
-        final negFile =
-            File(joinStoragePath(locations.rollDir, '$targetId/negative.dng'));
+        final negFile = File(
+          joinStoragePath(locations.rollDir, '$targetId/negative.dng'),
+        );
         final prunedNegFile = File(
           joinStoragePath(locations.rollDir, '$targetId/negative.pruned.dng'),
         );
@@ -412,8 +413,9 @@ void main() {
           container.read(filmicStudioControllerProvider).canUndoEdit,
           isTrue,
         );
-        final totalBytesBeforeBatch =
-            container.read(filmicStudioControllerProvider).prunableRawBytes;
+        final totalBytesBeforeBatch = container
+            .read(filmicStudioControllerProvider)
+            .prunableRawBytes;
 
         final batchCount = await controller.pruneAllRollRawNegatives();
         expect(batchCount, equals(2));
@@ -453,8 +455,9 @@ void main() {
             crossPlatformCameraServiceProvider.overrideWithValue(cameraService),
           ],
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await controller.connectLiveCamera();
 
         await controller.startVideoCapture();
@@ -493,8 +496,9 @@ void main() {
 
         // Cold-reload CaptureRollStore to verify cleared savedVideoLibraryUri persisted to disk.
         final container2 = createTestContainer(locations: locations);
-        final controller2 =
-            container2.read(filmicStudioControllerProvider.notifier);
+        final controller2 = container2.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await controller2.waitForPendingCaptureFlushes();
         final reloadedClip = container2
             .read(filmicStudioControllerProvider)
@@ -528,8 +532,8 @@ void main() {
           if (call.method ==
               HardwareCameraMethod.deleteFromSystemLibrary.wire) {
             final args = call.arguments as Map<Object?, Object?>;
-            final uris =
-                (args[HardwareCameraArg.uris] as List<Object?>).cast<String>();
+            final uris = (args[HardwareCameraArg.uris] as List<Object?>)
+                .cast<String>();
             deletedBatches.add(uris);
             // Simulate user tapping "Don't Allow" on iOS PHPhotoLibrary confirmation sheet.
             return 0;
@@ -550,13 +554,15 @@ void main() {
           locations: locations,
           includeDefaultPhotoLibrary: false,
           extraOverrides: <Override>[
-            systemPhotoLibraryServiceProvider
-                .overrideWithValue(iosPhotoLibrary),
+            systemPhotoLibraryServiceProvider.overrideWithValue(
+              iosPhotoLibrary,
+            ),
             crossPlatformCameraServiceProvider.overrideWithValue(cameraService),
           ],
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         // Capture a photo and verify declined PhotoKit delete keeps savedJpegLibraryUri & savedDngLibraryUri.
         await selectCalibrationBench(container);
@@ -592,8 +598,9 @@ void main() {
         );
 
         // Record & export a video clip, then verify declined PhotoKit delete keeps savedVideoLibraryUri.
-        await controller
-            .selectFeedSourceMode(CameraFeedSourceMode.webOrDeviceCamera);
+        await controller.selectFeedSourceMode(
+          CameraFeedSourceMode.webOrDeviceCamera,
+        );
         await controller.connectLiveCamera();
         await controller.startVideoCapture();
         await controller.stopVideoCapture();
@@ -637,8 +644,9 @@ void main() {
             systemPhotoLibraryServiceProvider.overrideWithValue(spyLibrary),
           ],
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await selectCalibrationBench(container);
         controller.selectCaptureMode(CaptureMode.singleRawDng);
 
@@ -654,15 +662,19 @@ void main() {
         );
         expect(spyLibrary.saveCalls.first.replaceJpegUri, isNull);
 
-        var photo =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        var photo = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(photo.savedJpegLibraryUri, equals(_mockAndroidJpegUri));
         expect(photo.savedDngLibraryUri, equals(_mockAndroidDngUri));
         expect(photo.savedPhotosLibraryUri, equals(_mockMacSecondaryPhotosUri));
 
         // Edit the photo look and re-save in place (`saveAsCopy: false`).
         controller.updateRecipe(
-          container.read(filmicStudioControllerProvider).activeRecipe.copyWith(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .copyWith(
                 exposureCompensation: _editedExposureEv,
                 contrast: _editedContrast,
               ),
@@ -670,8 +682,9 @@ void main() {
         await controller.redevelopSelectedCaptureWithActiveRecipe();
         await controller.waitForPendingCaptureFlushes();
 
-        final savedUri =
-            await controller.saveSelectedCaptureToLibrary(saveAsCopy: false);
+        final savedUri = await controller.saveSelectedCaptureToLibrary(
+          saveAsCopy: false,
+        );
         expect(savedUri, equals(_mockAndroidJpegUri));
         expect(spyLibrary.saveCalls, hasLength(2));
         final inPlaceCall = spyLibrary.saveCalls.last;
@@ -719,23 +732,27 @@ void main() {
       () async {
         final locations = createTestStorageLocations();
         final container = createTestContainer(locations: locations);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await selectCalibrationBench(container);
         controller
           ..selectCaptureMode(CaptureMode.singleRawDng)
           ..setPhotoFramePreset(PhotoFramePreset.galleryWhite);
 
-        final zoomedStop =
-            container.read(filmicStudioControllerProvider).focalStops.last;
+        final zoomedStop = container
+            .read(filmicStudioControllerProvider)
+            .focalStops
+            .last;
         await controller.routeLensLatestWins(zoomedStop);
         await controller.triggerShutterCapture();
         await controller.waitForPendingCaptureFlushes();
         await Future<void>.delayed(_asyncFlushSettleDelay);
 
         final rollStore = container.read(captureRollStoreProvider);
-        final initial =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final initial = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         final initialWidth = initial.summary.width;
         final initialHeight = initial.summary.height;
         expect(await rollStore.readOriginalJpeg(initial.id), isNull);
@@ -773,10 +790,7 @@ void main() {
 
         state = container.read(filmicStudioControllerProvider);
         expect(state.captureStatus, isA<CaptureStatusSucceeded>());
-        expect(
-          state.selectedCapture!.summary.ungradedBmpBytes,
-          isNotEmpty,
-        );
+        expect(state.selectedCapture!.summary.ungradedBmpBytes, isNotEmpty);
       },
     );
   });

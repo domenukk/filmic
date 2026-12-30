@@ -23,8 +23,9 @@ extension CaptureRollStorePendingCapturesX on CaptureRollStore {
             _pendingPhotoCaptures.add(entry);
           }
         }
-        _pendingPhotoCaptures
-            .sort(PendingPhotoCaptureIndexCodec.compareOldestFirst);
+        _pendingPhotoCaptures.sort(
+          PendingPhotoCaptureIndexCodec.compareOldestFirst,
+        );
         return List<PendingPhotoCaptureEntry>.unmodifiable(decoded);
       });
 
@@ -32,8 +33,9 @@ extension CaptureRollStorePendingCapturesX on CaptureRollStore {
     if (_pendingPhotoCaptures.isEmpty) {
       return _blobs.delete(StorageConstants.pendingCapturesIndexFileName);
     }
-    _pendingPhotoCaptures
-        .sort(PendingPhotoCaptureIndexCodec.compareOldestFirst);
+    _pendingPhotoCaptures.sort(
+      PendingPhotoCaptureIndexCodec.compareOldestFirst,
+    );
     return _blobs.write(
       StorageConstants.pendingCapturesIndexFileName,
       PendingPhotoCaptureIndexCodec.encode(_pendingPhotoCaptures),
@@ -43,8 +45,9 @@ extension CaptureRollStorePendingCapturesX on CaptureRollStore {
   /// Inserts or replaces [entry] in `pending_captures_index.json` atomically.
   Future<void> upsertPendingPhotoCapture(PendingPhotoCaptureEntry entry) =>
       _enqueueWrite(() {
-        final idx =
-            _pendingPhotoCaptures.indexWhere((e) => e.jobId == entry.jobId);
+        final idx = _pendingPhotoCaptures.indexWhere(
+          (e) => e.jobId == entry.jobId,
+        );
         if (idx >= 0) {
           _pendingPhotoCaptures[idx] = entry;
         } else {
@@ -58,20 +61,20 @@ extension CaptureRollStorePendingCapturesX on CaptureRollStore {
   Future<void> markPendingPhotoCaptureCommitting(
     String jobId,
     String targetFrameId,
-  ) =>
-      _enqueueWrite(() {
-        final idx = _pendingPhotoCaptures.indexWhere((e) => e.jobId == jobId);
-        if (idx < 0) {
-          return SynchronousFuture<void>(null);
-        }
-        final current = _pendingPhotoCaptures[idx];
-        if (current.committingFrameId == targetFrameId) {
-          return SynchronousFuture<void>(null);
-        }
-        _pendingPhotoCaptures[idx] =
-            current.copyWith(committingFrameId: targetFrameId);
-        return _writePendingCapturesIndexLocked();
-      });
+  ) => _enqueueWrite(() {
+    final idx = _pendingPhotoCaptures.indexWhere((e) => e.jobId == jobId);
+    if (idx < 0) {
+      return SynchronousFuture<void>(null);
+    }
+    final current = _pendingPhotoCaptures[idx];
+    if (current.committingFrameId == targetFrameId) {
+      return SynchronousFuture<void>(null);
+    }
+    _pendingPhotoCaptures[idx] = current.copyWith(
+      committingFrameId: targetFrameId,
+    );
+    return _writePendingCapturesIndexLocked();
+  });
 
   /// Atomically increments `recoveryAttempts` for [jobId] before executing
   /// resumed development, returning the updated count.
@@ -93,29 +96,30 @@ extension CaptureRollStorePendingCapturesX on CaptureRollStore {
   Future<void> removePendingPhotoCapture(
     String jobId, {
     bool deleteFiles = true,
-  }) =>
-      _enqueueWrite(() {
-        final idx = _pendingPhotoCaptures.indexWhere((e) => e.jobId == jobId);
-        final removed = idx >= 0 ? _pendingPhotoCaptures.removeAt(idx) : null;
-        final Future<void> indexWrite = removed != null
-            ? _writePendingCapturesIndexLocked()
-            : SynchronousFuture<void>(null);
-        if (!deleteFiles) {
-          return indexWrite;
-        }
-        final keysToDelete = <String>{
-          if (removed != null) ...removed.inputBlobKeys,
-          PendingPhotoCaptureIndexCodec.mergedDngBlobKey(jobId),
-          for (final format in PhotoFileFormat.values)
-            PendingPhotoCaptureIndexCodec.developedOutputBlobKey(jobId, format),
-          PendingPhotoCaptureIndexCodec.dirKey(jobId),
-        }.toList(growable: false);
+  }) => _enqueueWrite(() {
+    final idx = _pendingPhotoCaptures.indexWhere((e) => e.jobId == jobId);
+    final removed = idx >= 0 ? _pendingPhotoCaptures.removeAt(idx) : null;
+    final Future<void> indexWrite = removed != null
+        ? _writePendingCapturesIndexLocked()
+        : SynchronousFuture<void>(null);
+    if (!deleteFiles) {
+      return indexWrite;
+    }
+    final keysToDelete = <String>{
+      if (removed != null) ...removed.inputBlobKeys,
+      PendingPhotoCaptureIndexCodec.mergedDngBlobKey(jobId),
+      for (final format in PhotoFileFormat.values)
+        PendingPhotoCaptureIndexCodec.developedOutputBlobKey(jobId, format),
+      PendingPhotoCaptureIndexCodec.dirKey(jobId),
+    }.toList(growable: false);
 
-        Future<void> deleteKeyAt(int pos) {
-          if (pos >= keysToDelete.length) {
-            return SynchronousFuture<void>(null);
-          }
-          return _blobs.delete(keysToDelete[pos]).then<void>(
+    Future<void> deleteKeyAt(int pos) {
+      if (pos >= keysToDelete.length) {
+        return SynchronousFuture<void>(null);
+      }
+      return _blobs
+          .delete(keysToDelete[pos])
+          .then<void>(
             (_) => deleteKeyAt(pos + 1),
             onError: (Object err, StackTrace st) {
               debugPrint(
@@ -125,10 +129,10 @@ extension CaptureRollStorePendingCapturesX on CaptureRollStore {
               return deleteKeyAt(pos + 1);
             },
           );
-        }
+    }
 
-        return indexWrite.then((_) => deleteKeyAt(0));
-      });
+    return indexWrite.then((_) => deleteKeyAt(0));
+  });
 
   /// Writes raw bytes for an in-memory / Web pending capture blob atomically.
   Future<void> writePendingCaptureBlob(String key, Uint8List bytes) =>
@@ -187,9 +191,11 @@ extension CaptureRollStorePendingCapturesX on CaptureRollStore {
         if (parsed == null) {
           return null;
         }
-        final referencePath =
-            _blobs.describe(StorageConstants.pendingVideoRecordingFileName);
-        final rebasedVideoPath = CaptureRollPayloadIo.rebaseIosContainerPath(
+        final referencePath = _blobs.describe(
+          StorageConstants.pendingVideoRecordingFileName,
+        );
+        final rebasedVideoPath =
+            CaptureRollPayloadIo.rebaseIosContainerPath(
               parsed.videoFilePath,
               currentReferencePath: referencePath,
             ) ??
@@ -209,9 +215,7 @@ extension CaptureRollStorePendingCapturesX on CaptureRollStore {
       });
 
   /// Atomically writes `pending_video_recording.json` serialized via [_enqueueWrite].
-  Future<void> persistPendingVideoRecording(
-    PendingVideoRecordingEntry entry,
-  ) =>
+  Future<void> persistPendingVideoRecording(PendingVideoRecordingEntry entry) =>
       _enqueueWrite(
         () => _blobs.write(
           StorageConstants.pendingVideoRecordingFileName,
@@ -221,6 +225,6 @@ extension CaptureRollStorePendingCapturesX on CaptureRollStore {
 
   /// Removes `pending_video_recording.json` serialized via [_enqueueWrite].
   Future<void> clearPendingVideoRecording() => _enqueueWrite(
-        () => _blobs.delete(StorageConstants.pendingVideoRecordingFileName),
-      );
+    () => _blobs.delete(StorageConstants.pendingVideoRecordingFileName),
+  );
 }

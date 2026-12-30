@@ -86,7 +86,8 @@ class PhotoFramePresetVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveColor = color ??
+    final effectiveColor =
+        color ??
         (isActive
             ? FilmicColors.silverHalidePrimary
             : FilmicColors.seleniumSecondary);
@@ -130,7 +131,8 @@ class _PhotoFramePresetVectorPainter extends CustomPainter {
       ..fillType = PathFillType.evenOdd
       ..addPath(outer, Offset.zero)
       ..addPath(inner, Offset.zero);
-    final matAlpha = FilmicPhotoFrameSvgPaths.idleMatFillAlpha +
+    final matAlpha =
+        FilmicPhotoFrameSvgPaths.idleMatFillAlpha +
         (FilmicPhotoFrameSvgPaths.activeMatFillAlpha -
                 FilmicPhotoFrameSvgPaths.idleMatFillAlpha) *
             progress;

@@ -33,14 +33,13 @@ class DialAutoModeToggle extends StatelessWidget {
   final VoidCallback? onLongPress;
 
   String get _displayLabel => switch (exposureControlMode) {
-        ExposureControlMode.shutterPriority =>
-          FilmicQrAndExposureStrings.exposureModeShutterPriorityCode,
-        ExposureControlMode.isoPriority =>
-          FilmicQrAndExposureStrings.exposureModeIsoPriorityCode,
-        ExposureControlMode.auto ||
-        ExposureControlMode.manual =>
-          StringConstants.dialAutoModeLabel,
-      };
+    ExposureControlMode.shutterPriority =>
+      FilmicQrAndExposureStrings.exposureModeShutterPriorityCode,
+    ExposureControlMode.isoPriority =>
+      FilmicQrAndExposureStrings.exposureModeIsoPriorityCode,
+    ExposureControlMode.auto ||
+    ExposureControlMode.manual => StringConstants.dialAutoModeLabel,
+  };
 
   bool get _isPriorityMode =>
       exposureControlMode == ExposureControlMode.shutterPriority ||
@@ -51,8 +50,8 @@ class DialAutoModeToggle extends StatelessWidget {
     final textColor = _isPriorityMode
         ? FilmicColors.brassDialAccent
         : (isAuto
-            ? FilmicColors.silverHalidePrimary
-            : FilmicColors.seleniumSecondary);
+              ? FilmicColors.silverHalidePrimary
+              : FilmicColors.seleniumSecondary);
     return Semantics(
       button: true,
       toggled: isAuto,
@@ -170,16 +169,16 @@ class DialSelectorCell extends StatelessWidget {
       ManualDialParameter.halationAmount ||
       ManualDialParameter.contrast ||
       ManualDialParameter.saturation ||
-      ManualDialParameter.vignetteAmount =>
-        '${dial.code} $valueText',
+      ManualDialParameter.vignetteAmount => '${dial.code} $valueText',
     };
   }
 
   String get _semanticsLabel {
     final base = '${dial.label} $valueText';
     final limit = limitTag;
-    final withLimit =
-        (limit != null && limit.isNotEmpty) ? '$base $limit' : base;
+    final withLimit = (limit != null && limit.isNotEmpty)
+        ? '$base $limit'
+        : base;
     final hint = isSelected ? toggleSemanticsHint : null;
     if (hint != null && hint.isNotEmpty) {
       return '$withLimit${StringConstants.readoutSeparator}$hint';
@@ -228,8 +227,9 @@ class DialSelectorCell extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: FilmicTheme.microEngravedStyle.copyWith(
                       color: _foregroundTint,
-                      fontWeight:
-                          isSelected ? FontWeight.w600 : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.w500,
                       fontFeatures: const <FontFeature>[
                         FontFeature.tabularFigures(),
                       ],
@@ -359,10 +359,7 @@ class DialExposurePriorityLockButton extends StatelessWidget {
                     selectedColor: FilmicColors.brassDialAccent,
                   ),
                   const SizedBox(height: LayoutConstants.proToolsTallyGap),
-                  FilmicBrassTally(
-                    isActive: isLocked,
-                    width: _tallyWidth,
-                  ),
+                  FilmicBrassTally(isActive: isLocked, width: _tallyWidth),
                 ],
               ),
             ),
@@ -389,26 +386,25 @@ class DialExposurePriorityRow extends StatelessWidget {
   final ValueChanged<ExposureControlMode> onSelectMode;
 
   static Key _keyForMode(ExposureControlMode mode) => switch (mode) {
-        ExposureControlMode.auto =>
-          FilmicQrAndExposureKeys.dialExposureModeAutoChip,
-        ExposureControlMode.shutterPriority =>
-          FilmicQrAndExposureKeys.dialExposureModeTvChip,
-        ExposureControlMode.isoPriority =>
-          FilmicQrAndExposureKeys.dialExposureModeIsoChip,
-        ExposureControlMode.manual =>
-          FilmicQrAndExposureKeys.dialExposureModeManualChip,
-      };
+    ExposureControlMode.auto =>
+      FilmicQrAndExposureKeys.dialExposureModeAutoChip,
+    ExposureControlMode.shutterPriority =>
+      FilmicQrAndExposureKeys.dialExposureModeTvChip,
+    ExposureControlMode.isoPriority =>
+      FilmicQrAndExposureKeys.dialExposureModeIsoChip,
+    ExposureControlMode.manual =>
+      FilmicQrAndExposureKeys.dialExposureModeManualChip,
+  };
 
   static String _codeForMode(ExposureControlMode mode) => switch (mode) {
-        ExposureControlMode.auto =>
-          FilmicQrAndExposureStrings.exposureModeAutoCode,
-        ExposureControlMode.shutterPriority =>
-          FilmicQrAndExposureStrings.exposureModeShutterPriorityCode,
-        ExposureControlMode.isoPriority =>
-          FilmicQrAndExposureStrings.exposureModeIsoPriorityCode,
-        ExposureControlMode.manual =>
-          FilmicQrAndExposureStrings.exposureModeManualCode,
-      };
+    ExposureControlMode.auto => FilmicQrAndExposureStrings.exposureModeAutoCode,
+    ExposureControlMode.shutterPriority =>
+      FilmicQrAndExposureStrings.exposureModeShutterPriorityCode,
+    ExposureControlMode.isoPriority =>
+      FilmicQrAndExposureStrings.exposureModeIsoPriorityCode,
+    ExposureControlMode.manual =>
+      FilmicQrAndExposureStrings.exposureModeManualCode,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -445,7 +441,8 @@ class DialExposurePriorityRow extends StatelessWidget {
                             FilmicTallyChoice.text(
                               _codeForMode(mode),
                               isSelected: activeMode == mode,
-                              selectedColor: (mode ==
+                              selectedColor:
+                                  (mode ==
                                           ExposureControlMode.shutterPriority ||
                                       mode == ExposureControlMode.isoPriority)
                                   ? FilmicColors.brassDialAccent
@@ -522,9 +519,7 @@ class _DialGuardrailTallyRowState<T, U>
 
   Widget _buildPrefixLabel(String text, {required bool isLocked}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: LayoutConstants.space6,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: LayoutConstants.space6),
       child: Text(
         text,
         maxLines: 1,
@@ -560,9 +555,8 @@ class _DialGuardrailTallyRowState<T, U>
       child: InkWell(
         key: keyBuilder(value),
         canRequestFocus: false,
-        onTap: () => onSelect(
-          (isSelected && value != offValue) ? offValue : value,
-        ),
+        onTap: () =>
+            onSelect((isSelected && value != offValue) ? offValue : value),
         child: ConstrainedBox(
           constraints: const BoxConstraints(
             minWidth: LayoutConstants.dialGuardrailChipMinWidth,
@@ -605,9 +599,7 @@ class _DialGuardrailTallyRowState<T, U>
       controller: _scrollController,
       scrollDirection: Axis.horizontal,
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(
-        horizontal: LayoutConstants.space4,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: LayoutConstants.space4),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
@@ -678,12 +670,15 @@ class _DialGuardrailTallyRowState<T, U>
                   listenable: _scrollController,
                   child: scrollChild,
                   builder: (context, child) {
-                    final hasClients = _scrollController.hasClients &&
+                    final hasClients =
+                        _scrollController.hasClients &&
                         _scrollController.position.hasContentDimensions;
-                    final fadeLeft = hasClients &&
+                    final fadeLeft =
+                        hasClients &&
                         _scrollController.offset >
                             LayoutConstants.floatComparisonEpsilon;
-                    final fadeRight = hasClients &&
+                    final fadeRight =
+                        hasClients &&
                         (_scrollController.position.maxScrollExtent -
                                 _scrollController.offset) >
                             LayoutConstants.floatComparisonEpsilon;

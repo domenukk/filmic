@@ -95,8 +95,7 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group('S76.2 — Holistic UX, Curve Math, Scopes, Metadata & Foldable Audit',
-      () {
+  group('S76.2 — Holistic UX, Curve Math, Scopes, Metadata & Foldable Audit', () {
     testWidgets(
       'Film Lab Stocks uses readable copy, auto-focuses Save Preset with TextInput.show, docks actions at thumb level with 1-tap Paste, and expands to near-full height on upward drag',
       (tester) async {
@@ -104,11 +103,11 @@ void main() {
         var textInputShowCount = 0;
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(SystemChannels.textInput, (call) async {
-          if (call.method == 'TextInput.show') {
-            textInputShowCount += 1;
-          }
-          return null;
-        });
+              if (call.method == 'TextInput.show') {
+                textInputShowCount += 1;
+              }
+              return null;
+            });
         addTearDown(() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
               .setMockMethodCallHandler(SystemChannels.textInput, null);
@@ -116,8 +115,9 @@ void main() {
 
         final container = createTestContainer();
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller
           ..selectFilmStock(FilmStockId.standard)
           ..selectWorkspace(WorkspaceTab.filmLab);
@@ -131,8 +131,9 @@ void main() {
         await tester.pumpAndSettle();
 
         // 1. Readable typography + clean plain-English descriptions across all 12 stocks.
-        final catalog =
-            container.read(filmicStudioControllerProvider).filmStockCatalog;
+        final catalog = container
+            .read(filmicStudioControllerProvider)
+            .filmStockCatalog;
         expect(catalog.length, equals(FilmStockId.values.length));
         for (final preset in catalog) {
           final desc = preset.recipe.description.trim();
@@ -167,8 +168,9 @@ void main() {
         //    unobstructed live preview band above it; dragging down collapses
         //    back to comfort height without prematurely dismissing Film Lab.
         final sheetFinder = find.byKey(FilmicFilmLabKeys.filmLabOverlaySheet);
-        final handleFinder =
-            find.byKey(FilmicFilmLabKeys.filmLabSheetDragHandle);
+        final handleFinder = find.byKey(
+          FilmicFilmLabKeys.filmLabSheetDragHandle,
+        );
         final defaultSheetHeight = tester.getRect(sheetFinder).height;
         await tester.drag(handleFinder, const Offset(0.0, _dragUpOffsetDy));
         await tester.pumpAndSettle();
@@ -242,10 +244,7 @@ void main() {
 
         // 1. Contrast = 1.36 produces a smooth filmic S-curve without flat 0/1 clipping.
         final contrasted = bridge.evaluateToneCurves(
-          standard.copyWith(
-            contrast: _testContrast,
-            highlightRolloff: 0.0,
-          ),
+          standard.copyWith(contrast: _testContrast, highlightRolloff: 0.0),
           numPoints: _sampleCount,
         );
         final ys = contrasted.masterLuma;
@@ -254,8 +253,10 @@ void main() {
         expect(ys[_midProbeIndex], closeTo(0.5, _midpointTolerance));
         // Shadows at x = 5/64 (~0.078) and highlights at x = 59/64 (~0.922) are NOT hard-clipped!
         expect(ys[_shadowProbeIndex], greaterThan(0.01));
-        expect(ys[_shadowProbeIndex],
-            lessThan(contrasted.xAxis[_shadowProbeIndex]));
+        expect(
+          ys[_shadowProbeIndex],
+          lessThan(contrasted.xAxis[_shadowProbeIndex]),
+        );
         expect(ys[_highlightProbeIndex], lessThan(0.99));
         expect(
           ys[_highlightProbeIndex],
@@ -279,8 +280,9 @@ void main() {
         //    and double-tapping resets back to the stock baseline.
         final container = createTestContainer();
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller
           ..selectFilmStock(FilmStockId.standard)
           ..selectWorkspace(WorkspaceTab.filmLab)
@@ -294,8 +296,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final curveFinder =
-            find.byKey(FilmicFilmLabKeys.toneCurveInteractiveCanvas);
+        final curveFinder = find.byKey(
+          FilmicFilmLabKeys.toneCurveInteractiveCanvas,
+        );
         final curveRect = tester.getRect(curveFinder);
 
         // Drag upward in shadow zone (left quarter) -> lifts shadowLift > 0.
@@ -414,8 +417,9 @@ void main() {
         //    MB file sizes, and upward drag expansion.
         final container = createTestContainer();
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.selectCaptureMode(CaptureMode.singleRawDng);
         await tester.runAsync(() async {
           await controller.triggerShutterCapture();
@@ -434,8 +438,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester
-            .tap(find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton));
+        await tester.tap(
+          find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton),
+        );
         await tester.pumpAndSettle();
 
         expect(find.byType(ScopesHudPanel), findsOneWidget);
@@ -454,8 +459,9 @@ void main() {
         expect(find.text('Waveform'), findsOneWidget);
 
         // Drag Details header upward -> expands near full height.
-        final detailsPanel =
-            find.byKey(FilmicDarkroomKeys.darkroomInfoSheetAnimatedPanel);
+        final detailsPanel = find.byKey(
+          FilmicDarkroomKeys.darkroomInfoSheetAnimatedPanel,
+        );
         final header = find.byKey(FilmicDarkroomKeys.darkroomInfoSheetHeader);
         final compactH = tester.getRect(detailsPanel).height;
         await tester.drag(header, const Offset(0.0, _dragUpOffsetDy));
@@ -485,8 +491,9 @@ void main() {
         );
         image!.dispose();
         final bytes = rgba!.buffer.asUint8List();
-        final leftBorderAlpha = bytes[
-            (_leftBorderProbeY * _rasterSize + _leftBorderProbeX) * 4 + 3];
+        final leftBorderAlpha =
+            bytes[(_leftBorderProbeY * _rasterSize + _leftBorderProbeX) * 4 +
+                3];
         final topBorderAlpha =
             bytes[(_topBorderProbeY * _rasterSize + _topBorderProbeX) * 4 + 3];
         final crossbarAlpha =
@@ -497,9 +504,7 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
-            home: Scaffold(
-              body: DiagnosticsHeaderBar(onNavigateBack: () {}),
-            ),
+            home: Scaffold(body: DiagnosticsHeaderBar(onNavigateBack: () {})),
           ),
         );
         expect(find.byType(FilmicBrandMarkVectorIcon), findsNothing);
@@ -508,8 +513,9 @@ void main() {
         _setViewport(tester, _phonePortraitSize);
         final container = createTestContainer();
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await tester.runAsync(() async {
           await controller.triggerShutterCapture();
           await controller.waitForPendingCaptureFlushes();
@@ -578,18 +584,22 @@ void main() {
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child:
-                const MaterialApp(home: Scaffold(body: ViewfinderWorkspace())),
+            child: const MaterialApp(
+              home: Scaffold(body: ViewfinderWorkspace()),
+            ),
           ),
         );
         await tester.pump(_settleDelay);
 
-        final zoomFinder =
-            find.byKey(FilmicViewfinderKeys.viewfinderTabletSideZoomDock);
-        final shutterFinder =
-            find.byKey(FilmicViewfinderKeys.viewfinderTabletSideShutterDock);
-        final frameFinder =
-            find.byKey(FilmicViewfinderKeys.focusExposureHudGestureArea);
+        final zoomFinder = find.byKey(
+          FilmicViewfinderKeys.viewfinderTabletSideZoomDock,
+        );
+        final shutterFinder = find.byKey(
+          FilmicViewfinderKeys.viewfinderTabletSideShutterDock,
+        );
+        final frameFinder = find.byKey(
+          FilmicViewfinderKeys.focusExposureHudGestureArea,
+        );
         expect(zoomFinder, findsOneWidget);
         expect(shutterFinder, findsOneWidget);
         expect(frameFinder, findsOneWidget);
@@ -697,15 +707,17 @@ void main() {
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child:
-                const MaterialApp(home: Scaffold(body: ViewfinderWorkspace())),
+            child: const MaterialApp(
+              home: Scaffold(body: ViewfinderWorkspace()),
+            ),
           ),
         );
         await tester.pump(_settleDelay);
 
         final shutterRect = tester.getRect(find.byType(ShutterReleaseAssembly));
-        final recordRect = tester
-            .getRect(find.byKey(FilmicViewfinderKeys.quickVideoRecordButton));
+        final recordRect = tester.getRect(
+          find.byKey(FilmicViewfinderKeys.quickVideoRecordButton),
+        );
         expect(
           (shutterRect.center.dx - (_phonePortraitSize.width * 0.5)).abs(),
           lessThanOrEqualTo(1.0),
@@ -714,7 +726,8 @@ void main() {
         expect(
           shutterRect.left - recordRect.right,
           lessThanOrEqualTo(
-              LayoutConstants.shutterDeckRecordToShutterGap + 1.0),
+            LayoutConstants.shutterDeckRecordToShutterGap + 1.0,
+          ),
           reason:
               'Record button must sit tightly beside shutter without excess gap',
         );
@@ -733,8 +746,9 @@ void main() {
         addTearDown(container.dispose);
 
         const bridge = FilmicBridgeService();
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         final frame0 = encodeSolidPosterBmp(
           width: 32,
@@ -787,10 +801,7 @@ void main() {
               home: Scaffold(
                 body: Stack(
                   children: <Widget>[
-                    DarkroomVideoPreview(
-                      clip: clip,
-                      controller: controller,
-                    ),
+                    DarkroomVideoPreview(clip: clip, controller: controller),
                     DarkroomQuickUndoBanner(
                       banner: const QuickUndoBannerState(
                         id: 1,
@@ -845,19 +856,16 @@ void main() {
 
         // 2. Open clip in Film Lab: pure-SVG film roll header + thumb-docked VideoTimelineScrubberBar.
         controller
-          ..seedVideoRollItemsForTest(
-            <VideoRollItem>[clip],
-            selectedClipId: clip.id,
-          )
+          ..seedVideoRollItemsForTest(<VideoRollItem>[
+            clip,
+          ], selectedClipId: clip.id)
           ..selectWorkspace(WorkspaceTab.darkroom)
           ..openSelectedPhotoInFilmLab()
           ..selectFilmLabSection(FilmLabSection.filmStocks);
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child: const MaterialApp(
-              home: Scaffold(body: FilmLabWorkspace()),
-            ),
+            child: const MaterialApp(home: Scaffold(body: FilmLabWorkspace())),
           ),
         );
         await tester.pump(_settleDelay);
@@ -879,10 +887,12 @@ void main() {
         );
 
         // Timeline scrubber is docked INSIDE filmLabOverlaySheet (not floating high over preview).
-        final sheetRect =
-            tester.getRect(find.byKey(FilmicFilmLabKeys.filmLabOverlaySheet));
-        final scrubberRect =
-            tester.getRect(find.byKey(FilmicFilmLabKeys.videoFrameScrubber));
+        final sheetRect = tester.getRect(
+          find.byKey(FilmicFilmLabKeys.filmLabOverlaySheet),
+        );
+        final scrubberRect = tester.getRect(
+          find.byKey(FilmicFilmLabKeys.videoFrameScrubber),
+        );
         expect(
           scrubberRect.top,
           greaterThanOrEqualTo(sheetRect.top),
@@ -936,8 +946,9 @@ void main() {
         );
         await tester.pump(_settleDelay);
 
-        final keyedClip =
-            container.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final keyedClip = container
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         expect(keyedClip.gradeKeyframes.length, equals(2));
         expect(keyedClip.gradeKeyframes.first.timeFraction, closeTo(0.0, 1e-6));
         expect(keyedClip.gradeKeyframes.last.timeFraction, closeTo(1.0, 1e-6));
@@ -969,8 +980,9 @@ void main() {
         );
         await tester.tap(find.byKey(FilmicFilmLabKeys.videoTrimStartButton));
         await tester.pump(_settleDelay);
-        final trimmedClip =
-            container.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final trimmedClip = container
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         expect(trimmedClip.trimStartMs, equals(1500));
         expect(trimmedClip.hasTrim, isTrue);
 
@@ -986,7 +998,9 @@ void main() {
         );
         final decoded = jsonDecode(encodedJson) as Map<String, Object?>;
         expect(
-            decoded[VideoGradeKeyframeJsonKeys.videoTotalFrames], equals(45));
+          decoded[VideoGradeKeyframeJsonKeys.videoTotalFrames],
+          equals(45),
+        );
         expect(
           decoded[VideoGradeKeyframeJsonKeys.videoTrimStartMs],
           equals(1500),

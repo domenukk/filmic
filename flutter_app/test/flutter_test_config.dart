@@ -56,9 +56,7 @@ Future<void> _loadRealMaterialTestFonts() async {
     final file = File('${fontsDir.path}/$fileName');
     if (file.existsSync()) {
       final bytes = file.readAsBytesSync();
-      robotoLoader.addFont(
-        Future<ByteData>.value(ByteData.sublistView(bytes)),
-      );
+      robotoLoader.addFont(Future<ByteData>.value(ByteData.sublistView(bytes)));
       loadedAnyRoboto = true;
     }
   }

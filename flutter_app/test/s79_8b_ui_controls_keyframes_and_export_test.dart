@@ -162,7 +162,9 @@ void main() {
             ),
           );
           expect(
-              recipe.opticalMistProfile, equals(OpticalMistProfile.warmHalo));
+            recipe.opticalMistProfile,
+            equals(OpticalMistProfile.warmHalo),
+          );
           expect(recipe.opticalMistStrength, greaterThan(0.0));
           expect(
             find.byKey(S79GradingKeys.opticalMistStrengthDial),
@@ -210,7 +212,8 @@ void main() {
           await _scrollAndTap(
             tester,
             S79GradingKeys.gradNdTintPresetPill(
-                GraduatedNdTintPreset.warm.code),
+              GraduatedNdTintPreset.warm.code,
+            ),
           );
           expect(
             GraduatedNdTintPreset.matchTintRgb(recipe.graduatedNd!.tintRgb),
@@ -268,11 +271,11 @@ void main() {
                         borderSampledCount += 1;
                         recipe = recipe.copyWith(
                           negativeScanInversion: true,
-                          negativeScanConfig:
-                              recipe.effectiveNegativeScanConfig.copyWith(
-                            enabled: true,
-                            dminRgb: makeF32Array3(0.72, 0.44, 0.25),
-                          ),
+                          negativeScanConfig: recipe.effectiveNegativeScanConfig
+                              .copyWith(
+                                enabled: true,
+                                dminRgb: makeF32Array3(0.72, 0.44, 0.25),
+                              ),
                         );
                       }),
                     ),
@@ -433,10 +436,7 @@ void main() {
               GamutWarningSpace.displayP3.name,
             ),
           );
-          expect(
-            recipe.gamutWarningSpace,
-            equals(GamutWarningSpace.displayP3),
-          );
+          expect(recipe.gamutWarningSpace, equals(GamutWarningSpace.displayP3));
           await _scrollAndTap(
             tester,
             S79GradingKeys.channelIsolationPill(
@@ -449,10 +449,7 @@ void main() {
           );
 
           // 4. Freeform multi-point spline curve (inside local Fine Curves disclosure)
-          await _scrollAndTap(
-            tester,
-            S92UiPolishKeys.toneFineCurvesDisclosure,
-          );
+          await _scrollAndTap(tester, S92UiPolishKeys.toneFineCurvesDisclosure);
           final canvasFinder = find.byKey(S79GradingKeys.freeformCurveCanvas);
           await tester.ensureVisible(canvasFinder);
           await tester.pump();
@@ -461,10 +458,7 @@ void main() {
           expect(recipe.colorCurves?.masterLuma?.points.length, equals(3));
 
           // 5. Chroma by Luma (C/Y) & Chroma by Sat (C/C) & Chroma Smooth
-          await _scrollAndTap(
-            tester,
-            S79GradingKeys.chromaByLumaBandChip(4),
-          );
+          await _scrollAndTap(tester, S79GradingKeys.chromaByLumaBandChip(4));
           await _scrollAndDragDialRight(
             tester,
             S79GradingKeys.chromaCurveBandDial,
@@ -476,10 +470,7 @@ void main() {
             tester,
             S79GradingKeys.chromaCurveModeTab(ChromaCurveMode.bySat.code),
           );
-          await _scrollAndTap(
-            tester,
-            S79GradingKeys.chromaBySatBandChip(5),
-          );
+          await _scrollAndTap(tester, S79GradingKeys.chromaBySatBandChip(5));
           await _scrollAndDragDialRight(
             tester,
             S79GradingKeys.chromaCurveBandDial,
@@ -491,10 +482,7 @@ void main() {
             tester,
             S79GradingKeys.guidedChromaSmoothDial,
           );
-          expect(
-            recipe.colorCurves!.guidedOklabChromaSmooth,
-            greaterThan(0.0),
-          );
+          expect(recipe.colorCurves!.guidedOklabChromaSmooth, greaterThan(0.0));
           expect(tester.takeException(), isNull);
         },
       );
@@ -606,20 +594,22 @@ void main() {
         final start = base.copyWith(
           opticalMistProfile: OpticalMistProfile.warmHalo,
           opticalMistStrength: 0.0,
-          graduatedNd: GraduatedNdRecipeCopyX.neutralDefault()
-              .copyWith(densityStops: 0.0),
+          graduatedNd: GraduatedNdRecipeCopyX.neutralDefault().copyWith(
+            densityStops: 0.0,
+          ),
           localContrastMode: LocalContrastMode.fastLocalLaplacian,
-          localLaplacianConfig:
-              LocalLaplacianConfigCopyX.defaultConfig.copyWith(detailFine: 0.0),
+          localLaplacianConfig: LocalLaplacianConfigCopyX.defaultConfig
+              .copyWith(detailFine: 0.0),
         );
         final end = base.copyWith(
           opticalMistProfile: OpticalMistProfile.warmHalo,
           opticalMistStrength: 1.0,
-          graduatedNd: GraduatedNdRecipeCopyX.neutralDefault()
-              .copyWith(densityStops: 4.0),
+          graduatedNd: GraduatedNdRecipeCopyX.neutralDefault().copyWith(
+            densityStops: 4.0,
+          ),
           localContrastMode: LocalContrastMode.fastLocalLaplacian,
-          localLaplacianConfig:
-              LocalLaplacianConfigCopyX.defaultConfig.copyWith(detailFine: 1.0),
+          localLaplacianConfig: LocalLaplacianConfigCopyX.defaultConfig
+              .copyWith(detailFine: 1.0),
         );
 
         final linQuarter = interpolateVideoRecipeWithEasing(
@@ -730,7 +720,9 @@ void main() {
         );
         await tester.pump();
         expect(
-            find.byKey(S79GradingKeys.videoKeyframeEasingRow), findsOneWidget);
+          find.byKey(S79GradingKeys.videoKeyframeEasingRow),
+          findsOneWidget,
+        );
 
         await tester.tap(
           find.byKey(
@@ -777,10 +769,11 @@ void main() {
         );
 
         final recipe = const FilmicBridgeService().defaultRecipe().copyWith(
-              colorSpace: OutputColorSpace.displayP3.toRust(),
-            );
-        final scrubRecipe =
-            FilmLabInteractiveEditTracker.resolvePreviewRecipe(recipe);
+          colorSpace: OutputColorSpace.displayP3.toRust(),
+        );
+        final scrubRecipe = FilmLabInteractiveEditTracker.resolvePreviewRecipe(
+          recipe,
+        );
         expect(
           scrubRecipe.typedColorSpace,
           equals(OutputColorSpace.sRgb),
@@ -822,9 +815,7 @@ void main() {
                 onExportCubeLut: () {
                   ctrl
                       .exportActiveRecipeSrgbCubeLut(dimension: _sampleCubeDim)
-                      .then(
-                        (p) => exportedPath = p,
-                      );
+                      .then((p) => exportedPath = p);
                 },
               ),
             ),
@@ -837,8 +828,9 @@ void main() {
           contextLabel: 'FilmLabLutLibraryShelf',
         );
 
-        final exportFinder =
-            find.byKey(S79GradingKeys.lutShelfExportCubeButton);
+        final exportFinder = find.byKey(
+          S79GradingKeys.lutShelfExportCubeButton,
+        );
         expect(exportFinder, findsOneWidget);
         await tester.tap(exportFinder);
         await tester.runAsync(() async {
@@ -875,8 +867,9 @@ void main() {
         addTearDown(container.dispose);
 
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
-        final beforeCapture =
-            container.read(filmicStudioControllerProvider).selectedCapture;
+        final beforeCapture = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture;
         expect(beforeCapture, isNotNull);
         expect(beforeCapture!.summary.hasNegative, isTrue);
 

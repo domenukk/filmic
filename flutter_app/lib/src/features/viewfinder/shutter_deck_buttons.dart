@@ -111,9 +111,9 @@ class QuickVideoRecordButton extends StatelessWidget {
                                     BoxShadow(
                                       color: FilmicColors.safelightRedAccent
                                           .withValues(
-                                        alpha: LayoutConstants
-                                            .videoRecordStopGlowAlpha,
-                                      ),
+                                            alpha: LayoutConstants
+                                                .videoRecordStopGlowAlpha,
+                                          ),
                                       blurRadius: LayoutConstants
                                           .videoRecordStopGlowBlur,
                                     ),
@@ -143,7 +143,7 @@ class QuickVideoRecordButton extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(
                                       isRecording
                                           ? LayoutConstants
-                                              .videoRecordActiveRadius
+                                                .videoRecordActiveRadius
                                           : LayoutConstants.radiusMedium,
                                     ),
                                   ),
@@ -187,7 +187,7 @@ class StillSnapshotWhileRecordingButton extends StatelessWidget {
       tooltip: isEnabled
           ? FilmicViewfinderStrings.shutterTakePhotoTooltip
           : FilmicViewfinderStrings
-              .shutterPhotoUnavailableWhileRecordingTooltip,
+                .shutterPhotoUnavailableWhileRecordingTooltip,
       isActive: false,
       turns: counterRotationTurns,
       onTap: onTap,
@@ -229,7 +229,8 @@ class FlipCameraDeckButton extends StatelessWidget {
           ? disabledTooltip!
           : defaultTooltip,
       isActive: isFrontFacing && isEnabled,
-      turns: counterRotationTurns +
+      turns:
+          counterRotationTurns +
           (isFrontFacing ? LayoutConstants.counterRotationHalfTurn : 0.0),
       onTap: onTap,
       icon: CameraFlipVectorIcon(
@@ -463,11 +464,7 @@ class _StillSnapshotVectorPainter extends CustomPainter {
       w * LayoutConstants.verticalCenterRatio,
       h * _lensCenterYFrac,
     );
-    canvas.drawCircle(
-      lensCenter,
-      shortest * _lensOuterRadiusFrac,
-      bodyStroke,
-    );
+    canvas.drawCircle(lensCenter, shortest * _lensOuterRadiusFrac, bodyStroke);
     canvas.drawCircle(
       lensCenter,
       shortest * _lensApertureRadiusFrac,

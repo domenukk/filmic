@@ -72,8 +72,12 @@ void main() {
       final rawIndex = jsonDecode(indexFile.readAsStringSync());
       final rawEntries = rollIndexFrames(rawIndex);
       final entry = RollIndexEntry.fromJson(rawEntries.first);
-      final sampleBytes =
-          Uint8List.fromList(const <int>[0xFF, 0xD8, 0xFF, 0xD9]);
+      final sampleBytes = Uint8List.fromList(const <int>[
+        0xFF,
+        0xD8,
+        0xFF,
+        0xD9,
+      ]);
 
       final withExisting = CaptureRollMetadataIoX.buildRestampRequest(
         record,
@@ -91,23 +95,21 @@ void main() {
       expect(withoutExisting.iso, equals(record.recipeSnapshot.iso));
 
       final archiveWithExisting =
-          FilmicStudioControllerArchiveRedevelopAndShutterX
-              .buildRestampRequestForRecord(
-        record: record,
-        targetRecipe: record.recipeSnapshot,
-        encodedBytes: sampleBytes,
-        existingEncodedBytes: sampleBytes,
-      );
+          FilmicStudioControllerArchiveRedevelopAndShutterX.buildRestampRequestForRecord(
+            record: record,
+            targetRecipe: record.recipeSnapshot,
+            encodedBytes: sampleBytes,
+            existingEncodedBytes: sampleBytes,
+          );
       expect(archiveWithExisting.shutterSpeedS, equals(_preservedZeroShutterS));
       expect(archiveWithExisting.iso, equals(_preservedZeroIso));
 
       final archiveWithoutExisting =
-          FilmicStudioControllerArchiveRedevelopAndShutterX
-              .buildRestampRequestForRecord(
-        record: record,
-        targetRecipe: record.recipeSnapshot,
-        encodedBytes: sampleBytes,
-      );
+          FilmicStudioControllerArchiveRedevelopAndShutterX.buildRestampRequestForRecord(
+            record: record,
+            targetRecipe: record.recipeSnapshot,
+            encodedBytes: sampleBytes,
+          );
       expect(archiveWithoutExisting.shutterSpeedS, equals(_previewShutterS));
       expect(archiveWithoutExisting.iso, equals(record.recipeSnapshot.iso));
 
@@ -119,29 +121,30 @@ void main() {
       final developedPath =
           '${locations.rollDir}/${record.id}/${StorageConstants.rollDevelopedFileName}';
       final developedFile = File(developedPath);
-      final seededBytes =
-          const FilmicBridgeService().reStampEncodedPhotoMetadata(
-        encodedBytes: developedFile.readAsBytesSync(),
-        request: PhotoMetadataRestampRequest(
-          make: 'Google',
-          model: 'Pixel Fold',
-          lensModel: '24mm',
-          shutterSpeedS: trueShotShutterS,
-          iso: trueShotIso,
-          focalLengthMm: 6.8,
-          focalLength35MmEquiv: 24,
-          apertureFNumber: 1.7,
-          recipe: record.recipeSnapshot,
-          stockId: record.stockPreset.id,
-        ),
-      );
+      final seededBytes = const FilmicBridgeService()
+          .reStampEncodedPhotoMetadata(
+            encodedBytes: developedFile.readAsBytesSync(),
+            request: PhotoMetadataRestampRequest(
+              make: 'Google',
+              model: 'Pixel Fold',
+              lensModel: '24mm',
+              shutterSpeedS: trueShotShutterS,
+              iso: trueShotIso,
+              focalLengthMm: 6.8,
+              focalLength35MmEquiv: 24,
+              apertureFNumber: 1.7,
+              recipe: record.recipeSnapshot,
+              stockId: record.stockPreset.id,
+            ),
+          );
       developedFile.writeAsBytesSync(seededBytes);
       expect(
         await ctrl.updateSelectedRollItemCaption('Shot EXIF Preserved'),
         isTrue,
       );
-      final afterCaptionExif =
-          FmcExifParser.parse(developedFile.readAsBytesSync());
+      final afterCaptionExif = FmcExifParser.parse(
+        developedFile.readAsBytesSync(),
+      );
       expect(afterCaptionExif.iso, equals(trueShotIso));
       expect(afterCaptionExif.shutterSpeedS, closeTo(trueShotShutterS, 1e-4));
     },
@@ -176,8 +179,9 @@ void main() {
       ctrl.setPhotoFramePreset(PhotoFramePreset.galleryWhite);
 
       final beforeState = container.read(filmicStudioControllerProvider);
-      final beforeSlice =
-          FilmicStudioWorkspaceSelectorsX.selectDarkroomSlice(beforeState);
+      final beforeSlice = FilmicStudioWorkspaceSelectorsX.selectDarkroomSlice(
+        beforeState,
+      );
       final captured = beforeState.selectedCapture!;
       final initialRev = beforeState.framedPreviewRevision;
 
@@ -195,20 +199,26 @@ void main() {
 
       final afterState = container.read(filmicStudioControllerProvider);
       expect(afterState.framedPreviewRevision, equals(initialRev + 1));
-      final afterSlice =
-          FilmicStudioWorkspaceSelectorsX.selectDarkroomSlice(afterState);
+      final afterSlice = FilmicStudioWorkspaceSelectorsX.selectDarkroomSlice(
+        afterState,
+      );
       expect(afterSlice, isNot(equals(beforeSlice)));
-      final cachedFramed =
-          ctrl.resolveDarkroomDisplayPreviewBytes(afterState.selectedCapture!);
+      final cachedFramed = ctrl.resolveDarkroomDisplayPreviewBytes(
+        afterState.selectedCapture!,
+      );
       expect(
-          identical(cachedFramed, captured.summary.previewBmpBytes), isFalse);
+        identical(cachedFramed, captured.summary.previewBmpBytes),
+        isFalse,
+      );
 
       // Switching frame preset clears old cache and bumps revision again.
       ctrl.setPhotoFramePreset(PhotoFramePreset.filmRebate35mm);
-      final revBeforeSecond =
-          container.read(filmicStudioControllerProvider).framedPreviewRevision;
-      final updatedCapture =
-          container.read(filmicStudioControllerProvider).selectedCapture!;
+      final revBeforeSecond = container
+          .read(filmicStudioControllerProvider)
+          .framedPreviewRevision;
+      final updatedCapture = container
+          .read(filmicStudioControllerProvider)
+          .selectedCapture!;
       ctrl.resolveDarkroomDisplayPreviewBytes(updatedCapture);
       final secondDeadline = DateTime.now().add(const Duration(seconds: 10));
       while (container
@@ -243,13 +253,13 @@ void main() {
       );
       final beforeStacksSlice =
           FilmicStudioWorkspaceSelectorsX.selectDarkroomSlice(
-        container.read(filmicStudioControllerProvider),
-      );
+            container.read(filmicStudioControllerProvider),
+          );
       final savedStack = ctrl.saveCurrentFilterStack(name: _savedStackName);
       final afterStacksSlice =
           FilmicStudioWorkspaceSelectorsX.selectDarkroomSlice(
-        container.read(filmicStudioControllerProvider),
-      );
+            container.read(filmicStudioControllerProvider),
+          );
       expect(afterStacksSlice, isNot(equals(beforeStacksSlice)));
       expect(savedStack.stack.name, equals(_savedStackName));
 
@@ -262,8 +272,9 @@ void main() {
 
       // Capture a clean Golden200 photo and switch to Darkroom.
       ctrl.selectFilmStock(FilmStockId.golden200);
-      final liveCameraRecipeBefore =
-          container.read(filmicStudioControllerProvider).activeRecipe;
+      final liveCameraRecipeBefore = container
+          .read(filmicStudioControllerProvider)
+          .activeRecipe;
       expect(liveCameraRecipeBefore.grainAmount, greaterThan(0.0));
       await tester.runAsync(() async {
         await ctrl.triggerShutterCapture();
@@ -309,8 +320,10 @@ void main() {
       await tester.runAsync(ctrl.waitForPendingCaptureFlushes);
 
       var state = container.read(filmicStudioControllerProvider);
-      expect(state.selectedCapture!.recipeSnapshot.grainAmount,
-          closeTo(0.0, 1e-5));
+      expect(
+        state.selectedCapture!.recipeSnapshot.grainAmount,
+        closeTo(0.0, 1e-5),
+      );
       expect(
         state.activeRecipe.grainAmount,
         equals(liveCameraRecipeBefore.grainAmount),
@@ -374,16 +387,16 @@ void main() {
       const shareChannel = MethodChannel(AppConstants.cameraMethodChannel);
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(shareChannel, (call) async {
-        recordedShareCalls.add(call);
-        return true;
-      });
+            recordedShareCalls.add(call);
+            return true;
+          });
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-        if (call.method == 'Clipboard.setData') {
-          return null;
-        }
-        return null;
-      });
+            if (call.method == 'Clipboard.setData') {
+              return null;
+            }
+            return null;
+          });
       NativeShareService.debugForceEnableChannel = true;
       addTearDown(() {
         NativeShareService.debugForceEnableChannel = false;
@@ -422,8 +435,9 @@ void main() {
       );
       ctrl.updateRecipe(dirtyPerShot);
 
-      final exportedJson =
-          await tester.runAsync(ctrl.copyActiveRecipeFilmicJsonToClipboard);
+      final exportedJson = await tester.runAsync(
+        ctrl.copyActiveRecipeFilmicJsonToClipboard,
+      );
       final fromCopiedJson = bridge.fromJson(exportedJson!);
       expect(fromCopiedJson.name, equals('Clean Shared Sim'));
       expect(fromCopiedJson.contrast, closeTo(1.28, 1e-3));
@@ -432,16 +446,18 @@ void main() {
       expect(fromCopiedJson.zebraStripesEnabled, isFalse);
       expect(fromCopiedJson.horizonRollDeg, closeTo(0.0, 1e-5));
 
-      final exportedLink =
-          await tester.runAsync(ctrl.copyActiveRecipeDeepLinkToClipboard);
+      final exportedLink = await tester.runAsync(
+        ctrl.copyActiveRecipeDeepLinkToClipboard,
+      );
       final fromLink = bridge.decodeDeepLink(exportedLink!);
       expect(fromLink.spotHeals, isEmpty);
       expect(fromLink.zebraStripesEnabled, isFalse);
 
       await tester.runAsync(ctrl.shareActiveRecipe);
       expect(recordedShareCalls, hasLength(1));
-      final sharedLink =
-          container.read(filmicStudioControllerProvider).lastExportedDeepLink!;
+      final sharedLink = container
+          .read(filmicStudioControllerProvider)
+          .lastExportedDeepLink!;
       final fromShared = bridge.decodeDeepLink(sharedLink);
       expect(fromShared.spotHeals, isEmpty);
       expect(fromShared.peakingSensitivity, closeTo(0.0, 1e-5));
@@ -457,7 +473,9 @@ void main() {
       addTearDown(container.dispose);
       await tester.runAsync(() => selectCalibrationBench(container));
 
-      final initial = container.read(filmicStudioControllerProvider).copyWith(
+      final initial = container
+          .read(filmicStudioControllerProvider)
+          .copyWith(
             isAutoExposure: true,
             displayedAutoIso: _liveAeInitialIso,
             displayedAutoShutterSpeedS: _liveAeInitialShutterS,
@@ -518,7 +536,8 @@ void main() {
       expect(
         tester
             .widget<Text>(
-                find.byKey(FilmicViewfinderKeys.topExposureReadoutText))
+              find.byKey(FilmicViewfinderKeys.topExposureReadoutText),
+            )
             .data,
         contains('ISO $_liveAeInitialIso'),
       );
@@ -556,9 +575,13 @@ void main() {
     'runWebWorkerWithSafeFallback surfaces slow-client timeout and domain errors without freezing main thread',
     () async {
       expect(
-          FilmicWebWorkerErrorKind.transport.allowsMainThreadFallback, isTrue);
+        FilmicWebWorkerErrorKind.transport.allowsMainThreadFallback,
+        isTrue,
+      );
       expect(
-          FilmicWebWorkerErrorKind.timeout.allowsMainThreadFallback, isFalse);
+        FilmicWebWorkerErrorKind.timeout.allowsMainThreadFallback,
+        isFalse,
+      );
       expect(FilmicWebWorkerErrorKind.domain.allowsMainThreadFallback, isFalse);
       expect(
         FilmicWebWorkerErrorKind.fromWire('timeout'),

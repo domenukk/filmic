@@ -246,8 +246,9 @@ void main() {
         ctrl.selectFilmStock(FilmStockId.classicBw);
         await tester.pump(_settleDuration);
 
-        final stripFinder =
-            find.byKey(FilmicFilmLabKeys.filmLabMonoContrastFilterStrip);
+        final stripFinder = find.byKey(
+          FilmicFilmLabKeys.filmLabMonoContrastFilterStrip,
+        );
 
         for (final visibleSection in const <FilmLabSection>[
           FilmLabSection.filmStocks,
@@ -302,10 +303,7 @@ void main() {
         expect(tabletopLowerPane, findsOneWidget);
         final tabletopAlign = tester.widget<Align>(
           find
-              .descendant(
-                of: tabletopLowerPane,
-                matching: find.byType(Align),
-              )
+              .descendant(of: tabletopLowerPane, matching: find.byType(Align))
               .first,
         );
         expect(tabletopAlign.alignment, equals(Alignment.center));
@@ -328,10 +326,7 @@ void main() {
         expect(bookRightPane, findsOneWidget);
         final bookAlign = tester.widget<Align>(
           find
-              .descendant(
-                of: bookRightPane,
-                matching: find.byType(Align),
-              )
+              .descendant(of: bookRightPane, matching: find.byType(Align))
               .first,
         );
         expect(bookAlign.alignment, equals(Alignment.center));
@@ -352,20 +347,19 @@ void main() {
       (tester) async {
         expect(
           LayoutConstants.quickStockStripEdgeFadeStops,
-          equals(
-            const <double>[
-              0.0,
-              _expectedEdgeFadeLeftStop,
-              _expectedEdgeFadeRightStop,
-              1.0,
-            ],
-          ),
+          equals(const <double>[
+            0.0,
+            _expectedEdgeFadeLeftStop,
+            _expectedEdgeFadeRightStop,
+            1.0,
+          ]),
         );
 
         final container = createTestContainer();
         addTearDown(container.dispose);
-        final catalog =
-            container.read(filmicStudioControllerProvider).filmStockCatalog;
+        final catalog = container
+            .read(filmicStudioControllerProvider)
+            .filmStockCatalog;
 
         for (final stripHeight in const <double>[
           LayoutConstants.filmStockStripHeight,
@@ -394,10 +388,12 @@ void main() {
             reason: 'No vertical overflow at stripHeight=$stripHeight',
           );
 
-          final activeSlug =
-              catalog.firstWhere((p) => p.id == FilmStockId.golden200).slug;
-          final inactiveSlug =
-              catalog.firstWhere((p) => p.id == FilmStockId.standard).slug;
+          final activeSlug = catalog
+              .firstWhere((p) => p.id == FilmStockId.golden200)
+              .slug;
+          final inactiveSlug = catalog
+              .firstWhere((p) => p.id == FilmStockId.standard)
+              .slug;
           final activePill = find.byKey(
             FilmicViewfinderKeys.quickStock(activeSlug),
           );
@@ -690,9 +686,7 @@ void main() {
         );
         // Save a custom preset to exercise the long-press preset options dialog swatch targets too.
         await tester.runAsync(() async {
-          ctrl.saveActiveRecipeAsFilmicFile(
-            customName: _sampleSavedPresetName,
-          );
+          ctrl.saveActiveRecipeAsFilmicFile(customName: _sampleSavedPresetName);
         });
 
         await tester.pumpWidget(
@@ -743,8 +737,9 @@ void main() {
         );
 
         // Tapping 'Export LUT' opens the Pro LUT Export sheet.
-        final exportBtn =
-            find.byKey(FilmicFilmLabKeys.stocksExportCubeLutButton);
+        final exportBtn = find.byKey(
+          FilmicFilmLabKeys.stocksExportCubeLutButton,
+        );
         await tester.ensureVisible(exportBtn);
         await tester.pump();
         await tester.tap(exportBtn);
@@ -802,13 +797,11 @@ void main() {
           final ctrl = container.read(filmicStudioControllerProvider.notifier);
 
           Tooltip readToolsTooltip() => tester.widget<Tooltip>(
-                find.ancestor(
-                  of: find.byKey(
-                    FilmicViewfinderKeys.toggleViewfinderToolsButton,
-                  ),
-                  matching: find.byType(Tooltip),
-                ),
-              );
+            find.ancestor(
+              of: find.byKey(FilmicViewfinderKeys.toggleViewfinderToolsButton),
+              matching: find.byType(Tooltip),
+            ),
+          );
 
           // Resting: 'Camera Tools' semantics and tooltip.
           expect(
@@ -894,18 +887,18 @@ void main() {
           final press = Offset(0.5, vy);
           final overlayNorm =
               DarkroomOneToOneLoupeOverlay.resolveImageNormalizedPosition(
-            viewportNormalized: press,
-            viewportSize: previewSize,
-            frameAspectRatio: portraitAspect,
-            isChromeHidden: true,
-          );
+                viewportNormalized: press,
+                viewportSize: previewSize,
+                frameAspectRatio: portraitAspect,
+                isChromeHidden: true,
+              );
           final buggyLegacyRoiNorm =
               DarkroomOneToOneLoupeOverlay.resolveImageNormalizedPosition(
-            viewportNormalized: press,
-            viewportSize: outerSize,
-            frameAspectRatio: portraitAspect,
-            isChromeHidden: false,
-          );
+                viewportNormalized: press,
+                viewportSize: outerSize,
+                frameAspectRatio: portraitAspect,
+                isChromeHidden: false,
+              );
           expect(overlayNorm.dy, closeTo(vy, 0.0001));
           expect(
             (buggyLegacyRoiNorm.dy - overlayNorm.dy).abs(),

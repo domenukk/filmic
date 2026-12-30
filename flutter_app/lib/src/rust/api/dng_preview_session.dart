@@ -41,12 +41,15 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// # Errors
 ///
 /// Returns an error string if `dng_bytes` is empty or cannot be decoded/demosaiced.
-DngPreviewSessionInfo openDngPreviewSession(
-        {required List<int> dngBytes,
-        required int maxLongEdge,
-        required FilmRecipe recipe}) =>
-    RustLib.instance.api.crateApiDngPreviewSessionOpenDngPreviewSession(
-        dngBytes: dngBytes, maxLongEdge: maxLongEdge, recipe: recipe);
+DngPreviewSessionInfo openDngPreviewSession({
+  required List<int> dngBytes,
+  required int maxLongEdge,
+  required FilmRecipe recipe,
+}) => RustLib.instance.api.crateApiDngPreviewSessionOpenDngPreviewSession(
+  dngBytes: dngBytes,
+  maxLongEdge: maxLongEdge,
+  recipe: recipe,
+);
 
 /// Re-grades a cached DNG preview session opened by [`open_dng_preview_session`] directly from
 /// its cached linear float plane (GPU when available, CPU fallback otherwise) without re-decoding
@@ -58,16 +61,17 @@ DngPreviewSessionInfo openDngPreviewSession(
 /// # Errors
 ///
 /// Returns an error string if `session_id` is unknown/evicted or JPEG packaging fails.
-DevelopedPhotoResult gradeDngPreviewSession(
-        {required BigInt sessionId,
-        required FilmRecipe recipe,
-        FilmStockId? stockId,
-        required int jpegQuality}) =>
-    RustLib.instance.api.crateApiDngPreviewSessionGradeDngPreviewSession(
-        sessionId: sessionId,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality);
+DevelopedPhotoResult gradeDngPreviewSession({
+  required BigInt sessionId,
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  required int jpegQuality,
+}) => RustLib.instance.api.crateApiDngPreviewSessionGradeDngPreviewSession(
+  sessionId: sessionId,
+  recipe: recipe,
+  stockId: stockId,
+  jpegQuality: jpegQuality,
+);
 
 /// Re-grades a cached DNG preview session opened by [`open_dng_preview_session`], optionally
 /// grading from a cached downscaled linear scrub plane when `scrub_max_long_edge > 0` and
@@ -80,18 +84,20 @@ DevelopedPhotoResult gradeDngPreviewSession(
 /// # Errors
 ///
 /// Returns an error string if `session_id` is unknown/evicted or JPEG packaging fails.
-DevelopedPhotoResult gradeDngPreviewSessionWithLod(
-        {required BigInt sessionId,
-        required FilmRecipe recipe,
-        FilmStockId? stockId,
-        required int jpegQuality,
-        required int scrubMaxLongEdge}) =>
+DevelopedPhotoResult gradeDngPreviewSessionWithLod({
+  required BigInt sessionId,
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  required int jpegQuality,
+  required int scrubMaxLongEdge,
+}) =>
     RustLib.instance.api.crateApiDngPreviewSessionGradeDngPreviewSessionWithLod(
-        sessionId: sessionId,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-        scrubMaxLongEdge: scrubMaxLongEdge);
+      sessionId: sessionId,
+      recipe: recipe,
+      stockId: stockId,
+      jpegQuality: jpegQuality,
+      scrubMaxLongEdge: scrubMaxLongEdge,
+    );
 
 /// Closes and evicts a cached DNG preview session, freeing its float plane immediately.
 ///

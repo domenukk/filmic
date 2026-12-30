@@ -31,11 +31,10 @@ abstract final class MediaMetadataScrubber {
   static Future<String> stageScrubbedVideoFileForShare({
     required String sourcePath,
     required String displayFileName,
-  }) =>
-      rust_meta.stageScrubbedVideoFileForShare(
-        sourcePath: sourcePath,
-        displayFileName: displayFileName,
-      );
+  }) => rust_meta.stageScrubbedVideoFileForShare(
+    sourcePath: sourcePath,
+    displayFileName: displayFileName,
+  );
 
   /// Deletes a single staged share file if confined inside `filmic_share_staging`,
   /// logging any unexpected filesystem error.

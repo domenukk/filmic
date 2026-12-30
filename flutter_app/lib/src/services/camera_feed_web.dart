@@ -48,16 +48,15 @@ abstract final class Platform {
 /// full-resolution ImageCapture stills, and `devicemotion` gravity.
 class PlatformWebCameraController {
   PlatformWebCameraController({
-    HardwareCameraDriver? driverOverride,
+    this._driverOverride,
     WebCameraConstraintsService? constraintsService,
     WebPhotoCaptureService? photoCaptureService,
     WebVideoRecorderService? videoRecorderService,
-  })  : _driverOverride = driverOverride,
-        _constraintsService =
-            constraintsService ?? const WebCameraConstraintsService(),
-        _photoCaptureService = photoCaptureService ?? WebPhotoCaptureService(),
-        _videoRecorderService =
-            videoRecorderService ?? WebVideoRecorderService();
+  }) : _constraintsService =
+           constraintsService ?? const WebCameraConstraintsService(),
+       _photoCaptureService = photoCaptureService ?? WebPhotoCaptureService(),
+       _videoRecorderService =
+           videoRecorderService ?? WebVideoRecorderService();
 
   static const String _canvasContext2d = '2d';
   static const String _deviceMake = 'WebRTC';
@@ -128,8 +127,8 @@ class PlatformWebCameraController {
   WebPhotoSize? _maxPhotoSize;
   HardwareCameraCapabilities _capabilities =
       const HardwareCameraCapabilities.noHardware(
-    reason: _cameraNotStartedReason,
-  );
+        reason: _cameraNotStartedReason,
+      );
   LiveStreamState _liveStreamState = _stoppedWebgpuStreamState;
   int _width = 0;
   int _height = 0;
@@ -171,8 +170,7 @@ class PlatformWebCameraController {
     VideoStabilizationMode? videoStabilizationMode,
     int? exposureTimeNs,
     bool lock180ShutterAngle = false,
-  }) =>
-      Future<bool>.value(false);
+  }) => Future<bool>.value(false);
   bool get isRecordingVideo => _videoRecorderService.isRecording;
   int get lastAppliedVideoExposureTimeNs => _lastAppliedVideoExposureTimeNs;
   HardwareCameraCapabilities get capabilities => _capabilities;
@@ -190,15 +188,15 @@ class PlatformWebCameraController {
 
   /// Registered Flutter texture ID (`null` on web; web renders via [htmlViewElementId]).
   int? get previewTextureId => switch (_driverOverride) {
-        final ZslTextureCameraDriver zsl => zsl.previewTextureId,
-        _ => _liveStreamState.previewTextureId,
-      };
+    final ZslTextureCameraDriver zsl => zsl.previewTextureId,
+    _ => _liveStreamState.previewTextureId,
+  };
 
   /// Active viewfinder rendering mode (`S1`).
   PreviewRenderMode get previewRenderMode => switch (_driverOverride) {
-        final ZslTextureCameraDriver zsl => zsl.previewRenderMode,
-        _ => _liveStreamState.previewRenderMode,
-      };
+    final ZslTextureCameraDriver zsl => zsl.previewRenderMode,
+    _ => _liveStreamState.previewRenderMode,
+  };
 
   /// HTML element view ID (`'filmic-webgpu-preview-canvas'`) for WebGPU-graded `<canvas>` rendering (`S1`).
   String? get htmlViewElementId => filmicWebgpuPreviewCanvasElementId;
@@ -256,8 +254,11 @@ class PlatformWebCameraController {
       return null;
     }
     final clampedEdge = maxLongEdge.clamp(160, 640);
-    final (targetW, targetH) =
-        WebPhotoCaptureService.computeScaledDimensions(vw, vh, clampedEdge);
+    final (targetW, targetH) = WebPhotoCaptureService.computeScaledDimensions(
+      vw,
+      vh,
+      clampedEdge,
+    );
     if (targetW < 16 || targetH < 16) {
       return null;
     }
@@ -266,10 +267,12 @@ class PlatformWebCameraController {
       var ctx = _qrScanCtx;
       if (canvas == null || ctx == null) {
         canvas = web.HTMLCanvasElement();
-        ctx = canvas.getContext(
-          _canvasContext2d,
-          <String, Object?>{_willReadFrequentlyKey: true}.jsify(),
-        ) as web.CanvasRenderingContext2D?;
+        ctx =
+            canvas.getContext(
+                  _canvasContext2d,
+                  <String, Object?>{_willReadFrequentlyKey: true}.jsify(),
+                )
+                as web.CanvasRenderingContext2D?;
         if (ctx == null) {
           return null;
         }
@@ -372,17 +375,20 @@ class PlatformWebCameraController {
         .forTarget(web.window)
         .map((event) => event.accelerationIncludingGravity)
         .where((a) => a != null && a.x != null && a.y != null && a.z != null)
-        .map((a) => GravityVector(
-              x: -(a?.x ?? 0.0) / _standardGravity,
-              y: -(a?.y ?? 0.0) / _standardGravity,
-              z: -(a?.z ?? 0.0) / _standardGravity,
-              source: GravitySource.accelerometer,
-            ));
+        .map(
+          (a) => GravityVector(
+            x: -(a?.x ?? 0.0) / _standardGravity,
+            y: -(a?.y ?? 0.0) / _standardGravity,
+            z: -(a?.z ?? 0.0) / _standardGravity,
+            source: GravitySource.accelerometer,
+          ),
+        );
   }
 
   /// Gravity + display rotation stream (web always resolves display rotation via browser layout).
-  Stream<GravityOrientationSample> get orientationSamples => gravityVectors
-      .map((gravity) => GravityOrientationSample(gravity: gravity));
+  Stream<GravityOrientationSample> get orientationSamples => gravityVectors.map(
+    (gravity) => GravityOrientationSample(gravity: gravity),
+  );
 
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
@@ -407,16 +413,22 @@ class PlatformWebCameraController {
     }
     final photoSize = _maxPhotoSize;
     final settings = track.getSettings();
-    final sensorWidth = (photoSize?.width ?? settings.width)
-        .clamp(_minSensorDimension, _maxSensorDimension);
-    final sensorHeight = (photoSize?.height ?? settings.height)
-        .clamp(_minSensorDimension, _maxSensorDimension);
+    final sensorWidth = (photoSize?.width ?? settings.width).clamp(
+      _minSensorDimension,
+      _maxSensorDimension,
+    );
+    final sensorHeight = (photoSize?.height ?? settings.height).clamp(
+      _minSensorDimension,
+      _maxSensorDimension,
+    );
     final trackFacing = _constraintsService.lensFacingOf(track);
-    final resolvedFacing =
-        trackFacing == CameraLensFacing.external ? lensFacing : trackFacing;
+    final resolvedFacing = trackFacing == CameraLensFacing.external
+        ? lensFacing
+        : trackFacing;
     final trackCaps = _constraintsService.probeTrackExposureAndFocus(track);
-    final cameraId =
-        settings.deviceId.isEmpty ? _defaultWebCameraId : settings.deviceId;
+    final cameraId = settings.deviceId.isEmpty
+        ? _defaultWebCameraId
+        : settings.deviceId;
     final enumeratedSpecs = await _constraintsService.enumeratePhysicalCameras(
       activeCameraId: cameraId,
       activeFacing: resolvedFacing,
@@ -454,7 +466,7 @@ class PlatformWebCameraController {
       supports10BitHdrEncode: false,
       supportsFlash:
           (photoSize?.supportedFillLightModes.contains('flash') ?? false) ||
-              trackCaps.supportsTorch,
+          trackCaps.supportsTorch,
       supportsTorch: trackCaps.supportsTorch,
       fallbackReason: photoSize == null
           ? _noImageCaptureFallbackReason
@@ -470,9 +482,10 @@ class PlatformWebCameraController {
     CameraLensFacing lensFacing = CameraLensFacing.back,
   }) async {
     await startVideoStream(
-        targetWidth: targetWidth,
-        targetHeight: targetHeight,
-        lensFacing: lensFacing);
+      targetWidth: targetWidth,
+      targetHeight: targetHeight,
+      lensFacing: lensFacing,
+    );
     return _liveStreamState;
   }
 
@@ -485,28 +498,39 @@ class PlatformWebCameraController {
     if (override != null) {
       _capabilities = await override.probeCapabilities(lensFacing: lensFacing);
       _streaming = await override.startLiveStream(
-          targetWidth: targetWidth,
-          targetHeight: targetHeight,
-          lensFacing: lensFacing);
-      _liveStreamState = LiveStreamState(
-          started: _streaming,
-          previewRenderMode: PreviewRenderMode.engineFrameStream);
-      return _streaming;
-    }
-    return _openBrowserStream(WebCameraByFacing(lensFacing),
         targetWidth: targetWidth,
         targetHeight: targetHeight,
-        lensFacing: lensFacing);
+        lensFacing: lensFacing,
+      );
+      _liveStreamState = LiveStreamState(
+        started: _streaming,
+        previewRenderMode: PreviewRenderMode.engineFrameStream,
+      );
+      return _streaming;
+    }
+    return _openBrowserStream(
+      WebCameraByFacing(lensFacing),
+      targetWidth: targetWidth,
+      targetHeight: targetHeight,
+      lensFacing: lensFacing,
+    );
   }
 
   Future<web.MediaStream> _acquireUserMediaStream(
-      WebCameraSelector selector, int targetWidth, int targetHeight) async {
-    final videoSpec = WebStreamConstraints.video(selector,
-        targetWidth: targetWidth,
-        targetHeight: targetHeight,
-        fallbackAspectRatio: defaultAspectRatio);
+    WebCameraSelector selector,
+    int targetWidth,
+    int targetHeight,
+  ) async {
+    final videoSpec = WebStreamConstraints.video(
+      selector,
+      targetWidth: targetWidth,
+      targetHeight: targetHeight,
+      fallbackAspectRatio: defaultAspectRatio,
+    );
     final constraints = web.MediaStreamConstraints(
-        video: videoSpec.jsify()!, audio: false.toJS);
+      video: videoSpec.jsify()!,
+      audio: false.toJS,
+    );
     try {
       return await web.window.navigator.mediaDevices
           .getUserMedia(constraints)
@@ -514,10 +538,12 @@ class PlatformWebCameraController {
     } on Object catch (strictErr, st) {
       if (!WebStreamConstraints.allowsRelaxedRetry(selector)) rethrow;
       debugPrint(
-          '[PlatformWebCameraController] Strict constraints rejected ($strictErr\n$st); retrying relaxed');
+        '[PlatformWebCameraController] Strict constraints rejected ($strictErr\n$st); retrying relaxed',
+      );
       return web.window.navigator.mediaDevices
           .getUserMedia(
-              web.MediaStreamConstraints(video: true.toJS, audio: false.toJS))
+            web.MediaStreamConstraints(video: true.toJS, audio: false.toJS),
+          )
           .toDart;
     }
   }
@@ -571,8 +597,11 @@ class PlatformWebCameraController {
     web.HTMLVideoElement? video;
     try {
       _gpuViewfinder.warmUp();
-      stream =
-          await _acquireUserMediaStream(selector, targetWidth, targetHeight);
+      stream = await _acquireUserMediaStream(
+        selector,
+        targetWidth,
+        targetHeight,
+      );
       video = web.HTMLVideoElement()
         ..autoplay = true
         ..muted = true
@@ -584,7 +613,8 @@ class PlatformWebCameraController {
       if (activeTrack != null) {
         activeTrack.onended = ((web.Event _) {
           debugPrint(
-              '[PlatformWebCameraController] Active MediaStream track ended');
+            '[PlatformWebCameraController] Active MediaStream track ended',
+          );
           stopVideoStream();
         }).toJS;
       }
@@ -605,18 +635,23 @@ class PlatformWebCameraController {
     } on Object catch (err, st) {
       if (stream != null) _cleanupFailedStream(stream, video);
       debugPrint(
-          '[PlatformWebCameraController] _openBrowserStream failed: $err\n$st');
+        '[PlatformWebCameraController] _openBrowserStream failed: $err\n$st',
+      );
       _handleWebCameraError(err);
       return false;
     }
   }
 
   bool _setupWebPreviewCanvas(
-      web.MediaStream stream, web.HTMLVideoElement video) {
+    web.MediaStream stream,
+    web.HTMLVideoElement video,
+  ) {
     final (vw, vh) = (video.videoWidth, video.videoHeight);
     final hasDims = vw > 0 && vh > 0;
-    final (int frameWidth, int frameHeight) =
-        WebPhotoCaptureService.computeScaledDimensions(
+    final (
+      int frameWidth,
+      int frameHeight,
+    ) = WebPhotoCaptureService.computeScaledDimensions(
       hasDims ? vw : _defaultIdealStreamWidth,
       hasDims ? vh : _defaultIdealStreamHeight,
       WebPhotoCaptureService.maxPreviewDimension,
@@ -624,13 +659,17 @@ class PlatformWebCameraController {
     final canvas = web.HTMLCanvasElement()
       ..width = frameWidth
       ..height = frameHeight;
-    final ctx = canvas.getContext(_canvasContext2d,
-            <String, Object?>{_willReadFrequentlyKey: true}.jsify())
-        as web.CanvasRenderingContext2D?;
+    final ctx =
+        canvas.getContext(
+              _canvasContext2d,
+              <String, Object?>{_willReadFrequentlyKey: true}.jsify(),
+            )
+            as web.CanvasRenderingContext2D?;
     if (ctx == null) {
       _cleanupFailedStream(stream, video);
       _capabilities = const HardwareCameraCapabilities.noHardware(
-          reason: _canvasContextUnavailableReason);
+        reason: _canvasContextUnavailableReason,
+      );
       return false;
     }
     _mediaStream = stream;
@@ -641,9 +680,10 @@ class PlatformWebCameraController {
     _height = frameHeight;
     _streaming = true;
     _liveStreamState = const LiveStreamState(
-        started: true,
-        previewRenderMode: PreviewRenderMode.htmlElementCanvas,
-        htmlViewElementId: filmicWebgpuPreviewCanvasElementId);
+      started: true,
+      previewRenderMode: PreviewRenderMode.htmlElementCanvas,
+      htmlViewElementId: filmicWebgpuPreviewCanvasElementId,
+    );
     return true;
   }
 
@@ -654,11 +694,13 @@ class PlatformWebCameraController {
       return await _gpuViewfinder.attach(video);
     } on Object catch (err, st) {
       debugPrint(
-          '[PlatformWebCameraController] WebGPU viewfinder failed: $err\n$st');
+        '[PlatformWebCameraController] WebGPU viewfinder failed: $err\n$st',
+      );
       if (identical(_videoElement, video)) {
         stopVideoStream();
         _capabilities = const HardwareCameraCapabilities.noHardware(
-            reason: StringConstants.webGpuViewfinderUnavailableReason);
+          reason: StringConstants.webGpuViewfinderUnavailableReason,
+        );
       }
       return false;
     }
@@ -666,8 +708,9 @@ class PlatformWebCameraController {
 
   void _handleWebCameraError(Object err) {
     final typedError = mapJsMediaError(err);
-    _capabilities =
-        HardwareCameraCapabilities.noHardware(reason: typedError.message);
+    _capabilities = HardwareCameraCapabilities.noHardware(
+      reason: typedError.message,
+    );
     _liveStreamState = _stoppedWebgpuStreamState;
     _streaming = false;
   }
@@ -680,7 +723,8 @@ class PlatformWebCameraController {
         track.stop();
       } on Object catch (err, st) {
         debugPrint(
-            '[PlatformWebCameraController] Track shutdown error: $err\n$st');
+          '[PlatformWebCameraController] Track shutdown error: $err\n$st',
+        );
       }
     }
   }
@@ -693,12 +737,15 @@ class PlatformWebCameraController {
       video.remove();
     } on Object catch (err, st) {
       debugPrint(
-          '[PlatformWebCameraController] Video teardown error: $err\n$st');
+        '[PlatformWebCameraController] Video teardown error: $err\n$st',
+      );
     }
   }
 
   void _cleanupFailedStream(
-      web.MediaStream stream, web.HTMLVideoElement? video) {
+    web.MediaStream stream,
+    web.HTMLVideoElement? video,
+  ) {
     _stopActiveStreams(stream);
     _teardownVideoElement(video);
   }

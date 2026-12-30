@@ -86,8 +86,9 @@ void main() {
       );
       calls = installRecordingChannel();
       await selectCalibrationBench(container);
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
       controller.setCaptureMode(CaptureMode.video);
       await controller.startVideoCapture();
       await controller.stopVideoCapture();
@@ -108,68 +109,77 @@ void main() {
 
   group('Film Lab video grading without video develop', () {
     testWidgets(
-        'Done stores the grade on the clip, restores the camera look, and '
-        'never starts a develop job', (tester) async {
-      final (container, calls) = await studioWithClip(tester);
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
-      FilmicStudioState read() =>
-          container.read(filmicStudioControllerProvider);
-
-      final cameraContrast = read().activeRecipe.contrast;
-      final clipBefore = read().selectedVideoClip!;
-      expect(clipBefore.fileStatus, VideoClipFileStatus.placeholder);
-
-      controller.openSelectedPhotoInFilmLab();
-      expect(read().filmLabGradesSelectedPhoto, isTrue);
-      expect(read().activeWorkspace, WorkspaceTab.filmLab);
-      expect(read().activeStockId, clipBefore.stockId);
-
-      final gradedContrast = read().activeRecipe.contrast + _contrastDelta;
-      await tester.runAsync(() async {
-        controller.updateRecipe(
-          read().activeRecipe.copyWith(contrast: gradedContrast),
+      'Done stores the grade on the clip, restores the camera look, and '
+      'never starts a develop job',
+      (tester) async {
+        final (container, calls) = await studioWithClip(tester);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
         );
-        await Future<void>.delayed(_settleDelay);
-      });
-      expect(
-        read().selectedVideoClip!.recipeSnapshot.contrast,
-        closeTo(gradedContrast, _recipeTolerance),
-        reason: 'slider changes are mirrored onto the edited clip',
-      );
+        FilmicStudioState read() =>
+            container.read(filmicStudioControllerProvider);
 
-      await tester.runAsync(() async {
-        controller.finishPhotoEdit(keepChanges: true);
-        await Future<void>.delayed(_settleDelay);
-      });
+        final cameraContrast = read().activeRecipe.contrast;
+        final clipBefore = read().selectedVideoClip!;
+        expect(clipBefore.fileStatus, VideoClipFileStatus.placeholder);
 
-      final clipAfter = read().capturedVideoClips.single;
-      expect(read().filmLabGradesSelectedPhoto, isFalse);
-      expect(read().activeWorkspace, WorkspaceTab.darkroom);
-      expect(
-        read().activeRecipe.contrast,
-        closeTo(cameraContrast, _recipeTolerance),
-        reason: 'camera look is restored after editing a clip',
-      );
-      expect(
-        clipAfter.recipeSnapshot.contrast,
-        closeTo(gradedContrast, _recipeTolerance),
-        reason: 'the committed grade is kept as clip metadata',
-      );
-      expect(clipAfter.isDeveloping, isFalse,
-          reason: 'no develop progress spinner without video develop');
-      expect(clipAfter.developedVideoPath, isNull);
-      expect(clipAfter.playbackPath, clipBefore.videoFilePath);
-      expect(calls.where(isDevelopCall), isEmpty);
-    });
+        controller.openSelectedPhotoInFilmLab();
+        expect(read().filmLabGradesSelectedPhoto, isTrue);
+        expect(read().activeWorkspace, WorkspaceTab.filmLab);
+        expect(read().activeStockId, clipBefore.stockId);
 
-    testWidgets('explicit develop requests are refused without side effects',
-        (tester) async {
+        final gradedContrast = read().activeRecipe.contrast + _contrastDelta;
+        await tester.runAsync(() async {
+          controller.updateRecipe(
+            read().activeRecipe.copyWith(contrast: gradedContrast),
+          );
+          await Future<void>.delayed(_settleDelay);
+        });
+        expect(
+          read().selectedVideoClip!.recipeSnapshot.contrast,
+          closeTo(gradedContrast, _recipeTolerance),
+          reason: 'slider changes are mirrored onto the edited clip',
+        );
+
+        await tester.runAsync(() async {
+          controller.finishPhotoEdit(keepChanges: true);
+          await Future<void>.delayed(_settleDelay);
+        });
+
+        final clipAfter = read().capturedVideoClips.single;
+        expect(read().filmLabGradesSelectedPhoto, isFalse);
+        expect(read().activeWorkspace, WorkspaceTab.darkroom);
+        expect(
+          read().activeRecipe.contrast,
+          closeTo(cameraContrast, _recipeTolerance),
+          reason: 'camera look is restored after editing a clip',
+        );
+        expect(
+          clipAfter.recipeSnapshot.contrast,
+          closeTo(gradedContrast, _recipeTolerance),
+          reason: 'the committed grade is kept as clip metadata',
+        );
+        expect(
+          clipAfter.isDeveloping,
+          isFalse,
+          reason: 'no develop progress spinner without video develop',
+        );
+        expect(clipAfter.developedVideoPath, isNull);
+        expect(clipAfter.playbackPath, clipBefore.videoFilePath);
+        expect(calls.where(isDevelopCall), isEmpty);
+      },
+    );
+
+    testWidgets('explicit develop requests are refused without side effects', (
+      tester,
+    ) async {
       final (container, calls) = await studioWithClip(tester);
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
-      final clip =
-          container.read(filmicStudioControllerProvider).selectedVideoClip!;
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
+      final clip = container
+          .read(filmicStudioControllerProvider)
+          .selectedVideoClip!;
 
       late final bool developed;
       late final int resumed;
@@ -180,18 +190,21 @@ void main() {
 
       expect(developed, isFalse);
       expect(resumed, 0);
-      final after =
-          container.read(filmicStudioControllerProvider).capturedVideoClips;
+      final after = container
+          .read(filmicStudioControllerProvider)
+          .capturedVideoClips;
       expect(after.single.isDeveloping, isFalse);
       expect(after.single.developError, isNull);
       expect(calls.where(isDevelopCall), isEmpty);
     });
 
-    testWidgets('Revert restores the clip look from before editing',
-        (tester) async {
+    testWidgets('Revert restores the clip look from before editing', (
+      tester,
+    ) async {
       final (container, _) = await studioWithClip(tester);
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
       FilmicStudioState read() =>
           container.read(filmicStudioControllerProvider);
       final originalContrast =
@@ -201,8 +214,8 @@ void main() {
       await tester.runAsync(() async {
         controller.updateRecipe(
           read().activeRecipe.copyWith(
-                contrast: originalContrast + _contrastDelta,
-              ),
+            contrast: originalContrast + _contrastDelta,
+          ),
         );
         await Future<void>.delayed(_settleDelay);
       });

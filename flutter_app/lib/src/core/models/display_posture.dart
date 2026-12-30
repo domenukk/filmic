@@ -69,11 +69,13 @@ final class DisplayPosture {
   factory DisplayPosture.fromChannelMap(Map<Object?, Object?> raw) {
     final status = DisplayHingeStatus.fromWire(raw['hingeStatus']);
     final rawAngle = raw['hingeAngleDegrees'];
-    final angle =
-        rawAngle is num && rawAngle.isFinite ? rawAngle.toDouble() : null;
+    final angle = rawAngle is num && rawAngle.isFinite
+        ? rawAngle.toDouble()
+        : null;
     final divisions = _decodeRectList(raw['divisionRects']);
     final occlusions = _decodeRectList(raw['occlusionRects']);
-    final isFoldable = raw['isFoldableDevice'] == true ||
+    final isFoldable =
+        raw['isFoldableDevice'] == true ||
         divisions.isNotEmpty ||
         status != DisplayHingeStatus.unknown;
     return DisplayPosture(
@@ -120,8 +122,8 @@ final class DisplayPosture {
 
     final resolvedStatus =
         nativeOverlay.hingeStatus != DisplayHingeStatus.unknown
-            ? nativeOverlay.hingeStatus
-            : mediaStatus;
+        ? nativeOverlay.hingeStatus
+        : mediaStatus;
     final resolvedDivisions = nativeOverlay.divisionRects.isNotEmpty
         ? nativeOverlay.divisionRects
         : mediaDivisions;
@@ -129,7 +131,8 @@ final class DisplayPosture {
       ...nativeOverlay.occlusionRects,
       ...mediaOcclusions,
     ];
-    final resolvedIsFoldable = nativeOverlay.isFoldableDevice ||
+    final resolvedIsFoldable =
+        nativeOverlay.isFoldableDevice ||
         mediaIsFoldable ||
         resolvedDivisions.isNotEmpty;
 
@@ -322,10 +325,10 @@ final class DisplayPosture {
 
   @override
   int get hashCode => Object.hash(
-        hingeStatus,
-        hingeAngleDegrees,
-        isFoldableDevice,
-        Object.hashAll(divisionRects),
-        Object.hashAll(occlusionRects),
-      );
+    hingeStatus,
+    hingeAngleDegrees,
+    isFoldableDevice,
+    Object.hashAll(divisionRects),
+    Object.hashAll(occlusionRects),
+  );
 }

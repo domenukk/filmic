@@ -107,7 +107,8 @@ class ViewfinderGridModeVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveColor = color ??
+    final effectiveColor =
+        color ??
         (mode == ViewfinderGridMode.none
             ? FilmicColors.seleniumSecondary
             : FilmicColors.silverHalidePrimary);
@@ -121,10 +122,7 @@ class ViewfinderGridModeVectorIcon extends StatelessWidget {
 }
 
 class _ViewfinderGridModePainter extends CustomPainter {
-  const _ViewfinderGridModePainter({
-    required this.mode,
-    required this.color,
-  });
+  const _ViewfinderGridModePainter({required this.mode, required this.color});
 
   final ViewfinderGridMode mode;
   final Color color;
@@ -174,7 +172,8 @@ class FramingViewModeVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveColor = color ??
+    final effectiveColor =
+        color ??
         (isFrameLines
             ? FilmicColors.silverHalidePrimary
             : FilmicColors.seleniumSecondary);
@@ -264,7 +263,8 @@ class FlashModeVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveColor = color ??
+    final effectiveColor =
+        color ??
         (mode.isActive
             ? FilmicColors.brassDialAccent
             : FilmicColors.seleniumSecondary);
@@ -278,10 +278,7 @@ class FlashModeVectorIcon extends StatelessWidget {
 }
 
 class _FlashModeVectorPainter extends CustomPainter {
-  const _FlashModeVectorPainter({
-    required this.mode,
-    required this.color,
-  });
+  const _FlashModeVectorPainter({required this.mode, required this.color});
 
   final FlashMode mode;
   final Color color;
@@ -391,7 +388,8 @@ class AfTrackingModeVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveColor = color ??
+    final effectiveColor =
+        color ??
         (mode.isEnabled
             ? FilmicColors.rangefinderGreenOk
             : FilmicColors.seleniumSecondary);
@@ -405,10 +403,7 @@ class AfTrackingModeVectorIcon extends StatelessWidget {
 }
 
 class _AfTrackingModePainter extends CustomPainter {
-  const _AfTrackingModePainter({
-    required this.mode,
-    required this.color,
-  });
+  const _AfTrackingModePainter({required this.mode, required this.color});
 
   final AfTrackingMode mode;
   final Color color;
@@ -419,8 +414,9 @@ class _AfTrackingModePainter extends CustomPainter {
       return;
     }
     final stroke = Paint()
-      ..color =
-          mode == AfTrackingMode.off ? color.withValues(alpha: 0.72) : color
+      ..color = mode == AfTrackingMode.off
+          ? color.withValues(alpha: 0.72)
+          : color
       ..style = PaintingStyle.stroke
       ..strokeWidth = FilmicCameraModeSvgPaths.strokeWidth
       ..strokeCap = StrokeCap.round

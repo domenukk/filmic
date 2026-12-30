@@ -7,10 +7,8 @@ import 'package:flutter/services.dart';
 import 'photo_import_service.dart';
 
 typedef FileDropCallback = void Function(Uint8List bytes, String fileName);
-typedef FileDropPathCallback = Future<bool> Function(
-  String filePath,
-  String fileName,
-);
+typedef FileDropPathCallback =
+    Future<bool> Function(String filePath, String fileName);
 
 const String _externalImportChannelName = 'co.dmnk.filmic/external_import';
 const String _methodConsumePendingImports = 'consumePendingImports';
@@ -18,8 +16,9 @@ const String _methodOnExternalFilesOpened = 'onExternalFilesOpened';
 const String _keyPath = 'path';
 const String _keyFileName = 'fileName';
 
-const MethodChannel _externalImportChannel =
-    MethodChannel(_externalImportChannelName);
+const MethodChannel _externalImportChannel = MethodChannel(
+  _externalImportChannelName,
+);
 
 /// Listens for external RAW (`.dng`) and photo files opened via OS "Open With"
 /// or "Share to Filmic" intents on native platforms (`Android`, `iOS`, `macOS`).
@@ -107,9 +106,7 @@ VoidCallback registerFileDropListener(
         'file_drop_service_io: external import channel unavailable: $err',
       );
     } on Object catch (err) {
-      debugPrint(
-        'file_drop_service_io: consumePendingImports error: $err',
-      );
+      debugPrint('file_drop_service_io: consumePendingImports error: $err');
     }
   }());
 

@@ -91,9 +91,7 @@ void main() {
         );
         expect(
           DarkroomExportAction.secondaryVideoActionsFor(hasSavedExport: true),
-          equals(<DarkroomExportAction>[
-            DarkroomExportAction.removeExport,
-          ]),
+          equals(<DarkroomExportAction>[DarkroomExportAction.removeExport]),
         );
 
         final locations = createTestStorageLocations();
@@ -101,8 +99,9 @@ void main() {
         final videoFile = File('${locations.rollDir}/clip_export_test.mp4')
           ..writeAsBytesSync(<int>[0x00, 0x00, 0x00, 0x14, 0x66, 0x74, 0x79]);
         const seedBridge = FilmicBridgeService();
-        final seedStockRecipe =
-            seedBridge.presetForStock(FilmStockId.chrome64).recipe;
+        final seedStockRecipe = seedBridge
+            .presetForStock(FilmStockId.chrome64)
+            .recipe;
         final seedPosterFrame = seedBridge.renderSimulatedViewfinderFrame(
           scene: SyntheticScenePreset.goldenHourPortrait,
           width: 64,
@@ -141,8 +140,9 @@ void main() {
 
         final container = createTestContainer(locations: locations);
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         // Default saveRawDngToLibrary is true -> capturing RAW auto-saves JPEG + DNG to exportsDir.
         expect(
@@ -177,14 +177,16 @@ void main() {
         await _pumpAfterRealIo(tester, container);
 
         // Export bundle -> open Overview Info sheet (auto-shows Recipe Link panel when lastExportedBundle != null) -> tap remove_last_exported_bundle_button.
-        final exportedBundle = await tester
-            .runAsync(() => controller.exportSelectedCaptureBundle());
+        final exportedBundle = await tester.runAsync(
+          () => controller.exportSelectedCaptureBundle(),
+        );
         expect(exportedBundle, isNotNull);
         expect(File(exportedBundle!.jpgPath).existsSync(), isTrue);
         await tester.pumpAndSettle();
 
-        final infoSheetBtn =
-            find.byKey(const Key('darkroom_toggle_info_button'));
+        final infoSheetBtn = find.byKey(
+          const Key('darkroom_toggle_info_button'),
+        );
         await tester.ensureVisible(infoSheetBtn);
         await tester.tap(infoSheetBtn);
         await tester.pumpAndSettle();
@@ -193,8 +195,9 @@ void main() {
           find.byKey(const Key('last_exported_bundle_label')),
           findsOneWidget,
         );
-        final removeBundleBtn =
-            find.byKey(const Key('remove_last_exported_bundle_button'));
+        final removeBundleBtn = find.byKey(
+          const Key('remove_last_exported_bundle_button'),
+        );
         await tester.ensureVisible(removeBundleBtn);
         await tester.pumpAndSettle();
         expect(removeBundleBtn, findsOneWidget);
@@ -212,8 +215,9 @@ void main() {
         await tester.tap(infoSheetBtn);
         await tester.pumpAndSettle();
 
-        final reExportedBundle = await tester
-            .runAsync(() => controller.exportSelectedCaptureBundle());
+        final reExportedBundle = await tester.runAsync(
+          () => controller.exportSelectedCaptureBundle(),
+        );
         expect(reExportedBundle, isNotNull);
         expect(File(reExportedBundle!.jpgPath).existsSync(), isTrue);
         await tester.pumpAndSettle();
@@ -228,10 +232,12 @@ void main() {
         await tester.tap(infoSheetBtn);
         await tester.pumpAndSettle();
 
-        final removeExportItem =
-            find.byKey(const Key('darkroom_export_remove_export_item'));
-        final pruneRawItem =
-            find.byKey(const Key('darkroom_export_prune_raw_item'));
+        final removeExportItem = find.byKey(
+          const Key('darkroom_export_remove_export_item'),
+        );
+        final pruneRawItem = find.byKey(
+          const Key('darkroom_export_prune_raw_item'),
+        );
         await tester.ensureVisible(removeExportItem);
         await tester.pumpAndSettle();
         expect(pruneRawItem, findsOneWidget);
@@ -342,8 +348,9 @@ void main() {
         await tester.ensureVisible(infoSheetBtn);
         await tester.tap(infoSheetBtn);
         await tester.pumpAndSettle();
-        final rePruneItem =
-            find.byKey(const Key('darkroom_export_prune_raw_item'));
+        final rePruneItem = find.byKey(
+          const Key('darkroom_export_prune_raw_item'),
+        );
         await tester.ensureVisible(rePruneItem);
         await tester.pumpAndSettle();
         await tester.tap(rePruneItem);
@@ -362,8 +369,9 @@ void main() {
         // Prune remaining roll RAW negatives via Camera Settings -> Storage (global storage cleanup).
         controller.selectWorkspace(WorkspaceTab.diagnostics);
         await tester.pumpAndSettle();
-        final initialSettingsPruneBtn =
-            find.byKey(const Key('settings_prune_all_raws_button'));
+        final initialSettingsPruneBtn = find.byKey(
+          const Key('settings_prune_all_raws_button'),
+        );
         await tester.ensureVisible(initialSettingsPruneBtn);
         await tester.pumpAndSettle();
         await tester.tap(initialSettingsPruneBtn);
@@ -383,8 +391,9 @@ void main() {
         controller.selectVideoClip('VID-EXPORT-01');
         await tester.pumpAndSettle();
 
-        final savedVideoPath =
-            await tester.runAsync(controller.exportSelectedVideoClip);
+        final savedVideoPath = await tester.runAsync(
+          controller.exportSelectedVideoClip,
+        );
         expect(savedVideoPath, isNotNull);
         await tester.pumpAndSettle();
         expect(
@@ -397,8 +406,9 @@ void main() {
         await tester.ensureVisible(infoSheetBtn);
         await tester.tap(infoSheetBtn);
         await tester.pumpAndSettle();
-        final removeVideoExportItem =
-            find.byKey(const Key('darkroom_export_remove_export_item'));
+        final removeVideoExportItem = find.byKey(
+          const Key('darkroom_export_remove_export_item'),
+        );
         await tester.ensureVisible(removeVideoExportItem);
         await tester.pumpAndSettle();
         expect(removeVideoExportItem, findsOneWidget);
@@ -418,10 +428,12 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(DiagnosticsWorkspace), findsOneWidget);
 
-        final saveRawOnPill =
-            find.byKey(const Key('settings_save_raw_dng_to_library_on'));
-        final saveRawOffPill =
-            find.byKey(const Key('settings_save_raw_dng_to_library_off'));
+        final saveRawOnPill = find.byKey(
+          const Key('settings_save_raw_dng_to_library_on'),
+        );
+        final saveRawOffPill = find.byKey(
+          const Key('settings_save_raw_dng_to_library_off'),
+        );
         expect(saveRawOnPill, findsOneWidget);
         expect(saveRawOffPill, findsOneWidget);
         expect(
@@ -455,9 +467,12 @@ void main() {
         expect(state.capturedRoll.first.savedJpegLibraryUri, isNotNull);
 
         expect(
-            find.text(StringConstants.settingsStorageSection), findsOneWidget);
-        final settingsPruneBtn =
-            find.byKey(const Key('settings_prune_all_raws_button'));
+          find.text(StringConstants.settingsStorageSection),
+          findsOneWidget,
+        );
+        final settingsPruneBtn = find.byKey(
+          const Key('settings_prune_all_raws_button'),
+        );
         expect(settingsPruneBtn, findsOneWidget);
         expect(
           find.textContaining(

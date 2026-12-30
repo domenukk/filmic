@@ -48,17 +48,16 @@ double _spill({
   int iso = 400,
   double shutterS = 1.0 / 60.0,
   bool hasSample = true,
-}) =>
-    FilmicStudioStateProjectionsX.resolveAutoExposureSaturatedSpillEv(
-      hwTargetBiasEv: hwBiasEv,
-      aeExposureTargetOffsetEv: offsetEv,
-      isExposureLocked: locked,
-      meteredIso: iso,
-      meteredShutterS: shutterS,
-      isoRange: _iphoneIsoRange,
-      exposureTimeRangeNs: _iphoneShutterRange,
-      hasLiveMeteredSample: hasSample,
-    );
+}) => FilmicStudioStateProjectionsX.resolveAutoExposureSaturatedSpillEv(
+  hwTargetBiasEv: hwBiasEv,
+  aeExposureTargetOffsetEv: offsetEv,
+  isExposureLocked: locked,
+  meteredIso: iso,
+  meteredShutterS: shutterS,
+  isoRange: _iphoneIsoRange,
+  exposureTimeRangeNs: _iphoneShutterRange,
+  hasLiveMeteredSample: hasSample,
+);
 
 void main() {
   const bridge = FilmicBridgeService();
@@ -70,7 +69,9 @@ void main() {
       () {
         // Normal lit room (not at physical ISO ceiling): 0 spill even if AE hysteresis offset > 0.08 EV.
         expect(
-            _spill(hwBiasEv: 1.0, offsetEv: 0.0), closeTo(0.0, _evTolerance));
+          _spill(hwBiasEv: 1.0, offsetEv: 0.0),
+          closeTo(0.0, _evTolerance),
+        );
         expect(
           _spill(hwBiasEv: 1.0, offsetEv: -0.25, iso: 200),
           closeTo(0.0, _evTolerance),
@@ -190,12 +191,7 @@ void main() {
           closeTo(-1.0, _evTolerance),
         );
         expect(
-          _spill(
-            hwBiasEv: -1.0,
-            offsetEv: 1.4,
-            iso: 0,
-            shutterS: _minShutterS,
-          ),
+          _spill(hwBiasEv: -1.0, offsetEv: 1.4, iso: 0, shutterS: _minShutterS),
           closeTo(0.0, _evTolerance),
         );
         expect(
@@ -549,7 +545,9 @@ void main() {
             )
             .effectiveLivePreviewGradingRecipeForFrame(decoded);
         expect(
-            frameLinesRecipe.exposureCompensation, closeTo(1.0, _evTolerance));
+          frameLinesRecipe.exposureCompensation,
+          closeTo(1.0, _evTolerance),
+        );
         expect(
           frameLinesRecipe.typedFramingMaskMode,
           equals(FramingMaskOpacity.linesOnly),
@@ -557,8 +555,9 @@ void main() {
 
         // AE/AF lock disables spill immediately.
         final lockedState = saturatedState.copyWith(
-          focusExposureHud:
-              saturatedState.focusExposureHud.copyWith(aeAfLocked: true),
+          focusExposureHud: saturatedState.focusExposureHud.copyWith(
+            aeAfLocked: true,
+          ),
         );
         expect(
           lockedState.effectiveLivePreviewGradingRecipe.exposureCompensation,
@@ -642,10 +641,7 @@ void main() {
         EngineFrameStreamPump.reportCompletedLiveGradeMs(double.nan);
         EngineFrameStreamPump.reportCompletedLiveGradeMs(double.infinity);
 
-        pump.schedulePump(
-          usesNativeChannel: true,
-          isStreaming: () => true,
-        );
+        pump.schedulePump(usesNativeChannel: true, isStreaming: () => true);
         await pollWaiter.future.timeout(_testPumpTimeout);
         pump.stop();
 
@@ -667,15 +663,13 @@ void main() {
         final afterStopIndex = recordedArgs.length;
         targetPollCount = afterStopIndex + 1;
         pollWaiter = Completer<void>();
-        pump.schedulePump(
-          usesNativeChannel: true,
-          isStreaming: () => true,
-        );
+        pump.schedulePump(usesNativeChannel: true, isStreaming: () => true);
         await pollWaiter.future.timeout(_testPumpTimeout);
         pump.stop();
         expect(
-          recordedArgs[afterStopIndex]
-              .containsKey(HardwareCameraKey.measuredFrameMs),
+          recordedArgs[afterStopIndex].containsKey(
+            HardwareCameraKey.measuredFrameMs,
+          ),
           isFalse,
         );
 
@@ -688,15 +682,13 @@ void main() {
         final afterPauseIndex = recordedArgs.length;
         targetPollCount = afterPauseIndex + 1;
         pollWaiter = Completer<void>();
-        pump.schedulePump(
-          usesNativeChannel: true,
-          isStreaming: () => true,
-        );
+        pump.schedulePump(usesNativeChannel: true, isStreaming: () => true);
         await pollWaiter.future.timeout(_testPumpTimeout);
         pump.stop();
         expect(
-          recordedArgs[afterPauseIndex]
-              .containsKey(HardwareCameraKey.measuredFrameMs),
+          recordedArgs[afterPauseIndex].containsKey(
+            HardwareCameraKey.measuredFrameMs,
+          ),
           isFalse,
         );
       },
@@ -813,11 +805,7 @@ void main() {
         final settledLitLuma = await _pushFrameAndAwaitRustDevelop(
           container: container,
           cam: cam,
-          frame: _buildMidDarkFrame(
-            iso: 400,
-            offsetEv: 0.0,
-            shortfallEv: 0.0,
-          ),
+          frame: _buildMidDarkFrame(iso: 400, offsetEv: 0.0, shortfallEv: 0.0),
         );
         expect(
           (settledLitLuma - baselineLuma).abs(),
@@ -851,8 +839,9 @@ void main() {
         expect(
           heldState
               .copyWith(
-                focusExposureHud:
-                    heldState.focusExposureHud.copyWith(aeAfLocked: true),
+                focusExposureHud: heldState.focusExposureHud.copyWith(
+                  aeAfLocked: true,
+                ),
               )
               .effectiveAutoExposureSpillEv(),
           closeTo(0.0, _evTolerance),
@@ -921,7 +910,7 @@ void main() {
             11853,
             11854,
             12096,
-            25600
+            25600,
           ];
           return rng.nextInt(3) == 0
               ? specialIsos[rng.nextInt(specialIsos.length)]
@@ -957,8 +946,9 @@ void main() {
             aeExposureTargetOffsetEv: stateOffset,
             clearAeExposureTargetOffsetEv: stateOffset == null,
             autoExposureShortfallEv: stateShortfall,
-            focusExposureHud:
-                base.focusExposureHud.copyWith(aeAfLocked: isLocked),
+            focusExposureHud: base.focusExposureHud.copyWith(
+              aeAfLocked: isLocked,
+            ),
             activeRecipe: defaultRecipe.copyWith(
               iso: stateIso > 0 ? stateIso : 100,
               exposureCompensation: requestedEv,
@@ -993,10 +983,12 @@ void main() {
                   height: 2,
                   rgbBytes: Uint8List(12),
                   sensorIso: rng.nextInt(4) == 0 ? null : pickIso(),
-                  sensorExposureTimeNs:
-                      rng.nextInt(4) == 0 ? null : rng.nextInt(100000000),
-                  aeExposureTargetOffsetEv:
-                      rng.nextInt(3) == 0 ? null : pickDouble(),
+                  sensorExposureTimeNs: rng.nextInt(4) == 0
+                      ? null
+                      : rng.nextInt(100000000),
+                  aeExposureTargetOffsetEv: rng.nextInt(3) == 0
+                      ? null
+                      : pickDouble(),
                   sensorExposureShortfallEv: pickDouble(),
                 );
 
@@ -1081,21 +1073,16 @@ CapturedRgbCameraFrame _buildMidDarkFrame({
   required int iso,
   required double? offsetEv,
   required double shortfallEv,
-}) =>
-    CapturedRgbCameraFrame(
-      width: _liveE2eEdgePx,
-      height: _liveE2eEdgePx,
-      rgbBytes: Uint8List(_liveE2eEdgePx * _liveE2eEdgePx * 3)
-        ..fillRange(
-          0,
-          _liveE2eEdgePx * _liveE2eEdgePx * 3,
-          _midDarkPixelByte,
-        ),
-      sensorIso: iso,
-      sensorExposureTimeNs: _slowestShutterNs,
-      aeExposureTargetOffsetEv: offsetEv,
-      sensorExposureShortfallEv: shortfallEv,
-    );
+}) => CapturedRgbCameraFrame(
+  width: _liveE2eEdgePx,
+  height: _liveE2eEdgePx,
+  rgbBytes: Uint8List(_liveE2eEdgePx * _liveE2eEdgePx * 3)
+    ..fillRange(0, _liveE2eEdgePx * _liveE2eEdgePx * 3, _midDarkPixelByte),
+  sensorIso: iso,
+  sensorExposureTimeNs: _slowestShutterNs,
+  aeExposureTargetOffsetEv: offsetEv,
+  sensorExposureShortfallEv: shortfallEv,
+);
 
 Future<double> _pushFrameAndAwaitRustDevelop({
   required ProviderContainer container,
@@ -1157,9 +1144,9 @@ final class _StreamingSensorLimitCameraService
 
   @override
   LiveStreamState get liveStreamState => const LiveStreamState(
-        started: true,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
+    started: true,
+    previewRenderMode: PreviewRenderMode.engineFrameStream,
+  );
 
   @override
   Stream<CapturedRgbCameraFrame> get previewFrames => _frames.stream;
@@ -1167,16 +1154,14 @@ final class _StreamingSensorLimitCameraService
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      _caps;
+  }) async => _caps;
 
   @override
   Future<bool> enableLiveCamera({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   Future<bool> setExposureBias(double evStops) async => true;

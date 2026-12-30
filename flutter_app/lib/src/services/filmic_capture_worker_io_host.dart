@@ -120,15 +120,14 @@ final class _GradeDngSessionLodPayload {
 rust_api.DevelopedPhotoResult _executeGradeDngSessionLodSync(
   FilmicBridgeService bridge,
   _GradeDngSessionLodPayload payload,
-) =>
-    bridge.gradeDngPreviewSessionWithLod(
-      sessionId: payload.sessionId,
-      recipe: payload.recipe,
-      stockId: payload.stockId,
-      jpegQuality: payload.jpegQuality,
-      cropFactor: payload.cropFactor,
-      scrubMaxLongEdge: payload.scrubMaxLongEdge,
-    );
+) => bridge.gradeDngPreviewSessionWithLod(
+  sessionId: payload.sessionId,
+  recipe: payload.recipe,
+  stockId: payload.stockId,
+  jpegQuality: payload.jpegQuality,
+  cropFactor: payload.cropFactor,
+  scrubMaxLongEdge: payload.scrubMaxLongEdge,
+);
 
 Future<void> _captureWorkerIsolateEntryPoint(_WorkerBootstrapSpec spec) async {
   final externalLibrary = resolveNativeExternalLibrary();
@@ -185,10 +184,10 @@ final class LiveFrameIsolateWatchdogPolicy {
   int get consecutiveSteadyTimeouts => _consecutiveSteadyTimeouts;
 
   Duration get currentLiveFrameTimeout => Duration(
-        milliseconds: _isWarmedUp
-            ? AppConstants.liveFrameSteadyJobTimeoutMs
-            : AppConstants.liveFrameColdWarmupTimeoutMs,
-      );
+    milliseconds: _isWarmedUp
+        ? AppConstants.liveFrameSteadyJobTimeoutMs
+        : AppConstants.liveFrameColdWarmupTimeoutMs,
+  );
 
   void recordLiveFrameCompleted({
     required int elapsedMs,
@@ -249,13 +248,13 @@ final class CaptureWorkerIsolateHostForTesting {
     Duration? liveFrameTimeoutOverride,
     void Function(String reason)? onResetIsolate,
   }) : _host = _PersistentCaptureIsolateHost(
-          debugName: debugName,
-          bootstrapTimeout: bootstrapTimeout,
-          spawnSendPortOverride: spawnSendPort,
-          elapsedMsOverride: elapsedMsOverride,
-          liveFrameTimeoutOverride: liveFrameTimeoutOverride,
-          onResetIsolate: onResetIsolate,
-        );
+         debugName: debugName,
+         bootstrapTimeout: bootstrapTimeout,
+         spawnSendPortOverride: spawnSendPort,
+         elapsedMsOverride: elapsedMsOverride,
+         liveFrameTimeoutOverride: liveFrameTimeoutOverride,
+         onResetIsolate: onResetIsolate,
+       );
 
   final _PersistentCaptureIsolateHost _host;
 
@@ -278,22 +277,21 @@ final class CaptureWorkerIsolateHostForTesting {
     required FilmRecipe recipe,
     required bool coalesceWithLivePreview,
     int jpegQuality = AppConstants.livePreviewGradedOnlyQuality,
-  }) =>
-      _host.run<Object>(
-        _DevelopLiveFrameJob(
-          rgbBytes: Uint8List(0),
-          width: 1,
-          height: 1,
-          recipe: recipe,
-          stockId: null,
-          jpegQuality: jpegQuality,
-          computeRangefinder: false,
-          prevPeakSharpness: 0.0,
-          prevSharpness: 0.0,
-          dialDeltaM: 0.0,
-          coalesceWithLivePreview: coalesceWithLivePreview,
-        ),
-      );
+  }) => _host.run<Object>(
+    _DevelopLiveFrameJob(
+      rgbBytes: Uint8List(0),
+      width: 1,
+      height: 1,
+      recipe: recipe,
+      stockId: null,
+      jpegQuality: jpegQuality,
+      computeRangefinder: false,
+      prevPeakSharpness: 0.0,
+      prevSharpness: 0.0,
+      dialDeltaM: 0.0,
+      coalesceWithLivePreview: coalesceWithLivePreview,
+    ),
+  );
 
   /// Wraps [result] into the private worker success envelope expected by
   /// [_PersistentCaptureIsolateHost] when using a fake test [ReceivePort].
@@ -306,16 +304,12 @@ final class CaptureWorkerIsolateHostForTesting {
 class _PersistentCaptureIsolateHost {
   _PersistentCaptureIsolateHost({
     this.debugName = _workerDebugName,
-    Duration bootstrapTimeout = _defaultBootstrapTimeout,
-    Future<SendPort> Function()? spawnSendPortOverride,
-    int Function()? elapsedMsOverride,
-    Duration? liveFrameTimeoutOverride,
-    void Function(String reason)? onResetIsolate,
-  })  : _bootstrapTimeout = bootstrapTimeout,
-        _spawnSendPortOverride = spawnSendPortOverride,
-        _elapsedMsOverride = elapsedMsOverride,
-        _liveFrameTimeoutOverride = liveFrameTimeoutOverride,
-        _onResetIsolate = onResetIsolate;
+    this._bootstrapTimeout = _defaultBootstrapTimeout,
+    this._spawnSendPortOverride,
+    this._elapsedMsOverride,
+    this._liveFrameTimeoutOverride,
+    this._onResetIsolate,
+  });
 
   static const Duration _defaultBootstrapTimeout = Duration(
     seconds: AppConstants.workerIsolateBootstrapTimeoutSeconds,
@@ -438,7 +432,7 @@ class _PersistentCaptureIsolateHost {
   Future<T> run<T extends Object>(_WorkerJob job) async {
     final isDroppableLivePreviewJob =
         (job is _DevelopLiveFrameJob && job.coalesceWithLivePreview) ||
-            (job is _RenderSimulatedFrameJob && job.coalesceWithLivePreview);
+        (job is _RenderSimulatedFrameJob && job.coalesceWithLivePreview);
     return isDroppableLivePreviewJob
         ? _runLivePreviewJob<T>(job)
         : _sendIsolatePayload<T>(
@@ -461,10 +455,7 @@ class _PersistentCaptureIsolateHost {
     _inFlightHeavyJobs += 1;
     try {
       sendPort.send(
-        _WorkerEnvelope(
-          replyPort: responsePort.sendPort,
-          job: wireJob,
-        ),
+        _WorkerEnvelope(replyPort: responsePort.sendPort, job: wireJob),
       );
       final Object? response;
       try {
@@ -518,9 +509,10 @@ class _PersistentCaptureIsolateHost {
       }
       final waitTimeout = _currentLiveFrameTimeout;
       final activeExec = _activeLivePreviewExecution!;
-      await Future.any<void>(
-        <Future<void>>[activeExec, mySlot.readyGate.future],
-      ).timeout(
+      await Future.any<void>(<Future<void>>[
+        activeExec,
+        mySlot.readyGate.future,
+      ]).timeout(
         waitTimeout,
         onTimeout: () {
           if (identical(_queuedLivePreviewSlot, mySlot)) {
@@ -551,37 +543,38 @@ class _PersistentCaptureIsolateHost {
     _openReplyPorts.add(responsePort);
     final executionDone = Completer<void>();
     _activeLivePreviewExecution = executionDone.future;
-    final exercisesGpuLivePreview = !(job is _DevelopLiveFrameJob &&
-        job.jpegQuality == AppConstants.livePreviewTextureScopeQuality);
+    final exercisesGpuLivePreview =
+        !(job is _DevelopLiveFrameJob &&
+            job.jpegQuality == AppConstants.livePreviewTextureScopeQuality);
     final stopwatch = Stopwatch()..start();
     final timeout = _currentLiveFrameTimeout;
-    final replyFuture = responsePort.first.then<Object?>(
-      (msg) {
-        if (identical(_activeLivePreviewExecution, executionDone.future)) {
-          _liveWatchdog.recordLiveFrameCompleted(
-            elapsedMs: stopwatch.elapsedMilliseconds,
-            countTowardGpuWarmup: exercisesGpuLivePreview,
-          );
-        }
-        return msg;
-      },
-    ).whenComplete(() {
-      if (_openReplyPorts.remove(responsePort)) {
-        responsePort.close();
-      }
-      if (identical(_activeLivePreviewExecution, executionDone.future)) {
-        _activeLivePreviewExecution = null;
-        _activeLivePreviewTimedOut = false;
-        _activeLivePreviewTimedOutAtMs = null;
-      }
-      if (!executionDone.isCompleted) {
-        executionDone.complete();
-      }
-      final nextQueued = _queuedLivePreviewSlot;
-      if (nextQueued != null && !nextQueued.readyGate.isCompleted) {
-        nextQueued.readyGate.complete();
-      }
-    });
+    final replyFuture = responsePort.first
+        .then<Object?>((msg) {
+          if (identical(_activeLivePreviewExecution, executionDone.future)) {
+            _liveWatchdog.recordLiveFrameCompleted(
+              elapsedMs: stopwatch.elapsedMilliseconds,
+              countTowardGpuWarmup: exercisesGpuLivePreview,
+            );
+          }
+          return msg;
+        })
+        .whenComplete(() {
+          if (_openReplyPorts.remove(responsePort)) {
+            responsePort.close();
+          }
+          if (identical(_activeLivePreviewExecution, executionDone.future)) {
+            _activeLivePreviewExecution = null;
+            _activeLivePreviewTimedOut = false;
+            _activeLivePreviewTimedOutAtMs = null;
+          }
+          if (!executionDone.isCompleted) {
+            executionDone.complete();
+          }
+          final nextQueued = _queuedLivePreviewSlot;
+          if (nextQueued != null && !nextQueued.readyGate.isCompleted) {
+            nextQueued.readyGate.complete();
+          }
+        });
 
     sendPort.send(
       _WorkerEnvelope(

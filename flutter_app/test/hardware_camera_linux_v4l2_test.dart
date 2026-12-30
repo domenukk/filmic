@@ -53,15 +53,17 @@ const int _yuyvHeight = 960;
 const double _expectedFps30 = 30.0;
 
 void main() {
-  test('UVC webcam: largest MJPG size is the JPEG negative, no Bayer, with FPS',
-      () {
-    final sizes = parseV4l2FormatList(_uvcWebcam);
-    expect(sizes.largestBayer, isNull);
-    expect(sizes.largestJpeg!.fourcc, 'MJPG');
-    expect(sizes.largestJpeg!.width, _fullHdWidth);
-    expect(sizes.largestJpeg!.height, _fullHdHeight);
-    expect(sizes.largestJpeg!.maxFps, _expectedFps30);
-  });
+  test(
+    'UVC webcam: largest MJPG size is the JPEG negative, no Bayer, with FPS',
+    () {
+      final sizes = parseV4l2FormatList(_uvcWebcam);
+      expect(sizes.largestBayer, isNull);
+      expect(sizes.largestJpeg!.fourcc, 'MJPG');
+      expect(sizes.largestJpeg!.width, _fullHdWidth);
+      expect(sizes.largestJpeg!.height, _fullHdHeight);
+      expect(sizes.largestJpeg!.maxFps, _expectedFps30);
+    },
+  );
 
   test('Bayer sensor: stepwise upper bound wins; YUYV is the JPEG source', () {
     final sizes = parseV4l2FormatList(_bayerSensor);
@@ -73,15 +75,17 @@ void main() {
     expect(sizes.largestJpeg!.height, _yuyvHeight);
   });
 
-  test('NV12 camera: largest NV12 is detected as JPEG source with parsed FPS',
-      () {
-    final sizes = parseV4l2FormatList(_nv12Camera);
-    expect(sizes.largestBayer, isNull);
-    expect(sizes.largestJpeg!.fourcc, 'NV12');
-    expect(sizes.largestJpeg!.width, _fullHdWidth);
-    expect(sizes.largestJpeg!.height, _fullHdHeight);
-    expect(sizes.largestJpeg!.maxFps, _expectedFps30);
-  });
+  test(
+    'NV12 camera: largest NV12 is detected as JPEG source with parsed FPS',
+    () {
+      final sizes = parseV4l2FormatList(_nv12Camera);
+      expect(sizes.largestBayer, isNull);
+      expect(sizes.largestJpeg!.fourcc, 'NV12');
+      expect(sizes.largestJpeg!.width, _fullHdWidth);
+      expect(sizes.largestJpeg!.height, _fullHdHeight);
+      expect(sizes.largestJpeg!.maxFps, _expectedFps30);
+    },
+  );
 
   test('Format priority ladder selects MJPG over YUYV and NV12 and RGB24', () {
     const multiFormatOutput = '''
@@ -103,9 +107,10 @@ ioctl: VIDIOC_ENUM_FMT
     expect(sizes.largestJpeg!.height, 720);
   });
 
-  test('Format priority ladder falls back to RGB24 / RGB3 when no MJPG or YUV',
-      () {
-    const rgbOnlyOutput = '''
+  test(
+    'Format priority ladder falls back to RGB24 / RGB3 when no MJPG or YUV',
+    () {
+      const rgbOnlyOutput = '''
 ioctl: VIDIOC_ENUM_FMT
 	Type: Video Capture
 
@@ -114,11 +119,12 @@ ioctl: VIDIOC_ENUM_FMT
 	[1]: 'RGB3' (RGB24)
 		Size: Discrete 1920x1080
 ''';
-    final sizes = parseV4l2FormatList(rgbOnlyOutput);
-    expect(sizes.largestJpeg!.fourcc, 'RGB3');
-    expect(sizes.largestJpeg!.width, 1920);
-    expect(sizes.largestJpeg!.height, 1080);
-  });
+      final sizes = parseV4l2FormatList(rgbOnlyOutput);
+      expect(sizes.largestJpeg!.fourcc, 'RGB3');
+      expect(sizes.largestJpeg!.width, 1920);
+      expect(sizes.largestJpeg!.height, 1080);
+    },
+  );
 
   test('empty output lists nothing', () {
     final sizes = parseV4l2FormatList('');
@@ -224,9 +230,9 @@ Driver Info:
     });
 
     test(
-        'Device Caps takes precedence over Driver Capabilities for sub-devices',
-        () {
-      const splitCapsInfo = '''
+      'Device Caps takes precedence over Driver Capabilities for sub-devices',
+      () {
+        const splitCapsInfo = '''
 Driver Info:
 	Driver name   : vivid
 	Card type     : vivid
@@ -241,14 +247,15 @@ Driver Info:
 		Metadata Capture
 		Streaming
 ''';
-      final info = parseV4l2Info('/dev/video5', splitCapsInfo);
-      expect(info.isCaptureDevice, isFalse);
-    });
+        final info = parseV4l2Info('/dev/video5', splitCapsInfo);
+        expect(info.isCaptureDevice, isFalse);
+      },
+    );
 
     test(
-        'accepts Video Capture when Device Caps is absent but Driver Capabilities has Video Capture and Metadata Capture',
-        () {
-      const unsectionedUvcInfo = '''
+      'accepts Video Capture when Device Caps is absent but Driver Capabilities has Video Capture and Metadata Capture',
+      () {
+        const unsectionedUvcInfo = '''
 Driver Info:
 	Driver name   : uvcvideo
 	Card type     : USB Video Camera
@@ -259,10 +266,11 @@ Driver Info:
 		Metadata Capture
 		Streaming
 ''';
-      final info = parseV4l2Info('/dev/video6', unsectionedUvcInfo);
-      expect(info.isCaptureDevice, isTrue);
-      expect(info.cardName, 'USB Video Camera');
-    });
+        final info = parseV4l2Info('/dev/video6', unsectionedUvcInfo);
+        expect(info.isCaptureDevice, isTrue);
+        expect(info.cardName, 'USB Video Camera');
+      },
+    );
 
     test('rejects M2M node when Device Caps is absent', () {
       const unsectionedM2mInfo = '''
@@ -405,9 +413,9 @@ Driver Info:
     });
 
     test(
-        'rejects M2M processing devices (V4L2_CAP_VIDEO_M2M 0x00008000 and M2M_MPLANE 0x00004000)',
-        () {
-      const m2mInfo = '''
+      'rejects M2M processing devices (V4L2_CAP_VIDEO_M2M 0x00008000 and M2M_MPLANE 0x00004000)',
+      () {
+        const m2mInfo = '''
 Driver Info:
 	Driver name   : v4l2-m2m
 	Card type     : Hardware Video Scaler M2M
@@ -422,10 +430,10 @@ Driver Info:
 		Video M2M
 		Streaming
 ''';
-      final info = parseV4l2Info('/dev/video16', m2mInfo);
-      expect(info.isCaptureDevice, isFalse);
+        final info = parseV4l2Info('/dev/video16', m2mInfo);
+        expect(info.isCaptureDevice, isFalse);
 
-      const m2mMplaneInfo = '''
+        const m2mMplaneInfo = '''
 Driver Info:
 	Driver name   : m2m-codec
 	Card type     : Video Multi-Plane Decoder M2M
@@ -440,9 +448,10 @@ Driver Info:
 		Video M2M Multiplanar
 		Streaming
 ''';
-      final mplaneInfo = parseV4l2Info('/dev/video17', m2mMplaneInfo);
-      expect(mplaneInfo.isCaptureDevice, isFalse);
-    });
+        final mplaneInfo = parseV4l2Info('/dev/video17', m2mMplaneInfo);
+        expect(mplaneInfo.isCaptureDevice, isFalse);
+      },
+    );
 
     test('rejects Meta Output (0x08000000) and SDR Output (0x00200000)', () {
       const metaOutInfo = '''
@@ -551,9 +560,10 @@ ioctl: VIDIOC_ENUM_FMT
       expect(sizes.largestJpeg!.maxFps, 30.0);
     });
 
-    test('parses YV12 and YU12 planar formats with continuous FPS intervals',
-        () {
-      const planarOutput = '''
+    test(
+      'parses YV12 and YU12 planar formats with continuous FPS intervals',
+      () {
+        const planarOutput = '''
 ioctl: VIDIOC_ENUM_FMT
 	Type: Video Capture
 
@@ -564,12 +574,13 @@ ioctl: VIDIOC_ENUM_FMT
 		Size: Discrete 1920x1080
 			Interval: Stepwise 0.016s - 0.033s with step 0.001s (30.000 - 60.000 fps)
 ''';
-      final sizes = parseV4l2FormatList(planarOutput);
-      expect(sizes.largestJpeg!.fourcc, 'YV12');
-      expect(sizes.largestJpeg!.width, 1920);
-      expect(sizes.largestJpeg!.height, 1080);
-      expect(sizes.largestJpeg!.maxFps, 60.0);
-    });
+        final sizes = parseV4l2FormatList(planarOutput);
+        expect(sizes.largestJpeg!.fourcc, 'YV12');
+        expect(sizes.largestJpeg!.width, 1920);
+        expect(sizes.largestJpeg!.height, 1080);
+        expect(sizes.largestJpeg!.maxFps, 60.0);
+      },
+    );
 
     test('parses BGR24 / BGR3 formats when no MJPG or YUV is present', () {
       const bgrOutput = '''
@@ -588,9 +599,9 @@ ioctl: VIDIOC_ENUM_FMT
     });
 
     test(
-        'tie-breaks identical frame dimensions by highest maxFps and picks max interval per size',
-        () {
-      const tieBreakOutput = '''
+      'tie-breaks identical frame dimensions by highest maxFps and picks max interval per size',
+      () {
+        const tieBreakOutput = '''
 ioctl: VIDIOC_ENUM_FMT
 	Type: Video Capture
 
@@ -603,24 +614,25 @@ ioctl: VIDIOC_ENUM_FMT
 	[1]: 'NV21' (Y/CrCb 4:2:0)
 		Size: Discrete 3840x2160
 ''';
-      final sizes = parseV4l2FormatList(tieBreakOutput);
-      expect(sizes.largestJpeg!.fourcc, 'VYUY');
-      expect(sizes.largestJpeg!.width, 1920);
-      expect(sizes.largestJpeg!.height, 1080);
-      expect(sizes.largestJpeg!.maxFps, 120.0);
-      expect(v4l2ToFfmpegInputFormat['VYUY'], 'vyuy422');
-      expect(v4l2ToFfmpegInputFormat['NV21'], 'nv21');
-      expect(v4l2ToFfmpegInputFormat['BGR0'], 'bgr0');
-      expect(v4l2ToFfmpegInputFormat['RGB0'], 'rgb0');
-      expect(v4l2ToFfmpegInputFormat['GREY'], 'gray');
-      expect(v4l2ToFfmpegInputFormat['Y16 '], 'gray16le');
-      expect(v4l2ToFfmpegInputFormat['Y16'], 'gray16le');
-    });
+        final sizes = parseV4l2FormatList(tieBreakOutput);
+        expect(sizes.largestJpeg!.fourcc, 'VYUY');
+        expect(sizes.largestJpeg!.width, 1920);
+        expect(sizes.largestJpeg!.height, 1080);
+        expect(sizes.largestJpeg!.maxFps, 120.0);
+        expect(v4l2ToFfmpegInputFormat['VYUY'], 'vyuy422');
+        expect(v4l2ToFfmpegInputFormat['NV21'], 'nv21');
+        expect(v4l2ToFfmpegInputFormat['BGR0'], 'bgr0');
+        expect(v4l2ToFfmpegInputFormat['RGB0'], 'rgb0');
+        expect(v4l2ToFfmpegInputFormat['GREY'], 'gray');
+        expect(v4l2ToFfmpegInputFormat['Y16 '], 'gray16le');
+        expect(v4l2ToFfmpegInputFormat['Y16'], 'gray16le');
+      },
+    );
 
     test(
-        'parseV4l2Info supports standalone hex line and text-only capabilities when inline hex is absent',
-        () {
-      const standaloneHexInfo = '''
+      'parseV4l2Info supports standalone hex line and text-only capabilities when inline hex is absent',
+      () {
+        const standaloneHexInfo = '''
 Driver Info:
 	Driver name   : uvcvideo
 	Card type     : Standalone Hex Cam
@@ -635,11 +647,11 @@ Driver Info:
 Media Driver Info:
 	Driver name   : uvcvideo
 ''';
-      final hexInfo = parseV4l2Info('/dev/video20', standaloneHexInfo);
-      expect(hexInfo.isCaptureDevice, isTrue);
-      expect(hexInfo.cardName, 'Standalone Hex Cam');
+        final hexInfo = parseV4l2Info('/dev/video20', standaloneHexInfo);
+        expect(hexInfo.isCaptureDevice, isTrue);
+        expect(hexInfo.cardName, 'Standalone Hex Cam');
 
-      const textOnlyCaptureInfo = '''
+        const textOnlyCaptureInfo = '''
 Driver Info:
 	Driver name   : custom_isp
 	Card type     : Text Caps Camera
@@ -648,125 +660,131 @@ Driver Info:
 		Video Capture
 		Streaming
 ''';
-      final textInfo = parseV4l2Info('/dev/video21', textOnlyCaptureInfo);
-      expect(textInfo.isCaptureDevice, isTrue);
-    });
+        final textInfo = parseV4l2Info('/dev/video21', textOnlyCaptureInfo);
+        expect(textInfo.isCaptureDevice, isTrue);
+      },
+    );
 
     test(
-        'LinuxV4l2Camera.setFocusMeteringPoint hands off pinned tap to continuousTracking on same coordinates and clears pin',
-        () async {
-      LinuxV4l2Camera.resetGuardrailsForTesting();
-      final setCtrlCalls = <String>[];
-      final cam = LinuxV4l2Camera(
-        '/dev/video0',
-        processRunner: (executable, arguments, {required timeout}) async {
-          for (final arg in arguments) {
-            if (arg.startsWith('--set-ctrl=')) {
-              setCtrlCalls.add(arg);
+      'LinuxV4l2Camera.setFocusMeteringPoint hands off pinned tap to continuousTracking on same coordinates and clears pin',
+      () async {
+        LinuxV4l2Camera.resetGuardrailsForTesting();
+        final setCtrlCalls = <String>[];
+        final cam = LinuxV4l2Camera(
+          '/dev/video0',
+          processRunner: (executable, arguments, {required timeout}) async {
+            for (final arg in arguments) {
+              if (arg.startsWith('--set-ctrl=')) {
+                setCtrlCalls.add(arg);
+              }
             }
-          }
-          return ProcessResult(1, 0, '', '');
-        },
-      );
-      // Initial single-shot tap nudges autofocus off -> continuous (2 v4l2-ctl calls):
-      final tapped = await cam.setFocusMeteringPoint(
-        normX: 0.22,
-        normY: 0.72,
-        continuousTracking: false,
-      );
-      expect(tapped, isTrue);
-      expect(setCtrlCalls.length, 2);
+            return ProcessResult(1, 0, '', '');
+          },
+        );
+        // Initial single-shot tap nudges autofocus off -> continuous (2 v4l2-ctl calls):
+        final tapped = await cam.setFocusMeteringPoint(
+          normX: 0.22,
+          normY: 0.72,
+          continuousTracking: false,
+        );
+        expect(tapped, isTrue);
+        expect(setCtrlCalls.length, 2);
 
-      // 1,800 ms continuousTracking handoff at the same coordinates must clear the pin
-      // and dispatch continuous AF (matching Android & iOS parity):
-      final handoffSame = await cam.setFocusMeteringPoint(
-        normX: 0.225,
-        normY: 0.715,
-        continuousTracking: true,
-      );
-      expect(handoffSame, isTrue);
-      expect(setCtrlCalls.length, 3);
-      expect(setCtrlCalls.last, '--set-ctrl=focus_automatic_continuous=1');
+        // 1,800 ms continuousTracking handoff at the same coordinates must clear the pin
+        // and dispatch continuous AF (matching Android & iOS parity):
+        final handoffSame = await cam.setFocusMeteringPoint(
+          normX: 0.225,
+          normY: 0.715,
+          continuousTracking: true,
+        );
+        expect(handoffSame, isTrue);
+        expect(setCtrlCalls.length, 3);
+        expect(setCtrlCalls.last, '--set-ctrl=focus_automatic_continuous=1');
 
-      // Unlocking AE/AF and issuing a subsequent continuous tracking update continues cleanly:
-      await cam.setAeAfLock(locked: false);
-      expect(setCtrlCalls.length, 4);
-      final afterUnlock = await cam.setFocusMeteringPoint(
-        normX: 0.225,
-        normY: 0.715,
-        continuousTracking: true,
-      );
-      expect(afterUnlock, isTrue);
-      expect(setCtrlCalls.length, 5);
-    });
+        // Unlocking AE/AF and issuing a subsequent continuous tracking update continues cleanly:
+        await cam.setAeAfLock(locked: false);
+        expect(setCtrlCalls.length, 4);
+        final afterUnlock = await cam.setFocusMeteringPoint(
+          normX: 0.225,
+          normY: 0.715,
+          continuousTracking: true,
+        );
+        expect(afterUnlock, isTrue);
+        expect(setCtrlCalls.length, 5);
+      },
+    );
 
     test(
-        'LinuxV4l2Camera.prepareShutterHalfPress locks AE/AF and restorePostCaptureAeAfIfNeeded restores continuous AE/AF unless explicitly locked',
-        () async {
-      LinuxV4l2Camera.resetGuardrailsForTesting();
-      final setCtrlCalls = <String>[];
-      final cam = LinuxV4l2Camera(
-        '/dev/video0',
-        processRunner: (executable, arguments, {required timeout}) async {
-          for (final arg in arguments) {
-            if (arg.startsWith('--set-ctrl=')) {
-              setCtrlCalls.add(arg);
+      'LinuxV4l2Camera.prepareShutterHalfPress locks AE/AF and restorePostCaptureAeAfIfNeeded restores continuous AE/AF unless explicitly locked',
+      () async {
+        LinuxV4l2Camera.resetGuardrailsForTesting();
+        final setCtrlCalls = <String>[];
+        final cam = LinuxV4l2Camera(
+          '/dev/video0',
+          processRunner: (executable, arguments, {required timeout}) async {
+            for (final arg in arguments) {
+              if (arg.startsWith('--set-ctrl=')) {
+                setCtrlCalls.add(arg);
+              }
             }
-          }
-          return ProcessResult(1, 0, '', '');
-        },
-      );
+            return ProcessResult(1, 0, '', '');
+          },
+        );
 
-      final locked = await cam.prepareShutterHalfPress();
-      expect(locked, isTrue);
-      expect(cam.isHalfPressLockedForTesting, isTrue);
-      expect(
-        setCtrlCalls.last,
-        equals('--set-ctrl=auto_exposure=1,focus_automatic_continuous=0'),
-      );
+        final locked = await cam.prepareShutterHalfPress();
+        expect(locked, isTrue);
+        expect(cam.isHalfPressLockedForTesting, isTrue);
+        expect(
+          setCtrlCalls.last,
+          equals('--set-ctrl=auto_exposure=1,focus_automatic_continuous=0'),
+        );
 
-      await cam.restorePostCaptureAeAfIfNeeded();
-      expect(cam.isHalfPressLockedForTesting, isFalse);
-      expect(
-        setCtrlCalls.last,
-        equals('--set-ctrl=auto_exposure=3,focus_automatic_continuous=1'),
-      );
+        await cam.restorePostCaptureAeAfIfNeeded();
+        expect(cam.isHalfPressLockedForTesting, isFalse);
+        expect(
+          setCtrlCalls.last,
+          equals('--set-ctrl=auto_exposure=3,focus_automatic_continuous=1'),
+        );
 
-      // When user explicitly locked AE/AF, post-capture restore preserves the lock:
-      setCtrlCalls.clear();
-      await cam.setAeAfLock(locked: true);
-      expect(setCtrlCalls.length, 1);
-      await cam.prepareShutterHalfPress();
-      await cam.restorePostCaptureAeAfIfNeeded();
-      expect(setCtrlCalls.length, 1);
-    });
+        // When user explicitly locked AE/AF, post-capture restore preserves the lock:
+        setCtrlCalls.clear();
+        await cam.setAeAfLock(locked: true);
+        expect(setCtrlCalls.length, 1);
+        await cam.prepareShutterHalfPress();
+        await cam.restorePostCaptureAeAfIfNeeded();
+        expect(setCtrlCalls.length, 1);
+      },
+    );
 
     test(
-        'LinuxV4l2Camera.setWhiteBalanceLock toggles white_balance_automatic independently of AE/AF',
-        () async {
-      LinuxV4l2Camera.resetGuardrailsForTesting();
-      final setCtrlCalls = <String>[];
-      final cam = LinuxV4l2Camera(
-        '/dev/video0',
-        processRunner: (executable, arguments, {required timeout}) async {
-          for (final arg in arguments) {
-            if (arg.startsWith('--set-ctrl=')) {
-              setCtrlCalls.add(arg);
+      'LinuxV4l2Camera.setWhiteBalanceLock toggles white_balance_automatic independently of AE/AF',
+      () async {
+        LinuxV4l2Camera.resetGuardrailsForTesting();
+        final setCtrlCalls = <String>[];
+        final cam = LinuxV4l2Camera(
+          '/dev/video0',
+          processRunner: (executable, arguments, {required timeout}) async {
+            for (final arg in arguments) {
+              if (arg.startsWith('--set-ctrl=')) {
+                setCtrlCalls.add(arg);
+              }
             }
-          }
-          return ProcessResult(1, 0, '', '');
-        },
-      );
+            return ProcessResult(1, 0, '', '');
+          },
+        );
 
-      expect(await cam.setWhiteBalanceLock(locked: true), isTrue);
-      expect(setCtrlCalls,
-          equals(<String>['--set-ctrl=white_balance_automatic=0']));
+        expect(await cam.setWhiteBalanceLock(locked: true), isTrue);
+        expect(
+          setCtrlCalls,
+          equals(<String>['--set-ctrl=white_balance_automatic=0']),
+        );
 
-      expect(await cam.setWhiteBalanceLock(locked: false), isTrue);
-      expect(
-        setCtrlCalls.last,
-        equals('--set-ctrl=white_balance_automatic=1'),
-      );
-    });
+        expect(await cam.setWhiteBalanceLock(locked: false), isTrue);
+        expect(
+          setCtrlCalls.last,
+          equals('--set-ctrl=white_balance_automatic=1'),
+        );
+      },
+    );
   });
 }

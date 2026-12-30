@@ -65,8 +65,9 @@ const double _rowGroupThresholdY = 12.0;
 const Offset _popupDismissTapOffset = Offset(10.0, 10.0);
 const String _removedShortcutsOverlayDismissKeyName =
     'shortcuts_overlay_dismiss_button';
-const Key _removedShortcutsOverlayDismissKey =
-    Key(_removedShortcutsOverlayDismissKeyName);
+const Key _removedShortcutsOverlayDismissKey = Key(
+  _removedShortcutsOverlayDismissKeyName,
+);
 
 const List<String> _bundledRobotoFontPaths = <String>[
   'assets/fonts/Roboto/Roboto-Regular.ttf',
@@ -150,8 +151,10 @@ void _expectZeroBorderAllInside(
   Finder root, {
   required String contextLabel,
 }) {
-  final containers =
-      find.descendant(of: root, matching: find.byType(Container));
+  final containers = find.descendant(
+    of: root,
+    matching: find.byType(Container),
+  );
   for (final element in containers.evaluate()) {
     final deco = (element.widget as Container).decoration;
     if (deco is BoxDecoration) {
@@ -162,8 +165,10 @@ void _expectZeroBorderAllInside(
       );
     }
   }
-  final decoratedBoxes =
-      find.descendant(of: root, matching: find.byType(DecoratedBox));
+  final decoratedBoxes = find.descendant(
+    of: root,
+    matching: find.byType(DecoratedBox),
+  );
   for (final element in decoratedBoxes.evaluate()) {
     final deco = (element.widget as DecoratedBox).decoration;
     if (deco is BoxDecoration) {
@@ -203,168 +208,174 @@ void main() {
   });
 
   group(
-      'S73.2 Group 1 — Darkroom Video Popup Suppression & Drawer Mutual Exclusion',
-      () {
-    testWidgets(
-      'Darkroom suppresses video center play + transport bar behind More popup and uses More video actions tooltip',
-      (tester) async {
-        _setViewport(tester, _desktop1200Viewport);
-        final container = await _benchContainer(tester);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+    'S73.2 Group 1 — Darkroom Video Popup Suppression & Drawer Mutual Exclusion',
+    () {
+      testWidgets(
+        'Darkroom suppresses video center play + transport bar behind More popup and uses More video actions tooltip',
+        (tester) async {
+          _setViewport(tester, _desktop1200Viewport);
+          final container = await _benchContainer(tester);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
 
-        await tester.runAsync(() async {
-          controller.setCaptureMode(CaptureMode.video);
-          await controller.startVideoCapture();
-          controller.advanceRecordingElapsed(_clipElapsed);
-          await controller.stopVideoCapture();
-        });
-        controller.selectWorkspace(WorkspaceTab.darkroom);
-        await _pumpScopedApp(tester, container, const DarkroomWorkspace());
+          await tester.runAsync(() async {
+            controller.setCaptureMode(CaptureMode.video);
+            await controller.startVideoCapture();
+            controller.advanceRecordingElapsed(_clipElapsed);
+            await controller.stopVideoCapture();
+          });
+          controller.selectWorkspace(WorkspaceTab.darkroom);
+          await _pumpScopedApp(tester, container, const DarkroomWorkspace());
 
-        final state = container.read(filmicStudioControllerProvider);
-        expect(state.selectedRollItem, isA<VideoRollItem>());
+          final state = container.read(filmicStudioControllerProvider);
+          expect(state.selectedRollItem, isA<VideoRollItem>());
 
-        final scopeBefore = tester.widget<DarkroomVideoOverlayScope>(
-          find.byType(DarkroomVideoOverlayScope),
-        );
-        expect(scopeBefore.suppressCenterPlayOverlay, isFalse);
+          final scopeBefore = tester.widget<DarkroomVideoOverlayScope>(
+            find.byType(DarkroomVideoOverlayScope),
+          );
+          expect(scopeBefore.suppressCenterPlayOverlay, isFalse);
 
-        final centerPlayOpacityBefore = tester.widget<AnimatedOpacity>(
-          find
-              .ancestor(
-                of: find.byKey(DarkroomVideoPreview.centerPlayKey),
-                matching: find.byType(AnimatedOpacity),
-              )
-              .first,
-        );
-        expect(centerPlayOpacityBefore.opacity, equals(_fullyVisibleOpacity));
+          final centerPlayOpacityBefore = tester.widget<AnimatedOpacity>(
+            find
+                .ancestor(
+                  of: find.byKey(DarkroomVideoPreview.centerPlayKey),
+                  matching: find.byType(AnimatedOpacity),
+                )
+                .first,
+          );
+          expect(centerPlayOpacityBefore.opacity, equals(_fullyVisibleOpacity));
 
-        // Context-aware tooltip & semantics label on More button for videos.
-        final moreBtnFinder = find.byKey(FilmicDarkroomKeys.darkroomMoreButton);
-        final moreTooltip = tester.widget<Tooltip>(
-          find
-              .ancestor(of: moreBtnFinder, matching: find.byType(Tooltip))
-              .first,
-        );
-        expect(
-          moreTooltip.message,
-          equals(FilmicDarkroomStrings.darkroomMoreVideoTooltip),
-        );
+          // Context-aware tooltip & semantics label on More button for videos.
+          final moreBtnFinder = find.byKey(
+            FilmicDarkroomKeys.darkroomMoreButton,
+          );
+          final moreTooltip = tester.widget<Tooltip>(
+            find
+                .ancestor(of: moreBtnFinder, matching: find.byType(Tooltip))
+                .first,
+          );
+          expect(
+            moreTooltip.message,
+            equals(FilmicDarkroomStrings.darkroomMoreVideoTooltip),
+          );
 
-        // Open More popup menu: video overlays must suppress behind the menu.
-        await tester.tap(moreBtnFinder);
-        await tester.pump(_settlePump);
+          // Open More popup menu: video overlays must suppress behind the menu.
+          await tester.tap(moreBtnFinder);
+          await tester.pump(_settlePump);
 
-        final scopeWhileOpen = tester.widget<DarkroomVideoOverlayScope>(
-          find.byType(DarkroomVideoOverlayScope),
-        );
-        expect(scopeWhileOpen.suppressCenterPlayOverlay, isTrue);
+          final scopeWhileOpen = tester.widget<DarkroomVideoOverlayScope>(
+            find.byType(DarkroomVideoOverlayScope),
+          );
+          expect(scopeWhileOpen.suppressCenterPlayOverlay, isTrue);
 
-        final centerPlayOpacityOpen = tester.widget<AnimatedOpacity>(
-          find
-              .ancestor(
-                of: find.byKey(DarkroomVideoPreview.centerPlayKey),
-                matching: find.byType(AnimatedOpacity),
-              )
-              .first,
-        );
-        expect(centerPlayOpacityOpen.opacity, equals(_fullyHiddenOpacity));
+          final centerPlayOpacityOpen = tester.widget<AnimatedOpacity>(
+            find
+                .ancestor(
+                  of: find.byKey(DarkroomVideoPreview.centerPlayKey),
+                  matching: find.byType(AnimatedOpacity),
+                )
+                .first,
+          );
+          expect(centerPlayOpacityOpen.opacity, equals(_fullyHiddenOpacity));
 
-        // Dismiss More popup menu: video overlays restore cleanly.
-        await tester.tapAt(_popupDismissTapOffset);
-        await tester.pump(_settlePump);
+          // Dismiss More popup menu: video overlays restore cleanly.
+          await tester.tapAt(_popupDismissTapOffset);
+          await tester.pump(_settlePump);
 
-        final scopeAfter = tester.widget<DarkroomVideoOverlayScope>(
-          find.byType(DarkroomVideoOverlayScope),
-        );
-        expect(scopeAfter.suppressCenterPlayOverlay, isFalse);
-      },
-    );
+          final scopeAfter = tester.widget<DarkroomVideoOverlayScope>(
+            find.byType(DarkroomVideoOverlayScope),
+          );
+          expect(scopeAfter.suppressCenterPlayOverlay, isFalse);
+        },
+      );
 
-    testWidgets(
-      'Opening Darkroom More or RAW & Export menu on desktop closes open Overview & Metadata drawer',
-      (tester) async {
-        _setViewport(tester, _desktop1200Viewport);
-        final container = await _benchContainer(tester);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+      testWidgets(
+        'Opening Darkroom More or RAW & Export menu on desktop closes open Overview & Metadata drawer',
+        (tester) async {
+          _setViewport(tester, _desktop1200Viewport);
+          final container = await _benchContainer(tester);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
 
-        controller.selectCaptureMode(CaptureMode.singleRawDng);
-        await tester.runAsync(controller.triggerShutterCapture);
-        controller.selectWorkspace(WorkspaceTab.darkroom);
-        await _pumpScopedApp(tester, container, const DarkroomWorkspace());
+          controller.selectCaptureMode(CaptureMode.singleRawDng);
+          await tester.runAsync(controller.triggerShutterCapture);
+          controller.selectWorkspace(WorkspaceTab.darkroom);
+          await _pumpScopedApp(tester, container, const DarkroomWorkspace());
 
-        // Photo More button preserves "More photo actions" tooltip.
-        final moreBtnFinder = find.byKey(FilmicDarkroomKeys.darkroomMoreButton);
-        final photoMoreTooltip = tester.widget<Tooltip>(
-          find
-              .ancestor(of: moreBtnFinder, matching: find.byType(Tooltip))
-              .first,
-        );
-        expect(
-          photoMoreTooltip.message,
-          equals(FilmicDarkroomStrings.darkroomMoreTooltip),
-        );
+          // Photo More button preserves "More photo actions" tooltip.
+          final moreBtnFinder = find.byKey(
+            FilmicDarkroomKeys.darkroomMoreButton,
+          );
+          final photoMoreTooltip = tester.widget<Tooltip>(
+            find
+                .ancestor(of: moreBtnFinder, matching: find.byType(Tooltip))
+                .first,
+          );
+          expect(
+            photoMoreTooltip.message,
+            equals(FilmicDarkroomStrings.darkroomMoreTooltip),
+          );
 
-        // Open Overview & Metadata drawer on desktop, then open More menu.
-        await tester.tap(
-          find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton),
-        );
-        await tester.pump(_settlePump);
-        expect(find.byType(DarkroomOverviewInfoSheet), findsOneWidget);
+          // Open Overview & Metadata drawer on desktop, then open More menu.
+          await tester.tap(
+            find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton),
+          );
+          await tester.pump(_settlePump);
+          expect(find.byType(DarkroomOverviewInfoSheet), findsOneWidget);
 
-        await tester.tap(moreBtnFinder);
-        await tester.pump(_settlePump);
-        expect(find.byType(DarkroomOverviewInfoSheet), findsNothing);
+          await tester.tap(moreBtnFinder);
+          await tester.pump(_settlePump);
+          expect(find.byType(DarkroomOverviewInfoSheet), findsNothing);
 
-        // Selecting Photo Border from More after Overview auto-closed opens Photo Border drawer.
-        await tester.ensureVisible(
-          find.byKey(FilmicDarkroomKeys.darkroomTogglePhotoFrameButton),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.byKey(FilmicDarkroomKeys.darkroomTogglePhotoFrameButton),
-        );
-        await tester.pumpAndSettle();
-        expect(
-          find.byKey(FilmicDarkroomKeys.darkroomFrameStyleBar),
-          findsOneWidget,
-        );
+          // Selecting Photo Border from More after Overview auto-closed opens Photo Border drawer.
+          await tester.ensureVisible(
+            find.byKey(FilmicDarkroomKeys.darkroomTogglePhotoFrameButton),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.byKey(FilmicDarkroomKeys.darkroomTogglePhotoFrameButton),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(FilmicDarkroomKeys.darkroomFrameStyleBar),
+            findsOneWidget,
+          );
 
-        // Capture a 2nd frame so Double Exposure is offered, reopen Overview, then More -> Double Exposure.
-        await tester.runAsync(controller.triggerShutterCapture);
-        await tester.pump(_settlePump);
-        await tester.tap(
-          find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton),
-        );
-        await tester.pump(_settlePump);
-        await tester.tap(find.byKey(FilmicDarkroomKeys.darkroomMoreButton));
-        await tester.pump(_settlePump);
-        expect(find.byType(DarkroomOverviewInfoSheet), findsNothing);
-        await tester.ensureVisible(
-          find.byKey(FilmicDarkroomKeys.darkroomToggleCompositeButton),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.byKey(FilmicDarkroomKeys.darkroomToggleCompositeButton),
-        );
-        await tester.pumpAndSettle();
-        expect(find.byType(DarkroomCompositeBar), findsOneWidget);
-      },
-    );
-  });
+          // Capture a 2nd frame so Double Exposure is offered, reopen Overview, then More -> Double Exposure.
+          await tester.runAsync(controller.triggerShutterCapture);
+          await tester.pump(_settlePump);
+          await tester.tap(
+            find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton),
+          );
+          await tester.pump(_settlePump);
+          await tester.tap(find.byKey(FilmicDarkroomKeys.darkroomMoreButton));
+          await tester.pump(_settlePump);
+          expect(find.byType(DarkroomOverviewInfoSheet), findsNothing);
+          await tester.ensureVisible(
+            find.byKey(FilmicDarkroomKeys.darkroomToggleCompositeButton),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.byKey(FilmicDarkroomKeys.darkroomToggleCompositeButton),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(DarkroomCompositeBar), findsOneWidget);
+        },
+      );
+    },
+  );
 
-  group(
-      'S73.2 Group 2 — Framing Accuracy, Dimensions, Video Suppression & Tap-AF',
-      () {
+  group('S73.2 Group 2 — Framing Accuracy, Dimensions, Video Suppression & Tap-AF', () {
     testWidgets(
       'Darkroom & Film Lab suppress 65:24 viewfinder brightlines when !showFullNegative and restore them on showFullNegative',
       (tester) async {
         _setViewport(tester, _phonePortraitViewport);
         final container = await _benchContainer(tester);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         controller
           ..selectCaptureMode(CaptureMode.singleRawDng)
@@ -446,25 +457,24 @@ void main() {
             cfaPattern: 'RGGB',
             make: 'Filmic',
             model: 'TestSensor',
-            wbCoeffs: Float32List.fromList(
-              <double>[_testWbRedGain, 1.0, _testWbBlueGain, 1.0],
-            ),
-            blackLevels: Uint16List.fromList(
-              <int>[
-                _testBlackLevel,
-                _testBlackLevel,
-                _testBlackLevel,
-                _testBlackLevel,
-              ],
-            ),
-            whiteLevels: Uint16List.fromList(
-              <int>[
-                _testWhiteLevel,
-                _testWhiteLevel,
-                _testWhiteLevel,
-                _testWhiteLevel,
-              ],
-            ),
+            wbCoeffs: Float32List.fromList(<double>[
+              _testWbRedGain,
+              1.0,
+              _testWbBlueGain,
+              1.0,
+            ]),
+            blackLevels: Uint16List.fromList(<int>[
+              _testBlackLevel,
+              _testBlackLevel,
+              _testBlackLevel,
+              _testBlackLevel,
+            ]),
+            whiteLevels: Uint16List.fromList(<int>[
+              _testWhiteLevel,
+              _testWhiteLevel,
+              _testWhiteLevel,
+              _testWhiteLevel,
+            ]),
           ),
           developed: DevelopedFrameSummary(
             width: _croppedXpanWidth,
@@ -504,8 +514,9 @@ void main() {
       (tester) async {
         _setViewport(tester, _phonePortraitViewport);
         final container = await _benchContainer(tester);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         controller.setFramingAspectRatio(FramingAspectRatio.ratio65x24);
         await _pumpScopedApp(tester, container, const ViewfinderWorkspace());
@@ -650,8 +661,9 @@ void main() {
           // Desktop side-docked Film Lab header has >= space12 top breathing room.
           _setViewport(tester, _desktop1200Viewport);
           final container = await _benchContainer(tester);
-          final controller =
-              container.read(filmicStudioControllerProvider.notifier);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
           controller.selectWorkspace(WorkspaceTab.filmLab);
           await _pumpScopedApp(tester, container, const FilmLabWorkspace());
 
@@ -825,9 +837,7 @@ void main() {
           );
           await tester.pump();
 
-          for (final pillKey in <Key>[
-            FilmicFilmLabKeys.colorAwbModeManual,
-          ]) {
+          for (final pillKey in <Key>[FilmicFilmLabKeys.colorAwbModeManual]) {
             final pillFinder = find.byKey(pillKey);
             expect(
               find.descendant(
@@ -869,10 +879,7 @@ void main() {
             find.byKey(FilmicViewfinderKeys.shortcutsOverlayCloseButton),
             findsOneWidget,
           );
-          expect(
-            find.byKey(_removedShortcutsOverlayDismissKey),
-            findsNothing,
-          );
+          expect(find.byKey(_removedShortcutsOverlayDismissKey), findsNothing);
           for (final symbol in _forbiddenMissingShortcutSymbols) {
             expect(find.textContaining(symbol), findsNothing);
           }
@@ -900,10 +907,14 @@ void main() {
               )
               .toList(growable: false);
           expect(frostedPills.length, equals(2));
-          expect(frostedPills[0].surfaceAlpha,
-              equals(frostedPills[1].surfaceAlpha));
-          expect(frostedPills[0].borderRadius,
-              equals(frostedPills[1].borderRadius));
+          expect(
+            frostedPills[0].surfaceAlpha,
+            equals(frostedPills[1].surfaceAlpha),
+          );
+          expect(
+            frostedPills[0].borderRadius,
+            equals(frostedPills[1].borderRadius),
+          );
           expect(frostedPills[0].border, isNull);
           expect(frostedPills[1].border, isNull);
         },
@@ -912,194 +923,210 @@ void main() {
   );
 
   group(
-      'S73.2 Group 4 — Accessibility Semantics, Offline Web Fonts & Batched Runner',
-      () {
-    testWidgets(
-      'ViewfinderBottomDeck unmounts ProToolsHudBar while LIVE SCOPES is open and keeps consistent Camera Tools toggle semantics',
-      (tester) async {
-        _setViewport(tester, _phonePortraitViewport);
-        final semanticsHandle = tester.ensureSemantics();
-        try {
-          final container = await _benchContainer(tester);
-          final controller =
-              container.read(filmicStudioControllerProvider.notifier);
-          await _pumpScopedApp(tester, container, const ViewfinderWorkspace());
+    'S73.2 Group 4 — Accessibility Semantics, Offline Web Fonts & Batched Runner',
+    () {
+      testWidgets(
+        'ViewfinderBottomDeck unmounts ProToolsHudBar while LIVE SCOPES is open and keeps consistent Camera Tools toggle semantics',
+        (tester) async {
+          _setViewport(tester, _phonePortraitViewport);
+          final semanticsHandle = tester.ensureSemantics();
+          try {
+            final container = await _benchContainer(tester);
+            final controller = container.read(
+              filmicStudioControllerProvider.notifier,
+            );
+            await _pumpScopedApp(
+              tester,
+              container,
+              const ViewfinderWorkspace(),
+            );
 
-          // Resting: Camera Tools toggle semantics is discoverable.
-          expect(
-            find.bySemanticsLabel(ViewfinderBottomDeck.proToolsSemanticsLabel),
-            findsOneWidget,
-          );
+            // Resting: Camera Tools toggle semantics is discoverable.
+            expect(
+              find.bySemanticsLabel(
+                ViewfinderBottomDeck.proToolsSemanticsLabel,
+              ),
+              findsOneWidget,
+            );
 
-          // Open LIVE SCOPES: only LIVE SCOPES panel is mounted/announced,
-          // ProToolsHudBar is absent, and the `···` toggle stays consistently
-          // labeled 'Camera Tools' (never flipping to 'Tools Menu').
-          controller.setShowLiveScopes(true);
-          await tester.pump(_settlePump);
+            // Open LIVE SCOPES: only LIVE SCOPES panel is mounted/announced,
+            // ProToolsHudBar is absent, and the `···` toggle stays consistently
+            // labeled 'Camera Tools' (never flipping to 'Tools Menu').
+            controller.setShowLiveScopes(true);
+            await tester.pump(_settlePump);
 
-          expect(
-            find.byKey(FilmicViewfinderKeys.deckPanelLiveScopes),
-            findsOneWidget,
-          );
-          expect(find.byType(ProToolsHudBar), findsNothing);
-          expect(
-            find.bySemanticsLabel(ViewfinderBottomDeck.proToolsSemanticsLabel),
-            findsOneWidget,
-          );
-          expect(
-            find.bySemanticsLabel(StringConstants.proToolsMenuButtonSemantics),
-            findsNothing,
-          );
-          expect(
-            find.bySemanticsLabel(
-              RegExp(StringConstants.deckPanelTitleLiveScopes),
-            ),
-            findsWidgets,
-          );
+            expect(
+              find.byKey(FilmicViewfinderKeys.deckPanelLiveScopes),
+              findsOneWidget,
+            );
+            expect(find.byType(ProToolsHudBar), findsNothing);
+            expect(
+              find.bySemanticsLabel(
+                ViewfinderBottomDeck.proToolsSemanticsLabel,
+              ),
+              findsOneWidget,
+            );
+            expect(
+              find.bySemanticsLabel(
+                StringConstants.proToolsMenuButtonSemantics,
+              ),
+              findsNothing,
+            );
+            expect(
+              find.bySemanticsLabel(
+                RegExp(StringConstants.deckPanelTitleLiveScopes),
+              ),
+              findsWidgets,
+            );
 
-          // Closing LIVE SCOPES preserves Camera Tools toggle semantics.
-          controller.setShowLiveScopes(false);
-          await tester.pump(_settlePump);
-          expect(
-            find.bySemanticsLabel(ViewfinderBottomDeck.proToolsSemanticsLabel),
-            findsOneWidget,
-          );
-        } finally {
-          semanticsHandle.dispose();
-        }
-      },
-    );
+            // Closing LIVE SCOPES preserves Camera Tools toggle semantics.
+            controller.setShowLiveScopes(false);
+            await tester.pump(_settlePump);
+            expect(
+              find.bySemanticsLabel(
+                ViewfinderBottomDeck.proToolsSemanticsLabel,
+              ),
+              findsOneWidget,
+            );
+          } finally {
+            semanticsHandle.dispose();
+          }
+        },
+      );
 
-    testWidgets(
-      'Film Lab shelf buttons emit single non-duplicated TalkBack labels with button flag and tap action',
-      (tester) async {
-        final semanticsHandle = tester.ensureSemantics();
-        try {
-          final container = createTestContainer();
-          addTearDown(container.dispose);
-          final catalog =
-              container.read(filmicStudioControllerProvider).filmStockCatalog;
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: FilmicTheme.buildDarkTheme(),
-              home: Scaffold(
-                body: SingleChildScrollView(
-                  child: Column(
-                    children: <Widget>[
-                      FilmStockCatalogPanel(
-                        catalog: catalog,
-                        activeStockId: catalog.first.id,
-                        customLutSummary: null,
-                        onSelectStock: (_) {},
-                        onImportCustomCubeLut: (_) {},
-                        activeShelf: FilmStockActiveShelf.saveRecipe,
-                      ),
-                    ],
+      testWidgets(
+        'Film Lab shelf buttons emit single non-duplicated TalkBack labels with button flag and tap action',
+        (tester) async {
+          final semanticsHandle = tester.ensureSemantics();
+          try {
+            final container = createTestContainer();
+            addTearDown(container.dispose);
+            final catalog = container
+                .read(filmicStudioControllerProvider)
+                .filmStockCatalog;
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: FilmicTheme.buildDarkTheme(),
+                home: Scaffold(
+                  body: SingleChildScrollView(
+                    child: Column(
+                      children: <Widget>[
+                        FilmStockCatalogPanel(
+                          catalog: catalog,
+                          activeStockId: catalog.first.id,
+                          customLutSummary: null,
+                          onSelectStock: (_) {},
+                          onImportCustomCubeLut: (_) {},
+                          activeShelf: FilmStockActiveShelf.saveRecipe,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-          await tester.pump();
-
-          final shelfChecks = <(Key, String)>[
-            (
-              FilmicFilmLabKeys.stocksQuickSavePresetButton,
-              FilmicFilmLabStrings.filmLabCloseSaveRecipeTooltip,
-            ),
-            (
-              FilmicFilmLabKeys.stocksQuickSharePresetButton,
-              FilmicFilmLabStrings.stocksShareLabel,
-            ),
-            (
-              FilmicFilmLabKeys.stocksQuickImportButton,
-              FilmicFilmLabStrings.stocksImportLabel,
-            ),
-            (
-              FilmicFilmLabKeys.stocksExportCubeLutButton,
-              FilmicFilmLabStrings.stocksExportLutLabel,
-            ),
-            (
-              FilmicFilmLabKeys.saveFilmicRecipeButton,
-              FilmicFilmLabStrings.recipeSaveTooltip,
-            ),
-            (
-              FilmicFilmLabKeys.cancelSaveRecipeButton,
-              FilmicFilmLabStrings.recipeCancelLabel,
-            ),
-          ];
-
-          for (final (key, expectedLabel) in shelfChecks) {
-            final node = tester.getSemantics(find.byKey(key));
-            expect(
-              node.label,
-              equals(expectedLabel),
-              reason: 'TalkBack label for $key must not repeat visible text',
             );
-            expect(
-              node.getSemanticsData().hasAction(ui.SemanticsAction.tap),
-              isTrue,
-              reason: '$key must retain accessible tap action',
-            );
+            await tester.pump();
+
+            final shelfChecks = <(Key, String)>[
+              (
+                FilmicFilmLabKeys.stocksQuickSavePresetButton,
+                FilmicFilmLabStrings.filmLabCloseSaveRecipeTooltip,
+              ),
+              (
+                FilmicFilmLabKeys.stocksQuickSharePresetButton,
+                FilmicFilmLabStrings.stocksShareLabel,
+              ),
+              (
+                FilmicFilmLabKeys.stocksQuickImportButton,
+                FilmicFilmLabStrings.stocksImportLabel,
+              ),
+              (
+                FilmicFilmLabKeys.stocksExportCubeLutButton,
+                FilmicFilmLabStrings.stocksExportLutLabel,
+              ),
+              (
+                FilmicFilmLabKeys.saveFilmicRecipeButton,
+                FilmicFilmLabStrings.recipeSaveTooltip,
+              ),
+              (
+                FilmicFilmLabKeys.cancelSaveRecipeButton,
+                FilmicFilmLabStrings.recipeCancelLabel,
+              ),
+            ];
+
+            for (final (key, expectedLabel) in shelfChecks) {
+              final node = tester.getSemantics(find.byKey(key));
+              expect(
+                node.label,
+                equals(expectedLabel),
+                reason: 'TalkBack label for $key must not repeat visible text',
+              );
+              expect(
+                node.getSemanticsData().hasAction(ui.SemanticsAction.tap),
+                isTrue,
+                reason: '$key must retain accessible tap action',
+              );
+            }
+          } finally {
+            semanticsHandle.dispose();
           }
-        } finally {
-          semanticsHandle.dispose();
-        }
-      },
-    );
+        },
+      );
 
-    test(
-      'Offline Apache-2.0 Roboto + Roboto Mono fonts are bundled, wired into FilmicTheme/web/index.html, and Justfile batches test-flutter',
-      () {
-        for (final relPath in <String>[
-          ..._bundledRobotoFontPaths,
-          ..._bundledRobotoMonoFontPaths,
-        ]) {
-          final file = File(relPath);
+      test(
+        'Offline Apache-2.0 Roboto + Roboto Mono fonts are bundled, wired into FilmicTheme/web/index.html, and Justfile batches test-flutter',
+        () {
+          for (final relPath in <String>[
+            ..._bundledRobotoFontPaths,
+            ..._bundledRobotoMonoFontPaths,
+          ]) {
+            final file = File(relPath);
+            expect(
+              file.existsSync(),
+              isTrue,
+              reason: 'Expected bundled offline font asset at $relPath',
+            );
+            expect(file.lengthSync(), greaterThan(0));
+          }
+
+          final pubspecText = File('pubspec.yaml').readAsStringSync();
+          expect(pubspecText, contains('family: Roboto Mono'));
+          expect(pubspecText, contains('family: Roboto'));
           expect(
-            file.existsSync(),
-            isTrue,
-            reason: 'Expected bundled offline font asset at $relPath',
+            pubspecText,
+            contains('assets/fonts/Roboto/Roboto-Regular.ttf'),
           );
-          expect(file.lengthSync(), greaterThan(0));
-        }
 
-        final pubspecText = File('pubspec.yaml').readAsStringSync();
-        expect(pubspecText, contains('family: Roboto Mono'));
-        expect(pubspecText, contains('family: Roboto'));
-        expect(
-          pubspecText,
-          contains('assets/fonts/Roboto/Roboto-Regular.ttf'),
-        );
+          final theme = FilmicTheme.buildDarkTheme();
+          expect(
+            FilmicTheme.monospaceFallbacks.first,
+            equals(FilmicTheme.proportionalFontFamily),
+          );
+          expect(
+            theme.textTheme.displayLarge?.fontFamily,
+            equals(FilmicTheme.monospaceFontFamily),
+          );
+          expect(
+            theme.textTheme.headlineMedium?.fontFamily,
+            equals(FilmicTheme.monospaceFontFamily),
+          );
+          expect(
+            theme.textTheme.bodyMedium?.fontFamily,
+            equals(FilmicTheme.monospaceFontFamily),
+          );
 
-        final theme = FilmicTheme.buildDarkTheme();
-        expect(
-          FilmicTheme.monospaceFallbacks.first,
-          equals(FilmicTheme.proportionalFontFamily),
-        );
-        expect(
-          theme.textTheme.displayLarge?.fontFamily,
-          equals(FilmicTheme.monospaceFontFamily),
-        );
-        expect(
-          theme.textTheme.headlineMedium?.fontFamily,
-          equals(FilmicTheme.monospaceFontFamily),
-        );
-        expect(
-          theme.textTheme.bodyMedium?.fontFamily,
-          equals(FilmicTheme.monospaceFontFamily),
-        );
+          final webIndexText = File('web/index.html').readAsStringSync();
+          expect(webIndexText, isNot(contains(_fontsGstaticHost)));
+          expect(webIndexText, contains("font-src 'self' data:;"));
 
-        final webIndexText = File('web/index.html').readAsStringSync();
-        expect(webIndexText, isNot(contains(_fontsGstaticHost)));
-        expect(webIndexText, contains("font-src 'self' data:;"));
-
-        final justfileText = File('../Justfile').readAsStringSync();
-        expect(justfileText, contains('scripts/dev_tasks.py test-flutter'));
-        final devTasksFlutterText =
-            File('../scripts/dev_tasks_flutter.py').readAsStringSync();
-        expect(devTasksFlutterText, contains('def cmd_test_flutter'));
-      },
-    );
-  });
+          final justfileText = File('../Justfile').readAsStringSync();
+          expect(justfileText, contains('scripts/dev_tasks.py test-flutter'));
+          final devTasksFlutterText = File(
+            '../scripts/dev_tasks_flutter.py',
+          ).readAsStringSync();
+          expect(devTasksFlutterText, contains('def cmd_test_flutter'));
+        },
+      );
+    },
+  );
 }

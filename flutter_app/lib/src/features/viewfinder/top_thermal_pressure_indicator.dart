@@ -27,15 +27,13 @@ class TopThermalPressureIndicator extends StatelessWidget {
       ThermalPressureLevel.critical => FilmicColors.silverHalidePrimary,
       ThermalPressureLevel.serious ||
       ThermalPressureLevel.fair ||
-      ThermalPressureLevel.nominal =>
-        FilmicColors.seleniumSecondary,
+      ThermalPressureLevel.nominal => FilmicColors.seleniumSecondary,
     };
     final isCritical = switch (pressure.level) {
       ThermalPressureLevel.critical => true,
       ThermalPressureLevel.serious ||
       ThermalPressureLevel.fair ||
-      ThermalPressureLevel.nominal =>
-        false,
+      ThermalPressureLevel.nominal => false,
     };
     return Semantics(
       label: pressure.level.tooltip,
@@ -138,11 +136,7 @@ final class _ThermalThermometerPainter extends CustomPainter {
 
     final mercuryTopY =
         h * (isCritical ? _mercuryTopCriticalRatio : _mercuryTopSeriousRatio);
-    canvas.drawLine(
-      Offset(cx, mercuryTopY),
-      bulbCenter,
-      outlinePaint,
-    );
+    canvas.drawLine(Offset(cx, mercuryTopY), bulbCenter, outlinePaint);
   }
 
   @override

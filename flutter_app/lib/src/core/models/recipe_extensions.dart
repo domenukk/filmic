@@ -48,27 +48,27 @@ extension FilmRecipeCopyAndTypedAccessX on FilmRecipe {
 
   /// Reads the saturation offset (`[-1.0, 1.0]`) for a specific [HslColorBand].
   double saturationForBand(HslColorBand band) => switch (band) {
-        HslColorBand.reds => hslSatReds,
-        HslColorBand.oranges => hslSatOranges,
-        HslColorBand.yellows => hslSatYellows,
-        HslColorBand.greens => hslSatGreens,
-        HslColorBand.cyans => hslSatCyans,
-        HslColorBand.blues => hslSatBlues,
-        HslColorBand.purples => hslSatPurples,
-        HslColorBand.magentas => hslSatMagentas,
-      };
+    HslColorBand.reds => hslSatReds,
+    HslColorBand.oranges => hslSatOranges,
+    HslColorBand.yellows => hslSatYellows,
+    HslColorBand.greens => hslSatGreens,
+    HslColorBand.cyans => hslSatCyans,
+    HslColorBand.blues => hslSatBlues,
+    HslColorBand.purples => hslSatPurples,
+    HslColorBand.magentas => hslSatMagentas,
+  };
 
   /// Reads the luminance offset (`[-1.0, 1.0]`) for a specific [HslColorBand].
   double luminanceForBand(HslColorBand band) => switch (band) {
-        HslColorBand.reds => hslLumReds,
-        HslColorBand.oranges => hslLumOranges,
-        HslColorBand.yellows => hslLumYellows,
-        HslColorBand.greens => hslLumGreens,
-        HslColorBand.cyans => hslLumCyans,
-        HslColorBand.blues => hslLumBlues,
-        HslColorBand.purples => hslLumPurples,
-        HslColorBand.magentas => hslLumMagentas,
-      };
+    HslColorBand.reds => hslLumReds,
+    HslColorBand.oranges => hslLumOranges,
+    HslColorBand.yellows => hslLumYellows,
+    HslColorBand.greens => hslLumGreens,
+    HslColorBand.cyans => hslLumCyans,
+    HslColorBand.blues => hslLumBlues,
+    HslColorBand.purples => hslLumPurples,
+    HslColorBand.magentas => hslLumMagentas,
+  };
 
   /// Returns a copy of this [FilmRecipe] with the updated saturation for [band].
   FilmRecipe withBandSaturation(HslColorBand band, double value) =>
@@ -488,10 +488,9 @@ extension FilmRecipeCopyAndTypedAccessX on FilmRecipe {
     required bool isNone,
     required double currentIntensity,
     required double defaultIntensity,
-  }) =>
-      isNone
-          ? 0.0
-          : (currentIntensity > 0.0 ? currentIntensity : defaultIntensity);
+  }) => isNone
+      ? 0.0
+      : (currentIntensity > 0.0 ? currentIntensity : defaultIntensity);
 
   /// Returns a copy of this [FilmRecipe] with the chemical toner updated.
   ///
@@ -499,13 +498,13 @@ extension FilmRecipeCopyAndTypedAccessX on FilmRecipe {
   /// [AppConstants.defaultTonerIntensity] (`0.80`) so the toner is immediately visible;
   /// selecting [ChemicalTonerType.none] resets `tonerIntensity` to `0.0`.
   FilmRecipe withChemicalToner(ChemicalTonerType toner) => copyWith(
-        darkroomToner: toner.toRust(),
-        tonerIntensity: _seedEffectIntensity(
-          isNone: toner == ChemicalTonerType.none,
-          currentIntensity: tonerIntensity,
-          defaultIntensity: AppConstants.defaultTonerIntensity,
-        ),
-      );
+    darkroomToner: toner.toRust(),
+    tonerIntensity: _seedEffectIntensity(
+      isNone: toner == ChemicalTonerType.none,
+      currentIntensity: tonerIntensity,
+      defaultIntensity: AppConstants.defaultTonerIntensity,
+    ),
+  );
 
   /// Returns a copy of this [FilmRecipe] with the chemical toner intensity updated.
   FilmRecipe withTonerIntensity(double intensity) =>
@@ -534,13 +533,13 @@ extension FilmRecipeCopyAndTypedAccessX on FilmRecipe {
   /// [AppConstants.defaultSolarizationIntensity] (`0.50`) so Sabattier reversal is immediately visible;
   /// selecting [SolarizationMode.none] resets `solarizationIntensity` to `0.0`.
   FilmRecipe withSolarizationMode(SolarizationMode mode) => copyWith(
-        solarizationMode: mode.toRust(),
-        solarizationIntensity: _seedEffectIntensity(
-          isNone: mode == SolarizationMode.none,
-          currentIntensity: solarizationIntensity,
-          defaultIntensity: AppConstants.defaultSolarizationIntensity,
-        ),
-      );
+    solarizationMode: mode.toRust(),
+    solarizationIntensity: _seedEffectIntensity(
+      isNone: mode == SolarizationMode.none,
+      currentIntensity: solarizationIntensity,
+      defaultIntensity: AppConstants.defaultSolarizationIntensity,
+    ),
+  );
 
   /// Returns a copy of this [FilmRecipe] with the solarization intensity updated.
   FilmRecipe withSolarizationIntensity(double intensity) =>
@@ -554,8 +553,10 @@ extension FilmRecipeCopyAndTypedAccessX on FilmRecipe {
   /// [typedBleachBypassMode] and [bleachBypassIntensity], matching the Rust &
   /// WGSL kernels (`(mode.default_beta() * intensity).clamp(0.0, 1.0)`).
   double get effectiveBleachBypassBeta =>
-      (typedBleachBypassMode.defaultBeta * bleachBypassIntensity)
-          .clamp(0.0, 1.0);
+      (typedBleachBypassMode.defaultBeta * bleachBypassIntensity).clamp(
+        0.0,
+        1.0,
+      );
 
   /// Returns a copy of this [FilmRecipe] with the bleach bypass mode updated.
   ///
@@ -564,13 +565,13 @@ extension FilmRecipeCopyAndTypedAccessX on FilmRecipe {
   /// [BleachBypassMode.defaultBeta] instead of squaring it, and resets
   /// `bleachBypassIntensity` to `0.0` when [BleachBypassMode.none] is selected.
   FilmRecipe withBleachBypassMode(BleachBypassMode mode) => copyWith(
-        bleachBypassMode: mode.toRust(),
-        bleachBypassIntensity: _seedEffectIntensity(
-          isNone: mode == BleachBypassMode.none,
-          currentIntensity: bleachBypassIntensity,
-          defaultIntensity: AppConstants.defaultBleachBypassIntensity,
-        ),
-      );
+    bleachBypassMode: mode.toRust(),
+    bleachBypassIntensity: _seedEffectIntensity(
+      isNone: mode == BleachBypassMode.none,
+      currentIntensity: bleachBypassIntensity,
+      defaultIntensity: AppConstants.defaultBleachBypassIntensity,
+    ),
+  );
 
   /// Returns a copy of this [FilmRecipe] with continuous silver retention [beta]
   /// in `[0.0, 1.0]`. Values at or below [AppConstants.bleachBypassZeroEpsilon]
@@ -594,11 +595,11 @@ extension FilmRecipeCopyAndTypedAccessX on FilmRecipe {
   /// (`zebra`, `falseColor`, `waveform`, `peakingSensitivity`) disabled for
   /// clean reference thumbnails and concept guide previews.
   FilmRecipe withoutMonitoringOverlays() => copyWith(
-        zebraStripesEnabled: false,
-        falseColorEnabled: false,
-        waveformEnabled: false,
-        peakingSensitivity: 0.0,
-      );
+    zebraStripesEnabled: false,
+    falseColorEnabled: false,
+    waveformEnabled: false,
+    peakingSensitivity: 0.0,
+  );
 
   /// Returns a copy of this [FilmRecipe] with the bleach bypass intensity updated.
   FilmRecipe withBleachBypassIntensity(double intensity) =>
@@ -610,13 +611,13 @@ extension FilmRecipeCopyAndTypedAccessX on FilmRecipe {
   /// [AppConstants.defaultInfraredIntensity] (`1.00`) so the infrared emulsion is immediately visible;
   /// selecting [InfraredMode.none] resets `infraredIntensity` to `0.0`.
   FilmRecipe withInfraredMode(InfraredMode mode) => copyWith(
-        infraredMode: mode.toRust(),
-        infraredIntensity: _seedEffectIntensity(
-          isNone: mode == InfraredMode.none,
-          currentIntensity: infraredIntensity,
-          defaultIntensity: AppConstants.defaultInfraredIntensity,
-        ),
-      );
+    infraredMode: mode.toRust(),
+    infraredIntensity: _seedEffectIntensity(
+      isNone: mode == InfraredMode.none,
+      currentIntensity: infraredIntensity,
+      defaultIntensity: AppConstants.defaultInfraredIntensity,
+    ),
+  );
 
   /// Returns a copy of this [FilmRecipe] with the infrared intensity updated.
   FilmRecipe withInfraredIntensity(double intensity) =>

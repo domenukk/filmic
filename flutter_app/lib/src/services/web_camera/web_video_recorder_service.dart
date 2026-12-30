@@ -119,13 +119,8 @@ class WebVideoRecorderService {
               mimeType: selectedMimeType,
               videoBitsPerSecond: bitrate,
             )
-          : JsMediaRecorderOptions(
-              videoBitsPerSecond: bitrate,
-            );
-      mediaRecorder = JsMediaRecorder(
-        mediaStream,
-        options,
-      );
+          : JsMediaRecorderOptions(videoBitsPerSecond: bitrate);
+      mediaRecorder = JsMediaRecorder(mediaStream, options);
       if (selectedMimeType.isEmpty && mediaRecorder.mimeType.isNotEmpty) {
         selectedMimeType = mediaRecorder.mimeType;
       }
@@ -206,8 +201,9 @@ class WebVideoRecorderService {
       orientationDegrees: req.orientationDegrees,
       is10BitLog: req.record10BitLog,
       logSource: req.record10BitLog ? req.logSource : HardwareLogSource.none,
-      mp4ColrBoxBytes:
-          req.record10BitLog ? buildMp4ColrBox10Bit(req.logSource) : null,
+      mp4ColrBoxBytes: req.record10BitLog
+          ? buildMp4ColrBox10Bit(req.logSource)
+          : null,
     );
   }
 
@@ -366,16 +362,16 @@ class WebVideoRecorderService {
         '(is10BitLog=${sourceClip.is10BitLog}, logSource=${sourceClip.logSource.wire})',
       );
     }
-    final gradedPoster =
-        await const FilmicBridgeService().developRecipeLogPosterBmp(
-      sourcePosterBmp: sourceClip.posterBmpBytes,
-      recipeJson: recipeJson,
-      source: sourceClip.logSource,
-    );
+    final gradedPoster = await const FilmicBridgeService()
+        .developRecipeLogPosterBmp(
+          sourcePosterBmp: sourceClip.posterBmpBytes,
+          recipeJson: recipeJson,
+          source: sourceClip.logSource,
+        );
     final gradedPath =
         outputDirectoryPath != null && outputDirectoryPath.isNotEmpty
-            ? outputDirectoryPath
-            : '${sourceClip.videoFilePath}#graded';
+        ? outputDirectoryPath
+        : '${sourceClip.videoFilePath}#graded';
     return RecordedVideoClip(
       videoFilePath: gradedPath,
       posterBmpBytes: gradedPoster,

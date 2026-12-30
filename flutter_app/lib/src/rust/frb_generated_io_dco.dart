@@ -79,7 +79,8 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
 
   @protected
   AfSubjectLockRequest dco_decode_box_autoadd_af_subject_lock_request(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   AfTrackingRequest dco_decode_box_autoadd_af_tracking_request(dynamic raw);
@@ -92,15 +93,18 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
 
   @protected
   AutoExposureReadoutInput dco_decode_box_autoadd_auto_exposure_readout_input(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   BayerRawDevelopInput dco_decode_box_autoadd_bayer_raw_develop_input(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   CaptureDeliveryOptions dco_decode_box_autoadd_capture_delivery_options(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   CaptureFinishing dco_decode_box_autoadd_capture_finishing(dynamic raw);
@@ -110,22 +114,26 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
 
   @protected
   CloseFocusHandoffRequest dco_decode_box_autoadd_close_focus_handoff_request(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   CloseFocusHandoffResult dco_decode_box_autoadd_close_focus_handoff_result(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   ColorCurvesConfig dco_decode_box_autoadd_color_curves_config(dynamic raw);
 
   @protected
   CompositeFramesRequest dco_decode_box_autoadd_composite_frames_request(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   DevelopedFrameManifest dco_decode_box_autoadd_developed_frame_manifest(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   double dco_decode_box_autoadd_f_32(dynamic raw);
@@ -144,22 +152,30 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
 
   @protected
   FrbInteractiveLodMode dco_decode_box_autoadd_frb_interactive_lod_mode(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   FrbLutExportQaSummary dco_decode_box_autoadd_frb_lut_export_qa_summary(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   FrbLutExportRequest dco_decode_box_autoadd_frb_lut_export_request(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   FrbPhotoEditDocument dco_decode_box_autoadd_frb_photo_edit_document(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   FrbRecipeModifier dco_decode_box_autoadd_frb_recipe_modifier(dynamic raw);
+
+  @protected
+  FrbSavedFilterStackDocument
+  dco_decode_box_autoadd_frb_saved_filter_stack_document(dynamic raw);
 
   @protected
   FreeformSplineCurve dco_decode_box_autoadd_freeform_spline_curve(dynamic raw);
@@ -186,12 +202,18 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
   LensRoute dco_decode_box_autoadd_lens_route(dynamic raw);
 
   @protected
+  LiveViewfinderFrameRequest
+  dco_decode_box_autoadd_live_viewfinder_frame_request(dynamic raw);
+
+  @protected
   LocalLaplacianConfig dco_decode_box_autoadd_local_laplacian_config(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   MeteredExposureInput dco_decode_box_autoadd_metered_exposure_input(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   NegativeScanConfig dco_decode_box_autoadd_negative_scan_config(dynamic raw);
@@ -200,8 +222,13 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
   PhotoFrameSpec dco_decode_box_autoadd_photo_frame_spec(dynamic raw);
 
   @protected
+  PhotoMetadataRestampRequest
+  dco_decode_box_autoadd_photo_metadata_restamp_request(dynamic raw);
+
+  @protected
   PreviewExposureMatch dco_decode_box_autoadd_preview_exposure_match(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   QrScanDetection dco_decode_box_autoadd_qr_scan_detection(dynamic raw);
@@ -213,12 +240,18 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
   RollCharacter dco_decode_box_autoadd_roll_character(dynamic raw);
 
   @protected
+  SensorExposureCapabilities
+  dco_decode_box_autoadd_sensor_exposure_capabilities(dynamic raw);
+
+  @protected
   SpectralCustomFilter dco_decode_box_autoadd_spectral_custom_filter(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   SpectralEnlargerConfig dco_decode_box_autoadd_spectral_enlarger_config(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
@@ -234,11 +267,13 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
 
   @protected
   WebAutoExposureInput dco_decode_box_autoadd_web_auto_exposure_input(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   CameraLensRoutingCandidate dco_decode_camera_lens_routing_candidate(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   CaptureDeliveryOptions dco_decode_capture_delivery_options(dynamic raw);
@@ -416,7 +451,8 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
 
   @protected
   FrbSavedFilterStackDocument dco_decode_frb_saved_filter_stack_document(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   FrbVideoGradeKeyframe dco_decode_frb_video_grade_keyframe(dynamic raw);
@@ -459,7 +495,8 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
 
   @protected
   HighlightReconstructConfig dco_decode_highlight_reconstruct_config(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   HighlightReconstructMode dco_decode_highlight_reconstruct_mode(dynamic raw);
@@ -504,6 +541,10 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<CameraLensRoutingCandidate>
+  dco_decode_list_camera_lens_routing_candidate(dynamic raw);
+
+  @protected
   List<FilmRecipe> dco_decode_list_film_recipe(dynamic raw);
 
   @protected
@@ -511,22 +552,26 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FrbLutExportArtifact> dco_decode_list_frb_lut_export_artifact(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   List<FrbRecipeModifier> dco_decode_list_frb_recipe_modifier(dynamic raw);
 
   @protected
   List<FrbVideoGradeKeyframe> dco_decode_list_frb_video_grade_keyframe(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   List<FrbWindowsCameraDevice> dco_decode_list_frb_windows_camera_device(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   List<FrbWindowsCameraFormat> dco_decode_list_frb_windows_camera_format(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   List<HardwareFaceRect> dco_decode_list_hardware_face_rect(dynamic raw);
@@ -542,7 +587,8 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<LocalAdjustmentLayer> dco_decode_list_local_adjustment_layer(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   List<MagicMaskSeed> dco_decode_list_magic_mask_seed(dynamic raw);
@@ -588,7 +634,8 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<StockCatalogThumbnail> dco_decode_list_stock_catalog_thumbnail(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   List<TargetedColorSlice> dco_decode_list_targeted_color_slice(dynamic raw);
@@ -601,7 +648,8 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
 
   @protected
   LiveViewfinderFrameRequest dco_decode_live_viewfinder_frame_request(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   LocalAdjustmentLayer dco_decode_local_adjustment_layer(dynamic raw);
@@ -671,14 +719,20 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
 
   @protected
   ArchivalDngReport? dco_decode_opt_box_autoadd_archival_dng_report(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   CaptureTimestamp? dco_decode_opt_box_autoadd_capture_timestamp(dynamic raw);
 
   @protected
+  CloseFocusHandoffResult?
+  dco_decode_opt_box_autoadd_close_focus_handoff_result(dynamic raw);
+
+  @protected
   ColorCurvesConfig? dco_decode_opt_box_autoadd_color_curves_config(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   double? dco_decode_opt_box_autoadd_f_32(dynamic raw);
@@ -697,33 +751,39 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
 
   @protected
   FrbLutExportQaSummary? dco_decode_opt_box_autoadd_frb_lut_export_qa_summary(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   FreeformSplineCurve? dco_decode_opt_box_autoadd_freeform_spline_curve(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   GpsCoordinates? dco_decode_opt_box_autoadd_gps_coordinates(dynamic raw);
 
   @protected
   GraduatedNdRecipe? dco_decode_opt_box_autoadd_graduated_nd_recipe(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   LensRoute? dco_decode_opt_box_autoadd_lens_route(dynamic raw);
 
   @protected
   LocalLaplacianConfig? dco_decode_opt_box_autoadd_local_laplacian_config(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   NegativeScanConfig? dco_decode_opt_box_autoadd_negative_scan_config(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   PreviewExposureMatch? dco_decode_opt_box_autoadd_preview_exposure_match(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   QrScanDetection? dco_decode_opt_box_autoadd_qr_scan_detection(dynamic raw);
@@ -733,11 +793,13 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
 
   @protected
   SpectralCustomFilter? dco_decode_opt_box_autoadd_spectral_custom_filter(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   SpectralEnlargerConfig? dco_decode_opt_box_autoadd_spectral_enlarger_config(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
@@ -777,7 +839,8 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
 
   @protected
   PhotoMetadataRestampRequest dco_decode_photo_metadata_restamp_request(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   PhysicalCamera dco_decode_physical_camera(dynamic raw);
@@ -835,7 +898,8 @@ abstract class RustLibApiImplPlatformDco extends BaseApiImpl<RustLibWire> {
 
   @protected
   SensorExposureCapabilities dco_decode_sensor_exposure_capabilities(
-      dynamic raw);
+    dynamic raw,
+  );
 
   @protected
   SensorLogMode dco_decode_sensor_log_mode(dynamic raw);

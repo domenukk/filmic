@@ -33,8 +33,9 @@ class ChassisRatchetGuidePainter extends CustomPainter {
     ..strokeCap = StrokeCap.round;
 
   static final Paint _tickPaint = Paint()
-    ..color =
-        FilmicColors.silverHalidePrimary.withValues(alpha: _detentTickAlpha)
+    ..color = FilmicColors.silverHalidePrimary.withValues(
+      alpha: _detentTickAlpha,
+    )
     ..strokeWidth = LayoutConstants.chassisDetentTickStrokeWidth
     ..strokeCap = StrokeCap.round;
 
@@ -136,8 +137,9 @@ class ThumbLeverArmPainter extends CustomPainter {
   static final Paint _vulcanitePadPaint = Paint()
     ..color = FilmicColors.leverVulcanitePad;
   static final Paint _ridgePaint = Paint()
-    ..color =
-        FilmicColors.silverHalidePrimary.withValues(alpha: _knurledRidgeAlpha)
+    ..color = FilmicColors.silverHalidePrimary.withValues(
+      alpha: _knurledRidgeAlpha,
+    )
     ..strokeWidth = LayoutConstants.fineHairlineThickness
     ..strokeCap = StrokeCap.round;
 
@@ -194,20 +196,16 @@ class ThumbLeverArmPainter extends CustomPainter {
       center.dy + LayoutConstants.thumbLeverShaderHalfHeight,
     );
     final armPaint = Paint()
-      ..shader = ui.Gradient.linear(
-        armRect.topCenter,
-        armRect.bottomCenter,
-        <Color>[
-          FilmicColors.leverSatinTop,
-          Color.lerp(
-            FilmicColors.leverSatinMid,
-            FilmicColors.brassDialAccent,
-            _armBrassBaseLerp + (windProgress * _armBrassProgressLerpGain),
-          )!,
-          FilmicColors.leverSatinShadow,
-        ],
-        _armGradientStops,
-      );
+      ..shader =
+          ui.Gradient.linear(armRect.topCenter, armRect.bottomCenter, <Color>[
+            FilmicColors.leverSatinTop,
+            Color.lerp(
+              FilmicColors.leverSatinMid,
+              FilmicColors.brassDialAccent,
+              _armBrassBaseLerp + (windProgress * _armBrassProgressLerpGain),
+            )!,
+            FilmicColors.leverSatinShadow,
+          ], _armGradientStops);
     canvas.drawPath(_armPath, armPaint);
     canvas.drawPath(_armPath, _armBorderPaint);
   }
@@ -218,8 +216,9 @@ class ThumbLeverArmPainter extends CustomPainter {
       Rect.fromCenter(
         center: tipCenter,
         width: compact ? _compactThumbPadWidth : LayoutConstants.thumbPadWidth,
-        height:
-            compact ? _compactThumbPadHeight : LayoutConstants.thumbPadHeight,
+        height: compact
+            ? _compactThumbPadHeight
+            : LayoutConstants.thumbPadHeight,
       ),
       const Radius.circular(LayoutConstants.thumbPadCornerRadius),
     );
@@ -228,7 +227,8 @@ class ThumbLeverArmPainter extends CustomPainter {
       tipRRect,
       Paint()
         ..color = FilmicColors.brassDialAccent.withValues(
-          alpha: _thumbPadBorderBaseAlpha +
+          alpha:
+              _thumbPadBorderBaseAlpha +
               (_thumbPadBorderProgressAlphaGain * windProgress),
         )
         ..style = PaintingStyle.stroke
@@ -241,10 +241,12 @@ class ThumbLeverArmPainter extends CustomPainter {
     final ridgeCount = compact
         ? _compactKnurledRidgeCount
         : LayoutConstants.knurledGripRidgeCount;
-    final startDx =
-        compact ? _compactKnurledRidgeStartDx : _knurledRidgeStartOffsetDx;
+    final startDx = compact
+        ? _compactKnurledRidgeStartDx
+        : _knurledRidgeStartOffsetDx;
     for (var i = 0; i < ridgeCount; i++) {
-      final rx = tipCenter.dx -
+      final rx =
+          tipCenter.dx -
           startDx +
           (i * LayoutConstants.knurledGripRidgeSpacing);
       canvas.drawLine(

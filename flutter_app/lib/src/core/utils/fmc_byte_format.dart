@@ -31,8 +31,9 @@ abstract final class FmcByteFormat {
     if (bytes < bytesPerGigabyte) {
       final roundedMbTenths = (bytes * _tenthScale / bytesPerMegabyte).round();
       if (roundedMbTenths < bytesPerKilobyte * _tenthScale) {
-        final formattedMb = (roundedMbTenths / _tenthScale)
-            .toStringAsFixed(_fractionalDecimalPlaces);
+        final formattedMb = (roundedMbTenths / _tenthScale).toStringAsFixed(
+          _fractionalDecimalPlaces,
+        );
         return '$formattedMb $_unitMegabytes';
       }
     }

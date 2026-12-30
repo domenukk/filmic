@@ -60,89 +60,86 @@ Map<String, Object?> _videoRollItemToJson(
   required String posterKey,
   String? rawLogPosterKey,
   required String Function(FilmRecipe recipe) encodeRecipe,
-}) =>
-    <String, Object?>{
-      VideoRollJsonKeys.id: item.id,
-      VideoRollJsonKeys.capturedAt: item.capturedAt.toUtc().toIso8601String(),
-      VideoRollJsonKeys.videoFilePath: item.videoFilePath,
-      VideoRollJsonKeys.fileStatus: item.fileStatus.name,
-      if (item.xmpSidecarPath != null)
-        VideoRollJsonKeys.xmpSidecarPath: item.xmpSidecarPath,
-      VideoRollJsonKeys.posterKey: posterKey,
-      if (rawLogPosterKey != null && rawLogPosterKey.isNotEmpty)
-        VideoRollJsonKeys.rawLogPosterKey: rawLogPosterKey,
-      VideoRollJsonKeys.width: item.width,
-      VideoRollJsonKeys.height: item.height,
-      VideoRollJsonKeys.fps: item.fps,
-      VideoRollJsonKeys.durationMs: item.duration.inMilliseconds,
-      VideoRollJsonKeys.droppedFrames: item.droppedFrames,
-      if (item.orientationDegrees != 0)
-        VideoRollJsonKeys.orientationDegrees: item.orientationDegrees,
-      VideoRollJsonKeys.is10BitLog: item.is10BitLog,
-      VideoRollJsonKeys.logSourceLabel: item.logSourceLabel,
-      VideoRollJsonKeys.logSource: item.logSource.wire,
-      VideoRollJsonKeys.stockId: item.stockId.name,
-      if (item.pushPullStop != FilmPushPullStop.boxSpeed)
-        VideoRollJsonKeys.pushPullStop: item.pushPullStop.name,
-      VideoRollJsonKeys.recipeJson: encodeRecipe(item.recipeSnapshot),
-      if (item.stackId != null &&
-          item.stackId!.isNotEmpty &&
-          item.stackId != item.id)
-        VideoRollJsonKeys.stackId: item.stackId,
-      if (item.renderOrdinal > 1)
-        VideoRollJsonKeys.renderOrdinal: item.renderOrdinal,
-      if (item.developedFromLogClipId != null)
-        VideoRollJsonKeys.developedFromLogClipId: item.developedFromLogClipId,
-      if (item.developedVideoPath != null)
-        VideoRollJsonKeys.developedVideoPath: item.developedVideoPath,
-      if (item.pendingDevelopJobId != null)
-        VideoRollJsonKeys.pendingDevelopJobId: item.pendingDevelopJobId,
-      if (item.developProgress != null)
-        VideoRollJsonKeys.developProgress: item.developProgress,
-      if (item.exportBasename != null && item.exportBasename!.isNotEmpty)
-        VideoRollJsonKeys.exportBasename: item.exportBasename,
-      if (item.savedVideoLibraryUri != null &&
-          item.savedVideoLibraryUri!.isNotEmpty)
-        VideoRollJsonKeys.savedVideoLibraryUri: item.savedVideoLibraryUri,
-      if (item.pendingLibraryAutoSave)
-        VideoRollJsonKeys.pendingLibraryAutoSave: true,
-      if (item.hasUnsavedEdits) VideoRollJsonKeys.hasUnsavedEdits: true,
-      if (item.trashedAt != null)
-        VideoRollJsonKeys.trashedAt: item.trashedAt!.toUtc().toIso8601String(),
-      if (item.userCaption != null && item.userCaption!.isNotEmpty)
-        VideoRollJsonKeys.userCaption: item.userCaption,
-      if (item.utcOffsetMinutes != null)
-        VideoRollJsonKeys.utcOffsetMinutes: item.utcOffsetMinutes,
-      if (item.savedCubeLutId != null && item.savedCubeLutId!.isNotEmpty)
-        VideoRollJsonKeys.savedCubeLutId: item.savedCubeLutId,
-      if (item.customLutMixStrength != null &&
-          item.customLutMixStrength!.isFinite)
-        VideoRollJsonKeys.customLutMixStrength: item.customLutMixStrength,
-      if (item.gradeKeyframes.isNotEmpty)
-        VideoRollJsonKeys.gradeKeyframes: <Map<String, Object?>>[
-          for (final kf in item.gradeKeyframes)
-            kf.toPersistenceJson(encodeRecipe: encodeRecipe),
-        ],
-      if (item.trimStartMs != null && item.trimStartMs! > 0)
-        VideoRollJsonKeys.trimStartMs: item.trimStartMs,
-      if (item.trimEndMs != null && item.trimEndMs! > 0)
-        VideoRollJsonKeys.trimEndMs: item.trimEndMs,
-      if (item.hasCustomSpeed)
-        VideoRollJsonKeys.playbackSpeed: item.playbackSpeed,
-      if (!item.reframe.isIdentity) ...<String, Object?>{
-        VideoRollJsonKeys.cropZoom: item.reframe.cropZoom,
-        VideoRollJsonKeys.panX: item.reframe.panX,
-        VideoRollJsonKeys.panY: item.reframe.panY,
-      },
-      if (item.gps != null) ...<String, Object?>{
-        VideoRollJsonKeys.gpsLat: item.gps!.latitudeDeg,
-        VideoRollJsonKeys.gpsLon: item.gps!.longitudeDeg,
-        if (item.gps!.altitudeM != null)
-          VideoRollJsonKeys.gpsAlt: item.gps!.altitudeM,
-        if (item.gps!.timestampUtcUnixS != null)
-          VideoRollJsonKeys.gpsTimeUtcS: item.gps!.timestampUtcUnixS!.toInt(),
-      },
-    };
+}) => <String, Object?>{
+  VideoRollJsonKeys.id: item.id,
+  VideoRollJsonKeys.capturedAt: item.capturedAt.toUtc().toIso8601String(),
+  VideoRollJsonKeys.videoFilePath: item.videoFilePath,
+  VideoRollJsonKeys.fileStatus: item.fileStatus.name,
+  if (item.xmpSidecarPath != null)
+    VideoRollJsonKeys.xmpSidecarPath: item.xmpSidecarPath,
+  VideoRollJsonKeys.posterKey: posterKey,
+  if (rawLogPosterKey != null && rawLogPosterKey.isNotEmpty)
+    VideoRollJsonKeys.rawLogPosterKey: rawLogPosterKey,
+  VideoRollJsonKeys.width: item.width,
+  VideoRollJsonKeys.height: item.height,
+  VideoRollJsonKeys.fps: item.fps,
+  VideoRollJsonKeys.durationMs: item.duration.inMilliseconds,
+  VideoRollJsonKeys.droppedFrames: item.droppedFrames,
+  if (item.orientationDegrees != 0)
+    VideoRollJsonKeys.orientationDegrees: item.orientationDegrees,
+  VideoRollJsonKeys.is10BitLog: item.is10BitLog,
+  VideoRollJsonKeys.logSourceLabel: item.logSourceLabel,
+  VideoRollJsonKeys.logSource: item.logSource.wire,
+  VideoRollJsonKeys.stockId: item.stockId.name,
+  if (item.pushPullStop != FilmPushPullStop.boxSpeed)
+    VideoRollJsonKeys.pushPullStop: item.pushPullStop.name,
+  VideoRollJsonKeys.recipeJson: encodeRecipe(item.recipeSnapshot),
+  if (item.stackId != null &&
+      item.stackId!.isNotEmpty &&
+      item.stackId != item.id)
+    VideoRollJsonKeys.stackId: item.stackId,
+  if (item.renderOrdinal > 1)
+    VideoRollJsonKeys.renderOrdinal: item.renderOrdinal,
+  if (item.developedFromLogClipId != null)
+    VideoRollJsonKeys.developedFromLogClipId: item.developedFromLogClipId,
+  if (item.developedVideoPath != null)
+    VideoRollJsonKeys.developedVideoPath: item.developedVideoPath,
+  if (item.pendingDevelopJobId != null)
+    VideoRollJsonKeys.pendingDevelopJobId: item.pendingDevelopJobId,
+  if (item.developProgress != null)
+    VideoRollJsonKeys.developProgress: item.developProgress,
+  if (item.exportBasename != null && item.exportBasename!.isNotEmpty)
+    VideoRollJsonKeys.exportBasename: item.exportBasename,
+  if (item.savedVideoLibraryUri != null &&
+      item.savedVideoLibraryUri!.isNotEmpty)
+    VideoRollJsonKeys.savedVideoLibraryUri: item.savedVideoLibraryUri,
+  if (item.pendingLibraryAutoSave)
+    VideoRollJsonKeys.pendingLibraryAutoSave: true,
+  if (item.hasUnsavedEdits) VideoRollJsonKeys.hasUnsavedEdits: true,
+  if (item.trashedAt != null)
+    VideoRollJsonKeys.trashedAt: item.trashedAt!.toUtc().toIso8601String(),
+  if (item.userCaption != null && item.userCaption!.isNotEmpty)
+    VideoRollJsonKeys.userCaption: item.userCaption,
+  if (item.utcOffsetMinutes != null)
+    VideoRollJsonKeys.utcOffsetMinutes: item.utcOffsetMinutes,
+  if (item.savedCubeLutId != null && item.savedCubeLutId!.isNotEmpty)
+    VideoRollJsonKeys.savedCubeLutId: item.savedCubeLutId,
+  if (item.customLutMixStrength != null && item.customLutMixStrength!.isFinite)
+    VideoRollJsonKeys.customLutMixStrength: item.customLutMixStrength,
+  if (item.gradeKeyframes.isNotEmpty)
+    VideoRollJsonKeys.gradeKeyframes: <Map<String, Object?>>[
+      for (final kf in item.gradeKeyframes)
+        kf.toPersistenceJson(encodeRecipe: encodeRecipe),
+    ],
+  if (item.trimStartMs != null && item.trimStartMs! > 0)
+    VideoRollJsonKeys.trimStartMs: item.trimStartMs,
+  if (item.trimEndMs != null && item.trimEndMs! > 0)
+    VideoRollJsonKeys.trimEndMs: item.trimEndMs,
+  if (item.hasCustomSpeed) VideoRollJsonKeys.playbackSpeed: item.playbackSpeed,
+  if (!item.reframe.isIdentity) ...<String, Object?>{
+    VideoRollJsonKeys.cropZoom: item.reframe.cropZoom,
+    VideoRollJsonKeys.panX: item.reframe.panX,
+    VideoRollJsonKeys.panY: item.reframe.panY,
+  },
+  if (item.gps != null) ...<String, Object?>{
+    VideoRollJsonKeys.gpsLat: item.gps!.latitudeDeg,
+    VideoRollJsonKeys.gpsLon: item.gps!.longitudeDeg,
+    if (item.gps!.altitudeM != null)
+      VideoRollJsonKeys.gpsAlt: item.gps!.altitudeM,
+    if (item.gps!.timestampUtcUnixS != null)
+      VideoRollJsonKeys.gpsTimeUtcS: item.gps!.timestampUtcUnixS!.toInt(),
+  },
+};
 
 GpsCoordinates? _gpsFromVideoRollJson(Map<String, Object?> json) {
   final latRaw = json[VideoRollJsonKeys.gpsLat];
@@ -223,13 +220,14 @@ VideoRollItem? _videoRollItemTryFromJson(
   }
   final fileStatus =
       _enumByNameOrNull(VideoClipFileStatus.values, fileStatusRaw) ??
-          VideoClipFileStatus.placeholder;
+      VideoClipFileStatus.placeholder;
   final logSourceRaw = json[VideoRollJsonKeys.logSource];
   final progressRaw = json[VideoRollJsonKeys.developProgress];
   final droppedRaw = json[VideoRollJsonKeys.droppedFrames];
   final trashedAtRaw = json[VideoRollJsonKeys.trashedAt];
-  final trashedAt =
-      trashedAtRaw is String ? DateTime.tryParse(trashedAtRaw)?.toUtc() : null;
+  final trashedAt = trashedAtRaw is String
+      ? DateTime.tryParse(trashedAtRaw)?.toUtc()
+      : null;
   final utcOffsetRaw = json[VideoRollJsonKeys.utcOffsetMinutes];
   final captionRaw = json[VideoRollJsonKeys.userCaption];
   try {
@@ -238,8 +236,9 @@ VideoRollItem? _videoRollItemTryFromJson(
       capturedAt: capturedAt,
       videoFilePath: videoFilePath,
       fileStatus: fileStatus,
-      xmpSidecarPath:
-          _nonEmptyStringOrNull(json[VideoRollJsonKeys.xmpSidecarPath]),
+      xmpSidecarPath: _nonEmptyStringOrNull(
+        json[VideoRollJsonKeys.xmpSidecarPath],
+      ),
       posterBmpBytes: posterBmpBytes,
       width: width,
       height: height,
@@ -253,12 +252,13 @@ VideoRollItem? _videoRollItemTryFromJson(
       is10BitLog: json[VideoRollJsonKeys.is10BitLog] == true,
       logSourceLabel:
           _nonEmptyStringOrNull(json[VideoRollJsonKeys.logSourceLabel]) ??
-              _defaultVideoLogSourceLabel,
+          _defaultVideoLogSourceLabel,
       logSource: logSourceRaw is String
           ? HardwareLogSource.fromWire(logSourceRaw)
           : HardwareLogSource.none,
       stockId: stockId,
-      pushPullStop: _enumByNameOrNull(
+      pushPullStop:
+          _enumByNameOrNull(
             FilmPushPullStop.values,
             json[VideoRollJsonKeys.pushPullStop],
           ) ??
@@ -267,15 +267,19 @@ VideoRollItem? _videoRollItemTryFromJson(
       developedFromLogClipId: _nonEmptyStringOrNull(
         json[VideoRollJsonKeys.developedFromLogClipId],
       ),
-      developedVideoPath:
-          _nonEmptyStringOrNull(json[VideoRollJsonKeys.developedVideoPath]),
-      pendingDevelopJobId:
-          _nonEmptyStringOrNull(json[VideoRollJsonKeys.pendingDevelopJobId]),
+      developedVideoPath: _nonEmptyStringOrNull(
+        json[VideoRollJsonKeys.developedVideoPath],
+      ),
+      pendingDevelopJobId: _nonEmptyStringOrNull(
+        json[VideoRollJsonKeys.pendingDevelopJobId],
+      ),
       developProgress: progressRaw is num ? progressRaw.toDouble() : null,
-      exportBasename:
-          _nonEmptyStringOrNull(json[VideoRollJsonKeys.exportBasename]),
-      savedVideoLibraryUri:
-          _nonEmptyStringOrNull(json[VideoRollJsonKeys.savedVideoLibraryUri]),
+      exportBasename: _nonEmptyStringOrNull(
+        json[VideoRollJsonKeys.exportBasename],
+      ),
+      savedVideoLibraryUri: _nonEmptyStringOrNull(
+        json[VideoRollJsonKeys.savedVideoLibraryUri],
+      ),
       pendingLibraryAutoSave:
           json[VideoRollJsonKeys.pendingLibraryAutoSave] == true,
       hasUnsavedEdits: json[VideoRollJsonKeys.hasUnsavedEdits] == true,
@@ -285,30 +289,31 @@ VideoRollItem? _videoRollItemTryFromJson(
       gps: _gpsFromVideoRollJson(json),
       rawLogPosterBmpBytes:
           (rawLogPosterBmpBytes != null && rawLogPosterBmpBytes.isNotEmpty)
-              ? rawLogPosterBmpBytes
-              : null,
+          ? rawLogPosterBmpBytes
+          : null,
       stackId: _nonEmptyStringOrNull(json[VideoRollJsonKeys.stackId]),
       renderOrdinal: switch (json[VideoRollJsonKeys.renderOrdinal]) {
         final int ord when ord >= 1 => ord,
         _ => 1,
       },
-      savedCubeLutId:
-          _nonEmptyStringOrNull(json[VideoRollJsonKeys.savedCubeLutId]),
-      customLutMixStrength: switch (
-          json[VideoRollJsonKeys.customLutMixStrength]) {
-        final num v when v.toDouble().isFinite => v.toDouble(),
-        _ => null,
-      },
+      savedCubeLutId: _nonEmptyStringOrNull(
+        json[VideoRollJsonKeys.savedCubeLutId],
+      ),
+      customLutMixStrength:
+          switch (json[VideoRollJsonKeys.customLutMixStrength]) {
+            final num v when v.toDouble().isFinite => v.toDouble(),
+            _ => null,
+          },
       gradeKeyframes: switch (json[VideoRollJsonKeys.gradeKeyframes]) {
         final List<Object?> items => <VideoGradeKeyframe>[
-            for (final raw in items)
-              if (VideoGradeKeyframe.tryFromPersistenceJson(
-                raw,
-                decodeRecipe: decodeRecipe,
-              )
-                  case final VideoGradeKeyframe parsed)
-                parsed,
-          ],
+          for (final raw in items)
+            if (VideoGradeKeyframe.tryFromPersistenceJson(
+                  raw,
+                  decodeRecipe: decodeRecipe,
+                )
+                case final VideoGradeKeyframe parsed)
+              parsed,
+        ],
         _ => const <VideoGradeKeyframe>[],
       },
       trimStartMs: switch (json[VideoRollJsonKeys.trimStartMs]) {

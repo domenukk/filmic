@@ -45,7 +45,8 @@ class SettingsChoiceButton extends StatelessWidget {
   static const double _maxMonospaceGlyphAdvance = 6.75;
   static const double _iconSlotExtraWidth = 18.0;
   static const double _symmetricEdgePairCount = 2.0;
-  static const double _pillHorizontalChrome = _symmetricEdgePairCount *
+  static const double _pillHorizontalChrome =
+      _symmetricEdgePairCount *
       (LayoutConstants.space6 + LayoutConstants.fineHairlineThickness);
 
   final Key? pillKey;
@@ -258,8 +259,9 @@ class _PeakingSwatchPainter extends CustomPainter {
       return;
     }
     final fill = Paint()
-      ..color =
-          isSelected ? color : color.withValues(alpha: _unselectedSwatchAlpha)
+      ..color = isSelected
+          ? color
+          : color.withValues(alpha: _unselectedSwatchAlpha)
       ..style = PaintingStyle.fill;
     final dotRadius =
         dim * (isSelected ? _selectedDotRadiusFraction : _dotRadiusFraction);
@@ -322,13 +324,13 @@ class DiagnosticsAutoExposureSection extends StatelessWidget {
                     ExposureControlMode.manual =>
                       FilmicQrAndExposureStrings.exposureModeManualCode,
                   },
-                  isSelected: (studioState.isAutoExposure
+                  isSelected:
+                      (studioState.isAutoExposure
                           ? studioState.exposureControlMode
                           : ExposureControlMode.manual) ==
                       mode,
-                  onTap: () => unawaited(
-                    controller.setExposureControlMode(mode),
-                  ),
+                  onTap: () =>
+                      unawaited(controller.setExposureControlMode(mode)),
                 ),
             ],
           ),
@@ -497,7 +499,8 @@ class DiagnosticsFilmRollSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final session = studioState.filmRollSession;
-    final canRewind = session.phase == FilmRollPhase.active ||
+    final canRewind =
+        session.phase == FilmRollPhase.active ||
         session.phase == FilmRollPhase.readyToRewind;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -518,7 +521,8 @@ class DiagnosticsFilmRollSection extends StatelessWidget {
             SettingsChoiceButton(
               pillKey: FilmicSettingsKeys.settingsFilmRoll24,
               label: StringConstants.filmRoll24ExpLabel,
-              isSelected: session.isLoaded &&
+              isSelected:
+                  session.isLoaded &&
                   session.capacity == FilmRollCapacity.exp24,
               onTap: () => unawaited(
                 controller.loadFilmRoll(capacity: FilmRollCapacity.exp24),
@@ -527,7 +531,8 @@ class DiagnosticsFilmRollSection extends StatelessWidget {
             SettingsChoiceButton(
               pillKey: FilmicSettingsKeys.settingsFilmRoll36,
               label: StringConstants.filmRoll36ExpLabel,
-              isSelected: session.isLoaded &&
+              isSelected:
+                  session.isLoaded &&
                   session.capacity == FilmRollCapacity.exp36,
               onTap: () => unawaited(
                 controller.loadFilmRoll(capacity: FilmRollCapacity.exp36),
@@ -563,7 +568,8 @@ class DiagnosticsFilmRollSection extends StatelessWidget {
           ),
           DiagnosticsSummaryRow(
             label: StringConstants.settingsFilmRollStatusLabel,
-            value: 'Roll #${session.rollNumber} · ${session.lockedStockName} · '
+            value:
+                'Roll #${session.rollNumber} · ${session.lockedStockName} · '
                 '${session.exposuresTaken}/${session.capacity.exposures}',
             valueColor: FilmicColors.silverHalidePrimary,
           ),
@@ -592,8 +598,8 @@ class DiagnosticsFlashAndAfAssistRows extends StatelessWidget {
     final caps = studioState.hardwareCapabilities;
     final supportsTorch =
         studioState.feedSourceMode == CameraFeedSourceMode.calibrationBench ||
-            !caps.hasCameraHardware ||
-            caps.supportsTorch;
+        !caps.hasCameraHardware ||
+        caps.supportsTorch;
     if (!supportsTorch) {
       return const SizedBox.shrink();
     }

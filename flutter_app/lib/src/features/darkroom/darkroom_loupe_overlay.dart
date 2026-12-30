@@ -163,8 +163,9 @@ class DarkroomOneToOneLoupeOverlay extends StatelessWidget {
         height: fitH,
       );
     } else {
-      contentRect =
-          StudioStageGeometry.solve(Size(w, h)).contentRectForAspect(ar);
+      contentRect = StudioStageGeometry.solve(
+        Size(w, h),
+      ).contentRectForAspect(ar);
     }
     final normX = contentRect.width > 0.0
         ? ((px - contentRect.left) / contentRect.width).clamp(0.0, 1.0)
@@ -183,8 +184,10 @@ class DarkroomOneToOneLoupeOverlay extends StatelessWidget {
     final maxOrigin =
         (viewportSpan - LayoutConstants.darkroomLoupeDiameter - edgeInset)
             .clamp(edgeInset, double.infinity);
-    return (centerCoord - LayoutConstants.darkroomLoupeDiameter * 0.5)
-        .clamp(edgeInset, maxOrigin);
+    return (centerCoord - LayoutConstants.darkroomLoupeDiameter * 0.5).clamp(
+      edgeInset,
+      maxOrigin,
+    );
   }
 
   ({
@@ -194,10 +197,8 @@ class DarkroomOneToOneLoupeOverlay extends StatelessWidget {
     double imageHeight,
     double translateX,
     double translateY,
-  }) _calculateGeometry(
-    BoxConstraints constraints,
-    double devicePixelRatio,
-  ) {
+  })
+  _calculateGeometry(BoxConstraints constraints, double devicePixelRatio) {
     final w = constraints.maxWidth > 0
         ? constraints.maxWidth
         : LayoutConstants.darkroomFallbackViewportWidth;
@@ -210,8 +211,8 @@ class DarkroomOneToOneLoupeOverlay extends StatelessWidget {
         : LayoutConstants.darkroomLoupeEdgeInset;
     final yOffset =
         normalizedPosition.dy <= LayoutConstants.darkroomLoupeFlipThresholdY
-            ? LayoutConstants.darkroomLoupeOffsetDy
-            : -LayoutConstants.darkroomLoupeOffsetDy;
+        ? LayoutConstants.darkroomLoupeOffsetDy
+        : -LayoutConstants.darkroomLoupeOffsetDy;
 
     final px = normalizedPosition.dx * w;
     final py = normalizedPosition.dy * h;
@@ -230,8 +231,9 @@ class DarkroomOneToOneLoupeOverlay extends StatelessWidget {
         height: fitH,
       );
     } else {
-      contentRect =
-          StudioStageGeometry.solve(Size(w, h)).contentRectForAspect(ar);
+      contentRect = StudioStageGeometry.solve(
+        Size(w, h),
+      ).contentRectForAspect(ar);
     }
     final imageNorm = resolveImageNormalizedPosition(
       viewportNormalized: normalizedPosition,
@@ -277,7 +279,8 @@ class DarkroomOneToOneLoupeOverlay extends StatelessWidget {
     required double devicePixelRatio,
   }) {
     final roi = fullResRoiCrop;
-    final hasNativeRoi = roi != null &&
+    final hasNativeRoi =
+        roi != null &&
         roi.bmpBytes.isNotEmpty &&
         roi.width > 0 &&
         roi.height > 0;
@@ -346,9 +349,7 @@ class DarkroomOneToOneLoupeOverlay extends StatelessWidget {
             color: FilmicColors.obsidianChassis.withValues(
               alpha: LayoutConstants.darkroomLoupeBadgeAlpha,
             ),
-            borderRadius: BorderRadius.circular(
-              LayoutConstants.radiusPill,
-            ),
+            borderRadius: BorderRadius.circular(LayoutConstants.radiusPill),
           ),
           child: Text(
             StringConstants.darkroomLoupe100PercentBadge,
@@ -389,10 +390,7 @@ class DarkroomOneToOneLoupeOverlay extends StatelessWidget {
                             .clamp(0.0, 1.0);
                     return Opacity(
                       opacity: _loupeBaseOpacity + _loupeOpacitySpan * opacity,
-                      child: Transform.scale(
-                        scale: scale,
-                        child: child,
-                      ),
+                      child: Transform.scale(scale: scale, child: child),
                     );
                   },
                   child: Container(

@@ -161,12 +161,12 @@ final class StudioStageGeometry {
 
   @override
   int get hashCode => Object.hash(
-        viewport,
-        sensorStageRect,
-        isLandscape,
-        sensorPortraitAspect,
-        sensorLandscapeAspect,
-      );
+    viewport,
+    sensorStageRect,
+    isLandscape,
+    sensorPortraitAspect,
+    sensorLandscapeAspect,
+  );
 }
 
 /// Positions [child] inside [StudioStageGeometry.sensorStageRect] at rest
@@ -218,7 +218,8 @@ class StudioStagePositionedFrame extends StatelessWidget {
       return baseRect;
     }
     final stageAspect = baseRect.width / baseRect.height;
-    final effectiveAspect = (contentAspectRatio != null &&
+    final effectiveAspect =
+        (contentAspectRatio != null &&
             contentAspectRatio.isFinite &&
             contentAspectRatio > 0.0)
         ? contentAspectRatio
@@ -249,8 +250,9 @@ class StudioStagePositionedFrame extends StatelessWidget {
       return baseRect;
     }
     final actualShift = math.min(clearance * 0.5, maxShift);
-    return baseRect
-        .shift(Offset(isLeftOverlay ? actualShift : -actualShift, 0.0));
+    return baseRect.shift(
+      Offset(isLeftOverlay ? actualShift : -actualShift, 0.0),
+    );
   }
 
   /// Shifts [baseRect] left into unused pillarbox space when [rightClearance]
@@ -262,14 +264,13 @@ class StudioStagePositionedFrame extends StatelessWidget {
     required Rect baseRect,
     required double rightClearance,
     double? contentAspectRatio,
-  }) =>
-      _shiftStageForSideOverlay(
-        viewport: viewport,
-        baseRect: baseRect,
-        clearance: rightClearance,
-        isLeftOverlay: false,
-        contentAspectRatio: contentAspectRatio,
-      );
+  }) => _shiftStageForSideOverlay(
+    viewport: viewport,
+    baseRect: baseRect,
+    clearance: rightClearance,
+    isLeftOverlay: false,
+    contentAspectRatio: contentAspectRatio,
+  );
 
   /// Symmetric mirror of [shiftStageIntoUnusedLeftSpace] for left-docked
   /// floating studio sidebars (`leftClearance > 0`).
@@ -278,14 +279,13 @@ class StudioStagePositionedFrame extends StatelessWidget {
     required Rect baseRect,
     required double leftClearance,
     double? contentAspectRatio,
-  }) =>
-      _shiftStageForSideOverlay(
-        viewport: viewport,
-        baseRect: baseRect,
-        clearance: leftClearance,
-        isLeftOverlay: true,
-        contentAspectRatio: contentAspectRatio,
-      );
+  }) => _shiftStageForSideOverlay(
+    viewport: viewport,
+    baseRect: baseRect,
+    clearance: leftClearance,
+    isLeftOverlay: true,
+    contentAspectRatio: contentAspectRatio,
+  );
 
   /// Resolves the active stage rectangle for [constraints].
   Rect resolveStageRect(BoxConstraints constraints) {

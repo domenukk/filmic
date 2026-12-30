@@ -85,23 +85,23 @@ Future<ProviderContainer> _mountFullApp(
 }
 
 VideoRollItem _sampleDevelopingVideo(FilmRecipe recipe) => VideoRollItem(
-      id: 'vid_s80_4a_developing',
-      capturedAt: DateTime.utc(2026, 12, 3),
-      videoFilePath: '/tmp/filmic_s80_4a_sample.mp4',
-      fileStatus: VideoClipFileStatus.recorded,
-      posterBmpBytes: Uint8List(0),
-      width: _sampleVideoWidth,
-      height: _sampleVideoHeight,
-      fps: _sampleVideoFps,
-      duration: _sampleVideoDuration,
-      droppedFrames: 0,
-      is10BitLog: true,
-      logSourceLabel: StringConstants.hlg10SourceCode,
-      logSource: HardwareLogSource.hlg10,
-      stockId: FilmStockId.chrome64,
-      recipeSnapshot: recipe,
-      developProgress: _developingProgressSample,
-    );
+  id: 'vid_s80_4a_developing',
+  capturedAt: DateTime.utc(2026, 12, 3),
+  videoFilePath: '/tmp/filmic_s80_4a_sample.mp4',
+  fileStatus: VideoClipFileStatus.recorded,
+  posterBmpBytes: Uint8List(0),
+  width: _sampleVideoWidth,
+  height: _sampleVideoHeight,
+  fps: _sampleVideoFps,
+  duration: _sampleVideoDuration,
+  droppedFrames: 0,
+  is10BitLog: true,
+  logSourceLabel: StringConstants.hlg10SourceCode,
+  logSource: HardwareLogSource.hlg10,
+  stockId: FilmStockId.chrome64,
+  recipeSnapshot: recipe,
+  developProgress: _developingProgressSample,
+);
 
 void main() {
   setUpAll(() async {
@@ -109,8 +109,7 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group('S80.3 — 12-Key Hold-Scrub Speed Keys (Keyboard + Pointer + Wheel)',
-      () {
+  group('S80.3 — 12-Key Hold-Scrub Speed Keys (Keyboard + Pointer + Wheel)', () {
     testWidgets(
       'all 12 Speed Keys update their FilmRecipe parameters live mid-drag before mouseup without triggering tap shortcuts',
       (tester) async {
@@ -118,8 +117,9 @@ void main() {
           tester,
           initialWorkspace: WorkspaceTab.filmLab,
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         var pointerId = 10;
         for (final target in SpeedKeyTarget.values) {
@@ -269,8 +269,9 @@ void main() {
           tester,
           initialWorkspace: WorkspaceTab.filmLab,
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.setExposureCompensation(0.0);
         await tester.pump();
 
@@ -288,7 +289,9 @@ void main() {
             .activeRecipe
             .exposureCompensation;
         expect(
-            coarseWheelVal, closeTo(SpeedKeyTarget.exposure.wheelStep, 1e-3));
+          coarseWheelVal,
+          closeTo(SpeedKeyTarget.exposure.wheelStep, 1e-3),
+        );
 
         // 2. Fine mouse wheel step (`Shift` held): +0.01 EV (`0.1x`).
         await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
@@ -343,7 +346,8 @@ void main() {
         );
         await coarseDrag.moveBy(const Offset(_standardDragDeltaPx, 0.0));
         await tester.pump();
-        final coarseDragDelta = container
+        final coarseDragDelta =
+            container
                 .read(filmicStudioControllerProvider)
                 .activeRecipe
                 .contrast -
@@ -364,7 +368,8 @@ void main() {
         );
         await fineDrag.moveBy(const Offset(_standardDragDeltaPx, 0.0));
         await tester.pump();
-        final fineDragDelta = container
+        final fineDragDelta =
+            container
                 .read(filmicStudioControllerProvider)
                 .activeRecipe
                 .contrast -
@@ -389,8 +394,9 @@ void main() {
           tester,
           initialWorkspace: WorkspaceTab.filmLab,
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final baselineGrain =
             controller.activeFilmSimBaselineRecipe.grainAmount;
         final baselineContrast =
@@ -411,8 +417,9 @@ void main() {
         await tester.sendKeyUpEvent(LogicalKeyboardKey.keyF);
         await tester.pumpAndSettle();
 
-        final afterGrainReset =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final afterGrainReset = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(afterGrainReset.grainAmount, closeTo(baselineGrain, _floatEps));
         expect(afterGrainReset.contrast, closeTo(1.95, _floatEps));
 
@@ -424,8 +431,9 @@ void main() {
         await tester.sendKeyUpEvent(LogicalKeyboardKey.digit2);
         await tester.pumpAndSettle();
 
-        final afterContrastReset =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final afterContrastReset = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(
           afterContrastReset.contrast,
           closeTo(baselineContrast, _floatEps),
@@ -440,8 +448,9 @@ void main() {
           tester,
           initialWorkspace: WorkspaceTab.filmLab,
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final initialShadow = container
             .read(filmicStudioControllerProvider)
             .activeRecipe
@@ -502,8 +511,9 @@ void main() {
           FilmLabInteractiveEditTracker.activeInteractiveLodMode.kind,
           equals(FrbInteractiveLodKind.full),
         );
-        final afterHistory =
-            container.read(filmicStudioControllerProvider).editHistory;
+        final afterHistory = container
+            .read(filmicStudioControllerProvider)
+            .editHistory;
         expect(
           afterHistory.entries.length,
           equals(initialHistoryLen == 0 ? 2 : initialHistoryLen + 1),
@@ -524,8 +534,7 @@ void main() {
     );
   });
 
-  group('S80.3 — Tap-Release Compatibility, Guardrails & Borderless HUD Craft',
-      () {
+  group('S80.3 — Tap-Release Compatibility, Guardrails & Borderless HUD Craft', () {
     testWidgets(
       'quick tap-and-release (and sub-slop pointer jitter / hover) preserves Film Lab section jumps and workspace navigation',
       (tester) async {
@@ -647,10 +656,7 @@ void main() {
         );
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pump();
-        expect(
-          find.byKey(FilmicViewfinderKeys.speedKeyHudBadge),
-          findsNothing,
-        );
+        expect(find.byKey(FilmicViewfinderKeys.speedKeyHudBadge), findsNothing);
         await tester.sendKeyUpEvent(LogicalKeyboardKey.keyD);
         await tester.pumpAndSettle();
         expect(
@@ -667,12 +673,10 @@ void main() {
         );
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
         await tester.pump();
-        expect(
-          find.byKey(FilmicViewfinderKeys.speedKeyHudBadge),
-          findsNothing,
+        expect(find.byKey(FilmicViewfinderKeys.speedKeyHudBadge), findsNothing);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
         );
-        tester.binding
-            .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
         await tester.sendKeyUpEvent(LogicalKeyboardKey.keyS);
         await tester.pumpAndSettle();
         expect(
@@ -685,10 +689,7 @@ void main() {
     testWidgets(
       'SpeedKeyHudBadge renders zero borders, translucent vulcanite surface, monochrome keycap, and fixed-width brass tabular readout',
       (tester) async {
-        await _mountFullApp(
-          tester,
-          initialWorkspace: WorkspaceTab.filmLab,
-        );
+        await _mountFullApp(tester, initialWorkspace: WorkspaceTab.filmLab);
 
         await tester.sendKeyDownEvent(LogicalKeyboardKey.digit1);
         await tester.pump();
@@ -736,13 +737,11 @@ void main() {
           equals(FilmicColors.silverHalidePrimary),
         );
 
-        final readoutFinder =
-            find.byKey(FilmicViewfinderKeys.speedKeyHudReadout);
-        final readoutText = tester.widget<Text>(readoutFinder);
-        expect(
-          readoutText.style?.color,
-          equals(FilmicColors.brassDialAccent),
+        final readoutFinder = find.byKey(
+          FilmicViewfinderKeys.speedKeyHudReadout,
         );
+        final readoutText = tester.widget<Text>(readoutFinder);
+        expect(readoutText.style?.color, equals(FilmicColors.brassDialAccent));
         expect(
           readoutText.style?.fontFeatures,
           contains(const FontFeature.tabularFigures()),
@@ -886,8 +885,9 @@ void main() {
             ),
           ),
         );
-        final rotaryArea =
-            find.byKey(FilmicViewfinderKeys.rotaryDialGestureArea);
+        final rotaryArea = find.byKey(
+          FilmicViewfinderKeys.rotaryDialGestureArea,
+        );
         final rotaryDrag = await tester.startGesture(
           tester.getCenter(rotaryArea),
           pointer: 110,
@@ -933,8 +933,9 @@ void main() {
             ),
           ),
         );
-        final curveRect = tester
-            .getRect(find.byKey(ToneCurveCanvasCard.interactiveCanvasKey));
+        final curveRect = tester.getRect(
+          find.byKey(ToneCurveCanvasCard.interactiveCanvasKey),
+        );
         final shadowAnchor = Offset(
           curveRect.left + curveRect.width * 0.2,
           curveRect.center.dy,
@@ -962,7 +963,7 @@ void main() {
                     shadows: ColorBalanceWheelValue.neutral,
                     midtones: midtones,
                     highlights: ColorBalanceWheelValue.neutral,
-                    onShadowsWheelChanged: (_, __) {},
+                    onShadowsWheelChanged: (_, _) {},
                     onShadowsLumaChanged: (_) {},
                     onMidtonesWheelChanged: (hue, sat) => setState(
                       () => midtones = ColorBalanceWheelValue(
@@ -972,7 +973,7 @@ void main() {
                       ),
                     ),
                     onMidtonesLumaChanged: (_) {},
-                    onHighlightsWheelChanged: (_, __) {},
+                    onHighlightsWheelChanged: (_, _) {},
                     onHighlightsLumaChanged: (_) {},
                   ),
                 ),
@@ -980,8 +981,9 @@ void main() {
             ),
           ),
         );
-        final wheelCenter =
-            tester.getCenter(find.byKey(GradingToolsKeys.colorWheelMidtones));
+        final wheelCenter = tester.getCenter(
+          find.byKey(GradingToolsKeys.colorWheelMidtones),
+        );
         final wheelDrag = await tester.startGesture(
           wheelCenter,
           pointer: 113,
@@ -1038,8 +1040,7 @@ void main() {
     );
   });
 
-  group('S80.4a — Foldable Dual-Pane Darkroom Developing Badge Deduplication',
-      () {
+  group('S80.4a — Foldable Dual-Pane Darkroom Developing Badge Deduplication', () {
     testWidgets(
       'DarkroomVideoDevelopingBadge renders strictly once across portrait, standalone preview, and unfolded 840x700 / 1104x920 dual-pane Darkroom',
       (tester) async {
@@ -1068,23 +1069,27 @@ void main() {
         );
         await tester.pump();
         expect(
-            find.byKey(DarkroomVideoDevelopingBadge.badgeKey), findsOneWidget);
+          find.byKey(DarkroomVideoDevelopingBadge.badgeKey),
+          findsOneWidget,
+        );
 
         // Prepare a controller state with an actively developing video clip selected.
         final container = createTestContainer();
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final clip = _sampleDevelopingVideo(
           container.read(filmicStudioControllerProvider).activeRecipe,
         );
         controller.selectWorkspace(WorkspaceTab.darkroom);
-        controller.state =
-            container.read(filmicStudioControllerProvider).copyWith(
-          capturedVideoClips: <VideoRollItem>[clip],
-          selectedVideoClipId: clip.id,
-          selectedRollItemId: clip.id,
-        );
+        controller.state = container
+            .read(filmicStudioControllerProvider)
+            .copyWith(
+              capturedVideoClips: <VideoRollItem>[clip],
+              selectedVideoClipId: clip.id,
+              selectedRollItemId: clip.id,
+            );
 
         // 2. Standalone DarkroomVideoPreview (no DarkroomVideoOverlayScope) -> strictly 1 badge.
         _configureViewport(tester, _phonePortraitViewport);
@@ -1094,17 +1099,16 @@ void main() {
             child: MaterialApp(
               theme: FilmicTheme.buildDarkTheme(),
               home: Scaffold(
-                body: DarkroomVideoPreview(
-                  clip: clip,
-                  controller: controller,
-                ),
+                body: DarkroomVideoPreview(clip: clip, controller: controller),
               ),
             ),
           ),
         );
         await tester.pump(_settleStep);
         expect(
-            find.byKey(DarkroomVideoDevelopingBadge.badgeKey), findsOneWidget);
+          find.byKey(DarkroomVideoDevelopingBadge.badgeKey),
+          findsOneWidget,
+        );
 
         // 3. Portrait Darkroom -> strictly 1 badge.
         await tester.pumpWidget(
@@ -1118,7 +1122,9 @@ void main() {
         );
         await tester.pump(_settleStep);
         expect(
-            find.byKey(DarkroomVideoDevelopingBadge.badgeKey), findsOneWidget);
+          find.byKey(DarkroomVideoDevelopingBadge.badgeKey),
+          findsOneWidget,
+        );
 
         // 4. Unfolded dual-pane Book Darkroom at 840x700 and 1104x920 -> strictly 1 badge (never 2!).
         for (final (viewport, crease) in const <(Size, Rect)>[

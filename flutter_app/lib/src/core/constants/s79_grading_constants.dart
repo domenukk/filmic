@@ -11,8 +11,9 @@ abstract final class S79GradingKeys {
   static const Key opticalMistSection = Key('s79_optical_mist_section');
   static Key opticalMistProfilePill(String code) =>
       Key('s79_optical_mist_profile_$code');
-  static const Key opticalMistStrengthDial =
-      Key('s79_optical_mist_strength_dial');
+  static const Key opticalMistStrengthDial = Key(
+    's79_optical_mist_strength_dial',
+  );
   static const Key opticalMistScaleDial = Key('s79_optical_mist_scale_dial');
   static const Key opticalMistWarmthDial = Key('s79_optical_mist_warmth_dial');
   static Key dehazeModePill(String modeName) =>
@@ -47,53 +48,66 @@ abstract final class S79GradingKeys {
   static const Key spectralGlassSection = Key('s79_spectral_glass_section');
   static Key spectralGlassPill(String filterName) =>
       Key('s79_spectral_glass_$filterName');
-  static const Key spectralCustomTogglePill =
-      Key('s79_spectral_custom_toggle_pill');
+  static const Key spectralCustomTogglePill = Key(
+    's79_spectral_custom_toggle_pill',
+  );
   static Key spectralCustomShapePill(String shapeName) =>
       Key('s79_spectral_custom_shape_$shapeName');
-  static const Key spectralCustomLoNmDial =
-      Key('s79_spectral_custom_lo_nm_dial');
-  static const Key spectralCustomHiNmDial =
-      Key('s79_spectral_custom_hi_nm_dial');
-  static const Key spectralCustomStrengthDial =
-      Key('s79_spectral_custom_strength_dial');
-  static const Key spectralCustomFloorDial =
-      Key('s79_spectral_custom_floor_dial');
-  static const Key spectralCustomAutoEvToggle =
-      Key('s79_spectral_custom_auto_ev_toggle');
+  static const Key spectralCustomLoNmDial = Key(
+    's79_spectral_custom_lo_nm_dial',
+  );
+  static const Key spectralCustomHiNmDial = Key(
+    's79_spectral_custom_hi_nm_dial',
+  );
+  static const Key spectralCustomStrengthDial = Key(
+    's79_spectral_custom_strength_dial',
+  );
+  static const Key spectralCustomFloorDial = Key(
+    's79_spectral_custom_floor_dial',
+  );
+  static const Key spectralCustomAutoEvToggle = Key(
+    's79_spectral_custom_auto_ev_toggle',
+  );
 
   // DIR Coupler Mode & Print Enlarger (Spectral Emulsion Cascade)
   static Key dirCouplerModePill(String modeName) =>
       Key('s79_dir_coupler_mode_$modeName');
-  static const Key spectralEmulsionSection =
-      Key('s79_spectral_emulsion_section');
+  static const Key spectralEmulsionSection = Key(
+    's79_spectral_emulsion_section',
+  );
   static Key spectralEmulsionModePill(String modeName) =>
       Key('s79_spectral_emulsion_mode_$modeName');
   static const Key enlargerCyanDial = Key('s79_enlarger_cyan_dial');
   static const Key enlargerMagentaDial = Key('s79_enlarger_magenta_dial');
   static const Key enlargerYellowDial = Key('s79_enlarger_yellow_dial');
   static const Key enlargerPrintEvDial = Key('s79_enlarger_print_ev_dial');
-  static const Key enlargerPreflashEvDial =
-      Key('s79_enlarger_preflash_ev_dial');
+  static const Key enlargerPreflashEvDial = Key(
+    's79_enlarger_preflash_ev_dial',
+  );
   static const Key enlargerExhaustionDial = Key('s79_enlarger_exhaustion_dial');
 
   // Negative Scan 7-Parameter Calibration + Film Border Sampler
   static const Key negativeScanSection = Key('s79_negative_scan_section');
-  static const Key negativeScanSampleBorderButton =
-      Key('s79_negative_scan_sample_border_button');
+  static const Key negativeScanSampleBorderButton = Key(
+    's79_negative_scan_sample_border_button',
+  );
   static const Key negativeScanBaseRDial = Key('s79_negative_scan_base_r_dial');
   static const Key negativeScanBaseGDial = Key('s79_negative_scan_base_g_dial');
   static const Key negativeScanBaseBDial = Key('s79_negative_scan_base_b_dial');
-  static const Key negativeScanDensityOffsetDial =
-      Key('s79_negative_scan_density_offset_dial');
-  static const Key negativeScanMaxDensityDial =
-      Key('s79_negative_scan_max_density_dial');
+  static const Key negativeScanDensityOffsetDial = Key(
+    's79_negative_scan_density_offset_dial',
+  );
+  static const Key negativeScanMaxDensityDial = Key(
+    's79_negative_scan_max_density_dial',
+  );
   static const Key negativeScanGammaDial = Key('s79_negative_scan_gamma_dial');
-  static const Key negativeScanPrintEvDial =
-      Key('s79_negative_scan_print_ev_dial');
+  static const Key negativeScanPrintEvDial = Key(
+    's79_negative_scan_print_ev_dial',
+  );
   static const Key negativeScanToeDial = Key('s79_negative_scan_toe_dial');
-  static const Key negativeScanShoulderDial =
-      Key('s79_negative_scan_shoulder_dial');
+  static const Key negativeScanShoulderDial = Key(
+    's79_negative_scan_shoulder_dial',
+  );
 
   // RAW Sensor Calibration dials
   static const Key rawDialDpcThreshold = Key('s79_raw_dial_dpc_threshold');
@@ -105,8 +119,9 @@ abstract final class S79GradingKeys {
   static const Key freeformCurveCanvas = Key('s79_freeform_curve_canvas');
   static Key freeformCurveChannelPill(String channelName) =>
       Key('s79_freeform_curve_channel_$channelName');
-  static const Key freeformCurveResetButton =
-      Key('s79_freeform_curve_reset_button');
+  static const Key freeformCurveResetButton = Key(
+    's79_freeform_curve_reset_button',
+  );
   static Key chromaCurveModeTab(String modeName) =>
       Key('s79_chroma_curve_mode_$modeName');
   static Key chromaByLumaBandChip(int bandIndex) =>
@@ -114,32 +129,39 @@ abstract final class S79GradingKeys {
   static Key chromaBySatBandChip(int bandIndex) =>
       Key('s79_chroma_by_sat_band_$bandIndex');
   static const Key chromaCurveBandDial = Key('s79_chroma_curve_band_dial');
-  static const Key chromaCurvesResetButton =
-      Key('s79_chroma_curves_reset_button');
-  static const Key guidedChromaSmoothDial =
-      Key('s79_guided_chroma_smooth_dial');
+  static const Key chromaCurvesResetButton = Key(
+    's79_chroma_curves_reset_button',
+  );
+  static const Key guidedChromaSmoothDial = Key(
+    's79_guided_chroma_smooth_dial',
+  );
 
   // Monitoring Overlays (Out-of-Gamut Check & RGB Channel View)
-  static const Key scopesGamutCheckButton =
-      Key('s79_scopes_gamut_check_button');
-  static const Key scopesChannelViewButton =
-      Key('s79_scopes_channel_view_button');
+  static const Key scopesGamutCheckButton = Key(
+    's79_scopes_gamut_check_button',
+  );
+  static const Key scopesChannelViewButton = Key(
+    's79_scopes_channel_view_button',
+  );
   static Key gamutWarningSpacePill(String spaceName) =>
       Key('s79_gamut_warning_space_$spaceName');
   static Key channelIsolationPill(String modeName) =>
       Key('s79_channel_isolation_$modeName');
 
   // Video Keyframe Easing selector
-  static const Key videoKeyframeEasingRow =
-      Key('s79_video_keyframe_easing_row');
+  static const Key videoKeyframeEasingRow = Key(
+    's79_video_keyframe_easing_row',
+  );
   static Key videoKeyframeEasingChip(String easingName) =>
       Key('s79_video_keyframe_easing_$easingName');
 
   // LUT Shelf Export .cube & Darkroom Lossless DNG Archival
-  static const Key lutShelfExportCubeButton =
-      Key('s79_lut_shelf_export_cube_button');
-  static const Key darkroomMoreArchiveLosslessDngButton =
-      Key('s79_darkroom_more_archive_lossless_dng');
+  static const Key lutShelfExportCubeButton = Key(
+    's79_lut_shelf_export_cube_button',
+  );
+  static const Key darkroomMoreArchiveLosslessDngButton = Key(
+    's79_darkroom_more_archive_lossless_dng',
+  );
 }
 
 /// Brand-free, jargon-free user-facing copy for all Wave S79 controls.

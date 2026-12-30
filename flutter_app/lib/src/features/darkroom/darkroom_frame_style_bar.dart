@@ -46,11 +46,13 @@ class DarkroomFrameStyleBar extends StatelessWidget {
             children: <Widget>[
               for (final preset in PhotoFramePreset.values)
                 _FrameIconTile(
-                  buttonKey:
-                      FilmicDarkroomKeys.darkroomFramePreset(preset.name),
+                  buttonKey: FilmicDarkroomKeys.darkroomFramePreset(
+                    preset.name,
+                  ),
                   semanticsLabel: preset.label,
                   isSelected: frameConfig.preset == preset,
-                  showActiveTally: frameConfig.preset == preset &&
+                  showActiveTally:
+                      frameConfig.preset == preset &&
                       preset != PhotoFramePreset.off,
                   onTap: () => controller.setPhotoFramePreset(preset),
                   icon: PhotoFramePresetVectorIcon(

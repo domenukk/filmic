@@ -62,26 +62,17 @@ class DarkroomCollapsiblePanel extends StatelessWidget {
       switchOutCurve: Curves.easeInCubic,
       layoutBuilder: (currentChild, previousChildren) => Stack(
         alignment: Alignment.topCenter,
-        children: <Widget>[
-          if (currentChild != null) currentChild,
-          ...previousChildren,
-        ],
+        children: <Widget>[?currentChild, ...previousChildren],
       ),
       transitionBuilder: (child, animation) => ClipRect(
         child: SizeTransition(
           sizeFactor: animation,
           axisAlignment: -1.0,
-          child: FadeTransition(
-            opacity: animation,
-            child: child,
-          ),
+          child: FadeTransition(opacity: animation, child: child),
         ),
       ),
       child: visible
-          ? KeyedSubtree(
-              key: const ValueKey<bool>(true),
-              child: builder(),
-            )
+          ? KeyedSubtree(key: const ValueKey<bool>(true), child: builder())
           : const SizedBox.shrink(key: ValueKey<bool>(false)),
     );
   }
@@ -240,28 +231,25 @@ class DarkroomQuickUndoBanner extends StatelessWidget {
   Widget _buildLeadingIcon() {
     return switch (banner.actionKind) {
       QuickUndoActionKind.trashPhoto ||
-      QuickUndoActionKind.trashVideo =>
-        const TrashCanVectorIcon(
-          size: _leadingIconSize,
-          color: FilmicColors.seleniumSecondary,
-        ),
+      QuickUndoActionKind.trashVideo => const TrashCanVectorIcon(
+        size: _leadingIconSize,
+        color: FilmicColors.seleniumSecondary,
+      ),
       QuickUndoActionKind.restorePhoto ||
-      QuickUndoActionKind.restoreVideo =>
-        const RestoreFromTrashVectorIcon(
-          size: _leadingIconSize,
-          color: FilmicColors.rangefinderGreenOk,
-        ),
+      QuickUndoActionKind.restoreVideo => const RestoreFromTrashVectorIcon(
+        size: _leadingIconSize,
+        color: FilmicColors.rangefinderGreenOk,
+      ),
       QuickUndoActionKind.photoLookOrFrameEdit =>
         const RedevelopSparkVectorIcon(
           size: _leadingIconSize,
           color: FilmicColors.brassDialAccent,
         ),
       QuickUndoActionKind.pruneRaw ||
-      QuickUndoActionKind.pruneAllRaws =>
-        const RawNegativePruneVectorIcon(
-          size: _leadingIconSize,
-          color: FilmicColors.brassDialAccent,
-        ),
+      QuickUndoActionKind.pruneAllRaws => const RawNegativePruneVectorIcon(
+        size: _leadingIconSize,
+        color: FilmicColors.brassDialAccent,
+      ),
     };
   }
 
@@ -276,8 +264,9 @@ class DarkroomQuickUndoBanner extends StatelessWidget {
       decoration: embeddedInSheet
           ? null
           : BoxDecoration(
-              color: FilmicColors.obsidianChassis
-                  .withValues(alpha: _bannerBgAlpha),
+              color: FilmicColors.obsidianChassis.withValues(
+                alpha: _bannerBgAlpha,
+              ),
             ),
       child: Row(
         children: <Widget>[
@@ -304,8 +293,9 @@ class DarkroomQuickUndoBanner extends StatelessWidget {
               preferBelow: false,
               child: InkWell(
                 key: undoButtonKey,
-                borderRadius:
-                    BorderRadius.circular(LayoutConstants.radiusSmall),
+                borderRadius: BorderRadius.circular(
+                  LayoutConstants.radiusSmall,
+                ),
                 onTap: onUndo,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
@@ -501,7 +491,7 @@ class DarkroomInfoInspectorColumn extends StatelessWidget {
   final CapturedFrameRecord? selectedCapture;
   final TextEditingController? deepLinkController;
   final Future<void> Function(Future<bool> share, String failureMessage)?
-      onShareOrReportFailure;
+  onShareOrReportFailure;
   final ValueChanged<String>? onShowError;
 
   @override
@@ -552,12 +542,11 @@ class DarkroomInteractivePhotoArea extends StatelessWidget {
     required bool isChromeHidden,
     required bool expandStageWhenChromeHidden,
     required bool centerInAvailableBounds,
-  }) =>
-      DarkroomOneToOneLoupeOverlay.resolveLoupeChromeHidden(
-        isChromeHidden: isChromeHidden,
-        expandStageWhenChromeHidden: expandStageWhenChromeHidden,
-        centerInAvailableBounds: centerInAvailableBounds,
-      );
+  }) => DarkroomOneToOneLoupeOverlay.resolveLoupeChromeHidden(
+    isChromeHidden: isChromeHidden,
+    expandStageWhenChromeHidden: expandStageWhenChromeHidden,
+    centerInAvailableBounds: centerInAvailableBounds,
+  );
 
   final GlobalKey<DarkroomInteractiveViewerState> interactiveViewerKey;
   final FilmicStudioState studioState;
@@ -667,11 +656,13 @@ class DarkroomInteractivePhotoArea extends StatelessWidget {
     required int displayH,
   }) {
     final frameConfig = controller.effectivePhotoFrameConfig;
-    final splitActive = !selectedCapture.isDeveloping &&
+    final splitActive =
+        !selectedCapture.isDeveloping &&
         studioState.effectiveSplitCompareEnabled;
     final holdingOriginal =
         !selectedCapture.isDeveloping && studioState.holdingOriginalCompare;
-    final showFramedOnly = displayPreviewBytes.isNotEmpty &&
+    final showFramedOnly =
+        displayPreviewBytes.isNotEmpty &&
         !splitActive &&
         !holdingOriginal &&
         !selectedCapture.showFullNegative &&
@@ -709,8 +700,8 @@ class DarkroomInteractivePhotoArea extends StatelessWidget {
       stockName: selectedCapture.stockPreset.name,
       framingAspectRatio:
           frameConfig.isEnabled || !selectedCapture.showFullNegative
-              ? FramingAspectRatio.openGate
-              : selectedCapture.recipeSnapshot.typedFramingMask,
+          ? FramingAspectRatio.openGate
+          : selectedCapture.recipeSnapshot.typedFramingMask,
       desqueezeFactor: frameConfig.isEnabled
           ? AnamorphicDesqueezeFactor.spherical1_0x
           : selectedCapture.recipeSnapshot.typedDesqueezeRatio,
@@ -731,11 +722,13 @@ class DarkroomInteractivePhotoArea extends StatelessWidget {
     final canSwipePrevious = currentIndex > 0;
     final canSwipeNext =
         currentIndex >= 0 && currentIndex < rollItems.length - 1;
-    final basePreviewBytes =
-        controller.resolveDarkroomDisplayPreviewBytes(selectedCapture);
+    final basePreviewBytes = controller.resolveDarkroomDisplayPreviewBytes(
+      selectedCapture,
+    );
     final frameConfig = controller.effectivePhotoFrameConfig;
     final zoomBytes = fullResZoomBytes;
-    final useFullResZoom = zoomBytes != null &&
+    final useFullResZoom =
+        zoomBytes != null &&
         zoomBytes.isNotEmpty &&
         !frameConfig.isEnabled &&
         !selectedCapture.isDeveloping &&
@@ -755,8 +748,9 @@ class DarkroomInteractivePhotoArea extends StatelessWidget {
     final loupeW = displayW;
     final loupeH = displayH;
 
-    final contentAspect =
-        displayW > 0 && displayH > 0 ? displayW / displayH : null;
+    final contentAspect = displayW > 0 && displayH > 0
+        ? displayW / displayH
+        : null;
     final isStageExpanded = isChromeHidden && expandStageWhenChromeHidden;
     final stagedCanvas = StudioStagePositionedFrame(
       isChromeHidden: isStageExpanded,
@@ -777,7 +771,8 @@ class DarkroomInteractivePhotoArea extends StatelessWidget {
           canSwipeNext: canSwipeNext,
           currentItemIndex: currentIndex >= 0 ? currentIndex : null,
           totalItemCount: rollItems.isNotEmpty ? rollItems.length : null,
-          splitCompareEnabled: !selectedCapture.isDeveloping &&
+          splitCompareEnabled:
+              !selectedCapture.isDeveloping &&
               studioState.effectiveSplitCompareEnabled,
           splitCompareRatio: studioState.effectiveSplitCompareRatio,
           onUpdateSplitRatio: controller.setSplitCompareRatio,
@@ -787,7 +782,8 @@ class DarkroomInteractivePhotoArea extends StatelessWidget {
           onSwipeNext: controller.selectNextRollItem,
           onSwipePrevious: controller.selectPreviousRollItem,
           onSwipeUpInfo: onSwipeUpInfo,
-          onSwipeDownDismiss: onSwipeDownDismiss ??
+          onSwipeDownDismiss:
+              onSwipeDownDismiss ??
               () => controller.selectWorkspace(WorkspaceTab.viewfinder),
           onSingleTap: onSingleTap,
           viewportQuarterTurns: viewportQuarterTurns,
@@ -810,8 +806,8 @@ class DarkroomInteractivePhotoArea extends StatelessWidget {
           DarkroomOneToOneLoupeConsumer(
             previewBmpBytes:
                 studioState.holdingOriginalCompare && ungradedBytes.isNotEmpty
-                    ? ungradedBytes
-                    : loupeGradedBytes,
+                ? ungradedBytes
+                : loupeGradedBytes,
             fullResRoiListenable: fullResLoupeRoiListenable,
             fullResRoiCrop: fullResLoupeRoiCrop,
             suppressFullResRoi: studioState.holdingOriginalCompare,
@@ -820,12 +816,12 @@ class DarkroomInteractivePhotoArea extends StatelessWidget {
                 : LayoutConstants.unscaledCropFactor,
             nativeImageWidth:
                 useFullResZoom && !studioState.holdingOriginalCompare
-                    ? loupeW
-                    : 0,
+                ? loupeW
+                : 0,
             nativeImageHeight:
                 useFullResZoom && !studioState.holdingOriginalCompare
-                    ? loupeH
-                    : 0,
+                ? loupeH
+                : 0,
             isChromeHidden: resolveLoupeChromeHidden(
               isChromeHidden: isChromeHidden,
               expandStageWhenChromeHidden: expandStageWhenChromeHidden,

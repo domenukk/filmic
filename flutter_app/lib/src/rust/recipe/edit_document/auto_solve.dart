@@ -27,7 +27,6 @@ enum AutoSolveKind {
 
   /// Samples the clear film border strip (`Dmin`) to calibrate scanned negative inversion.
   negativeDmin,
-  ;
 }
 
 /// Strongly-typed summary of concrete Layer-1 values written by an [`AutoSolveKind`] execution.

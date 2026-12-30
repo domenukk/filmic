@@ -97,8 +97,9 @@ extension FilmicStudioControllerQueueLifecycleX on FilmicStudioController {
       return null;
     }
     final current = _currentState;
-    final existing =
-        current.capturedRoll.where((r) => r.id == frameId).firstOrNull;
+    final existing = current.capturedRoll
+        .where((r) => r.id == frameId)
+        .firstOrNull;
     if (existing != null) {
       return existing;
     }
@@ -114,7 +115,8 @@ extension FilmicStudioControllerQueueLifecycleX on FilmicStudioController {
         : '';
     final provisional = CapturedFrameRecord(
       id: frameId,
-      timestampIso: '$tierPrefix${mode.code}${StringConstants.readoutSeparator}'
+      timestampIso:
+          '$tierPrefix${mode.code}${StringConstants.readoutSeparator}'
           '${stockPreset.code}${StringConstants.readoutSeparator}'
           '${StringConstants.isoPrefix}${recipe.iso}',
       captureMode: mode,
@@ -124,7 +126,8 @@ extension FilmicStudioControllerQueueLifecycleX on FilmicStudioController {
       developed: DevelopedFrameSummary(
         width:
             widthOverride ?? live?.width ?? AppConstants.viewfinderDefaultWidth,
-        height: heightOverride ??
+        height:
+            heightOverride ??
             live?.height ??
             AppConstants.viewfinderDefaultHeight,
         previewBmpBytes: previewBytes,
@@ -141,21 +144,24 @@ extension FilmicStudioControllerQueueLifecycleX on FilmicStudioController {
       lensFocalMm: snapshottedOptics.focalMm,
       hasCalibratedFocalLength: isImported
           ? (snapshottedOptics.focalMm.isFinite &&
-              snapshottedOptics.focalMm > 0.0)
+                snapshottedOptics.focalMm > 0.0)
           : (pendingMetadata?.hasCalibratedFocalLength ??
-              current.hasCalibratedFocalLength),
+                current.hasCalibratedFocalLength),
       lensApertureF: snapshottedOptics.apertureF,
       cropFactor: snapshottedOptics.cropFactor,
       capturedAt: shutterInstant.instant.toUtc(),
       utcOffsetMinutes: shutterInstant.timestamp.utcOffsetMinutes,
-      cameraMake:
-          FilmicStudioControllerRollX._nonEmptyCameraIdentity(cameraMake),
-      cameraModel:
-          FilmicStudioControllerRollX._nonEmptyCameraIdentity(cameraModel),
+      cameraMake: FilmicStudioControllerRollX._nonEmptyCameraIdentity(
+        cameraMake,
+      ),
+      cameraModel: FilmicStudioControllerRollX._nonEmptyCameraIdentity(
+        cameraModel,
+      ),
       captureTier: captureTier,
       fallbackReason: fallbackReason,
       captureOrientation: captureOrientation,
-      rollNumber: reserved?.rollNumber ??
+      rollNumber:
+          reserved?.rollNumber ??
           (current.filmRollSession.rollNumber > 0
               ? current.filmRollSession.rollNumber
               : null),
@@ -171,10 +177,10 @@ extension FilmicStudioControllerQueueLifecycleX on FilmicStudioController {
       customLutMixStrength: pendingMetadata != null
           ? pendingMetadata.customLutMixStrength
           : (!isImported &&
-                  (current.activeSavedCubeLutId != null ||
-                      current.customLutSummary != null)
-              ? current.proStudioPrefs.customLutMixStrength
-              : null),
+                    (current.activeSavedCubeLutId != null ||
+                        current.customLutSummary != null)
+                ? current.proStudioPrefs.customLutMixStrength
+                : null),
     );
     if (_rollRestoreGate != null) {
       _unshiftedPreRestoreRecords.add(provisional);
@@ -183,7 +189,8 @@ extension FilmicStudioControllerQueueLifecycleX on FilmicStudioController {
       current,
       explicitForegroundAction: explicitForegroundAction,
     );
-    final clearInFlight = current.inFlightCaptureFrameId == null ||
+    final clearInFlight =
+        current.inFlightCaptureFrameId == null ||
         current.inFlightCaptureFrameId == frameId;
     _setState(
       current.copyWith(
@@ -214,16 +221,17 @@ extension FilmicStudioControllerQueueLifecycleX on FilmicStudioController {
     if (current == null) {
       return;
     }
-    final hasDeveloping =
-        current.capturedRoll.any((r) => r.id == frameId && r.isDeveloping);
+    final hasDeveloping = current.capturedRoll.any(
+      (r) => r.id == frameId && r.isDeveloping,
+    );
     final matchesInFlight = current.inFlightCaptureFrameId == frameId;
     if (!hasDeveloping && !matchesInFlight) {
       return;
     }
     final nextRoll = hasDeveloping
         ? current.capturedRoll
-            .where((r) => r.id != frameId || !r.isDeveloping)
-            .toList(growable: false)
+              .where((r) => r.id != frameId || !r.isDeveloping)
+              .toList(growable: false)
         : current.capturedRoll;
     final selection = _resolveSelectionAfterRemovingIds(
       current: current,
@@ -393,18 +401,16 @@ extension FilmicStudioControllerQueueLifecycleX on FilmicStudioController {
       _unshiftedPreRestoreRecords.add(record);
     }
     final current = _currentState;
-    final existingIdx =
-        current.capturedRoll.indexWhere((r) => r.id == record.id);
+    final existingIdx = current.capturedRoll.indexWhere(
+      (r) => r.id == record.id,
+    );
     if (existingIdx >= 0) {
       _unshiftedPreRestoreRecords.remove(current.capturedRoll[existingIdx]);
     }
     final updatedRoll = existingIdx >= 0
         ? (List<CapturedFrameRecord>.of(current.capturedRoll)
-          ..[existingIdx] = record)
-        : <CapturedFrameRecord>[
-            record,
-            ...current.capturedRoll,
-          ];
+            ..[existingIdx] = record)
+        : <CapturedFrameRecord>[record, ...current.capturedRoll];
     final currentInFlight = current.inFlightCaptureFrameId;
     final shouldClearInFlight =
         currentInFlight == null || currentInFlight == record.id;
@@ -425,8 +431,9 @@ extension FilmicStudioControllerQueueLifecycleX on FilmicStudioController {
         selectedRollItemId: selectCompleted ? record.effectiveStackId : null,
         clearSelectedVideoClipId: selectCompleted,
         clearInFlightCaptureFrameId: shouldClearInFlight,
-        inspectedDngMetadata:
-            selectCompleted ? rawMetadata : current.inspectedDngMetadata,
+        inspectedDngMetadata: selectCompleted
+            ? rawMetadata
+            : current.inspectedDngMetadata,
         clearInspectedDngMetadata: selectCompleted && rawMetadata == null,
         captureStatus: (shouldClearInFlight && !hasOtherDeveloping)
             ? CaptureStatusSucceeded(
@@ -524,15 +531,15 @@ extension FilmicStudioControllerQueueLifecycleX on FilmicStudioController {
         required String destinationPath,
       }) =>
           (_isTemporaryCaptureCachePath(sourcePath) ||
-                  _isPendingCapturePath(sourcePath))
-              ? fileCopier.moveFileAtomically(
-                  sourcePath: sourcePath,
-                  destinationPath: destinationPath,
-                )
-              : fileCopier.copyFileAtomically(
-                  sourcePath: sourcePath,
-                  destinationPath: destinationPath,
-                );
+              _isPendingCapturePath(sourcePath))
+          ? fileCopier.moveFileAtomically(
+              sourcePath: sourcePath,
+              destinationPath: destinationPath,
+            )
+          : fileCopier.copyFileAtomically(
+              sourcePath: sourcePath,
+              destinationPath: destinationPath,
+            );
 
       Future<void> stageForEffectiveRecord(
         CapturedFrameRecord effectiveRecord,
@@ -560,137 +567,144 @@ extension FilmicStudioControllerQueueLifecycleX on FilmicStudioController {
                 targetId,
               )
             : SynchronousFuture<void>(null);
-        return walCommit.then((_) {
-          final stageJpeg = moveOrCopyToRoll(
-            sourcePath: developedFile.outputJpegPath,
-            destinationPath: persistedPaths.jpegPath,
-          );
-          final stageNeg =
-              (negativePath != null && persistedPaths.dngPath != null)
+        return walCommit
+            .then((_) {
+              final stageJpeg = moveOrCopyToRoll(
+                sourcePath: developedFile.outputJpegPath,
+                destinationPath: persistedPaths.jpegPath,
+              );
+              final stageNeg =
+                  (negativePath != null && persistedPaths.dngPath != null)
                   ? moveOrCopyToRoll(
                       sourcePath: negativePath,
                       destinationPath: persistedPaths.dngPath!,
                     )
                   : SynchronousFuture<bool>(false);
-          final stageOrig = (originalJpegPath != null &&
-                  persistedPaths.originalJpegPath != null)
-              ? moveOrCopyToRoll(
-                  sourcePath: originalJpegPath,
-                  destinationPath: persistedPaths.originalJpegPath!,
-                )
-              : SynchronousFuture<bool>(false);
-          return stageJpeg.then(
-            (copiedJpeg) {
-              if (!copiedJpeg) {
-                throw StateError(
-                  'Missing developed photo at ${developedFile.outputJpegPath}',
-                );
-              }
-              return stageNeg.then((copiedNegative) {
-                if (negativePath != null && !copiedNegative) {
-                  throw StateError('Missing RAW negative at $negativePath');
+              final stageOrig =
+                  (originalJpegPath != null &&
+                      persistedPaths.originalJpegPath != null)
+                  ? moveOrCopyToRoll(
+                      sourcePath: originalJpegPath,
+                      destinationPath: persistedPaths.originalJpegPath!,
+                    )
+                  : SynchronousFuture<bool>(false);
+              return stageJpeg.then((copiedJpeg) {
+                if (!copiedJpeg) {
+                  throw StateError(
+                    'Missing developed photo at ${developedFile.outputJpegPath}',
+                  );
                 }
-                return stageOrig.then((copiedOriginal) {
-                  if (_cancelledOrTrashedFrameIds.contains(targetId)) {
-                    _recipeIo.deleteFileIfExists(persistedPaths.jpegPath);
-                    if (persistedPaths.dngPath != null) {
-                      _recipeIo.deleteFileIfExists(persistedPaths.dngPath!);
+                return stageNeg.then((copiedNegative) {
+                  if (negativePath != null && !copiedNegative) {
+                    throw StateError('Missing RAW negative at $negativePath');
+                  }
+                  return stageOrig.then((copiedOriginal) {
+                    if (_cancelledOrTrashedFrameIds.contains(targetId)) {
+                      _recipeIo.deleteFileIfExists(persistedPaths.jpegPath);
+                      if (persistedPaths.dngPath != null) {
+                        _recipeIo.deleteFileIfExists(persistedPaths.dngPath!);
+                      }
+                      if (persistedPaths.originalJpegPath != null) {
+                        _recipeIo.deleteFileIfExists(
+                          persistedPaths.originalJpegPath!,
+                        );
+                      }
+                      return pendingPhotoJobId != null
+                          ? _discardPendingPhotoJob(
+                              pendingPhotoJobId,
+                              frameId: targetId,
+                            )
+                          : SynchronousFuture<void>(null);
                     }
-                    if (persistedPaths.originalJpegPath != null) {
-                      _recipeIo
-                          .deleteFileIfExists(persistedPaths.originalJpegPath!);
-                    }
-                    return pendingPhotoJobId != null
-                        ? _discardPendingPhotoJob(
-                            pendingPhotoJobId,
+                    final finalizedSummary = DevelopedFrameSummary(
+                      width: effectiveRecord.developed.width,
+                      height: effectiveRecord.developed.height,
+                      previewBmpBytes:
+                          effectiveRecord.developed.previewBmpBytes,
+                      ungradedBmpBytes:
+                          effectiveRecord.developed.ungradedBmpBytes,
+                      scopes: effectiveRecord.developed.scopes,
+                      executionBackend:
+                          effectiveRecord.developed.executionBackend,
+                      processingTimeMs:
+                          effectiveRecord.developed.processingTimeMs,
+                      developedSizeBytes: _recipeIo.fileByteLength(
+                        persistedPaths.jpegPath,
+                      ),
+                      negativeSizeBytes:
+                          copiedNegative && persistedPaths.dngPath != null
+                          ? _recipeIo.fileByteLength(persistedPaths.dngPath!)
+                          : null,
+                    );
+                    final finalizedRecord = effectiveRecord.copyWith(
+                      developed: finalizedSummary,
+                    );
+                    _replaceRollRecordIfPresent(finalizedRecord);
+                    _fileBackedCapturePaths[targetId] = (
+                      jpegPath: persistedPaths.jpegPath,
+                      dngPath: copiedNegative ? persistedPaths.dngPath : null,
+                      originalJpegPath: copiedOriginal
+                          ? persistedPaths.originalJpegPath
+                          : null,
+                    );
+                    final developedPhoto = DevelopedPhotoResult(
+                      width: manifest.width,
+                      height: manifest.height,
+                      jpegBytes: Uint8List(0),
+                      previewBmpBytes: developedFile.previewJpegBytes,
+                      ungradedBmpBytes: developedFile.ungradedPreviewJpegBytes,
+                      scopes: manifest.scopes,
+                      executionBackend: manifest.executionBackend,
+                      processingTimeMs: manifest.processingTimeMs,
+                      dngBytes: null,
+                    );
+                    final persistFuture =
+                        _persistCaptureNow(
+                          finalizedRecord,
+                          developedPhoto,
+                          writeNegativeFile: false,
+                          writeDevelopedJpegFile: false,
+                          writeOriginalJpegFile: false,
+                          hasExternalOriginalJpeg: copiedOriginal,
+                          originalJpegBytes: null,
+                          autoSaveToLibrary: true,
+                          pendingPhotoJobId: pendingPhotoJobId,
+                        ).then<void>((_) {
+                          _cleanupTempCaptureCacheFiles(
                             frameId: targetId,
-                          )
-                        : SynchronousFuture<void>(null);
-                  }
-                  final finalizedSummary = DevelopedFrameSummary(
-                    width: effectiveRecord.developed.width,
-                    height: effectiveRecord.developed.height,
-                    previewBmpBytes: effectiveRecord.developed.previewBmpBytes,
-                    ungradedBmpBytes:
-                        effectiveRecord.developed.ungradedBmpBytes,
-                    scopes: effectiveRecord.developed.scopes,
-                    executionBackend:
-                        effectiveRecord.developed.executionBackend,
-                    processingTimeMs:
-                        effectiveRecord.developed.processingTimeMs,
-                    developedSizeBytes:
-                        _recipeIo.fileByteLength(persistedPaths.jpegPath),
-                    negativeSizeBytes:
-                        copiedNegative && persistedPaths.dngPath != null
-                            ? _recipeIo.fileByteLength(persistedPaths.dngPath!)
-                            : null,
-                  );
-                  final finalizedRecord = effectiveRecord.copyWith(
-                    developed: finalizedSummary,
-                  );
-                  _replaceRollRecordIfPresent(finalizedRecord);
-                  _fileBackedCapturePaths[targetId] = (
-                    jpegPath: persistedPaths.jpegPath,
-                    dngPath: copiedNegative ? persistedPaths.dngPath : null,
-                    originalJpegPath:
-                        copiedOriginal ? persistedPaths.originalJpegPath : null,
-                  );
-                  final developedPhoto = DevelopedPhotoResult(
-                    width: manifest.width,
-                    height: manifest.height,
-                    jpegBytes: Uint8List(0),
-                    previewBmpBytes: developedFile.previewJpegBytes,
-                    ungradedBmpBytes: developedFile.ungradedPreviewJpegBytes,
-                    scopes: manifest.scopes,
-                    executionBackend: manifest.executionBackend,
-                    processingTimeMs: manifest.processingTimeMs,
-                    dngBytes: null,
-                  );
-                  final persistFuture = _persistCaptureNow(
-                    finalizedRecord,
-                    developedPhoto,
-                    writeNegativeFile: false,
-                    writeDevelopedJpegFile: false,
-                    writeOriginalJpegFile: false,
-                    hasExternalOriginalJpeg: copiedOriginal,
-                    originalJpegBytes: null,
-                    autoSaveToLibrary: true,
-                    pendingPhotoJobId: pendingPhotoJobId,
-                  ).then<void>((_) {
-                    _cleanupTempCaptureCacheFiles(
-                      frameId: targetId,
-                      hasNegative: copiedNegative,
-                      hasOriginalJpeg: copiedOriginal,
-                      photoFormat: finalizedRecord.photoFormat,
-                      tempNegativePath: negativePath,
-                      tempDevelopedJpegPath: developedFile.outputJpegPath,
-                      tempOriginalJpegPath: originalJpegPath,
-                    );
+                            hasNegative: copiedNegative,
+                            hasOriginalJpeg: copiedOriginal,
+                            photoFormat: finalizedRecord.photoFormat,
+                            tempNegativePath: negativePath,
+                            tempDevelopedJpegPath: developedFile.outputJpegPath,
+                            tempOriginalJpegPath: originalJpegPath,
+                          );
+                        });
+                    if (persistRollSession) {
+                      return persistFuture.then<void>(
+                        (_) => _rollStore.persistRollSession(updatedSession),
+                      );
+                    }
+                    return persistFuture;
                   });
-                  if (persistRollSession) {
-                    return persistFuture.then<void>(
-                      (_) => _rollStore.persistRollSession(updatedSession),
-                    );
-                  }
-                  return persistFuture;
                 });
               });
-            },
-          );
-        }).then<void>(
-          (_) {},
-          onError: (Object err, StackTrace st) {
-            _reportPersistFailure(targetId, err, st);
-          },
-        );
+            })
+            .then<void>(
+              (_) {},
+              onError: (Object err, StackTrace st) {
+                _reportPersistFailure(targetId, err, st);
+              },
+            );
       }
 
       final gate = _rollRestoreGate;
       if (gate != null) {
         final deferred = gate.then((_) {
           final shiftedId = _shiftedRecordIds.remove(record);
-          final effectiveRecord =
-              shiftedId != null ? record.copyWith(id: shiftedId) : record;
+          final effectiveRecord = shiftedId != null
+              ? record.copyWith(id: shiftedId)
+              : record;
           final stageFuture = stageForEffectiveRecord(effectiveRecord);
           _trackInFlightCaptureFlush(effectiveRecord.id, stageFuture);
           return stageFuture;
@@ -699,15 +713,17 @@ extension FilmicStudioControllerQueueLifecycleX on FilmicStudioController {
         return;
       }
       final shiftedId = _shiftedRecordIds.remove(record);
-      final effectiveRecord =
-          shiftedId != null ? record.copyWith(id: shiftedId) : record;
+      final effectiveRecord = shiftedId != null
+          ? record.copyWith(id: shiftedId)
+          : record;
       final flushFuture = stageForEffectiveRecord(effectiveRecord);
       _trackInFlightCaptureFlush(effectiveRecord.id, flushFuture);
       return;
     }
 
-    final readJpegFuture =
-        _recipeIo.tryReadBinaryFileAsync(developedFile.outputJpegPath);
+    final readJpegFuture = _recipeIo.tryReadBinaryFileAsync(
+      developedFile.outputJpegPath,
+    );
     final readNegativeFuture = _tryReadOptionalBinaryFile(negativePath);
     final readOriginalFuture = _tryReadOptionalBinaryFile(originalJpegPath);
 
@@ -735,23 +751,25 @@ extension FilmicStudioControllerQueueLifecycleX on FilmicStudioController {
             processingTimeMs: manifest.processingTimeMs,
             dngBytes: negativeBytes,
           );
-          final persistCaptureFuture = _persistCapture(
-            record,
-            developedPhoto,
-            originalJpegBytes: originalJpegBytes,
-            pendingPhotoJobId: pendingPhotoJobId,
-          ).then<void>((_) {
-            _cleanupTempCaptureCacheFiles(
-              frameId: frameId,
-              hasNegative: negativeBytes != null && negativeBytes.isNotEmpty,
-              hasOriginalJpeg:
-                  originalJpegBytes != null && originalJpegBytes.isNotEmpty,
-              photoFormat: record.photoFormat,
-              tempNegativePath: negativePath,
-              tempDevelopedJpegPath: developedFile.outputJpegPath,
-              tempOriginalJpegPath: originalJpegPath,
-            );
-          });
+          final persistCaptureFuture =
+              _persistCapture(
+                record,
+                developedPhoto,
+                originalJpegBytes: originalJpegBytes,
+                pendingPhotoJobId: pendingPhotoJobId,
+              ).then<void>((_) {
+                _cleanupTempCaptureCacheFiles(
+                  frameId: frameId,
+                  hasNegative:
+                      negativeBytes != null && negativeBytes.isNotEmpty,
+                  hasOriginalJpeg:
+                      originalJpegBytes != null && originalJpegBytes.isNotEmpty,
+                  photoFormat: record.photoFormat,
+                  tempNegativePath: negativePath,
+                  tempDevelopedJpegPath: developedFile.outputJpegPath,
+                  tempOriginalJpegPath: originalJpegPath,
+                );
+              });
           if (persistRollSession) {
             return persistCaptureFuture.then<void>(
               (_) => _rollStore.persistRollSession(updatedSession),
@@ -799,7 +817,8 @@ extension FilmicStudioControllerQueueLifecycleX on FilmicStudioController {
         photoFormatOverride ?? _currentState.photoFileFormat;
     return CapturedFrameRecord(
       id: frameId,
-      timestampIso: '${captureTier.code}${StringConstants.readoutSeparator}'
+      timestampIso:
+          '${captureTier.code}${StringConstants.readoutSeparator}'
           '${mode.code}${StringConstants.readoutSeparator}'
           '${stockPreset.code}${StringConstants.readoutSeparator}'
           '${StringConstants.isoPrefix}${recipe.iso}',
@@ -815,8 +834,9 @@ extension FilmicStudioControllerQueueLifecycleX on FilmicStudioController {
         scopes: manifest.scopes,
         executionBackend: manifest.executionBackend,
         processingTimeMs: manifest.processingTimeMs,
-        developedSizeBytes:
-            _recipeIo.fileByteLength(developedFile.outputJpegPath),
+        developedSizeBytes: _recipeIo.fileByteLength(
+          developedFile.outputJpegPath,
+        ),
         negativeSizeBytes: negativePath != null
             ? _recipeIo.fileByteLength(negativePath)
             : null,
@@ -826,7 +846,8 @@ extension FilmicStudioControllerQueueLifecycleX on FilmicStudioController {
       focusDistanceM:
           pendingMetadata?.focusDistanceM ?? _currentState.focusDistanceM,
       lensFocalMm: snapshottedOptics.focalMm,
-      hasCalibratedFocalLength: pendingMetadata?.hasCalibratedFocalLength ??
+      hasCalibratedFocalLength:
+          pendingMetadata?.hasCalibratedFocalLength ??
           _currentState.hasCalibratedFocalLength,
       lensApertureF: snapshottedOptics.apertureF,
       cropFactor: snapshottedOptics.cropFactor,
@@ -834,14 +855,14 @@ extension FilmicStudioControllerQueueLifecycleX on FilmicStudioController {
       utcOffsetMinutes: effectiveShutter.timestamp.utcOffsetMinutes,
       cameraMake:
           FilmicStudioControllerRollX._nonEmptyCameraIdentity(cameraMake) ??
-              FilmicStudioControllerRollX._nonEmptyCameraIdentity(
-                manifest.rawMetadata?.make,
-              ),
+          FilmicStudioControllerRollX._nonEmptyCameraIdentity(
+            manifest.rawMetadata?.make,
+          ),
       cameraModel:
           FilmicStudioControllerRollX._nonEmptyCameraIdentity(cameraModel) ??
-              FilmicStudioControllerRollX._nonEmptyCameraIdentity(
-                manifest.rawMetadata?.model,
-              ),
+          FilmicStudioControllerRollX._nonEmptyCameraIdentity(
+            manifest.rawMetadata?.model,
+          ),
       rawMetadata: manifest.rawMetadata,
       captureTier: captureTier,
       fallbackReason: fallbackReason,
@@ -860,9 +881,9 @@ extension FilmicStudioControllerQueueLifecycleX on FilmicStudioController {
       customLutMixStrength: pendingMetadata != null
           ? pendingMetadata.customLutMixStrength
           : ((_currentState.activeSavedCubeLutId != null ||
-                  _currentState.customLutSummary != null)
-              ? _currentState.proStudioPrefs.customLutMixStrength
-              : null),
+                    _currentState.customLutSummary != null)
+                ? _currentState.proStudioPrefs.customLutMixStrength
+                : null),
     );
   }
 }

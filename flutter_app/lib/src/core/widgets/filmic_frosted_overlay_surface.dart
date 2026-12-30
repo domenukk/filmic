@@ -43,13 +43,12 @@ class FilmicFrostedOverlaySurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final paddedChild =
-        padding != null ? Padding(padding: padding!, child: child) : child;
+    final paddedChild = padding != null
+        ? Padding(padding: padding!, child: child)
+        : child;
     final decoratedInterior = DecoratedBox(
       decoration: BoxDecoration(
-        color: FilmicColors.obsidianChassis.withValues(
-          alpha: surfaceAlpha,
-        ),
+        color: FilmicColors.obsidianChassis.withValues(alpha: surfaceAlpha),
         borderRadius: borderRadius,
         border: border,
       ),

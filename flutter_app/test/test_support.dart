@@ -54,12 +54,18 @@ void installDefaultMockCameraChannel({bool onlyIfUnset = false}) {
   const channel = MethodChannel(HardwareCameraChannelName.methods);
   const controlChannel = MethodChannel(HardwareCameraChannelName.control);
 
-  final installMethods = !onlyIfUnset ||
+  final installMethods =
+      !onlyIfUnset ||
       messenger.checkMockMessageHandler(
-          HardwareCameraChannelName.methods, null);
-  final installControl = !onlyIfUnset ||
+        HardwareCameraChannelName.methods,
+        null,
+      );
+  final installControl =
+      !onlyIfUnset ||
       messenger.checkMockMessageHandler(
-          HardwareCameraChannelName.control, null);
+        HardwareCameraChannelName.control,
+        null,
+      );
 
   if (installMethods) {
     messenger.setMockMethodCallHandler(channel, (call) async {
@@ -134,9 +140,9 @@ Override systemPhotoLibraryOverride(StorageLocations locations) =>
 
 /// Provider overrides pointing both storage and photo library to test sandbox.
 List<Override> testStorageOverrides(StorageLocations locations) => <Override>[
-      storageOverride(locations),
-      systemPhotoLibraryOverride(locations),
-    ];
+  storageOverride(locations),
+  systemPhotoLibraryOverride(locations),
+];
 
 /// Provider override pointing Filmic's GPS location service at [service].
 Override gpsLocationOverride(GpsLocationService service) =>
@@ -206,12 +212,12 @@ extension TestCapturedFrameRecordSummaryX on CapturedFrameRecord {
 /// Test-only synchronous bundle field access when backed by native storage.
 extension TestFutureOrExportedPhotoBundleX on FutureOr<ExportedPhotoBundle?> {
   ExportedPhotoBundle get _resolved => switch (this) {
-        final ExportedPhotoBundle bundle => bundle,
-        null => throw StateError('ExportedPhotoBundle was null'),
-        final Future<ExportedPhotoBundle?> _ => throw StateError(
-            'ExportedPhotoBundle is asynchronous; await exportSelectedCaptureBundle()',
-          ),
-      };
+    final ExportedPhotoBundle bundle => bundle,
+    null => throw StateError('ExportedPhotoBundle was null'),
+    final Future<ExportedPhotoBundle?> _ => throw StateError(
+      'ExportedPhotoBundle is asynchronous; await exportSelectedCaptureBundle()',
+    ),
+  };
 
   String get jpgPath => _resolved.jpgPath;
   String get filmicSidecarPath => _resolved.filmicSidecarPath;
@@ -269,12 +275,18 @@ Future<void> loadSystemFontsForScreenshots() async {
 
   // 1. Roboto & MaterialIcons fonts
   if (materialFontsDir != null) {
-    final robotoRegular =
-        findFileCaseInsensitive(materialFontsDir, 'Roboto-Regular.ttf');
-    final robotoMedium =
-        findFileCaseInsensitive(materialFontsDir, 'Roboto-Medium.ttf');
-    final robotoBold =
-        findFileCaseInsensitive(materialFontsDir, 'Roboto-Bold.ttf');
+    final robotoRegular = findFileCaseInsensitive(
+      materialFontsDir,
+      'Roboto-Regular.ttf',
+    );
+    final robotoMedium = findFileCaseInsensitive(
+      materialFontsDir,
+      'Roboto-Medium.ttf',
+    );
+    final robotoBold = findFileCaseInsensitive(
+      materialFontsDir,
+      'Roboto-Bold.ttf',
+    );
 
     if (robotoRegular != null) {
       final robotoLoader = FontLoader('Roboto')
@@ -288,8 +300,10 @@ Future<void> loadSystemFontsForScreenshots() async {
       await robotoLoader.load();
     }
 
-    final materialIcons =
-        findFileCaseInsensitive(materialFontsDir, 'MaterialIcons-Regular.otf');
+    final materialIcons = findFileCaseInsensitive(
+      materialFontsDir,
+      'MaterialIcons-Regular.otf',
+    );
     if (materialIcons != null) {
       final iconLoader = FontLoader('MaterialIcons')
         ..addFont(readFontBytes(materialIcons.path));
@@ -365,35 +379,35 @@ class RecordingCameraService extends CrossPlatformCameraService {
 
   HardwareCameraCapabilities capabilitiesToReturn =
       const HardwareCameraCapabilities(
-    hasCameraHardware: true,
-    supportsRawSensor: true,
-    cameraId: '0',
-    deviceMake: 'Google',
-    deviceModel: 'Pixel 9 Pro',
-    cfaPattern: 'RGGB',
-    sensorWidth: 4000,
-    sensorHeight: 3000,
-    lensFacing: CameraLensFacing.back,
-    sensorOrientation: SensorMountOrientation.deg90,
-    rawResolutionMode: RawResolutionMode.maximumResolution,
-    supportsFocusRegions: true,
-    supportsExposureRegions: true,
-    supportsAeLock: true,
-    supportsAfLock: true,
-    supportsManualFocus: true,
-    focusDistanceCalibration: FocusScaleCalibration.calibrated,
-    minFocusDistanceDiopters: 10.0,
-    exposureCompensationRangeStops: ExposureCompensationRange(
-      minEv: -3.0,
-      maxEv: 3.0,
-      stepEv: 0.333333,
-    ),
-    exposureTimeRangeNs: ExposureTimeRange(
-      minNs: 125000,
-      maxNs: 1000000000,
-    ),
-    isoRange: IsoRange(minIso: 50, maxIso: 6400),
-  );
+        hasCameraHardware: true,
+        supportsRawSensor: true,
+        cameraId: '0',
+        deviceMake: 'Google',
+        deviceModel: 'Pixel 9 Pro',
+        cfaPattern: 'RGGB',
+        sensorWidth: 4000,
+        sensorHeight: 3000,
+        lensFacing: CameraLensFacing.back,
+        sensorOrientation: SensorMountOrientation.deg90,
+        rawResolutionMode: RawResolutionMode.maximumResolution,
+        supportsFocusRegions: true,
+        supportsExposureRegions: true,
+        supportsAeLock: true,
+        supportsAfLock: true,
+        supportsManualFocus: true,
+        focusDistanceCalibration: FocusScaleCalibration.calibrated,
+        minFocusDistanceDiopters: 10.0,
+        exposureCompensationRangeStops: ExposureCompensationRange(
+          minEv: -3.0,
+          maxEv: 3.0,
+          stepEv: 0.333333,
+        ),
+        exposureTimeRangeNs: ExposureTimeRange(
+          minNs: 125000,
+          maxNs: 1000000000,
+        ),
+        isoRange: IsoRange(minIso: 50, maxIso: 6400),
+      );
 
   @override
   HardwareCameraCapabilities get capabilities => capabilitiesToReturn;
@@ -401,8 +415,7 @@ class RecordingCameraService extends CrossPlatformCameraService {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      capabilitiesToReturn;
+  }) async => capabilitiesToReturn;
 
   @override
   Future<bool> selectPhysicalCamera(String cameraId) async {
@@ -490,9 +503,9 @@ final class _StreamingTestCameraService extends RecordingCameraService {
 
   @override
   LiveStreamState get liveStreamState => LiveStreamState(
-        started: _streaming,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
+    started: _streaming,
+    previewRenderMode: PreviewRenderMode.engineFrameStream,
+  );
 
   @override
   Stream<CapturedRgbCameraFrame> get previewFrames => _frames.stream;
@@ -609,30 +622,28 @@ class DelayedHardwareCameraDriver implements HardwareCameraDriver {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      HardwareCameraCapabilities(
-        hasCameraHardware: true,
-        supportsRawSensor: fileNegativeOverride?.kind == NegativeKind.dng,
-        deviceMake: 'Google',
-        deviceModel: 'Cuttlefish Delayed Hal',
-        cfaPattern: 'RGGB',
-        sensorWidth: sampleRgbFrame.width,
-        sensorHeight: sampleRgbFrame.height,
-        lensFacing: lensFacing,
-        sensorOrientation: SensorMountOrientation.deg90,
-        rawResolutionMode: fileNegativeOverride?.kind == NegativeKind.dng
-            ? RawResolutionMode.standard
-            : RawResolutionMode.none,
-        cameraId: '0',
-      );
+  }) async => HardwareCameraCapabilities(
+    hasCameraHardware: true,
+    supportsRawSensor: fileNegativeOverride?.kind == NegativeKind.dng,
+    deviceMake: 'Google',
+    deviceModel: 'Cuttlefish Delayed Hal',
+    cfaPattern: 'RGGB',
+    sensorWidth: sampleRgbFrame.width,
+    sensorHeight: sampleRgbFrame.height,
+    lensFacing: lensFacing,
+    sensorOrientation: SensorMountOrientation.deg90,
+    rawResolutionMode: fileNegativeOverride?.kind == NegativeKind.dng
+        ? RawResolutionMode.standard
+        : RawResolutionMode.none,
+    cameraId: '0',
+  );
 
   @override
   Future<bool> startLiveStream({
     required int targetWidth,
     required int targetHeight,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   CapturedRgbCameraFrame? grabCurrentRgbFrame() => sampleRgbFrame;
@@ -651,8 +662,8 @@ class DelayedHardwareCameraDriver implements HardwareCameraDriver {
 
   @override
   Stream<GravityVector> gravityVectors() => Stream<GravityVector>.multi(
-        (controller) => controller.add(GravityVector.fixedUpright),
-      );
+    (controller) => controller.add(GravityVector.fixedUpright),
+  );
 
   @override
   Future<HardwareCameraPhotoPayload?> captureStillPhoto(
@@ -672,7 +683,9 @@ class DelayedHardwareCameraDriver implements HardwareCameraDriver {
       negatives: <CapturedNegative>[
         fileOverride ??
             InMemoryNegative(
-                bytes: sampleEncodedBytes, kind: NegativeKind.jpeg),
+              bytes: sampleEncodedBytes,
+              kind: NegativeKind.jpeg,
+            ),
       ],
       sensorOrientation: SensorMountOrientation.deg90,
       lensFacing: CameraLensFacing.back,
@@ -685,7 +698,7 @@ class DelayedHardwareCameraDriver implements HardwareCameraDriver {
 
 /// Mounts [FilmicCameraApp] connected to a [DelayedHardwareCameraDriver].
 Future<(ProviderContainer, FilmicStudioController, DelayedHardwareCameraDriver)>
-    mountDelayedLiveCameraApp(
+mountDelayedLiveCameraApp(
   WidgetTester tester, {
   CapturedRgbCameraFrame? initialFrame,
 }) async {
@@ -716,7 +729,8 @@ Future<(ProviderContainer, FilmicStudioController, DelayedHardwareCameraDriver)>
     ),
   );
   final delayedDriver = DelayedHardwareCameraDriver(
-    sampleRgbFrame: initialFrame ??
+    sampleRgbFrame:
+        initialFrame ??
         CapturedRgbCameraFrame(
           width: _delayedFrameWidth,
           height: _delayedFrameHeight,

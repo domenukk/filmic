@@ -27,31 +27,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'test_support.dart';
 
 FrameScopes _emptyScopes() => FrameScopes(
-      lumaHistogram: Uint32List(256),
-      redHistogram: Uint32List(256),
-      greenHistogram: Uint32List(256),
-      blueHistogram: Uint32List(256),
-      waveformColumns: const <WaveformColumn>[],
-      shadowClippingRatio: 0.0,
-      highlightClippingRatio: 0.0,
-      meanLumaIre: 45.0,
-      dynamicRangeStops: 6.0,
-      focusSharpnessScore: 10.0,
-      estimatedTemperatureK: 5500.0,
-      estimatedTint: 0.0,
-      vectorscopeBins: Float32List(0),
-      rgbParadeBins: Float32List(0),
-    );
+  lumaHistogram: Uint32List(256),
+  redHistogram: Uint32List(256),
+  greenHistogram: Uint32List(256),
+  blueHistogram: Uint32List(256),
+  waveformColumns: const <WaveformColumn>[],
+  shadowClippingRatio: 0.0,
+  highlightClippingRatio: 0.0,
+  meanLumaIre: 45.0,
+  dynamicRangeStops: 6.0,
+  focusSharpnessScore: 10.0,
+  estimatedTemperatureK: 5500.0,
+  estimatedTint: 0.0,
+  vectorscopeBins: Float32List(0),
+  rgbParadeBins: Float32List(0),
+);
 
 LiveViewfinderFrame _dummyLiveFrame(int tag) => LiveViewfinderFrame(
-      width: 4,
-      height: 4,
-      gradedBmpBytes: Uint8List.fromList(<int>[tag, 0, 0, 0]),
-      ungradedBmpBytes: Uint8List.fromList(<int>[0, tag, 0, 0]),
-      scopes: _emptyScopes(),
-      executionBackend: 'Test',
-      processingTimeMs: 1.0,
-    );
+  width: 4,
+  height: 4,
+  gradedBmpBytes: Uint8List.fromList(<int>[tag, 0, 0, 0]),
+  ungradedBmpBytes: Uint8List.fromList(<int>[0, tag, 0, 0]),
+  scopes: _emptyScopes(),
+  executionBackend: 'Test',
+  processingTimeMs: 1.0,
+);
 
 String _sampleWarmCubeLut() => '''
 TITLE "Amber Test"
@@ -101,7 +101,9 @@ void main() {
       () {
         final container = createTestContainer();
 
-        final base = container.read(filmicStudioControllerProvider).copyWith(
+        final base = container
+            .read(filmicStudioControllerProvider)
+            .copyWith(
               filmLabGradesSelectedPhoto: true,
               liveFrame: _dummyLiveFrame(1),
             );
@@ -149,8 +151,9 @@ void main() {
         );
         // Live-mode Film Lab MUST update on liveFrame tick!
         final liveFilmLabA = base.copyWith(filmLabGradesSelectedPhoto: false);
-        final liveFilmLabB =
-            nextTick.copyWith(filmLabGradesSelectedPhoto: false);
+        final liveFilmLabB = nextTick.copyWith(
+          filmLabGradesSelectedPhoto: false,
+        );
         expect(
           FilmicStudioWorkspaceSelectorsX.selectFilmLabSlice(liveFilmLabA),
           isNot(
@@ -164,20 +167,22 @@ void main() {
   });
 
   group('S67 PhotoMetadataStripper & .cube LUT mix', () {
-    test('strips JPEG APP1 EXIF/GPS and COM while preserving APP2 ICC and scan',
-        () {
-      final jpeg = _buildSyntheticJpegWithExifIccAndCom();
-      final stripped = PhotoMetadataStripper.stripForShare(jpeg);
-      final text = String.fromCharCodes(stripped);
+    test(
+      'strips JPEG APP1 EXIF/GPS and COM while preserving APP2 ICC and scan',
+      () {
+        final jpeg = _buildSyntheticJpegWithExifIccAndCom();
+        final stripped = PhotoMetadataStripper.stripForShare(jpeg);
+        final text = String.fromCharCodes(stripped);
 
-      expect(stripped[0], 0xFF);
-      expect(stripped[1], 0xD8);
-      expect(text.contains('GPS_SECRET'), isFalse);
-      expect(text.contains('FILMIC-BORDER'), isFalse);
-      expect(text.contains('ICC_PROFILE'), isTrue);
-      expect(text.contains('P3DATA'), isTrue);
-      expect(stripped.sublist(stripped.length - 2), const <int>[0xFF, 0xD9]);
-    });
+        expect(stripped[0], 0xFF);
+        expect(stripped[1], 0xD8);
+        expect(text.contains('GPS_SECRET'), isFalse);
+        expect(text.contains('FILMIC-BORDER'), isFalse);
+        expect(text.contains('ICC_PROFILE'), isTrue);
+        expect(text.contains('P3DATA'), isTrue);
+        expect(stripped.sublist(stripped.length - 2), const <int>[0xFF, 0xD9]);
+      },
+    );
 
     test('blends .cube 3D LUT toward identity at 0% and 50%', () {
       final src = _sampleWarmCubeLut();
@@ -197,96 +202,105 @@ void main() {
 
   group('S67 Pro Studio controller & Pro-AV HUD', () {
     test(
-        'Darkroom Copy/Paste Look, Strip-Metadata toggle, and Pro Video angle lock',
-        () async {
-      final container = createTestContainer();
-      await selectCalibrationBench(container);
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
+      'Darkroom Copy/Paste Look, Strip-Metadata toggle, and Pro Video angle lock',
+      () async {
+        final container = createTestContainer();
+        await selectCalibrationBench(container);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
-      controller.setShareMetadataPolicy(ShareMetadataPolicy.stripAll);
-      expect(
-        container
+        controller.setShareMetadataPolicy(ShareMetadataPolicy.stripAll);
+        expect(
+          container
+              .read(filmicStudioControllerProvider)
+              .proStudioPrefs
+              .shareMetadataPolicy,
+          ShareMetadataPolicy.stripAll,
+        );
+        expect(
+          container
+              .read(filmicStudioControllerProvider)
+              .proStudioPrefs
+              .stripMetadataOnShare,
+          isTrue,
+        );
+
+        // Shutter angle lock 180° at 24 fps -> 1/48 s; switching to 60 fps -> 1/120 s.
+        controller.setProVideoFrameRate(ProVideoFrameRate.fps24);
+        controller.setProVideoShutterAngle(ProVideoShutterAngle.deg180);
+        expect(
+          container.read(filmicStudioControllerProvider).shutterSpeedS,
+          closeTo(1.0 / 48.0, 1e-5),
+        );
+        controller.setProVideoFrameRate(ProVideoFrameRate.fps60);
+        expect(
+          container.read(filmicStudioControllerProvider).shutterSpeedS,
+          closeTo(1.0 / 120.0, 1e-5),
+        );
+
+        // Persistent .cube LUT library round-trip & mix strength.
+        final summary = await controller.saveAndApplyCustomCubeLut(
+          _sampleWarmCubeLut(),
+        );
+        expect(summary, isNotNull);
+        expect(summary!.dimension, 2);
+        final savedLuts = container
             .read(filmicStudioControllerProvider)
-            .proStudioPrefs
-            .shareMetadataPolicy,
-        ShareMetadataPolicy.stripAll,
-      );
-      expect(
-        container
+            .savedCubeLuts;
+        expect(savedLuts, isNotEmpty);
+        await controller.setCustomLutMixStrength(0.5);
+        expect(
+          container
+              .read(filmicStudioControllerProvider)
+              .proStudioPrefs
+              .customLutMixStrength,
+          closeTo(0.5, 1e-6),
+        );
+        controller.deleteSavedCubeLut(savedLuts.first.id);
+        expect(
+          container.read(filmicStudioControllerProvider).activeSavedCubeLutId,
+          isNull,
+        );
+
+        // Darkroom Copy/Paste Look across two synthetic captures.
+        controller.selectFilmStock(FilmStockId.vivid400);
+        await controller.triggerShutterCapture();
+        controller.selectFilmStock(FilmStockId.classicBw);
+        await controller.triggerShutterCapture();
+        final roll = container
             .read(filmicStudioControllerProvider)
-            .proStudioPrefs
-            .stripMetadataOnShare,
-        isTrue,
-      );
+            .capturedRoll;
+        expect(roll.length, greaterThanOrEqualTo(2));
 
-      // Shutter angle lock 180° at 24 fps -> 1/48 s; switching to 60 fps -> 1/120 s.
-      controller.setProVideoFrameRate(ProVideoFrameRate.fps24);
-      controller.setProVideoShutterAngle(ProVideoShutterAngle.deg180);
-      expect(
-        container.read(filmicStudioControllerProvider).shutterSpeedS,
-        closeTo(1.0 / 48.0, 1e-5),
-      );
-      controller.setProVideoFrameRate(ProVideoFrameRate.fps60);
-      expect(
-        container.read(filmicStudioControllerProvider).shutterSpeedS,
-        closeTo(1.0 / 120.0, 1e-5),
-      );
-
-      // Persistent .cube LUT library round-trip & mix strength.
-      final summary =
-          await controller.saveAndApplyCustomCubeLut(_sampleWarmCubeLut());
-      expect(summary, isNotNull);
-      expect(summary!.dimension, 2);
-      final savedLuts =
-          container.read(filmicStudioControllerProvider).savedCubeLuts;
-      expect(savedLuts, isNotEmpty);
-      await controller.setCustomLutMixStrength(0.5);
-      expect(
-        container
+        controller.selectCapturedFrame(0);
+        expect(controller.copySelectedCaptureLook(), isTrue);
+        final copied = container
             .read(filmicStudioControllerProvider)
-            .proStudioPrefs
-            .customLutMixStrength,
-        closeTo(0.5, 1e-6),
-      );
-      controller.deleteSavedCubeLut(savedLuts.first.id);
-      expect(
-        container.read(filmicStudioControllerProvider).activeSavedCubeLutId,
-        isNull,
-      );
+            .copiedDarkroomLook;
+        expect(copied, isNotNull);
+        expect(copied!.stockId, FilmStockId.classicBw);
 
-      // Darkroom Copy/Paste Look across two synthetic captures.
-      controller.selectFilmStock(FilmStockId.vivid400);
-      await controller.triggerShutterCapture();
-      controller.selectFilmStock(FilmStockId.classicBw);
-      await controller.triggerShutterCapture();
-      final roll = container.read(filmicStudioControllerProvider).capturedRoll;
-      expect(roll.length, greaterThanOrEqualTo(2));
-
-      controller.selectCapturedFrame(0);
-      expect(controller.copySelectedCaptureLook(), isTrue);
-      final copied =
-          container.read(filmicStudioControllerProvider).copiedDarkroomLook;
-      expect(copied, isNotNull);
-      expect(copied!.stockId, FilmStockId.classicBw);
-
-      final pastedCount =
-          await controller.pasteLookToCaptures(<String>[roll[1].id]);
-      expect(pastedCount, 1);
-      final updatedSecond = container
-          .read(filmicStudioControllerProvider)
-          .capturedRoll
-          .firstWhere((r) => r.id == roll[1].id);
-      expect(updatedSecond.stockPreset.id, FilmStockId.classicBw);
-    });
+        final pastedCount = await controller.pasteLookToCaptures(<String>[
+          roll[1].id,
+        ]);
+        expect(pastedCount, 1);
+        final updatedSecond = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll
+            .firstWhere((r) => r.id == roll[1].id);
+        expect(updatedSecond.stockPreset.id, FilmStockId.classicBw);
+      },
+    );
 
     testWidgets(
       'VideoRecordingHudBar renders capability-gated Pro-AV controls and fixed-width tabular dBFS VU meter',
       (tester) async {
         final container = createTestContainer();
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.selectCaptureMode(CaptureMode.video);
         controller.updateLiveAudioTelemetry(
           LiveAudioLevelTelemetry.fromLinearAmplitude(
@@ -314,7 +328,9 @@ void main() {
         );
 
         expect(
-            find.byKey(FilmicViewfinderKeys.proVideoFpsChip), findsOneWidget);
+          find.byKey(FilmicViewfinderKeys.proVideoFpsChip),
+          findsOneWidget,
+        );
         expect(
           find.byKey(FilmicViewfinderKeys.proVideoShutterAngleChip),
           findsOneWidget,
@@ -328,7 +344,9 @@ void main() {
           findsOneWidget,
         );
         expect(
-            find.byKey(FilmicViewfinderKeys.proAudioVuMeter), findsOneWidget);
+          find.byKey(FilmicViewfinderKeys.proAudioVuMeter),
+          findsOneWidget,
+        );
 
         // Width of fixed-width VU meter stays constant even as telemetry shifts to clipping!
         final initialWidth = tester
@@ -348,23 +366,24 @@ void main() {
         expect(clipWidth, equals(initialWidth));
 
         // Capability gating hides unsupported stabilization on live hardware without OIS/EIS.
-        final gatedState =
-            container.read(filmicStudioControllerProvider).copyWith(
-                  feedSourceMode: CameraFeedSourceMode.webOrDeviceCamera,
-                  hardwareCapabilities: const HardwareCameraCapabilities(
-                    hasCameraHardware: true,
-                    supportsRawSensor: false,
-                    deviceMake: 'Test',
-                    deviceModel: 'BasicCam',
-                    cfaPattern: HardwareCameraCapabilities.noCfaPattern,
-                    lensFacing: CameraLensFacing.back,
-                    sensorOrientation: SensorMountOrientation.deg90,
-                    rawResolutionMode: RawResolutionMode.standard,
-                    maxVideoFps: 30,
-                    supportsOpticalStabilization: false,
-                    supportsVideoStabilization: false,
-                  ),
-                );
+        final gatedState = container
+            .read(filmicStudioControllerProvider)
+            .copyWith(
+              feedSourceMode: CameraFeedSourceMode.webOrDeviceCamera,
+              hardwareCapabilities: const HardwareCameraCapabilities(
+                hasCameraHardware: true,
+                supportsRawSensor: false,
+                deviceMake: 'Test',
+                deviceModel: 'BasicCam',
+                cfaPattern: HardwareCameraCapabilities.noCfaPattern,
+                lensFacing: CameraLensFacing.back,
+                sensorOrientation: SensorMountOrientation.deg90,
+                rawResolutionMode: RawResolutionMode.standard,
+                maxVideoFps: 30,
+                supportsOpticalStabilization: false,
+                supportsVideoStabilization: false,
+              ),
+            );
         expect(
           ProVideoHudControlRow.supportedStabilizationModesFor(gatedState),
           const <VideoStabilizationMode>[VideoStabilizationMode.off],
@@ -381,38 +400,38 @@ void main() {
       (tester) async {
         final container = createTestContainer();
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         Widget buildSheet() => UncontrolledProviderScope(
-              container: container,
-              child: MaterialApp(
-                home: Scaffold(
-                  body: Center(
-                    child: Consumer(
-                      builder: (context, ref, _) {
-                        final state = ref.watch(filmicStudioControllerProvider);
-                        return CaptureFormatSheet(
-                          studioState: state,
-                          onSelectCaptureMode: controller.setCaptureMode,
-                          onReturnToSinglePhoto:
-                              controller.returnToSinglePhotoMode,
-                          onToggleLogRecording: controller.toggleLogRecording,
-                          onSelectProVideoFrameRate:
-                              controller.setProVideoFrameRate,
-                          onSelectProVideoShutterAngle:
-                              controller.setProVideoShutterAngle,
-                          onSelectVideoStabilizationMode:
-                              controller.setVideoStabilizationMode,
-                          onSelectProAudioInputMode:
-                              controller.setProAudioInputMode,
-                        );
-                      },
-                    ),
-                  ),
+          container: container,
+          child: MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: Consumer(
+                  builder: (context, ref, _) {
+                    final state = ref.watch(filmicStudioControllerProvider);
+                    return CaptureFormatSheet(
+                      studioState: state,
+                      onSelectCaptureMode: controller.setCaptureMode,
+                      onReturnToSinglePhoto: controller.returnToSinglePhotoMode,
+                      onToggleLogRecording: controller.toggleLogRecording,
+                      onSelectProVideoFrameRate:
+                          controller.setProVideoFrameRate,
+                      onSelectProVideoShutterAngle:
+                          controller.setProVideoShutterAngle,
+                      onSelectVideoStabilizationMode:
+                          controller.setVideoStabilizationMode,
+                      onSelectProAudioInputMode:
+                          controller.setProAudioInputMode,
+                    );
+                  },
                 ),
               ),
-            );
+            ),
+          ),
+        );
 
         await tester.pumpWidget(buildSheet());
         // Photo mode must keep ProVideoHudControlRow hidden.
@@ -439,8 +458,9 @@ void main() {
           findsOneWidget,
         );
 
-        final initialPrefs =
-            container.read(filmicStudioControllerProvider).proStudioPrefs;
+        final initialPrefs = container
+            .read(filmicStudioControllerProvider)
+            .proStudioPrefs;
 
         await tester.tap(find.byKey(FilmicViewfinderKeys.proVideoFpsChip));
         await tester.pump();
@@ -457,8 +477,9 @@ void main() {
         );
         await tester.pump();
 
-        final updatedPrefs =
-            container.read(filmicStudioControllerProvider).proStudioPrefs;
+        final updatedPrefs = container
+            .read(filmicStudioControllerProvider)
+            .proStudioPrefs;
         expect(
           updatedPrefs.proVideoFrameRate,
           isNot(equals(initialPrefs.proVideoFrameRate)),
@@ -526,9 +547,7 @@ void main() {
           find.byType(GaplessBmpImage),
         );
         expect(bmpWidget1.fit, equals(BoxFit.fill));
-        final overflow1 = tester.widget<OverflowBox>(
-          find.byType(OverflowBox),
-        );
+        final overflow1 = tester.widget<OverflowBox>(find.byType(OverflowBox));
         expect(overflow1.minWidth, closeTo(4000.0, 1e-3));
         expect(overflow1.minHeight, closeTo(3000.0, 1e-3));
 
@@ -540,14 +559,13 @@ void main() {
           nativeW: 4000,
           nativeH: 3000,
         );
-        final overflow3 = tester.widget<OverflowBox>(
-          find.byType(OverflowBox),
-        );
+        final overflow3 = tester.widget<OverflowBox>(find.byType(OverflowBox));
         expect(overflow3.minWidth, closeTo(4000.0 / 3.0, 1e-3));
         expect(overflow3.minHeight, closeTo(1000.0, 1e-3));
 
         // Case 3: Wide 16:9 photo far-left & far-right edges reach loupe center.
-        const innerHalf = (LayoutConstants.darkroomLoupeDiameter -
+        const innerHalf =
+            (LayoutConstants.darkroomLoupeDiameter -
                 2.0 * LayoutConstants.darkroomLoupeRingBorderWidth) *
             0.5;
         await pumpLoupe(
@@ -668,8 +686,9 @@ void main() {
       'FilmStockCatalogPanel surfaces FilmLabLutLibraryShelf without expanding the raw .cube text editor',
       (tester) async {
         final container = createTestContainer();
-        final catalog =
-            container.read(filmicStudioControllerProvider).filmStockCatalog;
+        final catalog = container
+            .read(filmicStudioControllerProvider)
+            .filmStockCatalog;
         const saved = SavedCubeLutEntry(
           id: 'lut-1',
           title: 'Warm Print 33',
@@ -723,8 +742,9 @@ void main() {
         expect(explicitOff[HardwareCameraArg.videoStabilizationMode], 'off');
         expect(explicitOff[HardwareCameraArg.audioInputMode], 'unprocessed');
 
-        final defaultRequest =
-            encodeStartVideoRecording(const VideoRecordingRequest());
+        final defaultRequest = encodeStartVideoRecording(
+          const VideoRecordingRequest(),
+        );
         expect(
           defaultRequest.containsKey(HardwareCameraArg.videoStabilizationMode),
           isFalse,

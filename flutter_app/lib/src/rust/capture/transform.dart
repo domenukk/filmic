@@ -50,10 +50,7 @@ class PixelSize {
   /// Height in pixels.
   final int height;
 
-  const PixelSize({
-    required this.width,
-    required this.height,
-  });
+  const PixelSize({required this.width, required this.height});
 
   @override
   int get hashCode => width.hashCode ^ height.hashCode;
@@ -92,5 +89,4 @@ enum TiffOrientation {
 
   /// 8: rotate 270° clockwise (90° counter-clockwise).
   leftBottom,
-  ;
 }

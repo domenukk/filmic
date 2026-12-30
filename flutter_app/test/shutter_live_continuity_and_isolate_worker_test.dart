@@ -50,8 +50,7 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group('Background Isolate Worker, Live Continuity & Off-Viewfinder Gravity',
-      () {
+  group('Background Isolate Worker, Live Continuity & Off-Viewfinder Gravity', () {
     testWidgets(
       'Real persistent background Isolate executes all synthetic and RAW/JPEG capture jobs off the UI thread',
       (tester) async {
@@ -156,8 +155,9 @@ void main() {
         final seedContainer = ProviderContainer(
           overrides: <Override>[storageOverride(sharedLocations)],
         );
-        final seedController =
-            seedContainer.read(filmicStudioControllerProvider.notifier);
+        final seedController = seedContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await seedController.selectFeedSourceMode(
           CameraFeedSourceMode.calibrationBench,
         );
@@ -193,8 +193,9 @@ void main() {
         );
         addTearDown(container.dispose);
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await controller.selectFeedSourceMode(
           CameraFeedSourceMode.calibrationBench,
         );
@@ -224,8 +225,9 @@ void main() {
           equals(<String>['FRM-0004', 'FRM-0003', 'FRM-0002', 'FRM-0001']),
         );
 
-        final selectedCapture =
-            container.read(filmicStudioControllerProvider).selectedCapture;
+        final selectedCapture = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture;
         expect(selectedCapture, isNotNull);
         expect(selectedCapture!.id, equals('FRM-0004'));
         expect(
@@ -271,13 +273,16 @@ void main() {
           ),
         );
 
-        final beforeSnapFrame =
-            container.read(filmicStudioControllerProvider).liveFrame;
+        final beforeSnapFrame = container
+            .read(filmicStudioControllerProvider)
+            .liveFrame;
         expect(beforeSnapFrame, isNotNull);
-        final initialGradedBytes =
-            Uint8List.fromList(beforeSnapFrame!.gradedBmpBytes);
-        final initialSimTime =
-            container.read(filmicStudioControllerProvider).simulationTimeSec;
+        final initialGradedBytes = Uint8List.fromList(
+          beforeSnapFrame!.gradedBmpBytes,
+        );
+        final initialSimTime = container
+            .read(filmicStudioControllerProvider)
+            .simulationTimeSec;
 
         await tester.tap(find.byKey(const Key('shutter_release_button')));
         await tester.pump();
@@ -318,8 +323,9 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 40));
 
-        final midFlightFrame1 =
-            container.read(filmicStudioControllerProvider).liveFrame;
+        final midFlightFrame1 = container
+            .read(filmicStudioControllerProvider)
+            .liveFrame;
         expect(midFlightFrame1, isNotNull);
         expect(
           midFlightFrame1!.gradedBmpBytes,
@@ -351,8 +357,9 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 40));
 
-        final midFlightFrame2 =
-            container.read(filmicStudioControllerProvider).liveFrame;
+        final midFlightFrame2 = container
+            .read(filmicStudioControllerProvider)
+            .liveFrame;
         expect(
           midFlightFrame2!.gradedBmpBytes,
           isNot(equals(midFlightFrame1.gradedBmpBytes)),
@@ -425,8 +432,9 @@ void main() {
                 'developLiveViewfinderFrame must run on the dedicated preview isolate without waiting on capture isolate jobs',
           );
 
-          final tempCaptureDir =
-              Directory.systemTemp.createTempSync('filmic_s35_zero_copy_');
+          final tempCaptureDir = Directory.systemTemp.createTempSync(
+            'filmic_s35_zero_copy_',
+          );
           try {
             final dngBytes = bridge.exportSyntheticDng(
               scene: SyntheticScenePreset.colorCheckerStudio,
@@ -444,17 +452,20 @@ void main() {
               initialReadGate: Future<void>.value(),
             )..gateReads = false;
 
-            final fileDriver = DelayedHardwareCameraDriver(
-              sampleRgbFrame: CapturedRgbCameraFrame(
-                width: _compactPreviewWidth,
-                height: _compactPreviewHeight,
-                rgbBytes: liveRgb,
-              ),
-              sampleEncodedBytes: previewOut.developed.previewBmpBytes,
-            )
-              ..fileNegativeOverride =
-                  FileNegative(path: dngFile.path, kind: NegativeKind.dng)
-              ..captureGate.complete();
+            final fileDriver =
+                DelayedHardwareCameraDriver(
+                    sampleRgbFrame: CapturedRgbCameraFrame(
+                      width: _compactPreviewWidth,
+                      height: _compactPreviewHeight,
+                      rgbBytes: liveRgb,
+                    ),
+                    sampleEncodedBytes: previewOut.developed.previewBmpBytes,
+                  )
+                  ..fileNegativeOverride = FileNegative(
+                    path: dngFile.path,
+                    kind: NegativeKind.dng,
+                  )
+                  ..captureGate.complete();
 
             final fileContainer = ProviderContainer(
               overrides: <Override>[
@@ -472,8 +483,9 @@ void main() {
               ],
             );
             try {
-              final ctrl =
-                  fileContainer.read(filmicStudioControllerProvider.notifier);
+              final ctrl = fileContainer.read(
+                filmicStudioControllerProvider.notifier,
+              );
               await ctrl.selectFeedSourceMode(
                 CameraFeedSourceMode.webOrDeviceCamera,
               );
@@ -525,13 +537,14 @@ void main() {
       () async {
         final container = createTestContainer();
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         var rebuilds = 0;
         final sub = container.listen(
           filmicStudioControllerProvider,
-          (_, __) => rebuilds += 1,
+          (_, _) => rebuilds += 1,
         );
         addTearDown(sub.close);
 
@@ -602,10 +615,7 @@ void main() {
 }
 
 class _GatedCaptureRollBlobs implements CaptureRollBlobs {
-  _GatedCaptureRollBlobs({
-    required this.inner,
-    required this.initialReadGate,
-  });
+  _GatedCaptureRollBlobs({required this.inner, required this.initialReadGate});
 
   final CaptureRollBlobs inner;
   final Future<void> initialReadGate;

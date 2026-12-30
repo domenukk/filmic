@@ -4,10 +4,7 @@ part of 'filmic_controller.dart';
 extension FilmicStudioControllerPhotoImportX on FilmicStudioController {
   /// Imports an external `.dng`, `.jpg`, `.png`, or `.bmp` file from disk into the Darkroom roll
   /// and develops it with the active [FilmRecipe] on [_captureWorker].
-  bool importExternalPhotoFile(
-    String filePath, {
-    bool openInFilmLab = false,
-  }) {
+  bool importExternalPhotoFile(String filePath, {bool openInFilmLab = false}) {
     final trimmed = filePath.trim();
     if (trimmed.isEmpty) {
       return false;
@@ -164,45 +161,45 @@ extension FilmicStudioControllerPhotoImportX on FilmicStudioController {
       unawaited(
         _captureWorker
             .developImportedPhoto(
-          bytes: bytes,
-          isRaw: isDng,
-          recipe: resolvedLook.recipe,
-          stockId: resolvedLook.stockPreset.id,
-          format: importFormat.toRust,
-          quality: current.photoCompressionQuality,
-        )
+              bytes: bytes,
+              isRaw: isDng,
+              recipe: resolvedLook.recipe,
+              stockId: resolvedLook.stockPreset.id,
+              format: importFormat.toRust,
+              quality: current.photoCompressionQuality,
+            )
             .then<void>(
-          (output) {
-            if (_session != null &&
-                !_isFrameCancelledOrTrashed(
-                  _peekProvisionalFrameId(allocatedNumber),
-                )) {
-              _commitImportedPhotoOutput(
-                output: output,
-                bytes: bytes,
-                fileName: fileName,
-                isDng: isDng,
-                stockPreset: resolvedLook.stockPreset,
-                importRecipe: resolvedLook.recipe,
-                sourceExif: sourceExif,
-                importInstant: importInstant,
-                photoFormat: importFormat,
-                preallocatedFrameNumber: allocatedNumber,
-                openInFilmLab: openInFilmLab,
-              );
-            }
-          },
-          onError: (Object err, StackTrace _) {
-            succeeded = false;
-            if (_session != null) {
-              _removeProvisionalCaptureOnErrorOrCancel(
-                _peekProvisionalFrameId(allocatedNumber),
-                frameNumber: allocatedNumber,
-              );
-              _reportIoError('importExternalPhotoBytes($fileName)', err);
-            }
-          },
-        ),
+              (output) {
+                if (_session != null &&
+                    !_isFrameCancelledOrTrashed(
+                      _peekProvisionalFrameId(allocatedNumber),
+                    )) {
+                  _commitImportedPhotoOutput(
+                    output: output,
+                    bytes: bytes,
+                    fileName: fileName,
+                    isDng: isDng,
+                    stockPreset: resolvedLook.stockPreset,
+                    importRecipe: resolvedLook.recipe,
+                    sourceExif: sourceExif,
+                    importInstant: importInstant,
+                    photoFormat: importFormat,
+                    preallocatedFrameNumber: allocatedNumber,
+                    openInFilmLab: openInFilmLab,
+                  );
+                }
+              },
+              onError: (Object err, StackTrace _) {
+                succeeded = false;
+                if (_session != null) {
+                  _removeProvisionalCaptureOnErrorOrCancel(
+                    _peekProvisionalFrameId(allocatedNumber),
+                    frameNumber: allocatedNumber,
+                  );
+                  _reportIoError('importExternalPhotoBytes($fileName)', err);
+                }
+              },
+            ),
       );
       return succeeded;
     } on Object catch (err) {
@@ -307,12 +304,14 @@ extension FilmicStudioControllerPhotoImportX on FilmicStudioController {
     required FilmicStudioState current,
     required ParsedPhotoExif sourceExif,
   }) {
-    final editingItem = current.filmLabGradesSelectedPhoto &&
+    final editingItem =
+        current.filmLabGradesSelectedPhoto &&
         _cameraRecipeBeforePhotoEdit != null;
     final baselineStockId = editingItem
         ? (_cameraStockBeforePhotoEdit ?? current.activeStockId)
         : current.activeStockId;
-    final baselinePreset = current.filmStockCatalog
+    final baselinePreset =
+        current.filmStockCatalog
             .where((p) => p.id == baselineStockId)
             .firstOrNull ??
         _bridge.presetForStock(baselineStockId);
@@ -320,7 +319,8 @@ extension FilmicStudioControllerPhotoImportX on FilmicStudioController {
       try {
         final embedded = _bridge.extractRecipeFromPhotoBytes(bytes);
         final embeddedStockId = embedded.filmStock ?? baselineStockId;
-        final embeddedPreset = current.filmStockCatalog
+        final embeddedPreset =
+            current.filmStockCatalog
                 .where((p) => p.id == embeddedStockId)
                 .firstOrNull ??
             _bridge.presetForStock(embeddedStockId);
@@ -334,8 +334,9 @@ extension FilmicStudioControllerPhotoImportX on FilmicStudioController {
         );
       }
     }
-    final baseCameraRecipe =
-        editingItem ? _cameraRecipeBeforePhotoEdit! : current.activeRecipe;
+    final baseCameraRecipe = editingItem
+        ? _cameraRecipeBeforePhotoEdit!
+        : current.activeRecipe;
     final hasEvOverride = editingItem
         ? _cameraHasManualEvOverrideBeforePhotoEdit
         : current.hasManualEvOverride;
@@ -348,8 +349,9 @@ extension FilmicStudioControllerPhotoImportX on FilmicStudioController {
         exposureCompensation: hasEvOverride
             ? stockDefault.exposureCompensation
             : baseCameraRecipe.exposureCompensation,
-        smartAwb:
-            hasWbOverride ? stockDefault.smartAwb : baseCameraRecipe.smartAwb,
+        smartAwb: hasWbOverride
+            ? stockDefault.smartAwb
+            : baseCameraRecipe.smartAwb,
         temperature: hasWbOverride
             ? stockDefault.temperature
             : baseCameraRecipe.temperature,
@@ -395,11 +397,13 @@ extension FilmicStudioControllerPhotoImportX on FilmicStudioController {
     }
     final exifMake = sourceExif.make;
     final exifModel = sourceExif.model;
-    final needsMake = (metadata.make.isEmpty ||
+    final needsMake =
+        (metadata.make.isEmpty ||
             metadata.make == 'Generic' ||
             metadata.make == 'Filmic') &&
         exifMake != null;
-    final needsModel = (metadata.model.isEmpty ||
+    final needsModel =
+        (metadata.model.isEmpty ||
             metadata.model == 'Linear / ProRAW DNG' ||
             metadata.model == 'Filmic DNG') &&
         exifModel != null;
@@ -432,8 +436,10 @@ extension FilmicStudioControllerPhotoImportX on FilmicStudioController {
     required bool openInFilmLab,
   }) {
     final developed = output.developed;
-    final mergedRawMeta =
-        _mergeImportedRawMetadata(output.metadata, sourceExif);
+    final mergedRawMeta = _mergeImportedRawMetadata(
+      output.metadata,
+      sourceExif,
+    );
     final importedCaption = CapturedFrameRecord.normalizeUserCaption(
       _bridge.extractPhotoUserCaption(bytes),
     );
@@ -462,8 +468,9 @@ extension FilmicStudioControllerPhotoImportX on FilmicStudioController {
       summary:
           'Imported & developed $fileName (${developed.width}x${developed.height}) in ${developed.processingTimeMs.toStringAsFixed(1)} ms',
     );
-    final createdRecord =
-        _currentState.capturedRoll.where((r) => r.id == expectedId).firstOrNull;
+    final createdRecord = _currentState.capturedRoll
+        .where((r) => r.id == expectedId)
+        .firstOrNull;
     final frameId = createdRecord?.id;
     if (createdRecord != null && importedCaption != null) {
       final captionedRecord = createdRecord.copyWith(
@@ -472,8 +479,9 @@ extension FilmicStudioControllerPhotoImportX on FilmicStudioController {
       _clearFramedPreviewCache();
       _replaceRollRecordIfPresent(captionedRecord);
       persistFuture = persistFuture.then<void>((_) async {
-        final updatedSizes =
-            await _rollStore.updateFrameEditableMetadata(captionedRecord);
+        final updatedSizes = await _rollStore.updateFrameEditableMetadata(
+          captionedRecord,
+        );
         if (_session != null && updatedSizes != null) {
           _applyRestampedSizesToRollRecord(captionedRecord.id, updatedSizes);
         }
@@ -664,8 +672,9 @@ extension FilmicStudioControllerPhotoImportX on FilmicStudioController {
       stockId: current.activeStockId,
       pushPullStop: current.activePushPullStop,
       recipeSnapshot: _bridge.sanitize(current.effectiveLiveOrCaptureRecipe),
-      recordedFrameBmps:
-          poster.isNotEmpty ? <Uint8List>[poster] : const <Uint8List>[],
+      recordedFrameBmps: poster.isNotEmpty
+          ? <Uint8List>[poster]
+          : const <Uint8List>[],
       exportBasename: exportBasename,
       pendingLibraryAutoSave: false,
       hasUnsavedEdits: true,
@@ -687,8 +696,9 @@ extension FilmicStudioControllerPhotoImportX on FilmicStudioController {
   /// Prompts the system file picker to select a RAW, image, or video
   /// (`.mp4`/`.mov`/`.m4v`) and imports it directly into the Darkroom roll.
   Future<bool> pickAndImportExternalPhoto({bool openInFilmLab = false}) async {
-    final result =
-        await const PhotoImportService().pickMediaResult(recipeIo: _recipeIo);
+    final result = await const PhotoImportService().pickMediaResult(
+      recipeIo: _recipeIo,
+    );
     if (_session == null) {
       return false;
     }

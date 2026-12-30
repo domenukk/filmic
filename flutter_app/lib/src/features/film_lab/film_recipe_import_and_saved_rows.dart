@@ -78,8 +78,9 @@ class _FilmRecipeImportShelfState extends ConsumerState<FilmRecipeImportShelf> {
         widget.onImported();
         return;
       }
-      final applied =
-          await controller.saveAndApplyCustomCubeLutFromFile(trimmed);
+      final applied = await controller.saveAndApplyCustomCubeLutFromFile(
+        trimmed,
+      );
       if (mounted && applied != null) {
         widget.onImported();
       }

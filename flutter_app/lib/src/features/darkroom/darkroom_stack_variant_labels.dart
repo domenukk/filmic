@@ -31,11 +31,7 @@ const int _duplicateDisplayOffset = 1;
 const int _minCollisionBucketSize = 2;
 
 /// Base media identity of a stacked Darkroom version before disambiguation.
-enum DarkroomStackBaseKind {
-  filmStock,
-  rawOnly,
-  logOnly,
-}
+enum DarkroomStackBaseKind { filmStock, rawOnly, logOnly }
 
 /// Typed variant descriptor shared across stacked photo and video switchers.
 typedef DarkroomStackVariantEntry = ({
@@ -64,24 +60,22 @@ int countActiveDevelopingCaptures(FilmicStudioState studioState) {
 /// Builds disambiguated [DarkroomStackVariantEntry] records for a [PhotoRollItem].
 List<DarkroomStackVariantEntry> buildPhotoStackVariantEntries(
   PhotoRollItem item,
-) =>
-    buildDarkroomStackVariantEntries(<DarkroomStackVariantSpec>[
-      for (final render in item.stackRenders)
-        DarkroomStackVariantSpec.fromPhotoRender(render),
-    ]);
+) => buildDarkroomStackVariantEntries(<DarkroomStackVariantSpec>[
+  for (final render in item.stackRenders)
+    DarkroomStackVariantSpec.fromPhotoRender(render),
+]);
 
 /// Builds disambiguated [DarkroomStackVariantEntry] records for a [VideoRollItem].
 List<DarkroomStackVariantEntry> buildVideoStackVariantEntries(
   VideoRollItem clip, {
   required List<FilmStockPreset> filmStockCatalog,
-}) =>
-    buildDarkroomStackVariantEntries(<DarkroomStackVariantSpec>[
-      for (final version in clip.stackRenders)
-        DarkroomStackVariantSpec.fromVideoRender(
-          version,
-          filmStockCatalog: filmStockCatalog,
-        ),
-    ]);
+}) => buildDarkroomStackVariantEntries(<DarkroomStackVariantSpec>[
+  for (final version in clip.stackRenders)
+    DarkroomStackVariantSpec.fromVideoRender(
+      version,
+      filmStockCatalog: filmStockCatalog,
+    ),
+]);
 
 /// Pairs each [DarkroomStackVariantSpec] with its unique resolved display label.
 List<DarkroomStackVariantEntry> buildDarkroomStackVariantEntries(
@@ -157,15 +151,16 @@ final class DarkroomStackVariantSpec {
     double? customLutMixStrength,
     this.mediaDetails = const DarkroomPhotoVariantDetails(),
     this.isDeveloping = false,
-  })  : savedCubeLutId =
-            CapturedFrameRecord.normalizeUserCaption(savedCubeLutId),
-        customLutMixStrength =
-            customLutMixStrength != null && customLutMixStrength.isFinite
-                ? customLutMixStrength.clamp(
-                    ProStudioPreferences.minCustomLutMixStrength,
-                    ProStudioPreferences.maxCustomLutMixStrength,
-                  )
-                : null;
+  }) : savedCubeLutId = CapturedFrameRecord.normalizeUserCaption(
+         savedCubeLutId,
+       ),
+       customLutMixStrength =
+           customLutMixStrength != null && customLutMixStrength.isFinite
+           ? customLutMixStrength.clamp(
+               ProStudioPreferences.minCustomLutMixStrength,
+               ProStudioPreferences.maxCustomLutMixStrength,
+             )
+           : null;
 
   factory DarkroomStackVariantSpec.fromPhotoRender(CapturedFrameRecord record) {
     return DarkroomStackVariantSpec(
@@ -193,17 +188,18 @@ final class DarkroomStackVariantSpec {
     VideoRollItem clip, {
     required List<FilmStockPreset> filmStockCatalog,
   }) {
-    final matchedPreset =
-        filmStockCatalog.where((p) => p.id == clip.stockId).firstOrNull;
+    final matchedPreset = filmStockCatalog
+        .where((p) => p.id == clip.stockId)
+        .firstOrNull;
     final reframe = clip.reframe;
     final hasPanOffset =
         reframe.panX.abs() > VideoFrameReframe.panCompareEpsilon ||
-            reframe.panY.abs() > VideoFrameReframe.panCompareEpsilon ||
-            clip.gradeKeyframes.any(
-              (k) =>
-                  k.reframe.panX.abs() > VideoFrameReframe.panCompareEpsilon ||
-                  k.reframe.panY.abs() > VideoFrameReframe.panCompareEpsilon,
-            );
+        reframe.panY.abs() > VideoFrameReframe.panCompareEpsilon ||
+        clip.gradeKeyframes.any(
+          (k) =>
+              k.reframe.panX.abs() > VideoFrameReframe.panCompareEpsilon ||
+              k.reframe.panY.abs() > VideoFrameReframe.panCompareEpsilon,
+        );
     return DarkroomStackVariantSpec(
       id: clip.id,
       stockId: clip.stockId,
@@ -246,12 +242,12 @@ final class DarkroomStackVariantSpec {
 
   /// Canonical base label (`RAW`, `Log`, or film simulation name).
   String get baseName => switch (baseKind) {
-        DarkroomStackBaseKind.rawOnly =>
-          FilmicDarkroomStrings.darkroomStackRawVariantLabel,
-        DarkroomStackBaseKind.logOnly =>
-          FilmicDarkroomStrings.darkroomStackLogVariantLabel,
-        DarkroomStackBaseKind.filmStock => stockName,
-      };
+    DarkroomStackBaseKind.rawOnly =>
+      FilmicDarkroomStrings.darkroomStackRawVariantLabel,
+    DarkroomStackBaseKind.logOnly =>
+      FilmicDarkroomStrings.darkroomStackLogVariantLabel,
+    DarkroomStackBaseKind.filmStock => stockName,
+  };
 }
 
 /// Structural parameter equivalence across look, chemistry, LUT, framing, and
@@ -273,9 +269,11 @@ bool isEquivalentLookAndMedia(
       a.savedCubeLutId != b.savedCubeLutId) {
     return false;
   }
-  final mixA = a.customLutMixStrength ??
+  final mixA =
+      a.customLutMixStrength ??
       ProStudioPreferences.defaultCustomLutMixStrength;
-  final mixB = b.customLutMixStrength ??
+  final mixB =
+      b.customLutMixStrength ??
       ProStudioPreferences.defaultCustomLutMixStrength;
   if (_differs(mixA, mixB)) {
     return false;
@@ -405,10 +403,12 @@ void _resolveSameBaseNameGroup({
     }
     final repLabel = repLabels[repIdx]!;
     final cloneOrd = cloneOrdinalByIndex[idx]!;
-    final copyBase = '$repLabel${StringConstants.readoutSeparator}'
+    final copyBase =
+        '$repLabel${StringConstants.readoutSeparator}'
         '${FilmicDarkroomStrings.darkroomStackCopySuffix}';
-    rawResolved[idx] =
-        cloneOrd == _firstDuplicateSeenCount ? copyBase : '$copyBase $cloneOrd';
+    rawResolved[idx] = cloneOrd == _firstDuplicateSeenCount
+        ? copyBase
+        : '$copyBase $cloneOrd';
   }
 }
 
@@ -449,8 +449,9 @@ void _assignDistinctLookLabels({
       for (final cue in raw)
         if (!universalCues.contains(cue)) cue,
     ];
-    effectiveCuesByRep[repIdx] =
-        stripped.isNotEmpty ? stripped : <String>[raw.last];
+    effectiveCuesByRep[repIdx] = stripped.isNotEmpty
+        ? stripped
+        : <String>[raw.last];
   }
 
   final depthByRep = <int, int>{
@@ -525,7 +526,8 @@ String _formatDisambiguatedCandidate({
         : '$baseName${StringConstants.readoutSeparator}$cue';
   }
   if (cue == null) {
-    final copyBase = '$baseName${StringConstants.readoutSeparator}'
+    final copyBase =
+        '$baseName${StringConstants.readoutSeparator}'
         '${FilmicDarkroomStrings.darkroomStackCopySuffix}';
     return seenCount == _firstDuplicateSeenCount
         ? copyBase
@@ -594,7 +596,7 @@ List<String> _collectDistinguishingCues(
   final yawDelta = unpushed.keystoneYaw - (baseline?.keystoneYaw ?? 0.0);
   final tiltNamed =
       (pitchDelta.isFinite && pitchDelta.abs() >= _keystoneCueThreshold) ||
-          (yawDelta.isFinite && yawDelta.abs() >= _keystoneCueThreshold);
+      (yawDelta.isFinite && yawDelta.abs() >= _keystoneCueThreshold);
   if (tiltNamed) {
     cues.add(FilmicFilmLabStrings.videoTiltVariantCue);
   }
@@ -640,7 +642,7 @@ void _appendVideoTimelineCues(
     cues.add(
       video.cropZoom > _videoReframeZoomLabelThreshold
           ? '${video.cropZoom.toStringAsFixed(_singleFractionDigit)}'
-              '${StringConstants.hslMultiplierSuffix}'
+                '${StringConstants.hslMultiplierSuffix}'
           : FilmicDarkroomStrings.darkroomStackPanCue,
     );
   }
@@ -690,51 +692,49 @@ String _formatVideoSpeedCue(double rawSpeed) {
 }
 
 String _monoFilterCueLabel(MonoContrastFilter filter) => switch (filter) {
-      MonoContrastFilter.none => MonoContrastGlassFilter.none.label,
-      MonoContrastFilter.yellow => MonoContrastGlassFilter.yellow.label,
-      MonoContrastFilter.orange => MonoContrastGlassFilter.orange.label,
-      MonoContrastFilter.red => MonoContrastGlassFilter.red.label,
-      MonoContrastFilter.green => MonoContrastGlassFilter.green.label,
-    };
+  MonoContrastFilter.none => MonoContrastGlassFilter.none.label,
+  MonoContrastFilter.yellow => MonoContrastGlassFilter.yellow.label,
+  MonoContrastFilter.orange => MonoContrastGlassFilter.orange.label,
+  MonoContrastFilter.red => MonoContrastGlassFilter.red.label,
+  MonoContrastFilter.green => MonoContrastGlassFilter.green.label,
+};
 
 bool _areMediaDetailsEquivalent(
   DarkroomVariantMediaDetails a,
   DarkroomVariantMediaDetails b,
-) =>
-    switch ((a, b)) {
-      (
-        final DarkroomPhotoVariantDetails pa,
-        final DarkroomPhotoVariantDetails pb
-      ) =>
-        _areFrameConfigsEquivalent(
-              pa.frameConfigOverride,
-              pb.frameConfigOverride,
-            ) &&
-            (pa.cropFactor - pb.cropFactor).abs() <= _photoCropCompareEpsilon &&
-            pa.showFullNegative == pb.showFullNegative,
-      (
-        final DarkroomVideoVariantDetails va,
-        final DarkroomVideoVariantDetails vb
-      ) =>
-        va.hasTrim == vb.hasTrim &&
-            (!va.hasTrim ||
-                ((va.trimStartMs ?? 0) == (vb.trimStartMs ?? 0) &&
-                    va.trimEndMs == vb.trimEndMs)) &&
-            (VideoPlaybackSpeedPreset.sanitize(va.playbackSpeed) -
-                        VideoPlaybackSpeedPreset.sanitize(vb.playbackSpeed))
-                    .abs() <=
-                VideoPlaybackSpeedPreset.identityEpsilon &&
-            va.hasCustomReframe == vb.hasCustomReframe &&
-            (va.cropZoom - vb.cropZoom).abs() <=
-                VideoFrameReframe.identityZoomEpsilon &&
-            (va.panX - vb.panX).abs() <= VideoFrameReframe.panCompareEpsilon &&
-            (va.panY - vb.panY).abs() <= VideoFrameReframe.panCompareEpsilon &&
-            va.effectiveHasKeyframes == vb.effectiveHasKeyframes &&
-            _areKeyframesEquivalent(va.gradeKeyframes, vb.gradeKeyframes),
-      (DarkroomPhotoVariantDetails(), DarkroomVideoVariantDetails()) ||
-      (DarkroomVideoVariantDetails(), DarkroomPhotoVariantDetails()) =>
-        false,
-    };
+) => switch ((a, b)) {
+  (
+    final DarkroomPhotoVariantDetails pa,
+    final DarkroomPhotoVariantDetails pb,
+  ) =>
+    _areFrameConfigsEquivalent(
+          pa.frameConfigOverride,
+          pb.frameConfigOverride,
+        ) &&
+        (pa.cropFactor - pb.cropFactor).abs() <= _photoCropCompareEpsilon &&
+        pa.showFullNegative == pb.showFullNegative,
+  (
+    final DarkroomVideoVariantDetails va,
+    final DarkroomVideoVariantDetails vb,
+  ) =>
+    va.hasTrim == vb.hasTrim &&
+        (!va.hasTrim ||
+            ((va.trimStartMs ?? 0) == (vb.trimStartMs ?? 0) &&
+                va.trimEndMs == vb.trimEndMs)) &&
+        (VideoPlaybackSpeedPreset.sanitize(va.playbackSpeed) -
+                    VideoPlaybackSpeedPreset.sanitize(vb.playbackSpeed))
+                .abs() <=
+            VideoPlaybackSpeedPreset.identityEpsilon &&
+        va.hasCustomReframe == vb.hasCustomReframe &&
+        (va.cropZoom - vb.cropZoom).abs() <=
+            VideoFrameReframe.identityZoomEpsilon &&
+        (va.panX - vb.panX).abs() <= VideoFrameReframe.panCompareEpsilon &&
+        (va.panY - vb.panY).abs() <= VideoFrameReframe.panCompareEpsilon &&
+        va.effectiveHasKeyframes == vb.effectiveHasKeyframes &&
+        _areKeyframesEquivalent(va.gradeKeyframes, vb.gradeKeyframes),
+  (DarkroomPhotoVariantDetails(), DarkroomVideoVariantDetails()) ||
+  (DarkroomVideoVariantDetails(), DarkroomPhotoVariantDetails()) => false,
+};
 
 bool _areFrameConfigsEquivalent(PhotoFrameConfig? a, PhotoFrameConfig? b) {
   final enabledA = a != null && a.isEnabled;
@@ -822,7 +822,8 @@ bool _hasSplitToneEdit(FilmRecipe u, FilmRecipe b) {
       _differs(u.splitHighlightSaturation, b.splitHighlightSaturation)) {
     return true;
   }
-  final hasActiveSplit = u.splitShadowSaturation > _recipeEditEpsilon ||
+  final hasActiveSplit =
+      u.splitShadowSaturation > _recipeEditEpsilon ||
       u.splitHighlightSaturation > _recipeEditEpsilon;
   if (!hasActiveSplit) {
     return false;
@@ -844,7 +845,7 @@ bool _hasTonerEdit(
   }
   final hasCustomTonerIntensity =
       _differs(u.tonerIntensity, b.tonerIntensity) &&
-          _differs(u.tonerIntensity, AppConstants.defaultTonerIntensity);
+      _differs(u.tonerIntensity, AppConstants.defaultTonerIntensity);
   return hasCustomTonerIntensity || _differs(u.tonerBalance, b.tonerBalance);
 }
 

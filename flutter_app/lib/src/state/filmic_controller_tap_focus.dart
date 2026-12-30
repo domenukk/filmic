@@ -4,10 +4,8 @@ part of 'filmic_controller.dart';
 /// switches, live AF convergence sync, and gyro/gravity pan auto-release on
 /// [FilmicStudioController].
 extension FilmicStudioControllerTapFocusX on FilmicStudioController {
-  Offset _clampNormalizedOffset(Offset point) => Offset(
-        point.dx.clamp(0.0, 1.0),
-        point.dy.clamp(0.0, 1.0),
-      );
+  Offset _clampNormalizedOffset(Offset point) =>
+      Offset(point.dx.clamp(0.0, 1.0), point.dy.clamp(0.0, 1.0));
 
   void _clearAfLockTrackingState() {
     _afTapContinuousTransitionTimer?.cancel();
@@ -53,7 +51,7 @@ extension FilmicStudioControllerTapFocusX on FilmicStudioController {
         }
         final activeRegion =
             _currentState.focusExposureHud.lastMappedSensorRegion ??
-                fallbackRegion;
+            fallbackRegion;
         unawaited(
           _cameraService.setFocusMeteringPoint(
             normX: activeRegion.normX,
@@ -84,7 +82,8 @@ extension FilmicStudioControllerTapFocusX on FilmicStudioController {
     _afTapContinuousTransitionTimer?.cancel();
     _afTapContinuousTransitionTimer = Timer(
       const Duration(
-          milliseconds: LayoutConstants.lensCropTransitionDurationMs),
+        milliseconds: LayoutConstants.lensCropTransitionDurationMs,
+      ),
       () async {
         _afTapContinuousTransitionTimer = null;
         if (_session == null ||
@@ -150,11 +149,13 @@ extension FilmicStudioControllerTapFocusX on FilmicStudioController {
                 reticleNorm) {
           return;
         }
-        final isCalibrationBench = _currentState.feedSourceMode ==
+        final isCalibrationBench =
+            _currentState.feedSourceMode ==
             CameraFeedSourceMode.calibrationBench;
         final hasLiveStreamingHardware =
             !isCalibrationBench && _cameraService.isLiveCameraStreaming;
-        final focusConverged = (!hasLiveStreamingHardware || converged) &&
+        final focusConverged =
+            (!hasLiveStreamingHardware || converged) &&
             !_currentState.focusExposureHud.hardwareAfState.isFailedOrUnfocused;
         if (focusConverged) {
           _afLockedAt = _clockNow();
@@ -162,8 +163,8 @@ extension FilmicStudioControllerTapFocusX on FilmicStudioController {
           _afLockedDistanceM = _currentState.focusDistanceM;
           _afLockedPeakSharpness =
               _lastSharpness >= LayoutConstants.afMinTrackableSharpness
-                  ? _lastSharpness
-                  : null;
+              ? _lastSharpness
+              : null;
           _setState(
             _currentState.copyWith(
               focusExposureHud: _currentState.focusExposureHud.copyWith(
@@ -246,10 +247,7 @@ extension FilmicStudioControllerTapFocusX on FilmicStudioController {
             hardwareAfState: hwState,
           );
         }
-        return nextHud.copyWith(
-          afFailed: false,
-          hardwareAfState: hwState,
-        );
+        return nextHud.copyWith(afFailed: false, hardwareAfState: hwState);
       }
     }
 
@@ -263,8 +261,8 @@ extension FilmicStudioControllerTapFocusX on FilmicStudioController {
       if (lockedM != null && lockedM > 0.0) {
         final deltaM = (nextFocusDistanceM - lockedM).abs();
         final relShift = deltaM / lockedM;
-        final shiftedFromLock = deltaM >=
-                LayoutConstants.afLockDefocusMinDeltaM &&
+        final shiftedFromLock =
+            deltaM >= LayoutConstants.afLockDefocusMinDeltaM &&
             relShift >= LayoutConstants.afLockDefocusDistanceRelativeThreshold;
         if (shiftedFromLock) {
           if (focusChangedMeaningfully) {
@@ -290,9 +288,9 @@ extension FilmicStudioControllerTapFocusX on FilmicStudioController {
     final reticle = nextHud.focusReticleNormalized!;
     final reticleInCentralSharpnessPatch =
         reticle.dx >= centralSharpnessPatchMinNorm &&
-            reticle.dx <= centralSharpnessPatchMaxNorm &&
-            reticle.dy >= centralSharpnessPatchMinNorm &&
-            reticle.dy <= centralSharpnessPatchMaxNorm;
+        reticle.dx <= centralSharpnessPatchMaxNorm &&
+        reticle.dy >= centralSharpnessPatchMinNorm &&
+        reticle.dy <= centralSharpnessPatchMaxNorm;
     if (_lastSharpness > 0.0 && reticleInCentralSharpnessPatch) {
       final peak = _afLockedPeakSharpness;
       if (peak != null && peak >= LayoutConstants.afMinTrackableSharpness) {
@@ -357,7 +355,8 @@ extension FilmicStudioControllerTapFocusX on FilmicStudioController {
         magB < LayoutConstants.accelMinMagnitudeG) {
       return;
     }
-    final dot = (filtered.x * lockedGravity.x +
+    final dot =
+        (filtered.x * lockedGravity.x +
             filtered.y * lockedGravity.y +
             filtered.z * lockedGravity.z) /
         (magA * magB);
@@ -392,10 +391,7 @@ extension FilmicStudioControllerTapFocusX on FilmicStudioController {
     }
     final clampedOffset = _clampNormalizedOffset(normalizedPoint);
     if (!_currentState.canTapFocusOrMeter) {
-      _tapSoftwareSpotMeterAt(
-        clampedOffset: clampedOffset,
-        tapEpoch: tapEpoch,
-      );
+      _tapSoftwareSpotMeterAt(clampedOffset: clampedOffset, tapEpoch: tapEpoch);
       return;
     }
     final wasAeAfLocked = _currentState.focusExposureHud.aeAfLocked;
@@ -449,7 +445,8 @@ extension FilmicStudioControllerTapFocusX on FilmicStudioController {
           _currentState.focusExposureHud.focusReticleNormalized ==
               clampedOffset) {
         unawaited(
-            FilmicHapticService.instance.trigger(HapticPattern.dialDetent));
+          FilmicHapticService.instance.trigger(HapticPattern.dialDetent),
+        );
       }
       return;
     }
@@ -459,17 +456,19 @@ extension FilmicStudioControllerTapFocusX on FilmicStudioController {
     final focusScale = isCalibrationBench
         ? FocusScaleMode.metric
         : FocusScaleMode.fromCalibration(caps.focusDistanceCalibration);
-    final benchCrop = (_currentState.activeLensRoute?.cropFactor ??
-            LayoutConstants.unscaledCropFactor)
-        .clamp(
-      LayoutConstants.unscaledCropFactor,
-      maxMeteringCropFactorClamp,
-    );
+    final benchCrop =
+        (_currentState.activeLensRoute?.cropFactor ??
+                LayoutConstants.unscaledCropFactor)
+            .clamp(
+              LayoutConstants.unscaledCropFactor,
+              maxMeteringCropFactorClamp,
+            );
     final isFront = caps.lensFacing == CameraLensFacing.front;
     final unmirroredDx =
         FilmicStudioControllerAfAndManualExposureX._mirrorXForFrontRgb(
-            clampedOffset.dx,
-            isFront: isFront);
+          clampedOffset.dx,
+          isFront: isFront,
+        );
     final benchScenePoint = Offset(
       (LayoutConstants.verticalCenterRatio +
               (unmirroredDx - LayoutConstants.verticalCenterRatio) / benchCrop)
@@ -485,8 +484,8 @@ extension FilmicStudioControllerTapFocusX on FilmicStudioController {
     final nextFocusDistanceM = isCalibrationBench
         ? _sampleSyntheticSceneDepthMeters(benchScenePoint)
         : (hasLiveHardwareDiopters
-            ? _currentState.focusDistanceM
-            : _estimateLiveAnchorFocusDistanceMeters(clampedOffset));
+              ? _currentState.focusDistanceM
+              : _estimateLiveAnchorFocusDistanceMeters(clampedOffset));
     final knownHalDistanceM = (isCalibrationBench || hasLiveHardwareDiopters)
         ? nextFocusDistanceM
         : null;
@@ -556,7 +555,8 @@ extension FilmicStudioControllerTapFocusX on FilmicStudioController {
       sensorBottom: region.bottom,
     );
     if (!_captureWorker.runsSynchronouslyInTests) {
-      final remainingScanMs = LayoutConstants.afMinimumVisibleScanDurationMs -
+      final remainingScanMs =
+          LayoutConstants.afMinimumVisibleScanDurationMs -
           scanWatch.elapsedMilliseconds;
       if (remainingScanMs > 0) {
         await Future<void>.delayed(Duration(milliseconds: remainingScanMs));
@@ -568,7 +568,8 @@ extension FilmicStudioControllerTapFocusX on FilmicStudioController {
         _currentState.isAutoFocus) {
       final hasLiveStreamingHardware =
           !isCalibrationBench && _cameraService.isLiveCameraStreaming;
-      final focusConverged = (!hasLiveStreamingHardware || converged) &&
+      final focusConverged =
+          (!hasLiveStreamingHardware || converged) &&
           !_currentState.focusExposureHud.hardwareAfState.isFailedOrUnfocused;
       if (focusConverged) {
         unawaited(FilmicHapticService.instance.trigger(HapticPattern.afLock));
@@ -577,8 +578,8 @@ extension FilmicStudioControllerTapFocusX on FilmicStudioController {
         _afLockedDistanceM = _currentState.focusDistanceM;
         _afLockedPeakSharpness =
             _lastSharpness >= LayoutConstants.afMinTrackableSharpness
-                ? _lastSharpness
-                : null;
+            ? _lastSharpness
+            : null;
         _setState(
           _currentState.copyWith(
             focusExposureHud: _currentState.focusExposureHud.copyWith(

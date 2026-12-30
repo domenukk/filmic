@@ -50,10 +50,12 @@ extension FilmicStudioControllerEditSessionX on FilmicStudioController {
       customLut: itemLut,
     );
     final base = _currentState.copyWith(
-      filmLabGradesSelectedPhoto:
-          enterFilmLab ? true : _currentState.filmLabGradesSelectedPhoto,
-      holdingOriginalCompare:
-          enterFilmLab ? false : _currentState.holdingOriginalCompare,
+      filmLabGradesSelectedPhoto: enterFilmLab
+          ? true
+          : _currentState.filmLabGradesSelectedPhoto,
+      holdingOriginalCompare: enterFilmLab
+          ? false
+          : _currentState.holdingOriginalCompare,
       splitCompareBaseline: enterFilmLab
           ? SplitCompareBaseline.ungradedSource
           : _currentState.splitCompareBaseline,
@@ -65,13 +67,15 @@ extension FilmicStudioControllerEditSessionX on FilmicStudioController {
       proStudioPrefs: _currentState.proStudioPrefs.copyWith(
         customLutMixStrength: itemLut.mixStrength,
       ),
-      editHistory: (!enterFilmLab &&
+      editHistory:
+          (!enterFilmLab &&
               !resetHistory &&
               _currentState.editHistory.entries.isNotEmpty)
           ? _currentState.editHistory.withIndex(0)
           : seededHistory,
-      activeWorkspace:
-          enterFilmLab ? WorkspaceTab.filmLab : _currentState.activeWorkspace,
+      activeWorkspace: enterFilmLab
+          ? WorkspaceTab.filmLab
+          : _currentState.activeWorkspace,
       activeFilmLabSection: nextSection ?? _currentState.activeFilmLabSection,
     );
     _setState(
@@ -104,8 +108,8 @@ extension FilmicStudioControllerEditSessionX on FilmicStudioController {
   /// Active live-camera [FilmRecipe] stashed while editing a selected photo/video in Film Lab.
   FilmRecipe? get stashedCameraLookRecipe =>
       _currentState.filmLabGradesSelectedPhoto
-          ? _cameraRecipeBeforePhotoEdit
-          : null;
+      ? _cameraRecipeBeforePhotoEdit
+      : null;
 
   /// Pre-edit preview bitmap for [captureId] captured when the Film Lab session opened.
   Uint8List? entryEditCompareBytesForPhoto(String captureId) {
@@ -211,17 +215,17 @@ extension FilmicStudioControllerEditSessionX on FilmicStudioController {
     final videoClip = selectedVideo == null
         ? null
         : (_currentState.capturedVideoClips
-                .where((c) => c.id == selectedVideo.id)
-                .firstOrNull ??
-            (selectedVideo.isStacked
-                ? selectedVideo.copyWith()
-                : selectedVideo));
+                  .where((c) => c.id == selectedVideo.id)
+                  .firstOrNull ??
+              (selectedVideo.isStacked
+                  ? selectedVideo.copyWith()
+                  : selectedVideo));
     final selected = videoClip == null ? _currentState.selectedCapture : null;
     final capture = videoClip != null
         ? null
         : ((selected != null && !selected.isDeveloping)
-            ? selected
-            : _currentState.capturedRoll.firstOrNull);
+              ? selected
+              : _currentState.capturedRoll.firstOrNull);
     if (capture == null && videoClip == null) {
       return;
     }
@@ -261,8 +265,8 @@ extension FilmicStudioControllerEditSessionX on FilmicStudioController {
     }
     final nextSection =
         _currentState.activeFilmLabSection == FilmLabSection.filmStocks
-            ? FilmLabSection.toneCurves
-            : _currentState.activeFilmLabSection;
+        ? FilmLabSection.toneCurves
+        : _currentState.activeFilmLabSection;
     if (capture != null) {
       if (_activeDngPreviewSessionCaptureId != null &&
           _activeDngPreviewSessionCaptureId != capture.id) {
@@ -276,25 +280,26 @@ extension FilmicStudioControllerEditSessionX on FilmicStudioController {
       }
       _activeDngUngradedFramingSignature =
           capture.developed.hasInMemoryUngradedPreview
-              ? _previewFramingSignature(
-                  capture.id,
-                  capture.showFullNegative
-                      ? capture.recipeSnapshot.copyWith(
-                          framingMask: FramingAspectRatio.openGate.toRust(),
-                        )
-                      : capture.recipeSnapshot,
-                  capture.showFullNegative
-                      ? LayoutConstants.unscaledCropFactor
-                      : capture.cropFactor,
-                )
-              : null;
+          ? _previewFramingSignature(
+              capture.id,
+              capture.showFullNegative
+                  ? capture.recipeSnapshot.copyWith(
+                      framingMask: FramingAspectRatio.openGate.toRust(),
+                    )
+                  : capture.recipeSnapshot,
+              capture.showFullNegative
+                  ? LayoutConstants.unscaledCropFactor
+                  : capture.cropFactor,
+            )
+          : null;
       final captureLut = _activateItemCustomLutForEdit(
         savedCubeLutId: capture.savedCubeLutId,
         customLutMixStrength: capture.customLutMixStrength,
         context: 'openPhotoInFilmLab',
       );
-      final cleanCaptureRecipe =
-          _sanitizeStillPhotoRecipe(capture.recipeSnapshot);
+      final cleanCaptureRecipe = _sanitizeStillPhotoRecipe(
+        capture.recipeSnapshot,
+      );
       _commitItemLookToEditor(
         recipe: cleanCaptureRecipe,
         stockId: capture.stockPreset.id,
@@ -451,16 +456,16 @@ extension FilmicStudioControllerEditSessionX on FilmicStudioController {
     final originalClip = _videoClipBeforeEdit;
     final currentPhoto = original != null
         ? _currentState.capturedRoll
-            .where((r) => r.id == original.id)
-            .firstOrNull
+              .where((r) => r.id == original.id)
+              .firstOrNull
         : null;
     final currentClip = originalClip != null
         ? _currentState.capturedVideoClips
-            .where((c) => c.id == originalClip.id)
-            .firstOrNull
+              .where((c) => c.id == originalClip.id)
+              .firstOrNull
         : null;
-    final cleanActiveRecipe =
-        _currentState.activeRecipe.withoutRangeIsolationPreview();
+    final cleanActiveRecipe = _currentState.activeRecipe
+        .withoutRangeIsolationPreview();
     final editedRecipe = original != null
         ? _sanitizeStillPhotoRecipe(cleanActiveRecipe)
         : cleanActiveRecipe;
@@ -474,39 +479,42 @@ extension FilmicStudioControllerEditSessionX on FilmicStudioController {
     final lutChanged = _hasCustomLutChanged(baselineLut, editedLut);
     final changed = original != null
         ? (original.isRawOnly ||
-            lutChanged ||
-            editedStock.id != original.stockPreset.id ||
-            editedPushPull != original.pushPullStop ||
-            (currentPhoto != null &&
-                ((currentPhoto.cropFactor - original.cropFactor).abs() >
-                        LayoutConstants.fineFloatComparisonEpsilon ||
-                    currentPhoto.showFullNegative !=
-                        original.showFullNegative)) ||
-            !areFilmRecipesValueEqual(
-              editedRecipe,
-              _sanitizeStillPhotoRecipe(original.recipeSnapshot),
-            ))
+              lutChanged ||
+              editedStock.id != original.stockPreset.id ||
+              editedPushPull != original.pushPullStop ||
+              (currentPhoto != null &&
+                  ((currentPhoto.cropFactor - original.cropFactor).abs() >
+                          LayoutConstants.fineFloatComparisonEpsilon ||
+                      currentPhoto.showFullNegative !=
+                          original.showFullNegative)) ||
+              !areFilmRecipesValueEqual(
+                editedRecipe,
+                _sanitizeStillPhotoRecipe(original.recipeSnapshot),
+              ))
         : (originalClip == null ||
-            originalClip.isLogOnly ||
-            lutChanged ||
-            editedStock.id != originalClip.stockId ||
-            editedPushPull != originalClip.pushPullStop ||
-            (currentClip != null &&
-                (currentClip.selectedPreviewFrameIndex !=
-                        originalClip.selectedPreviewFrameIndex ||
-                    currentClip.trimStartMs != originalClip.trimStartMs ||
-                    currentClip.trimEndMs != originalClip.trimEndMs ||
-                    (currentClip.playbackSpeed - originalClip.playbackSpeed)
-                            .abs() >
-                        VideoPlaybackSpeedPreset.identityEpsilon ||
-                    !currentClip.reframe
-                        .approximatelyEquals(originalClip.reframe) ||
-                    !_areVideoGradeKeyframesEqual(
-                      currentClip.gradeKeyframes,
-                      originalClip.gradeKeyframes,
-                    ))) ||
-            !areFilmRecipesValueEqual(
-                editedRecipe, originalClip.recipeSnapshot));
+              originalClip.isLogOnly ||
+              lutChanged ||
+              editedStock.id != originalClip.stockId ||
+              editedPushPull != originalClip.pushPullStop ||
+              (currentClip != null &&
+                  (currentClip.selectedPreviewFrameIndex !=
+                          originalClip.selectedPreviewFrameIndex ||
+                      currentClip.trimStartMs != originalClip.trimStartMs ||
+                      currentClip.trimEndMs != originalClip.trimEndMs ||
+                      (currentClip.playbackSpeed - originalClip.playbackSpeed)
+                              .abs() >
+                          VideoPlaybackSpeedPreset.identityEpsilon ||
+                      !currentClip.reframe.approximatelyEquals(
+                        originalClip.reframe,
+                      ) ||
+                      !_areVideoGradeKeyframesEqual(
+                        currentClip.gradeKeyframes,
+                        originalClip.gradeKeyframes,
+                      ))) ||
+              !areFilmRecipesValueEqual(
+                editedRecipe,
+                originalClip.recipeSnapshot,
+              ));
 
     if (!keepChanges) {
       if (original != null) {

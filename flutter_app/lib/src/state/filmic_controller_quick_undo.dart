@@ -52,8 +52,8 @@ final class _QuickUndoStackEntry {
   Iterable<String> get prunedPhotoIds => !isRawPruneAction
       ? const <String>[]
       : (batchPrunedPhotos.isNotEmpty
-          ? batchPrunedPhotos.map((p) => p.id)
-          : <String>[if (photoSnapshot != null) photoSnapshot!.id]);
+            ? batchPrunedPhotos.map((p) => p.id)
+            : <String>[if (photoSnapshot != null) photoSnapshot!.id]);
 
   bool referencesItemId(String targetId) =>
       createdStackRenderId == targetId ||
@@ -101,8 +101,7 @@ final class _QuickUndoStackEntry {
         nextBatchTrashedPhotos.isNotEmpty || nextPhoto != null,
       QuickUndoActionKind.trashVideo =>
         nextBatchTrashedVideos.isNotEmpty || nextVideo != null,
-      QuickUndoActionKind.restorePhoto ||
-      QuickUndoActionKind.restoreVideo =>
+      QuickUndoActionKind.restorePhoto || QuickUndoActionKind.restoreVideo =>
         nextBatchRestoredPhotos.isNotEmpty ||
             nextBatchRestoredVideos.isNotEmpty ||
             nextPhoto != null ||
@@ -114,8 +113,7 @@ final class _QuickUndoStackEntry {
             nextVideo != null ||
             previousPhotoFrameConfig != null ||
             previousPrintWithBorders != null,
-      QuickUndoActionKind.pruneRaw ||
-      QuickUndoActionKind.pruneAllRaws =>
+      QuickUndoActionKind.pruneRaw || QuickUndoActionKind.pruneAllRaws =>
         nextBatchPrunedPhotos.isNotEmpty || nextPhoto != null,
     };
     if (!hasSurvivingTarget) {
@@ -123,11 +121,11 @@ final class _QuickUndoStackEntry {
     }
     final resolvedActionKind =
         (actionKind == QuickUndoActionKind.restorePhoto &&
-                nextBatchRestoredPhotos.isEmpty &&
-                nextPhoto == null &&
-                (nextBatchRestoredVideos.isNotEmpty || nextVideo != null))
-            ? QuickUndoActionKind.restoreVideo
-            : actionKind;
+            nextBatchRestoredPhotos.isEmpty &&
+            nextPhoto == null &&
+            (nextBatchRestoredVideos.isNotEmpty || nextVideo != null))
+        ? QuickUndoActionKind.restoreVideo
+        : actionKind;
     return _QuickUndoStackEntry(
       id: id,
       label: label,
@@ -165,8 +163,8 @@ final class _ControllerQuickUndoHistory {
   String? get topLabel => entries.isEmpty ? null : entries.last.label;
 
   Set<String> collectAllPrunedPhotoIds() => <String>{
-        for (final entry in entries) ...entry.prunedPhotoIds,
-      };
+    for (final entry in entries) ...entry.prunedPhotoIds,
+  };
 
   void cancelTimer() {
     bannerTimer?.cancel();
@@ -288,14 +286,13 @@ extension FilmicStudioControllerQuickUndoX on FilmicStudioController {
   void _commitPoppedUndoState(
     FilmicStudioState base,
     String? remainingTopLabel,
-  ) =>
-      _commitTrashOrUndoState(
-        base.copyWith(
-          clearQuickUndoBanner: true,
-          quickUndoStackLabel: remainingTopLabel,
-          clearQuickUndoStackLabel: remainingTopLabel == null,
-        ),
-      );
+  ) => _commitTrashOrUndoState(
+    base.copyWith(
+      clearQuickUndoBanner: true,
+      quickUndoStackLabel: remainingTopLabel,
+      clearQuickUndoStackLabel: remainingTopLabel == null,
+    ),
+  );
 
   void _registerPendingPreEditPhotoSnapshot(CapturedFrameRecord snapshot) {
     _quickUndoHistory.pendingPreEditSnapshots[snapshot.id] = snapshot;
@@ -469,7 +466,8 @@ extension FilmicStudioControllerQuickUndoX on FilmicStudioController {
         !nextFrame.hasLoadedPreview) {
       return next;
     }
-    final isPurePreviewHydration = !prevFrame.hasLoadedPreview &&
+    final isPurePreviewHydration =
+        !prevFrame.hasLoadedPreview &&
         identical(prevFrame.developed.scopes, nextFrame.developed.scopes) &&
         prevFrame.developed.developedSizeBytes ==
             nextFrame.developed.developedSizeBytes &&
@@ -485,8 +483,8 @@ extension FilmicStudioControllerQuickUndoX on FilmicStudioController {
 
     final lookOrDevelopedChanged =
         !identical(prevFrame.developed, nextFrame.developed) ||
-            prevFrame.stockPreset.id != nextFrame.stockPreset.id ||
-            prevFrame.recipeSnapshot != nextFrame.recipeSnapshot;
+        prevFrame.stockPreset.id != nextFrame.stockPreset.id ||
+        prevFrame.recipeSnapshot != nextFrame.recipeSnapshot;
     if (!lookOrDevelopedChanged) {
       return next;
     }
@@ -500,8 +498,9 @@ extension FilmicStudioControllerQuickUndoX on FilmicStudioController {
       return next;
     }
 
-    final preEditSnapshot =
-        activeHistory.pendingPreEditSnapshots.remove(nextFrame.id);
+    final preEditSnapshot = activeHistory.pendingPreEditSnapshots.remove(
+      nextFrame.id,
+    );
     final snapshotToRestore = preEditSnapshot ?? prevFrame;
     final lookName = nextFrame.recipeSnapshot.name.isNotEmpty
         ? nextFrame.recipeSnapshot.name
@@ -564,17 +563,21 @@ extension FilmicStudioControllerQuickUndoX on FilmicStudioController {
     unawaited(FilmicHapticService.instance.trigger(HapticPattern.dialDetent));
 
     return switch (entry.actionKind) {
-      QuickUndoActionKind.trashPhoto =>
-        _undoTrashPhoto(entry, remainingTopLabel),
-      QuickUndoActionKind.trashVideo =>
-        _undoTrashVideo(entry, remainingTopLabel),
-      QuickUndoActionKind.restorePhoto ||
-      QuickUndoActionKind.restoreVideo =>
+      QuickUndoActionKind.trashPhoto => _undoTrashPhoto(
+        entry,
+        remainingTopLabel,
+      ),
+      QuickUndoActionKind.trashVideo => _undoTrashVideo(
+        entry,
+        remainingTopLabel,
+      ),
+      QuickUndoActionKind.restorePhoto || QuickUndoActionKind.restoreVideo =>
         _undoRestoreAction(entry, remainingTopLabel),
-      QuickUndoActionKind.photoLookOrFrameEdit =>
-        _undoPhotoLookOrFrameEdit(entry, remainingTopLabel),
-      QuickUndoActionKind.pruneRaw ||
-      QuickUndoActionKind.pruneAllRaws =>
+      QuickUndoActionKind.photoLookOrFrameEdit => _undoPhotoLookOrFrameEdit(
+        entry,
+        remainingTopLabel,
+      ),
+      QuickUndoActionKind.pruneRaw || QuickUndoActionKind.pruneAllRaws =>
         _undoPruneRaw(entry, remainingTopLabel),
     };
   }

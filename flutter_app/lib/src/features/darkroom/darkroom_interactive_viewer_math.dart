@@ -9,10 +9,8 @@ import '../../services/haptic_service.dart';
 import '../viewfinder/viewfinder_canvas.dart';
 import 'darkroom_zoomed_edge_pull.dart';
 
-typedef DarkroomLoupeCallback = void Function({
-  required bool active,
-  Offset normalizedPosition,
-});
+typedef DarkroomLoupeCallback =
+    void Function({required bool active, Offset normalizedPosition});
 
 class RepaintSignalNotifier extends ChangeNotifier {
   void notify() => notifyListeners();
@@ -77,13 +75,11 @@ abstract final class DarkroomOneToOneLoupeGestureSpec {
   }
 
   static (double width, double height) viewportDimensions(BoxConstraints c) => (
-        c.maxWidth > 0
-            ? c.maxWidth
-            : LayoutConstants.darkroomFallbackViewportWidth,
-        c.maxHeight > 0
-            ? c.maxHeight
-            : LayoutConstants.darkroomFallbackViewportHeight,
-      );
+    c.maxWidth > 0 ? c.maxWidth : LayoutConstants.darkroomFallbackViewportWidth,
+    c.maxHeight > 0
+        ? c.maxHeight
+        : LayoutConstants.darkroomFallbackViewportHeight,
+  );
 
   static Offset normalizeViewportPosition(Offset local, BoxConstraints c) {
     final (w, h) = viewportDimensions(c);
@@ -104,8 +100,9 @@ abstract final class DarkroomOneToOneLoupeGestureSpec {
       return normalizeViewportPosition(local, c);
     }
     final inverted = Matrix4.tryInvert(transformMatrix);
-    final imagePoint =
-        inverted != null ? MatrixUtils.transformPoint(inverted, local) : local;
+    final imagePoint = inverted != null
+        ? MatrixUtils.transformPoint(inverted, local)
+        : local;
     return normalizeViewportPosition(imagePoint, c);
   }
 
@@ -160,8 +157,9 @@ abstract final class DarkroomOneToOneLoupeGestureSpec {
     final canvas = _findViewfinderCanvas(child);
     if (canvas != null) {
       final stageConstraints = BoxConstraints.tight(stageRect.size);
-      final aspect =
-          canvas.effectiveFrameAspectRatioForConstraints(stageConstraints);
+      final aspect = canvas.effectiveFrameAspectRatioForConstraints(
+        stageConstraints,
+      );
       if (aspect > 0) {
         final imageWidth = math.min(stageRect.width, stageRect.height * aspect);
         return (
@@ -233,8 +231,10 @@ abstract final class DarkroomOneToOneLoupeGestureSpec {
 
   static double nextEdgePush(double current, bool atEdge, double inwardDelta) {
     if (atEdge && inwardDelta > 0) {
-      return (current + inwardDelta / zoomedEdgePushScale)
-          .clamp(minEdgePushActive, 1.0);
+      return (current + inwardDelta / zoomedEdgePushScale).clamp(
+        minEdgePushActive,
+        1.0,
+      );
     }
     return atEdge ? math.max(current, minEdgePushContact) : 0.0;
   }
@@ -249,30 +249,35 @@ abstract final class DarkroomOneToOneLoupeGestureSpec {
     final entrySlideDx = lastSwipeDirection == 0
         ? 0.0
         : (-lastSwipeDirection *
-                viewportWidth *
-                LayoutConstants.darkroomTransitionSlideFraction) *
-            (1.0 - progress);
+                  viewportWidth *
+                  LayoutConstants.darkroomTransitionSlideFraction) *
+              (1.0 - progress);
     final totalDx = entrySlideDx + liveOffset.dx;
     final totalDy = liveOffset.dy;
     final dragPenalty = viewportWidth > 0
         ? ((liveOffset.dx.abs() / viewportWidth) *
-                    LayoutConstants.darkroomDragHorizontalScalePenalty +
-                (liveOffset.dy.abs() / viewportWidth) *
-                    LayoutConstants.darkroomDragVerticalScalePenalty)
-            .clamp(0.0, LayoutConstants.darkroomDragMaxScalePenalty)
+                      LayoutConstants.darkroomDragHorizontalScalePenalty +
+                  (liveOffset.dy.abs() / viewportWidth) *
+                      LayoutConstants.darkroomDragVerticalScalePenalty)
+              .clamp(0.0, LayoutConstants.darkroomDragMaxScalePenalty)
         : 0.0;
-    final scale = (LayoutConstants.darkroomTransitionMinScale +
+    final scale =
+        (LayoutConstants.darkroomTransitionMinScale +
             LayoutConstants.darkroomTransitionScaleRange * progress) *
         (1.0 - dragPenalty);
-    final opacity = (LayoutConstants.darkroomTransitionMinOpacity +
-            LayoutConstants.darkroomTransitionOpacityRange * progress)
-        .clamp(0.0, 1.0);
+    final opacity =
+        (LayoutConstants.darkroomTransitionMinOpacity +
+                LayoutConstants.darkroomTransitionOpacityRange * progress)
+            .clamp(0.0, 1.0);
 
-    var result =
-        scale != 1.0 ? Transform.scale(scale: scale, child: child) : child;
+    var result = scale != 1.0
+        ? Transform.scale(scale: scale, child: child)
+        : child;
     if (totalDx != 0.0 || totalDy != 0.0) {
-      result =
-          Transform.translate(offset: Offset(totalDx, totalDy), child: result);
+      result = Transform.translate(
+        offset: Offset(totalDx, totalDy),
+        child: result,
+      );
     }
     return opacity < fullyOpaqueThreshold
         ? Opacity(opacity: opacity, child: result)
@@ -397,12 +402,12 @@ class LoupeAndDoubleTapPointerTracker {
             holdingOriginalActive = false;
             onHoldOriginalChanged?.call(false);
           }
-          final norm = DarkroomOneToOneLoupeGestureSpec
-              .normalizeTransformedViewportPosition(
-            lastLocalFocalPoint,
-            constraints,
-            transformMatrix,
-          );
+          final norm =
+              DarkroomOneToOneLoupeGestureSpec.normalizeTransformedViewportPosition(
+                lastLocalFocalPoint,
+                constraints,
+                transformMatrix,
+              );
           loupeActive = true;
           onLoupeChanged?.call(active: true, normalizedPosition: norm);
         },
@@ -425,10 +430,10 @@ class LoupeAndDoubleTapPointerTracker {
     if (loupeActive) {
       final norm =
           DarkroomOneToOneLoupeGestureSpec.normalizeTransformedViewportPosition(
-        event.localPosition,
-        constraints,
-        transformMatrix,
-      );
+            event.localPosition,
+            constraints,
+            transformMatrix,
+          );
       onLoupeChanged?.call(active: true, normalizedPosition: norm);
       return;
     }
@@ -445,8 +450,10 @@ class LoupeAndDoubleTapPointerTracker {
     PointerUpEvent event, {
     bool Function()? canFireSingleTap,
   }) {
-    activePointerCount = (activePointerCount - 1)
-        .clamp(0, DarkroomOneToOneLoupeGestureSpec.maxActivePointers);
+    activePointerCount = (activePointerCount - 1).clamp(
+      0,
+      DarkroomOneToOneLoupeGestureSpec.maxActivePointers,
+    );
     final downTime = _pointerDownTimeStamp;
     _pointerDownTimeStamp = null;
     cancelTimers();
@@ -471,8 +478,9 @@ class LoupeAndDoubleTapPointerTracker {
     }
     _lastTapUpTimeStamp = event.timeStamp;
     _lastTapUpPosition = event.localPosition;
-    final pressDuration =
-        downTime != null ? (event.timeStamp - downTime) : Duration.zero;
+    final pressDuration = downTime != null
+        ? (event.timeStamp - downTime)
+        : Duration.zero;
     if (onSingleTap != null &&
         pressDuration >= Duration.zero &&
         pressDuration <=
@@ -496,8 +504,10 @@ class LoupeAndDoubleTapPointerTracker {
   }
 
   void handlePointerCancel() {
-    activePointerCount = (activePointerCount - 1)
-        .clamp(0, DarkroomOneToOneLoupeGestureSpec.maxActivePointers);
+    activePointerCount = (activePointerCount - 1).clamp(
+      0,
+      DarkroomOneToOneLoupeGestureSpec.maxActivePointers,
+    );
     cancelTimers();
     _resetPointerAfterEnd();
   }
@@ -544,15 +554,21 @@ class ZoomBorderPushState {
     final dx = details.focalPointDelta.dx;
     final dy = details.focalPointDelta.dy;
 
-    leftPush =
-        DarkroomOneToOneLoupeGestureSpec.nextEdgePush(leftPush, tx >= -eps, dx);
+    leftPush = DarkroomOneToOneLoupeGestureSpec.nextEdgePush(
+      leftPush,
+      tx >= -eps,
+      dx,
+    );
     rightPush = DarkroomOneToOneLoupeGestureSpec.nextEdgePush(
       rightPush,
       tx <= minTx + eps,
       -dx,
     );
-    topPush =
-        DarkroomOneToOneLoupeGestureSpec.nextEdgePush(topPush, ty >= -eps, dy);
+    topPush = DarkroomOneToOneLoupeGestureSpec.nextEdgePush(
+      topPush,
+      ty >= -eps,
+      dy,
+    );
     bottomPush = DarkroomOneToOneLoupeGestureSpec.nextEdgePush(
       bottomPush,
       ty <= minTy + eps,
@@ -567,7 +583,8 @@ class ZoomBorderPushState {
       edgeHapticArmed = true;
       return false;
     }
-    final fire = edgeHapticArmed &&
+    final fire =
+        edgeHapticArmed &&
         maxPush >= DarkroomOneToOneLoupeGestureSpec.edgeHapticArmThreshold;
     if (fire) {
       edgeHapticArmed = false;
@@ -634,7 +651,8 @@ class RollBoundarySwipeTracker {
       translationX: matrix.storage[12],
     );
     final pull = pullTracker.pullDx;
-    final norm = 1.0 -
+    final norm =
+        1.0 -
         math.exp(
           -pull.abs() / DarkroomOneToOneLoupeGestureSpec.rubberBandScale,
         );

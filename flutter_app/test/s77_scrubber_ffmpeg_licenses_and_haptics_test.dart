@@ -204,11 +204,7 @@ Future<void> _assertFfmpegDecodesCleanly(String path) async {
     'null',
     '-',
   ]);
-  expect(
-    res.exitCode,
-    0,
-    reason: 'scrubbed clip failed decode: ${res.stderr}',
-  );
+  expect(res.exitCode, 0, reason: 'scrubbed clip failed decode: ${res.stderr}');
   expect('${res.stderr}'.trim(), isEmpty);
 }
 
@@ -259,9 +255,9 @@ void main() {
 
           final stagedPath =
               await MediaMetadataScrubber.stageScrubbedVideoFileForShare(
-            sourcePath: srcPath,
-            displayFileName: displayArg,
-          );
+                sourcePath: srcPath,
+                displayFileName: displayArg,
+              );
           final stagedFile = File(stagedPath);
           expect(stagedFile.existsSync(), isTrue);
           expect(
@@ -364,9 +360,7 @@ void main() {
           throwsA(isA<Object>()),
         );
         expect(
-          () => MediaMetadataScrubber.scrubMp4OrMovBytesForShare(
-            Uint8List(0),
-          ),
+          () => MediaMetadataScrubber.scrubMp4OrMovBytesForShare(Uint8List(0)),
           throwsA(isA<Object>()),
         );
 
@@ -423,10 +417,7 @@ void main() {
           _containsSubsequence(scrubbed, _asciiBytes('GPSLatitude')),
           isFalse,
         );
-        expect(
-          _containsSubsequence(scrubbed, mdatPayload),
-          isTrue,
-        );
+        expect(_containsSubsequence(scrubbed, mdatPayload), isTrue);
       },
     );
   });
@@ -504,13 +495,11 @@ void main() {
           displayFileName: 'broken_gps.mp4',
         );
         expect(shared, isFalse);
-        final status =
-            container.read(filmicStudioControllerProvider).captureStatus;
+        final status = container
+            .read(filmicStudioControllerProvider)
+            .captureStatus;
         expect(status, isA<CaptureStatusFailed>());
-        expect(
-          (status as CaptureStatusFailed).errorMessage,
-          isNotEmpty,
-        );
+        expect((status as CaptureStatusFailed).errorMessage, isNotEmpty);
       },
     );
   });
@@ -586,8 +575,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 
-        final importBtn =
-            find.byKey(FilmicSettingsKeys.noCameraImportPhotoButton);
+        final importBtn = find.byKey(
+          FilmicSettingsKeys.noCameraImportPhotoButton,
+        );
         expect(importBtn, findsOneWidget);
         await tester.tap(importBtn);
         await tester.pump();
@@ -603,11 +593,11 @@ void main() {
         final platformCalls = <String>[];
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'HapticFeedback.vibrate') {
-            platformCalls.add('${call.arguments}');
-          }
-          return null;
-        });
+              if (call.method == 'HapticFeedback.vibrate') {
+                platformCalls.add('${call.arguments}');
+              }
+              return null;
+            });
         addTearDown(() {
           FilmicHapticService.instance
             ..setEnabled(true)
@@ -629,14 +619,11 @@ void main() {
         await haptics.trigger(HapticPattern.shutterThump);
         await haptics.trigger(HapticPattern.afLock);
         expect(platformCalls.length, 2);
-        expect(
-          platformCalls.first,
-          contains('heavyImpact'),
-        );
-        expect(
-          haptics.history,
-          <HapticPattern>[HapticPattern.shutterThump, HapticPattern.afLock],
-        );
+        expect(platformCalls.first, contains('heavyImpact'));
+        expect(haptics.history, <HapticPattern>[
+          HapticPattern.shutterThump,
+          HapticPattern.afLock,
+        ]);
 
         const saved = PersistedStudioSettings(
           hapticsEnabled: false,
@@ -651,8 +638,7 @@ void main() {
     );
   });
 
-  group('Perpendicular fine-grain slider gearing & active slider visibility',
-      () {
+  group('Perpendicular fine-grain slider gearing & active slider visibility', () {
     test(
       'FilmicDialPhysics.perpendicularPrecisionScale gears down smoothly past deadzone',
       () {
@@ -764,10 +750,7 @@ void main() {
         await fineGesture.moveBy(const Offset(0.0, -150.0));
         await tester.pump();
         expect(fineVal, closeTo(valBeforeUp, 1e-6));
-        expect(
-          activeDialScrubNotifier.value?.precisionScale,
-          lessThan(0.35),
-        );
+        expect(activeDialScrubNotifier.value?.precisionScale, lessThan(0.35));
 
         // Active dial has ZERO Opacity ancestor < 1.0; sibling row is dimmed to 0.42.
         expect(

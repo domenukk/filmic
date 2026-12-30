@@ -100,7 +100,8 @@ class FilmicBrandMarkVectorIcon extends StatelessWidget {
     final effectiveColor = color ?? FilmicColors.silverHalidePrimary;
     final effectiveAccent = accentColor ?? FilmicColors.brassDialAccent;
     final resolvedColor = isActive ? effectiveAccent : effectiveColor;
-    final resolvedStroke = strokeWidth ??
+    final resolvedStroke =
+        strokeWidth ??
         (showMedallion
             ? _FilmicBrandMarkMetrics.medallionGlyphStrokeWidth
             : _FilmicBrandMarkMetrics.bareStrokeWidth);
@@ -138,7 +139,8 @@ class _FilmicBrandMarkPainter extends CustomPainter {
     }
     if (showMedallion) {
       final center = Offset(size.width * 0.5, size.height * 0.5);
-      final radius = math.min(size.width, size.height) *
+      final radius =
+          math.min(size.width, size.height) *
           _FilmicBrandMarkMetrics.medallionRadiusRatio;
       if (isActive) {
         canvas.drawCircle(

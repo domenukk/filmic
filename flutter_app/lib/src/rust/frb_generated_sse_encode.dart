@@ -20,7 +20,9 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_af_subject_lock_request(
-      AfSubjectLockRequest self, SseSerializer serializer) {
+    AfSubjectLockRequest self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self.width, serializer);
     sse_encode_u_32(self.height, serializer);
@@ -33,14 +35,18 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_af_tracking_mode(
-      AfTrackingMode self, SseSerializer serializer) {
+    AfTrackingMode self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
   }
 
   @protected
   void sse_encode_af_tracking_request(
-      AfTrackingRequest self, SseSerializer serializer) {
+    AfTrackingRequest self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_af_tracking_mode(self.mode, serializer);
     sse_encode_u_32(self.width, serializer);
@@ -58,7 +64,9 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_af_tracking_update(
-      AfTrackingUpdate self, SseSerializer serializer) {
+    AfTrackingUpdate self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_af_tracking_mode(self.mode, serializer);
     sse_encode_tracked_subject_kind(self.subjectKind, serializer);
@@ -73,35 +81,45 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_anamorphic_coating(
-      AnamorphicCoating self, SseSerializer serializer) {
+    AnamorphicCoating self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
   }
 
   @protected
   void sse_encode_anamorphic_desqueeze(
-      AnamorphicDesqueeze self, SseSerializer serializer) {
+    AnamorphicDesqueeze self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
   }
 
   @protected
   void sse_encode_aperture_blade_count(
-      ApertureBladeCount self, SseSerializer serializer) {
+    ApertureBladeCount self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
   }
 
   @protected
   void sse_encode_archival_dng_outcome(
-      ArchivalDngOutcome self, SseSerializer serializer) {
+    ArchivalDngOutcome self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
   }
 
   @protected
   void sse_encode_archival_dng_report(
-      ArchivalDngReport self, SseSerializer serializer) {
+    ArchivalDngReport self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_archival_dng_outcome(self.outcome, serializer);
     sse_encode_u_64(self.originalBytes, serializer);
@@ -116,7 +134,9 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_auto_exposure_limits(
-      AutoExposureLimits self, SseSerializer serializer) {
+    AutoExposureLimits self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self.minIso, serializer);
     sse_encode_u_32(self.maxIso, serializer);
@@ -127,7 +147,9 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_auto_exposure_readout_input(
-      AutoExposureReadoutInput self, SseSerializer serializer) {
+    AutoExposureReadoutInput self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self.rawIso, serializer);
     sse_encode_f_64(self.rawShutterS, serializer);
@@ -141,7 +163,9 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_auto_geometry_suggestion(
-      AutoGeometrySuggestion self, SseSerializer serializer) {
+    AutoGeometrySuggestion self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_f_32(self.horizonRollDeg, serializer);
     sse_encode_f_32(self.keystonePitch, serializer);
@@ -150,14 +174,18 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_auto_solve_kind(
-      AutoSolveKind self, SseSerializer serializer) {
+    AutoSolveKind self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
   }
 
   @protected
   void sse_encode_auto_solve_result(
-      AutoSolveResult self, SseSerializer serializer) {
+    AutoSolveResult self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_auto_solve_kind(self.kind, serializer);
     sse_encode_f_32(self.temperatureK, serializer);
@@ -171,7 +199,9 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
     sse_encode_f_32(self.keystonePitch, serializer);
     sse_encode_u_32(self.addedDustSpots, serializer);
     sse_encode_opt_box_autoadd_negative_scan_config(
-        self.negativeScanConfig, serializer);
+      self.negativeScanConfig,
+      serializer,
+    );
     sse_encode_f_32(self.confidence, serializer);
     sse_encode_u_32(self.sampledFrameCount, serializer);
     sse_encode_String(self.summary, serializer);
@@ -195,7 +225,9 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_bayer_raw_develop_input(
-      BayerRawDevelopInput self, SseSerializer serializer) {
+    BayerRawDevelopInput self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_prim_u_8_strict(self.rawBytes, serializer);
     sse_encode_u_32(self.width, serializer);
@@ -209,7 +241,9 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_bleach_bypass_mode(
-      BleachBypassMode self, SseSerializer serializer) {
+    BleachBypassMode self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
   }
@@ -222,7 +256,9 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_bounded_exposure_result(
-      BoundedExposureResult self, SseSerializer serializer) {
+    BoundedExposureResult self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_f_64(self.shutterSpeedS, serializer);
     sse_encode_u_64(self.exposureTimeNs, serializer);
@@ -234,98 +270,126 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_box_autoadd_af_subject_lock_request(
-      AfSubjectLockRequest self, SseSerializer serializer) {
+    AfSubjectLockRequest self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_af_subject_lock_request(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_af_tracking_request(
-      AfTrackingRequest self, SseSerializer serializer) {
+    AfTrackingRequest self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_af_tracking_request(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_archival_dng_report(
-      ArchivalDngReport self, SseSerializer serializer) {
+    ArchivalDngReport self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_archival_dng_report(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_auto_exposure_limits(
-      AutoExposureLimits self, SseSerializer serializer) {
+    AutoExposureLimits self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_auto_exposure_limits(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_auto_exposure_readout_input(
-      AutoExposureReadoutInput self, SseSerializer serializer) {
+    AutoExposureReadoutInput self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_auto_exposure_readout_input(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_bayer_raw_develop_input(
-      BayerRawDevelopInput self, SseSerializer serializer) {
+    BayerRawDevelopInput self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_bayer_raw_develop_input(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_capture_delivery_options(
-      CaptureDeliveryOptions self, SseSerializer serializer) {
+    CaptureDeliveryOptions self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_capture_delivery_options(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_capture_finishing(
-      CaptureFinishing self, SseSerializer serializer) {
+    CaptureFinishing self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_capture_finishing(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_capture_timestamp(
-      CaptureTimestamp self, SseSerializer serializer) {
+    CaptureTimestamp self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_capture_timestamp(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_close_focus_handoff_request(
-      CloseFocusHandoffRequest self, SseSerializer serializer) {
+    CloseFocusHandoffRequest self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_close_focus_handoff_request(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_close_focus_handoff_result(
-      CloseFocusHandoffResult self, SseSerializer serializer) {
+    CloseFocusHandoffResult self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_close_focus_handoff_result(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_color_curves_config(
-      ColorCurvesConfig self, SseSerializer serializer) {
+    ColorCurvesConfig self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_color_curves_config(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_composite_frames_request(
-      CompositeFramesRequest self, SseSerializer serializer) {
+    CompositeFramesRequest self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_composite_frames_request(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_developed_frame_manifest(
-      DevelopedFrameManifest self, SseSerializer serializer) {
+    DevelopedFrameManifest self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_developed_frame_manifest(self, serializer);
   }
@@ -344,210 +408,270 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_box_autoadd_film_recipe(
-      FilmRecipe self, SseSerializer serializer) {
+    FilmRecipe self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_film_recipe(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_film_stock_id(
-      FilmStockId self, SseSerializer serializer) {
+    FilmStockId self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_film_stock_id(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_frame_scopes(
-      FrameScopes self, SseSerializer serializer) {
+    FrameScopes self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_frame_scopes(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_frb_interactive_lod_mode(
-      FrbInteractiveLodMode self, SseSerializer serializer) {
+    FrbInteractiveLodMode self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_frb_interactive_lod_mode(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_frb_lut_export_qa_summary(
-      FrbLutExportQaSummary self, SseSerializer serializer) {
+    FrbLutExportQaSummary self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_frb_lut_export_qa_summary(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_frb_lut_export_request(
-      FrbLutExportRequest self, SseSerializer serializer) {
+    FrbLutExportRequest self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_frb_lut_export_request(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_frb_photo_edit_document(
-      FrbPhotoEditDocument self, SseSerializer serializer) {
+    FrbPhotoEditDocument self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_frb_photo_edit_document(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_frb_recipe_modifier(
-      FrbRecipeModifier self, SseSerializer serializer) {
+    FrbRecipeModifier self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_frb_recipe_modifier(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_frb_saved_filter_stack_document(
-      FrbSavedFilterStackDocument self, SseSerializer serializer) {
+    FrbSavedFilterStackDocument self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_frb_saved_filter_stack_document(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_freeform_spline_curve(
-      FreeformSplineCurve self, SseSerializer serializer) {
+    FreeformSplineCurve self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_freeform_spline_curve(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_gps_coordinates(
-      GpsCoordinates self, SseSerializer serializer) {
+    GpsCoordinates self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_gps_coordinates(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_graduated_nd_recipe(
-      GraduatedNdRecipe self, SseSerializer serializer) {
+    GraduatedNdRecipe self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_graduated_nd_recipe(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_gravity_vector(
-      GravityVector self, SseSerializer serializer) {
+    GravityVector self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_gravity_vector(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_horizon_level_state(
-      HorizonLevelState self, SseSerializer serializer) {
+    HorizonLevelState self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_horizon_level_state(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_imu_orientation_state(
-      ImuOrientationState self, SseSerializer serializer) {
+    ImuOrientationState self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_imu_orientation_state(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_imu_sample_input(
-      ImuSampleInput self, SseSerializer serializer) {
+    ImuSampleInput self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_imu_sample_input(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_lens_route(
-      LensRoute self, SseSerializer serializer) {
+    LensRoute self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_lens_route(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_live_viewfinder_frame_request(
-      LiveViewfinderFrameRequest self, SseSerializer serializer) {
+    LiveViewfinderFrameRequest self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_live_viewfinder_frame_request(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_local_laplacian_config(
-      LocalLaplacianConfig self, SseSerializer serializer) {
+    LocalLaplacianConfig self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_local_laplacian_config(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_metered_exposure_input(
-      MeteredExposureInput self, SseSerializer serializer) {
+    MeteredExposureInput self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_metered_exposure_input(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_negative_scan_config(
-      NegativeScanConfig self, SseSerializer serializer) {
+    NegativeScanConfig self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_negative_scan_config(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_photo_frame_spec(
-      PhotoFrameSpec self, SseSerializer serializer) {
+    PhotoFrameSpec self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_photo_frame_spec(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_photo_metadata_restamp_request(
-      PhotoMetadataRestampRequest self, SseSerializer serializer) {
+    PhotoMetadataRestampRequest self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_photo_metadata_restamp_request(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_preview_exposure_match(
-      PreviewExposureMatch self, SseSerializer serializer) {
+    PreviewExposureMatch self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_preview_exposure_match(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_qr_scan_detection(
-      QrScanDetection self, SseSerializer serializer) {
+    QrScanDetection self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_qr_scan_detection(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_raw_metadata_info(
-      RawMetadataInfo self, SseSerializer serializer) {
+    RawMetadataInfo self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_raw_metadata_info(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_roll_character(
-      RollCharacter self, SseSerializer serializer) {
+    RollCharacter self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_roll_character(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_sensor_exposure_capabilities(
-      SensorExposureCapabilities self, SseSerializer serializer) {
+    SensorExposureCapabilities self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_sensor_exposure_capabilities(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_spectral_custom_filter(
-      SpectralCustomFilter self, SseSerializer serializer) {
+    SpectralCustomFilter self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_spectral_custom_filter(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_spectral_enlarger_config(
-      SpectralEnlargerConfig self, SseSerializer serializer) {
+    SpectralEnlargerConfig self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_spectral_enlarger_config(self, serializer);
   }
@@ -566,28 +690,36 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_box_autoadd_view_point(
-      ViewPoint self, SseSerializer serializer) {
+    ViewPoint self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_view_point(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_view_transform(
-      ViewTransform self, SseSerializer serializer) {
+    ViewTransform self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_view_transform(self, serializer);
   }
 
   @protected
   void sse_encode_box_autoadd_web_auto_exposure_input(
-      WebAutoExposureInput self, SseSerializer serializer) {
+    WebAutoExposureInput self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_web_auto_exposure_input(self, serializer);
   }
 
   @protected
   void sse_encode_camera_lens_routing_candidate(
-      CameraLensRoutingCandidate self, SseSerializer serializer) {
+    CameraLensRoutingCandidate self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.cameraId, serializer);
     sse_encode_f_64(self.equivalentFocalMm, serializer);
@@ -597,12 +729,16 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_capture_delivery_options(
-      CaptureDeliveryOptions self, SseSerializer serializer) {
+    CaptureDeliveryOptions self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_photo_delivery_format(self.format, serializer);
     sse_encode_u_8(self.quality, serializer);
     sse_encode_opt_box_autoadd_capture_timestamp(
-        self.captureTimestamp, serializer);
+      self.captureTimestamp,
+      serializer,
+    );
   }
 
   @protected
@@ -614,26 +750,34 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_capture_error_kind(
-      CaptureErrorKind self, SseSerializer serializer) {
+    CaptureErrorKind self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
   }
 
   @protected
   void sse_encode_capture_finishing(
-      CaptureFinishing self, SseSerializer serializer) {
+    CaptureFinishing self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_framing_spec(self.framing, serializer);
     sse_encode_tiff_orientation(self.orientation, serializer);
     sse_encode_output_resolution(self.output, serializer);
     sse_encode_opt_box_autoadd_gps_coordinates(self.gps, serializer);
     sse_encode_opt_box_autoadd_preview_exposure_match(
-        self.previewExposureMatch, serializer);
+      self.previewExposureMatch,
+      serializer,
+    );
   }
 
   @protected
   void sse_encode_capture_orientation(
-      CaptureOrientation self, SseSerializer serializer) {
+    CaptureOrientation self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
   }
@@ -646,7 +790,9 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_capture_timestamp(
-      CaptureTimestamp self, SseSerializer serializer) {
+    CaptureTimestamp self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_64(self.unixEpochMs, serializer);
     sse_encode_i_16(self.utcOffsetMinutes, serializer);
@@ -654,14 +800,18 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_channel_isolation_mode(
-      ChannelIsolationMode self, SseSerializer serializer) {
+    ChannelIsolationMode self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
   }
 
   @protected
   void sse_encode_close_focus_handoff_request(
-      CloseFocusHandoffRequest self, SseSerializer serializer) {
+    CloseFocusHandoffRequest self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_bool(self.isRearCamera, serializer);
     sse_encode_String(self.sourceCameraId, serializer);
@@ -674,7 +824,9 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_close_focus_handoff_result(
-      CloseFocusHandoffResult self, SseSerializer serializer) {
+    CloseFocusHandoffResult self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.targetCameraId, serializer);
     sse_encode_f_64(self.targetEquivalentFocalMm, serializer);
@@ -688,7 +840,9 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_color_balance_three_way(
-      ColorBalanceThreeWay self, SseSerializer serializer) {
+    ColorBalanceThreeWay self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_f_32(self.shadowLuma, serializer);
     sse_encode_f_32(self.midtoneHueDeg, serializer);
@@ -699,10 +853,14 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_color_curves_config(
-      ColorCurvesConfig self, SseSerializer serializer) {
+    ColorCurvesConfig self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_opt_box_autoadd_freeform_spline_curve(
-        self.masterLuma, serializer);
+      self.masterLuma,
+      serializer,
+    );
     sse_encode_opt_box_autoadd_freeform_spline_curve(self.red, serializer);
     sse_encode_opt_box_autoadd_freeform_spline_curve(self.green, serializer);
     sse_encode_opt_box_autoadd_freeform_spline_curve(self.blue, serializer);
@@ -713,7 +871,9 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_composite_frames_request(
-      CompositeFramesRequest self, SseSerializer serializer) {
+    CompositeFramesRequest self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_list_prim_u_8_strict(self.frames, serializer);
     sse_encode_multi_exposure_blend_mode(self.blendMode, serializer);
@@ -726,14 +886,18 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_cross_process_mode(
-      CrossProcessMode self, SseSerializer serializer) {
+    CrossProcessMode self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
   }
 
   @protected
   void sse_encode_custom_lut_summary(
-      CustomLutSummary self, SseSerializer serializer) {
+    CustomLutSummary self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.title, serializer);
     sse_encode_u_32(self.dimension, serializer);
@@ -750,7 +914,9 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_decoded_rgb_bmp_frame(
-      DecodedRgbBmpFrame self, SseSerializer serializer) {
+    DecodedRgbBmpFrame self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_prim_u_8_strict(self.rgbBytes, serializer);
     sse_encode_u_32(self.width, serializer);
@@ -765,19 +931,27 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_delivered_capture_file(
-      DeliveredCaptureFile self, SseSerializer serializer) {
+    DeliveredCaptureFile self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_developed_capture_file(self.developed, serializer);
     sse_encode_photo_delivery_format(self.deliveryFormat, serializer);
     sse_encode_opt_box_autoadd_capture_timestamp(
-        self.captureTimestamp, serializer);
+      self.captureTimestamp,
+      serializer,
+    );
     sse_encode_opt_box_autoadd_archival_dng_report(
-        self.sourceDngArchival, serializer);
+      self.sourceDngArchival,
+      serializer,
+    );
   }
 
   @protected
   void sse_encode_depth_of_field_zone(
-      DepthOfFieldZone self, SseSerializer serializer) {
+    DepthOfFieldZone self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_f_32(self.nearLimitM, serializer);
     sse_encode_f_32(self.farLimitM, serializer);
@@ -786,7 +960,9 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_developed_capture_file(
-      DevelopedCaptureFile self, SseSerializer serializer) {
+    DevelopedCaptureFile self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.outputJpegPath, serializer);
     sse_encode_opt_String(self.outputDngPath, serializer);
@@ -801,7 +977,9 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_developed_frame_manifest(
-      DevelopedFrameManifest self, SseSerializer serializer) {
+    DevelopedFrameManifest self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self.formatVersion, serializer);
     sse_encode_u_32(self.width, serializer);
@@ -819,7 +997,9 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
 
   @protected
   void sse_encode_developed_photo_result(
-      DevelopedPhotoResult self, SseSerializer serializer) {
+    DevelopedPhotoResult self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self.width, serializer);
     sse_encode_u_32(self.height, serializer);
@@ -830,112 +1010,5 @@ abstract class RustLibApiImplSseEncode extends RustLibApiImplSse5
     sse_encode_frame_scopes(self.scopes, serializer);
     sse_encode_String(self.executionBackend, serializer);
     sse_encode_f_32(self.processingTimeMs, serializer);
-  }
-
-  @protected
-  void sse_encode_dir_coupler_mode(
-      DirCouplerMode self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_dng_preview_session_info(
-      DngPreviewSessionInfo self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_u_64(self.sessionId, serializer);
-    sse_encode_u_32(self.width, serializer);
-    sse_encode_u_32(self.height, serializer);
-    sse_encode_u_32(self.orientationDegrees, serializer);
-  }
-
-  @protected
-  void sse_encode_encoded_image_header_info(
-      EncodedImageHeaderInfo self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.ext, serializer);
-    sse_encode_String(self.originalSuffix, serializer);
-    sse_encode_String(self.mimeType, serializer);
-    sse_encode_u_32(self.width, serializer);
-    sse_encode_u_32(self.height, serializer);
-    sse_encode_bool(self.isJpeg, serializer);
-  }
-
-  @protected
-  void sse_encode_engine_status_info(
-      EngineStatusInfo self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.engineVersion, serializer);
-    sse_encode_String(self.activeBackend, serializer);
-    sse_encode_bool(self.gpuAccelerated, serializer);
-    sse_encode_u_32(self.compiledKernelCount, serializer);
-    sse_encode_u_32(self.filmStockCount, serializer);
-    sse_encode_u_32(self.embeddedLutCount, serializer);
-  }
-
-  @protected
-  void sse_encode_exposure_control_mode(
-      ExposureControlMode self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_extracted_photo_look(
-      ExtractedPhotoLook self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_film_recipe(self.recipe, serializer);
-    sse_encode_String(self.cubeLutText, serializer);
-    sse_encode_String(self.shadowSwatchHex, serializer);
-    sse_encode_String(self.midtoneSwatchHex, serializer);
-    sse_encode_String(self.highlightSwatchHex, serializer);
-    sse_encode_list_String(self.paletteHexes, serializer);
-    sse_encode_String(self.summary, serializer);
-    sse_encode_f_32(self.estimatedContrast, serializer);
-    sse_encode_f_32(self.estimatedSaturation, serializer);
-    sse_encode_f_32(self.estimatedGrain, serializer);
-  }
-
-  @protected
-  void sse_encode_f_32(double self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putFloat32(self);
-  }
-
-  @protected
-  void sse_encode_f_32_array_3(F32Array3 self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_prim_f_32_strict(self.inner, serializer);
-  }
-
-  @protected
-  void sse_encode_f_32_array_4(F32Array4 self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_prim_f_32_strict(self.inner, serializer);
-  }
-
-  @protected
-  void sse_encode_f_32_array_8(F32Array8 self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_prim_f_32_strict(self.inner, serializer);
-  }
-
-  @protected
-  void sse_encode_f_64(double self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putFloat64(self);
-  }
-
-  @protected
-  void sse_encode_film_expiry(FilmExpiry self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_film_format_gauge(
-      FilmFormatGauge self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
   }
 }

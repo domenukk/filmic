@@ -21,31 +21,31 @@ const int _delayedExitMs = 60;
 const int _waitForErrorSubMs = 20;
 
 int Function() _buildCrashWithDelayedExitTask() => () {
-      Isolate.current.setErrorsFatal(false);
-      Timer.run(() {
-        throw StateError('simulated_uncaught_isolate_crash');
-      });
-      Timer(const Duration(milliseconds: _delayedExitMs), () {
-        Isolate.current.kill(priority: Isolate.immediate);
-      });
-      return 1;
-    };
+  Isolate.current.setErrorsFatal(false);
+  Timer.run(() {
+    throw StateError('simulated_uncaught_isolate_crash');
+  });
+  Timer(const Duration(milliseconds: _delayedExitMs), () {
+    Isolate.current.kill(priority: Isolate.immediate);
+  });
+  return 1;
+};
 
 int Function() _buildDelayedOffloadTask(int seed) => () {
-      sleep(const Duration(milliseconds: _respawnHoldMs));
-      return seed * _respawnExpectedMultiplier;
-    };
+  sleep(const Duration(milliseconds: _respawnHoldMs));
+  return seed * _respawnExpectedMultiplier;
+};
 
 int Function() _buildNestedOffloadProbeTask(int seed) => () {
-      var observed = 0;
-      unawaited(
-        runNativeRustOffload<int>(() {
-          observed = seed * 3;
-          return observed;
-        }),
-      );
+  var observed = 0;
+  unawaited(
+    runNativeRustOffload<int>(() {
+      observed = seed * 3;
       return observed;
-    };
+    }),
+  );
+  return observed;
+};
 
 void main() {
   setUpAll(() async {
@@ -73,8 +73,9 @@ void main() {
 
       // 2. Nested re-entrant call inside worker runs inline without spawning a
       //    nested persistent isolate.
-      final nested =
-          await runNativeRustOffload<int>(_buildNestedOffloadProbeTask(7));
+      final nested = await runNativeRustOffload<int>(
+        _buildNestedOffloadProbeTask(7),
+      );
       expect(nested, 21);
 
       // 3. Static LUT export helper crosses Isolate boundary cleanly.
@@ -105,14 +106,16 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
       await controller.selectFeedSourceMode(
         CameraFeedSourceMode.calibrationBench,
       );
       await controller.triggerShutterCapture();
-      final captured =
-          container.read(filmicStudioControllerProvider).selectedCapture;
+      final captured = container
+          .read(filmicStudioControllerProvider)
+          .selectedCapture;
       expect(captured, isNotNull);
 
       controller.setPhotoFramePreset(PhotoFramePreset.filmRebate35mm);
@@ -123,8 +126,9 @@ void main() {
       Uint8List? framed;
       final deadline = DateTime.now().add(const Duration(seconds: 10));
       while (DateTime.now().isBefore(deadline)) {
-        final candidate =
-            controller.resolveDarkroomDisplayPreviewBytes(captured);
+        final candidate = controller.resolveDarkroomDisplayPreviewBytes(
+          captured,
+        );
         if (!identical(candidate, rawBytes) && candidate.isNotEmpty) {
           framed = candidate;
           break;
@@ -141,14 +145,16 @@ void main() {
         'Verified across real Dart Isolate',
       );
       expect(updatedOk, isTrue);
-      final updated =
-          container.read(filmicStudioControllerProvider).selectedCapture;
+      final updated = container
+          .read(filmicStudioControllerProvider)
+          .selectedCapture;
       expect(updated?.userCaption, 'Verified across real Dart Isolate');
 
       // 5. LUT library scan, custom LUT mix strength blend, filter stack save,
       //    and Log video clip poster/sequence development all send cleanly
       //    across the real FilmicAuxRustOffload isolate without capturing `this`.
-      const tinyCube = 'TITLE "IsoLUT"\nLUT_3D_SIZE 2\n'
+      const tinyCube =
+          'TITLE "IsoLUT"\nLUT_3D_SIZE 2\n'
           '0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n';
       await controller.saveAndApplyCustomCubeLut(tinyCube);
       await controller.refreshSavedCubeLutLibraryAsync();
@@ -160,8 +166,9 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 80));
 
       controller.toggleOrAddModifierKind(ModifierKind.opticalMist);
-      final savedStack =
-          controller.saveCurrentFilterStack(name: 'Isolate Mist');
+      final savedStack = controller.saveCurrentFilterStack(
+        name: 'Isolate Mist',
+      );
       expect(savedStack.filePath, endsWith('.filmic'));
 
       controller.toggleLogRecording();

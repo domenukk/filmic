@@ -160,42 +160,40 @@ final class AutoExposureGuardrails {
   }
 
   AutoExposureLimits toRustLimits() => AutoExposureLimits(
-        minIso: minIso.isoValue,
-        maxIso: maxIso.isoValue,
-        minShutterSpeedS: minShutter.seconds,
-        maxShutterSpeedS: maxShutter.seconds,
-        reciprocalFocalMinShutter: minShutter.isReciprocalFocal,
-      );
+    minIso: minIso.isoValue,
+    maxIso: maxIso.isoValue,
+    minShutterSpeedS: minShutter.seconds,
+    maxShutterSpeedS: maxShutter.seconds,
+    reciprocalFocalMinShutter: minShutter.isReciprocalFocal,
+  );
 
   AutoExposureGuardrails copyWith({
     MinIsoPreset? minIso,
     MaxIsoPreset? maxIso,
     MinShutterPreset? minShutter,
     MaxShutterPreset? maxShutter,
-  }) =>
-      AutoExposureGuardrails(
-        minIso: minIso ?? this.minIso,
-        maxIso: maxIso ?? this.maxIso,
-        minShutter: minShutter ?? this.minShutter,
-        maxShutter: maxShutter ?? this.maxShutter,
-      );
+  }) => AutoExposureGuardrails(
+    minIso: minIso ?? this.minIso,
+    maxIso: maxIso ?? this.maxIso,
+    minShutter: minShutter ?? this.minShutter,
+    maxShutter: maxShutter ?? this.maxShutter,
+  );
 
   Map<String, Object?> toJson() => <String, Object?>{
-        _minIsoKey: minIso.name,
-        _maxIsoKey: maxIso.name,
-        _minShutterKey: minShutter.name,
-        _maxShutterKey: maxShutter.name,
-      };
+    _minIsoKey: minIso.name,
+    _maxIsoKey: maxIso.name,
+    _minShutterKey: minShutter.name,
+    _maxShutterKey: maxShutter.name,
+  };
 
-  factory AutoExposureGuardrails.fromJson(Map<String, Object?> json) =>
-      AutoExposureGuardrails(
-        minIso: MinIsoPreset.fromNameOrOff(json[_minIsoKey] as String?),
-        maxIso: MaxIsoPreset.fromNameOrOff(json[_maxIsoKey] as String?),
-        minShutter:
-            MinShutterPreset.fromNameOrOff(json[_minShutterKey] as String?),
-        maxShutter:
-            MaxShutterPreset.fromNameOrOff(json[_maxShutterKey] as String?),
-      );
+  factory AutoExposureGuardrails.fromJson(
+    Map<String, Object?> json,
+  ) => AutoExposureGuardrails(
+    minIso: MinIsoPreset.fromNameOrOff(json[_minIsoKey] as String?),
+    maxIso: MaxIsoPreset.fromNameOrOff(json[_maxIsoKey] as String?),
+    minShutter: MinShutterPreset.fromNameOrOff(json[_minShutterKey] as String?),
+    maxShutter: MaxShutterPreset.fromNameOrOff(json[_maxShutterKey] as String?),
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -250,12 +248,12 @@ enum PhotoFramePreset {
 
   /// Cycles through the active border presets (`Gallery -> Obsidian -> Instant -> 35mm Rebate -> Gallery`).
   PhotoFramePreset get nextPreset => switch (this) {
-        PhotoFramePreset.off => PhotoFramePreset.galleryWhite,
-        PhotoFramePreset.galleryWhite => PhotoFramePreset.obsidianMatte,
-        PhotoFramePreset.obsidianMatte => PhotoFramePreset.instantCaption,
-        PhotoFramePreset.instantCaption => PhotoFramePreset.filmRebate35mm,
-        PhotoFramePreset.filmRebate35mm => PhotoFramePreset.galleryWhite,
-      };
+    PhotoFramePreset.off => PhotoFramePreset.galleryWhite,
+    PhotoFramePreset.galleryWhite => PhotoFramePreset.obsidianMatte,
+    PhotoFramePreset.obsidianMatte => PhotoFramePreset.instantCaption,
+    PhotoFramePreset.instantCaption => PhotoFramePreset.filmRebate35mm,
+    PhotoFramePreset.filmRebate35mm => PhotoFramePreset.galleryWhite,
+  };
 
   static PhotoFramePreset fromNameOrOff(String? name) {
     for (final preset in values) {
@@ -303,14 +301,14 @@ final class PhotoFrameConfig {
       final rollNum = record.rollNumber ?? defaultRollNumber;
       final datePart = record.capturedAt != null
           ? '${record.capturedAt!.year.toString().padLeft(4, '0')}-'
-              '${record.capturedAt!.month.toString().padLeft(2, '0')}-'
-              '${record.capturedAt!.day.toString().padLeft(2, '0')}'
+                '${record.capturedAt!.month.toString().padLeft(2, '0')}-'
+                '${record.capturedAt!.day.toString().padLeft(2, '0')}'
           : '';
       caption = rollNum > 0
           ? 'ROLL #$rollNum · ${record.dxFrameLabel}'
           : (datePart.isNotEmpty
-              ? '$datePart · ${record.dxFrameLabel}'
-              : record.dxFrameLabel);
+                ? '$datePart · ${record.dxFrameLabel}'
+                : record.dxFrameLabel);
     }
     return PhotoFrameSpec(
       style: preset.rustStyle,
@@ -333,22 +331,21 @@ final class PhotoFrameConfig {
     bool? showFilmSimulation,
     bool? showExposureMetadata,
     bool? showCaptionLabel,
-  }) =>
-      PhotoFrameConfig(
-        preset: preset ?? this.preset,
-        lastActivePreset: lastActivePreset ?? this.lastActivePreset,
-        showFilmSimulation: showFilmSimulation ?? this.showFilmSimulation,
-        showExposureMetadata: showExposureMetadata ?? this.showExposureMetadata,
-        showCaptionLabel: showCaptionLabel ?? this.showCaptionLabel,
-      );
+  }) => PhotoFrameConfig(
+    preset: preset ?? this.preset,
+    lastActivePreset: lastActivePreset ?? this.lastActivePreset,
+    showFilmSimulation: showFilmSimulation ?? this.showFilmSimulation,
+    showExposureMetadata: showExposureMetadata ?? this.showExposureMetadata,
+    showCaptionLabel: showCaptionLabel ?? this.showCaptionLabel,
+  );
 
   Map<String, Object?> toJson() => <String, Object?>{
-        _presetKey: preset.name,
-        _lastActiveKey: lastActivePreset.name,
-        _showSimKey: showFilmSimulation,
-        _showExifKey: showExposureMetadata,
-        _showCaptionKey: showCaptionLabel,
-      };
+    _presetKey: preset.name,
+    _lastActiveKey: lastActivePreset.name,
+    _showSimKey: showFilmSimulation,
+    _showExifKey: showExposureMetadata,
+    _showCaptionKey: showCaptionLabel,
+  };
 
   factory PhotoFrameConfig.fromJson(Map<String, Object?> json) {
     final parsedLast = PhotoFramePreset.fromNameOrOff(
@@ -377,12 +374,12 @@ final class PhotoFrameConfig {
 
   @override
   int get hashCode => Object.hash(
-        preset,
-        lastActivePreset,
-        showFilmSimulation,
-        showExposureMetadata,
-        showCaptionLabel,
-      );
+    preset,
+    lastActivePreset,
+    showFilmSimulation,
+    showExposureMetadata,
+    showCaptionLabel,
+  );
 }
 
 /// Hardware flash / continuous LED illumination mode (default [FlashMode.off]).
@@ -454,16 +451,14 @@ enum FlashMode {
   /// Multi-frame RAW burst/bracket captures (`burstStack4x`, `bracketHdr3x`)
   /// and `video` only emit continuous [FlashMode.torch], never still strobe.
   FlashMode effectiveForCaptureMode(CaptureMode mode) => switch (mode) {
-        CaptureMode.photo ||
-        CaptureMode.singleRawDng ||
-        CaptureMode.singleFilmJpeg ||
-        CaptureMode.multiExposure2x =>
-          this,
-        CaptureMode.burstStack4x ||
-        CaptureMode.bracketHdr3x ||
-        CaptureMode.video =>
-          isContinuousTorch ? FlashMode.torch : FlashMode.off,
-      };
+    CaptureMode.photo ||
+    CaptureMode.singleRawDng ||
+    CaptureMode.singleFilmJpeg ||
+    CaptureMode.multiExposure2x => this,
+    CaptureMode.burstStack4x ||
+    CaptureMode.bracketHdr3x ||
+    CaptureMode.video => isContinuousTorch ? FlashMode.torch : FlashMode.off,
+  };
 
   /// Cycles through the flash modes supported by the active lens and capture mode.
   FlashMode nextAvailable({
@@ -537,14 +532,14 @@ enum AfAssistLightMode {
   bool get isEnabled => this == AfAssistLightMode.low20Percent;
 
   double get torchStrengthFraction => switch (this) {
-        AfAssistLightMode.off => 0.0,
-        AfAssistLightMode.low20Percent => lowTorchFraction,
-      };
+    AfAssistLightMode.off => 0.0,
+    AfAssistLightMode.low20Percent => lowTorchFraction,
+  };
 
   AfAssistLightMode get toggled => switch (this) {
-        AfAssistLightMode.off => AfAssistLightMode.low20Percent,
-        AfAssistLightMode.low20Percent => AfAssistLightMode.off,
-      };
+    AfAssistLightMode.off => AfAssistLightMode.low20Percent,
+    AfAssistLightMode.low20Percent => AfAssistLightMode.off,
+  };
 
   static AfAssistLightMode fromWireOrOff(Object? raw) {
     if (raw is! String || raw.isEmpty) {

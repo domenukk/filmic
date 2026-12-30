@@ -29,14 +29,13 @@ final class LensOpticalCropDescriptor {
   factory LensOpticalCropDescriptor.fromStop(
     LensRoute stop, {
     bool hasCalibratedFocalLength = true,
-  }) =>
-      LensOpticalCropDescriptor(
-        stopFocalLabel: stop.focalLabel,
-        isPrimaryForPhysicalCamera: stop.isNativeStop,
-        nativeFocalMm: stop.equivalentFocalMm.round(),
-        cropFactor: stop.cropFactor,
-        hasCalibratedFocalLength: hasCalibratedFocalLength,
-      );
+  }) => LensOpticalCropDescriptor(
+    stopFocalLabel: stop.focalLabel,
+    isPrimaryForPhysicalCamera: stop.isNativeStop,
+    nativeFocalMm: stop.equivalentFocalMm.round(),
+    cropFactor: stop.cropFactor,
+    hasCalibratedFocalLength: hasCalibratedFocalLength,
+  );
 
   /// Rounded focal or zoom label framed by the stop (used in widget keys).
   final String stopFocalLabel;
@@ -61,8 +60,8 @@ final class LensOpticalCropDescriptor {
   /// webcams, `2.0×` for digital crops).
   String get detailBadgeLabel => isPrimaryForPhysicalCamera
       ? (hasCalibratedFocalLength
-          ? '${StringConstants.lensOpticalBadgePrefix}$nativeFocalMm'
-          : StringConstants.lensOpticalBadgePrefix.trim())
+            ? '${StringConstants.lensOpticalBadgePrefix}$nativeFocalMm'
+            : StringConstants.lensOpticalBadgePrefix.trim())
       : '${cropFactor.toStringAsFixed(1)}${StringConstants.hslMultiplierSuffix}';
 }
 
@@ -86,35 +85,28 @@ class LensOpticalCropIndicatorBar extends StatelessWidget {
   /// for `3×+`), exposed for tests and accessibility parity.
   int get cropDotCount => cropFactor.isFinite
       ? cropFactor.round().clamp(
-            LayoutConstants.focalSelectorMinCropDotCount,
-            LayoutConstants.focalSelectorMaxCropDotCount,
-          )
+          LayoutConstants.focalSelectorMinCropDotCount,
+          LayoutConstants.focalSelectorMaxCropDotCount,
+        )
       : LayoutConstants.focalSelectorMinCropDotCount;
 
   static Widget _buildOpticalBar({
     required double width,
     required Color color,
-  }) =>
-      Container(
-        width: width,
-        height: LayoutConstants.focalSelectorOpticalBarHeight,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(LayoutConstants.radiusSharp),
-        ),
-      );
+  }) => Container(
+    width: width,
+    height: LayoutConstants.focalSelectorOpticalBarHeight,
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(LayoutConstants.radiusSharp),
+    ),
+  );
 
-  static Widget _buildDot({
-    required double size,
-    required Color color,
-  }) =>
+  static Widget _buildDot({required double size, required Color color}) =>
       Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-        ),
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       );
 
   @override
@@ -174,12 +166,13 @@ class LensOpticalCropDetailBadge extends StatelessWidget {
     final textColor = isOptical
         ? FilmicColors.brassDialAccent
         : (isSelected
-            ? FilmicColors.silverHalidePrimary
-            : FilmicColors.seleniumSecondary);
+              ? FilmicColors.silverHalidePrimary
+              : FilmicColors.seleniumSecondary);
     return Text(
       descriptor.detailBadgeLabel,
       key: FilmicViewfinderKeys.lensPillOpticalCropDetail(
-          descriptor.stopFocalLabel),
+        descriptor.stopFocalLabel,
+      ),
       style: FilmicTheme.microEngravedStyle.copyWith(
         fontSize: LayoutConstants.focalSelectorDetailFontSize,
         height: 1.0,
@@ -330,8 +323,9 @@ class _ViewfinderRangefinderTopPlateBandState
   @override
   Widget build(BuildContext context) {
     return MouseRegion(
-      cursor:
-          widget.showLiveScopes ? MouseCursor.defer : SystemMouseCursors.click,
+      cursor: widget.showLiveScopes
+          ? MouseCursor.defer
+          : SystemMouseCursors.click,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.showLiveScopes ? null : _toggleMode,
@@ -432,10 +426,11 @@ class _ViewfinderRangefinderTopPlateBandState
       0.0,
       _maxIreScale,
     );
-    final activeZoneIndex = ((meanIre / _maxIreScale) *
-            (StringConstants.anselAdamsZoneScaleLabels.length - 1))
-        .round()
-        .clamp(0, StringConstants.anselAdamsZoneScaleLabels.length - 1);
+    final activeZoneIndex =
+        ((meanIre / _maxIreScale) *
+                (StringConstants.anselAdamsZoneScaleLabels.length - 1))
+            .round()
+            .clamp(0, StringConstants.anselAdamsZoneScaleLabels.length - 1);
     return Row(
       key: FilmicViewfinderKeys.viewfinderRangefinderTopPlateHistogramMode,
       children: <Widget>[
@@ -484,8 +479,9 @@ class _ViewfinderRangefinderTopPlateBandState
                   : FilmicColors.seleniumSecondary.withValues(
                       alpha: _inactiveZoneAlpha,
                     ),
-              fontWeight:
-                  i == activeZoneIndex ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: i == activeZoneIndex
+                  ? FontWeight.w700
+                  : FontWeight.w500,
             ),
           ),
       ],

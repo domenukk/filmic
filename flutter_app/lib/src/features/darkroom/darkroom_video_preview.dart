@@ -117,8 +117,8 @@ class DarkroomVideoPreview extends StatefulWidget {
   @visibleForTesting
   static double resolveEffectivePreviewPlaybackSpeed(VideoRollItem clip) =>
       (clip.isDeveloping || clip.developedVideoPath == null)
-          ? VideoPlaybackSpeedPreset.sanitize(clip.playbackSpeed)
-          : VideoPlaybackSpeedPreset.defaultSpeed;
+      ? VideoPlaybackSpeedPreset.sanitize(clip.playbackSpeed)
+      : VideoPlaybackSpeedPreset.defaultSpeed;
 
   final VideoRollItem clip;
   final FilmicStudioController controller;
@@ -214,9 +214,9 @@ class _DarkroomVideoPreviewState extends State<DarkroomVideoPreview>
       final totalMs = v.duration.inMilliseconds;
       final bucket = totalMs > 0
           ? ((v.position.inMilliseconds *
-                      _transportProgressQuantizationSteps) ~/
-                  totalMs)
-              .clamp(0, _transportProgressQuantizationSteps)
+                        _transportProgressQuantizationSteps) ~/
+                    totalMs)
+                .clamp(0, _transportProgressQuantizationSteps)
           : 0;
       final sig = (
         widget.clip.id,
@@ -283,8 +283,8 @@ class _DarkroomVideoPreviewState extends State<DarkroomVideoPreview>
     }
     final oldPreviewSpeed =
         DarkroomVideoPreview.resolveEffectivePreviewPlaybackSpeed(
-      oldWidget.clip,
-    );
+          oldWidget.clip,
+        );
     final nextPreviewSpeed =
         DarkroomVideoPreview.resolveEffectivePreviewPlaybackSpeed(widget.clip);
     if (oldWidget.clip.id != widget.clip.id ||
@@ -298,7 +298,8 @@ class _DarkroomVideoPreviewState extends State<DarkroomVideoPreview>
         _videoReady &&
         _nativeController != null) {
       unawaited(
-          _applyPreviewPlaybackSpeed(_nativeController!, nextPreviewSpeed));
+        _applyPreviewPlaybackSpeed(_nativeController!, nextPreviewSpeed),
+      );
     }
     if (oldWidget.clip.isPlayingInline != widget.clip.isPlayingInline ||
         oldWidget.clip.id != widget.clip.id) {
@@ -463,10 +464,10 @@ class _DarkroomVideoPreviewState extends State<DarkroomVideoPreview>
 
   static VideoTransportIconKind _transportIconForValue(VideoPlayerValue v) =>
       _isActivelyPlaying(v)
-          ? VideoTransportIconKind.pause
-          : (_isAtEnd(v)
-              ? VideoTransportIconKind.replay
-              : VideoTransportIconKind.play);
+      ? VideoTransportIconKind.pause
+      : (_isAtEnd(v)
+            ? VideoTransportIconKind.replay
+            : VideoTransportIconKind.play);
 
   void _handleGalleryPanStart(DragStartDetails _) {
     _gallerySwipeTracker.resetAccumulators();
@@ -523,12 +524,11 @@ class _DarkroomVideoPreviewState extends State<DarkroomVideoPreview>
   Widget _buildCenterPlayButton(
     BuildContext context,
     VideoTransportIconKind kind,
-  ) =>
-      DarkroomVideoCenterPlayOverlay(
-        hidden: widget.isChromeHidden || _isCenterPlaySuppressed(context),
-        iconKind: kind,
-        onPressed: _togglePlayPause,
-      );
+  ) => DarkroomVideoCenterPlayOverlay(
+    hidden: widget.isChromeHidden || _isCenterPlaySuppressed(context),
+    iconKind: kind,
+    onPressed: _togglePlayPause,
+  );
 
   Widget _buildNativeViewport(
     BuildContext context,
@@ -545,10 +545,12 @@ class _DarkroomVideoPreviewState extends State<DarkroomVideoPreview>
       onLongPressStart: widget.clip.is10BitLog
           ? (_) => _beginLongPressOriginalCompare()
           : null,
-      onLongPressEnd:
-          widget.clip.is10BitLog ? (_) => _endLongPressOriginalCompare() : null,
-      onLongPressCancel:
-          widget.clip.is10BitLog ? _endLongPressOriginalCompare : null,
+      onLongPressEnd: widget.clip.is10BitLog
+          ? (_) => _endLongPressOriginalCompare()
+          : null,
+      onLongPressCancel: widget.clip.is10BitLog
+          ? _endLongPressOriginalCompare
+          : null,
       onPanStart: _handleGalleryPanStart,
       onPanUpdate: _handleGalleryPanUpdate,
       onPanCancel: _handleGalleryPanCancel,
@@ -557,10 +559,7 @@ class _DarkroomVideoPreviewState extends State<DarkroomVideoPreview>
         fit: StackFit.expand,
         children: <Widget>[
           Center(
-            child: AspectRatio(
-              aspectRatio: aspect,
-              child: cachedVideoPlayer,
-            ),
+            child: AspectRatio(aspectRatio: aspect, child: cachedVideoPlayer),
           ),
           if (!activelyPlaying &&
               widget.clip.isDeveloping &&
@@ -624,8 +623,8 @@ class _DarkroomVideoPreviewState extends State<DarkroomVideoPreview>
   }
 
   List<double> _keyframeFractions(VideoRollItem clip) => <double>[
-        for (final kf in clip.gradeKeyframes) kf.clampedFraction,
-      ];
+    for (final kf in clip.gradeKeyframes) kf.clampedFraction,
+  ];
 
   /// True when the played file has NOT yet baked in [VideoRollItem.hasTrim],
   /// so `[ ]` preview cut markers should be displayed on the transport track.
@@ -693,7 +692,8 @@ class _DarkroomVideoPreviewState extends State<DarkroomVideoPreview>
     final activelyPlaying = _isActivelyPlaying(value);
     final totalMs = value.duration.inMilliseconds;
     final scrubFrac = _activeScrubFraction;
-    final fraction = scrubFrac ??
+    final fraction =
+        scrubFrac ??
         (totalMs > 0
             ? (value.position.inMilliseconds / totalMs).clamp(0.0, 1.0)
             : 0.0);
@@ -705,8 +705,8 @@ class _DarkroomVideoPreviewState extends State<DarkroomVideoPreview>
       playTooltip: activelyPlaying
           ? FilmicDarkroomStrings.videoTransportPauseTooltip
           : (_isAtEnd(value)
-              ? FilmicDarkroomStrings.videoTransportReplayTooltip
-              : FilmicDarkroomStrings.videoTransportPlayTooltip),
+                ? FilmicDarkroomStrings.videoTransportReplayTooltip
+                : FilmicDarkroomStrings.videoTransportPlayTooltip),
       playIconKind: _transportIconForValue(value),
       onTogglePlayPause: _togglePlayPause,
       elapsedLabel: scrubFrac != null
@@ -718,8 +718,9 @@ class _DarkroomVideoPreviewState extends State<DarkroomVideoPreview>
       trimStartFraction: showTrim ? widget.clip.trimStartFraction : 0.0,
       trimEndFraction: showTrim ? widget.clip.trimEndFraction : 1.0,
       embeddedInSheet: embeddedInSheet,
-      onScrubFraction:
-          totalMs > 0 ? (f) => _seekNativeCoalesced(video, f) : null,
+      onScrubFraction: totalMs > 0
+          ? (f) => _seekNativeCoalesced(video, f)
+          : null,
       onScrubEnd: _endNativeScrub,
       isMuted: value.volume <= 0.0,
       onToggleMute: _toggleMute,
@@ -771,16 +772,18 @@ class _DarkroomVideoPreviewState extends State<DarkroomVideoPreview>
   }
 
   static Duration _computeFlipBookDuration(VideoRollItem clip) {
-    final base = (clip.duration.inMilliseconds >= _minPlaybackDurationMs &&
+    final base =
+        (clip.duration.inMilliseconds >= _minPlaybackDurationMs &&
             clip.duration.inMilliseconds <= _maxPlaybackDurationMs)
         ? clip.duration
         : const Duration(seconds: _fallbackPlaybackSeconds);
-    final speed =
-        DarkroomVideoPreview.resolveEffectivePreviewPlaybackSpeed(clip);
+    final speed = DarkroomVideoPreview.resolveEffectivePreviewPlaybackSpeed(
+      clip,
+    );
     final scaledMs = (base.inMilliseconds / speed).round().clamp(
-          _minPlaybackDurationMs ~/ 4,
-          _maxPlaybackDurationMs * 4,
-        );
+      _minPlaybackDurationMs ~/ 4,
+      _maxPlaybackDurationMs * 4,
+    );
     return Duration(milliseconds: scaledMs);
   }
 
@@ -799,9 +802,10 @@ class _DarkroomVideoPreviewState extends State<DarkroomVideoPreview>
   Widget _buildFlipBook(BuildContext context, VideoRollItem clip) {
     final frames = clip.recordedFrameBmps;
     final activeFrameIndex = clip.isPlayingInline && frames.isNotEmpty
-        ? (_flipBookController.value * frames.length)
-            .floor()
-            .clamp(0, frames.length - 1)
+        ? (_flipBookController.value * frames.length).floor().clamp(
+            0,
+            frames.length - 1,
+          )
         : 0;
     final activeFrameBytes = clip.isPlayingInline && frames.isNotEmpty
         ? frames[activeFrameIndex]
@@ -810,10 +814,12 @@ class _DarkroomVideoPreviewState extends State<DarkroomVideoPreview>
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _handleCanvasTap,
-      onLongPressStart:
-          clip.is10BitLog ? (_) => _beginLongPressOriginalCompare() : null,
-      onLongPressEnd:
-          clip.is10BitLog ? (_) => _endLongPressOriginalCompare() : null,
+      onLongPressStart: clip.is10BitLog
+          ? (_) => _beginLongPressOriginalCompare()
+          : null,
+      onLongPressEnd: clip.is10BitLog
+          ? (_) => _endLongPressOriginalCompare()
+          : null,
       onLongPressCancel: clip.is10BitLog ? _endLongPressOriginalCompare : null,
       onPanStart: _handleGalleryPanStart,
       onPanUpdate: _handleGalleryPanUpdate,

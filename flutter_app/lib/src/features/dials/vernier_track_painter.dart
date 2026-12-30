@@ -107,18 +107,15 @@ ValueNotifier<bool> _createDerivedScrubbingNotifier(
 /// [wheelScrubEditCountNotifier], preventing frosted sheet rebuilds per tick.
 final ValueNotifier<bool> isDialScrubbingNotifier =
     _createDerivedScrubbingNotifier(
-  activeDialScrubNotifier,
-  externalScrubEditCountNotifier,
-  wheelScrubEditCountNotifier,
-);
+      activeDialScrubNotifier,
+      externalScrubEditCountNotifier,
+      wheelScrubEditCountNotifier,
+    );
 
 /// Translucent rangefinder Vernier scrubbing HUD displayed over the bottom
 /// edge of the image preview while the user is actively sliding a dial by hand.
 class VernierScaleOverlayBar extends StatelessWidget {
-  const VernierScaleOverlayBar({
-    required this.scrubState,
-    super.key,
-  });
+  const VernierScaleOverlayBar({required this.scrubState, super.key});
 
   final ActiveDialScrubState scrubState;
 
@@ -277,8 +274,8 @@ class _VernierTrackControlState extends State<VernierTrackControl> {
     final targetHighlight = widget.isDragging
         ? 1.0
         : (_isHovered
-            ? LayoutConstants.tactileDialHoverHighlightProgress
-            : 0.0);
+              ? LayoutConstants.tactileDialHoverHighlightProgress
+              : 0.0);
     return ConstrainedBox(
       constraints: const BoxConstraints(
         minHeight: LayoutConstants.minTouchTargetSize,
@@ -287,10 +284,7 @@ class _VernierTrackControlState extends State<VernierTrackControl> {
         height: LayoutConstants.minTouchTargetSize,
         width: double.infinity,
         child: TweenAnimationBuilder<double>(
-          tween: Tween<double>(
-            begin: targetHighlight,
-            end: targetHighlight,
-          ),
+          tween: Tween<double>(begin: targetHighlight, end: targetHighlight),
           duration: const Duration(milliseconds: _dragHighlightAnimDurationMs),
           curve: Curves.easeOutCubic,
           builder: (context, dragProgress, _) {
@@ -315,7 +309,8 @@ class _VernierTrackControlState extends State<VernierTrackControl> {
     final nowStamp = _latestPointerUpTimeStamp;
     final prevStamp = _prevTapUpTimeStamp;
     final prevPos = _prevTapUpLocalPos;
-    final isDoubleTap = nowStamp != null &&
+    final isDoubleTap =
+        nowStamp != null &&
         prevStamp != null &&
         prevPos != null &&
         (nowStamp - prevStamp) >= Duration.zero &&
@@ -368,8 +363,9 @@ class _VernierTrackControlState extends State<VernierTrackControl> {
             onPointerMove: (event) {
               _latestPointerGlobalPos = event.position;
               if (widget.isDragging) {
-                widget.onPrecisionScaleChanged
-                    ?.call(_resolvePrecisionScale(event.position));
+                widget.onPrecisionScaleChanged?.call(
+                  _resolvePrecisionScale(event.position),
+                );
               }
             },
             onPointerUp: (event) {
@@ -383,20 +379,19 @@ class _VernierTrackControlState extends State<VernierTrackControl> {
             },
             onPointerSignal: (event) {
               if (event is PointerScrollEvent && event.scrollDelta.dy != 0.0) {
-                GestureBinding.instance.pointerSignalResolver.register(
-                  event,
-                  (resolved) {
-                    if (!mounted || resolved is! PointerScrollEvent) {
-                      return;
-                    }
-                    final fine = HardwareKeyboard.instance.isShiftPressed;
-                    if (resolved.scrollDelta.dy < 0.0) {
-                      widget.onStep(1, fine: fine);
-                    } else if (resolved.scrollDelta.dy > 0.0) {
-                      widget.onStep(-1, fine: fine);
-                    }
-                  },
-                );
+                GestureBinding.instance.pointerSignalResolver.register(event, (
+                  resolved,
+                ) {
+                  if (!mounted || resolved is! PointerScrollEvent) {
+                    return;
+                  }
+                  final fine = HardwareKeyboard.instance.isShiftPressed;
+                  if (resolved.scrollDelta.dy < 0.0) {
+                    widget.onStep(1, fine: fine);
+                  } else if (resolved.scrollDelta.dy > 0.0) {
+                    widget.onStep(-1, fine: fine);
+                  }
+                });
               }
             },
             child: GestureDetector(
@@ -524,8 +519,10 @@ class VernierTrackPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final usableWidth =
-        (size.width - LayoutConstants.vernierDialHorizontalInset * 2.0)
-            .clamp(1.0, size.width);
+        (size.width - LayoutConstants.vernierDialHorizontalInset * 2.0).clamp(
+          1.0,
+          size.width,
+        );
     final centerY = size.height * _centerYFraction;
 
     _paintBaseline(canvas, usableWidth, centerY);
@@ -542,10 +539,7 @@ class VernierTrackPainter extends CustomPainter {
     );
     canvas.drawLine(
       Offset(LayoutConstants.vernierDialHorizontalInset, centerY),
-      Offset(
-        LayoutConstants.vernierDialHorizontalInset + usableWidth,
-        centerY,
-      ),
+      Offset(LayoutConstants.vernierDialHorizontalInset + usableWidth, centerY),
       _baseLinePaint,
     );
   }
@@ -575,7 +569,8 @@ class VernierTrackPainter extends CustomPainter {
       final x = _normalizedToX(tickNorm, usableWidth);
       final isMajor = i % _majorTickModulo == 0;
       final isMid = i % _midTickModulo == 0;
-      final halfLen = (isMajor
+      final halfLen =
+          (isMajor
               ? _majorTickHalfLen
               : (isMid ? _midTickHalfLen : _minorTickHalfLen)) +
           dragHighlightProgress *
@@ -587,10 +582,11 @@ class VernierTrackPainter extends CustomPainter {
       );
     }
     if (precisionScale < _fineTickOnsetScale && dragHighlightProgress > 0.0) {
-      final fineProgress = ((_fineTickOnsetScale - precisionScale) /
-              (_fineTickOnsetScale -
-                  FilmicDialPhysics.minPerpendicularPrecisionScale))
-          .clamp(0.0, 1.0);
+      final fineProgress =
+          ((_fineTickOnsetScale - precisionScale) /
+                  (_fineTickOnsetScale -
+                      FilmicDialPhysics.minPerpendicularPrecisionScale))
+              .clamp(0.0, 1.0);
       final finePaint = Paint()
         ..strokeWidth = _minorTickStrokeWidth
         ..color = accentColor.withValues(
@@ -623,10 +619,12 @@ class VernierTrackPainter extends CustomPainter {
     if ((endX - startX).abs() > _minActiveModulationSpanPx) {
       _activePaint
         ..color = accentColor.withValues(
-          alpha: _activeBarBaseAlpha +
+          alpha:
+              _activeBarBaseAlpha +
               _activeBarDragAlphaGain * dragHighlightProgress,
         )
-        ..strokeWidth = _activeBarBaseStrokeWidth +
+        ..strokeWidth =
+            _activeBarBaseStrokeWidth +
             _activeBarDragStrokeWidthGain * dragHighlightProgress;
       canvas.drawLine(
         Offset(startX, centerY),
@@ -666,16 +664,19 @@ class VernierTrackPainter extends CustomPainter {
     double centerY,
   ) {
     final endX = _normalizedToX(normalized, usableWidth);
-    final isUntouchedDefault = dragHighlightProgress <= 0.0 &&
+    final isUntouchedDefault =
+        dragHighlightProgress <= 0.0 &&
         originNormalized != null &&
         (normalized - originNormalized!).abs() <=
             LayoutConstants.fineFloatComparisonEpsilon;
-    final needleColor =
-        isUntouchedDefault ? FilmicColors.silverHalidePrimary : accentColor;
+    final needleColor = isUntouchedDefault
+        ? FilmicColors.silverHalidePrimary
+        : accentColor;
 
     _needlePaint
       ..color = needleColor
-      ..strokeWidth = _needleBaseStrokeWidth +
+      ..strokeWidth =
+          _needleBaseStrokeWidth +
           _needleDragStrokeWidthGain * dragHighlightProgress;
     canvas.drawLine(
       Offset(endX, centerY - _needleTopOffset),
@@ -683,7 +684,8 @@ class VernierTrackPainter extends CustomPainter {
       _needlePaint,
     );
 
-    final pointerSize = _pointerBaseHalfWidth +
+    final pointerSize =
+        _pointerBaseHalfWidth +
         _pointerDragHalfWidthGain * dragHighlightProgress;
     _pointerPath
       ..reset()

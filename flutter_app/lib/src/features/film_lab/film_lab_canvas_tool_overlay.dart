@@ -25,12 +25,14 @@ SampledPhotoColor Function() _buildSampleColorTask(
   Uint8List b,
   double x,
   double y,
-) =>
-    () {
-      FilmicBridgeService.noteDecodedPhotoCacheWrite();
-      return const FilmicBridgeService()
-          .samplePhotoColorAndWb(photoBytes: b, normX: x, normY: y);
-    };
+) => () {
+  FilmicBridgeService.noteDecodedPhotoCacheWrite();
+  return const FilmicBridgeService().samplePhotoColorAndWb(
+    photoBytes: b,
+    normX: x,
+    normY: y,
+  );
+};
 
 SpotHealOffsetSuggestion Function() _buildSpotSourceTask(
   Uint8List b,
@@ -39,18 +41,17 @@ SpotHealOffsetSuggestion Function() _buildSpotSourceTask(
   double ex,
   double ey,
   double r,
-) =>
-    () {
-      FilmicBridgeService.noteDecodedPhotoCacheWrite();
-      return const FilmicBridgeService().suggestSpotHealSource(
-        photoBytes: b,
-        startX: sx,
-        startY: sy,
-        endX: ex,
-        endY: ey,
-        radius: r,
-      );
-    };
+) => () {
+  FilmicBridgeService.noteDecodedPhotoCacheWrite();
+  return const FilmicBridgeService().suggestSpotHealSource(
+    photoBytes: b,
+    startX: sx,
+    startY: sy,
+    endX: ex,
+    endY: ey,
+    radius: r,
+  );
+};
 
 enum _SpotDragKind { none, newStroke, moveSource }
 
@@ -191,10 +192,7 @@ class _FilmLabCanvasToolOverlayState extends State<FilmLabCanvasToolOverlay> {
     widget.onUpdateRecipe(widget.recipe.copyWith(localLayers: layers));
   }
 
-  SampledPhotoColor? _sampleColor(
-    FilmLabCanvasToolMode mode,
-    Offset norm,
-  ) {
+  SampledPhotoColor? _sampleColor(FilmLabCanvasToolMode mode, Offset norm) {
     final bytes = _bytesForMode(mode);
     if (bytes.isEmpty) {
       return null;
@@ -318,8 +316,10 @@ class _FilmLabCanvasToolOverlayState extends State<FilmLabCanvasToolOverlay> {
         existing.add(newSlice);
         targetIndex = existing.length - 1;
       } else {
-        targetIndex =
-            _notifier.value.selectedSliceIndex.clamp(0, existing.length - 1);
+        targetIndex = _notifier.value.selectedSliceIndex.clamp(
+          0,
+          existing.length - 1,
+        );
         existing[targetIndex] = newSlice;
       }
       widget.onUpdateRecipe(widget.recipe.copyWith(colorSlices: existing));
@@ -367,8 +367,10 @@ class _FilmLabCanvasToolOverlayState extends State<FilmLabCanvasToolOverlay> {
     }
     final layer = widget.recipe.localLayers[idx];
     _beginCanvasScrub();
-    final startPx =
-        Offset(layer.startX * size.width, layer.startY * size.height);
+    final startPx = Offset(
+      layer.startX * size.width,
+      layer.startY * size.height,
+    );
     final endPx = Offset(layer.endX * size.width, layer.endY * size.height);
     if ((local - startPx).distance <= _handleHitSlopDp) {
       _linearDrag = _LinearDragTarget.start;
@@ -546,8 +548,10 @@ class _FilmLabCanvasToolOverlayState extends State<FilmLabCanvasToolOverlay> {
       final midX = (s.startX + s.endX) * 0.5 + s.sourceDx;
       final midY = (s.startY + s.endY) * 0.5 + s.sourceDy;
       final center = Offset(midX * size.width, midY * size.height);
-      final hitRadius =
-          math.max(s.radius * size.shortestSide, _sourceHitSlopDp);
+      final hitRadius = math.max(
+        s.radius * size.shortestSide,
+        _sourceHitSlopDp,
+      );
       if ((local - center).distance <= hitRadius) {
         return i;
       }
@@ -562,8 +566,10 @@ class _FilmLabCanvasToolOverlayState extends State<FilmLabCanvasToolOverlay> {
       final midX = (s.startX + s.endX) * 0.5;
       final midY = (s.startY + s.endY) * 0.5;
       final center = Offset(midX * size.width, midY * size.height);
-      final hitRadius =
-          math.max(s.radius * size.shortestSide, _sourceHitSlopDp);
+      final hitRadius = math.max(
+        s.radius * size.shortestSide,
+        _sourceHitSlopDp,
+      );
       if ((local - center).distance <= hitRadius) {
         return i;
       }
@@ -684,35 +690,39 @@ class _FilmLabCanvasToolOverlayState extends State<FilmLabCanvasToolOverlay> {
     if (suggestAsync) {
       unawaited(
         runNativeRustOffload(
-          _buildSpotSourceTask(
-            bytes,
-            start.dx,
-            start.dy,
-            end.dx,
-            end.dy,
-            toolState.spotRadius,
-          ),
-        ).then<void>((s) {
-          if (!mounted || strokeIdx >= widget.recipe.spotHeals.length) {
-            return;
-          }
-          final cur = widget.recipe.spotHeals[strokeIdx];
-          if (cur.sourceDx != inserted.sourceDx ||
-              cur.sourceDy != inserted.sourceDy) {
-            return;
-          }
-          final next = List<SpotHealStroke>.of(widget.recipe.spotHeals);
-          next[strokeIdx] =
-              cur.copyWith(sourceDx: s.sourceDx, sourceDy: s.sourceDy);
-          widget.onUpdateRecipe(widget.recipe.copyWith(spotHeals: next));
-        }).catchError((Object err) {
-          debugPrint(
-            'FilmLabCanvasToolOverlay: async spot source suggestion failed: $err',
-          );
-          if (mounted) {
-            _setBannerError(err);
-          }
-        }),
+              _buildSpotSourceTask(
+                bytes,
+                start.dx,
+                start.dy,
+                end.dx,
+                end.dy,
+                toolState.spotRadius,
+              ),
+            )
+            .then<void>((s) {
+              if (!mounted || strokeIdx >= widget.recipe.spotHeals.length) {
+                return;
+              }
+              final cur = widget.recipe.spotHeals[strokeIdx];
+              if (cur.sourceDx != inserted.sourceDx ||
+                  cur.sourceDy != inserted.sourceDy) {
+                return;
+              }
+              final next = List<SpotHealStroke>.of(widget.recipe.spotHeals);
+              next[strokeIdx] = cur.copyWith(
+                sourceDx: s.sourceDx,
+                sourceDy: s.sourceDy,
+              );
+              widget.onUpdateRecipe(widget.recipe.copyWith(spotHeals: next));
+            })
+            .catchError((Object err) {
+              debugPrint(
+                'FilmLabCanvasToolOverlay: async spot source suggestion failed: $err',
+              );
+              if (mounted) {
+                _setBannerError(err);
+              }
+            }),
       );
     }
   }
@@ -744,100 +754,100 @@ class _FilmLabCanvasToolOverlayState extends State<FilmLabCanvasToolOverlay> {
 
   Widget _buildInteractiveStage(Size size, FilmLabCanvasToolState toolState) {
     final layerIdx = _activeLayerIndex(toolState);
-    final activeLayer =
-        layerIdx != null ? widget.recipe.localLayers[layerIdx] : null;
+    final activeLayer = layerIdx != null
+        ? widget.recipe.localLayers[layerIdx]
+        : null;
 
     return switch (toolState.mode) {
       FilmLabCanvasToolMode.none => const SizedBox.shrink(),
       FilmLabCanvasToolMode.wbEyedropper ||
-      FilmLabCanvasToolMode.colorSlicePicker =>
-        Listener(
-          behavior: HitTestBehavior.opaque,
-          onPointerDown: (e) =>
-              _updateSamplerLoupe(toolState.mode, e.localPosition, size),
-          onPointerMove: (e) =>
-              _updateSamplerLoupe(toolState.mode, e.localPosition, size),
-          onPointerUp: (_) => _commitSamplerLoupe(toolState.mode),
-          onPointerCancel: (_) => setState(() {
-            _loupeNormalized = null;
-            _sampledPreview = null;
-          }),
+      FilmLabCanvasToolMode.colorSlicePicker => Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (e) =>
+            _updateSamplerLoupe(toolState.mode, e.localPosition, size),
+        onPointerMove: (e) =>
+            _updateSamplerLoupe(toolState.mode, e.localPosition, size),
+        onPointerUp: (_) => _commitSamplerLoupe(toolState.mode),
+        onPointerCancel: (_) => setState(() {
+          _loupeNormalized = null;
+          _sampledPreview = null;
+        }),
+        child: const SizedBox.expand(),
+      ),
+      FilmLabCanvasToolMode.spotHeal => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (d) => _onSpotTap(d.localPosition, size),
+        onPanStart: (d) => _onSpotPanStart(d.localPosition, size),
+        onPanUpdate: (d) => _onSpotPanUpdate(d.localPosition, size),
+        onPanEnd: (_) => _onSpotPanEnd(),
+        onPanCancel: _onSpotPanEnd,
+        child: CustomPaint(
+          painter: SpotHealRingsPainter(
+            strokes: widget.recipe.spotHeals,
+            selectedIndex: toolState.selectedSpotIndex,
+            draftStart: _draftStartNorm,
+            draftEnd: _draftEndNorm,
+            draftRadius: toolState.spotRadius,
+          ),
           child: const SizedBox.expand(),
         ),
-      FilmLabCanvasToolMode.spotHeal => GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapUp: (d) => _onSpotTap(d.localPosition, size),
-          onPanStart: (d) => _onSpotPanStart(d.localPosition, size),
-          onPanUpdate: (d) => _onSpotPanUpdate(d.localPosition, size),
-          onPanEnd: (_) => _onSpotPanEnd(),
-          onPanCancel: _onSpotPanEnd,
-          child: CustomPaint(
-            painter: SpotHealRingsPainter(
-              strokes: widget.recipe.spotHeals,
-              selectedIndex: toolState.selectedSpotIndex,
-              draftStart: _draftStartNorm,
-              draftEnd: _draftEndNorm,
-              draftRadius: toolState.spotRadius,
-            ),
-            child: const SizedBox.expand(),
-          ),
-        ),
+      ),
       FilmLabCanvasToolMode.magicMaskSeed => GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapUp: (d) => _onMagicMaskTap(d.localPosition, size, toolState),
-          child: CustomPaint(
-            painter: MagicMaskSeedsPainter(
-              seeds: activeLayer?.seeds ?? const <MagicMaskSeed>[],
-            ),
-            child: const SizedBox.expand(),
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (d) => _onMagicMaskTap(d.localPosition, size, toolState),
+        child: CustomPaint(
+          painter: MagicMaskSeedsPainter(
+            seeds: activeLayer?.seeds ?? const <MagicMaskSeed>[],
           ),
+          child: const SizedBox.expand(),
         ),
+      ),
       FilmLabCanvasToolMode.linearGradient => Listener(
-          behavior: HitTestBehavior.opaque,
-          onPointerDown: (e) => _onLinearDown(e.localPosition, size, toolState),
-          onPointerMove: (e) => _onLinearMove(e.localPosition, size, toolState),
-          onPointerUp: (_) => _endLinearDrag(),
-          onPointerCancel: (_) => _endLinearDrag(),
-          child: activeLayer == null
-              ? const SizedBox.expand()
-              : CustomPaint(
-                  painter: LinearGradientMaskPainter(layer: activeLayer),
-                  child: const SizedBox.expand(),
-                ),
-        ),
-      FilmLabCanvasToolMode.radialGradient => Listener(
-          behavior: HitTestBehavior.opaque,
-          onPointerDown: (e) => _onRadialDown(e.localPosition, size, toolState),
-          onPointerMove: (e) => _onRadialMove(e.localPosition, size, toolState),
-          onPointerUp: (_) => _endRadialDrag(),
-          onPointerCancel: (_) => _endRadialDrag(),
-          child: activeLayer == null
-              ? const SizedBox.expand()
-              : CustomPaint(
-                  painter: RadialGradientMaskPainter(layer: activeLayer),
-                  child: const SizedBox.expand(),
-                ),
-        ),
-      FilmLabCanvasToolMode.horizonLine => Listener(
-          behavior: HitTestBehavior.opaque,
-          onPointerDown: (e) => _onHorizonDown(e.localPosition, size),
-          onPointerMove: (e) => _onHorizonMove(e.localPosition, size),
-          onPointerUp: (_) => _onHorizonUp(size),
-          onPointerCancel: (_) => _onHorizonCancel(),
-          child: Stack(
-            fit: StackFit.expand,
-            children: <Widget>[
-              const IgnorePointer(child: PerspectiveAlignmentGridOverlay()),
-              CustomPaint(
-                painter: HorizonReferenceLinePainter(
-                  startNorm: _horizonStartNorm,
-                  endNorm: _horizonEndNorm,
-                ),
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (e) => _onLinearDown(e.localPosition, size, toolState),
+        onPointerMove: (e) => _onLinearMove(e.localPosition, size, toolState),
+        onPointerUp: (_) => _endLinearDrag(),
+        onPointerCancel: (_) => _endLinearDrag(),
+        child: activeLayer == null
+            ? const SizedBox.expand()
+            : CustomPaint(
+                painter: LinearGradientMaskPainter(layer: activeLayer),
                 child: const SizedBox.expand(),
               ),
-            ],
-          ),
+      ),
+      FilmLabCanvasToolMode.radialGradient => Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (e) => _onRadialDown(e.localPosition, size, toolState),
+        onPointerMove: (e) => _onRadialMove(e.localPosition, size, toolState),
+        onPointerUp: (_) => _endRadialDrag(),
+        onPointerCancel: (_) => _endRadialDrag(),
+        child: activeLayer == null
+            ? const SizedBox.expand()
+            : CustomPaint(
+                painter: RadialGradientMaskPainter(layer: activeLayer),
+                child: const SizedBox.expand(),
+              ),
+      ),
+      FilmLabCanvasToolMode.horizonLine => Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (e) => _onHorizonDown(e.localPosition, size),
+        onPointerMove: (e) => _onHorizonMove(e.localPosition, size),
+        onPointerUp: (_) => _onHorizonUp(size),
+        onPointerCancel: (_) => _onHorizonCancel(),
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            const IgnorePointer(child: PerspectiveAlignmentGridOverlay()),
+            CustomPaint(
+              painter: HorizonReferenceLinePainter(
+                startNorm: _horizonStartNorm,
+                endNorm: _horizonEndNorm,
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ],
         ),
+      ),
     };
   }
 
@@ -855,7 +865,7 @@ class _FilmLabCanvasToolOverlayState extends State<FilmLabCanvasToolOverlay> {
             final size = constraints.biggest;
             final isSampler =
                 toolState.mode == FilmLabCanvasToolMode.wbEyedropper ||
-                    toolState.mode == FilmLabCanvasToolMode.colorSlicePicker;
+                toolState.mode == FilmLabCanvasToolMode.colorSlicePicker;
             final safeInsets = MediaQuery.paddingOf(context);
             return Stack(
               fit: StackFit.expand,

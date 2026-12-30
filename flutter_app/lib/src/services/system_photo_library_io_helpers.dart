@@ -242,8 +242,10 @@ extension _SystemPhotoLibraryIoHelpersX on SystemPhotoLibraryService {
       );
     }
     final filmicDir = _ensureDesktopFilmicDirectory();
-    final ext =
-        _resolveVideoExtension(videoPath: videoPath, mimeType: mimeType);
+    final ext = _resolveVideoExtension(
+      videoPath: videoPath,
+      mimeType: mimeType,
+    );
     final targetVideoPath =
         '${filmicDir.path}${Platform.pathSeparator}$stem$ext';
     await _atomicPersistFile(
@@ -291,8 +293,9 @@ extension _SystemPhotoLibraryIoHelpersX on SystemPhotoLibraryService {
     if (replaceUri == null || replaceUri.trim().isEmpty) {
       return;
     }
-    final localPath =
-        SystemPhotoLibraryService._tryResolveLocalFilePath(replaceUri.trim());
+    final localPath = SystemPhotoLibraryService._tryResolveLocalFilePath(
+      replaceUri.trim(),
+    );
     if (localPath == null || localPath == newTargetPath) {
       return;
     }
@@ -306,7 +309,9 @@ extension _SystemPhotoLibraryIoHelpersX on SystemPhotoLibraryService {
       return;
     }
     if (SystemPhotoLibraryService._isSameOrChildPath(
-        normalizedOld, normalizedDir)) {
+      normalizedOld,
+      normalizedDir,
+    )) {
       final oldFile = File(localPath);
       try {
         if (oldFile.existsSync()) {
@@ -406,12 +411,12 @@ extension _SystemPhotoLibraryIoHelpersX on SystemPhotoLibraryService {
     int? capturedAtEpochMs,
   }) =>
       () => _atomicPersistFileSync(
-            targetPath: targetPath,
-            tempSuffix: tempSuffix,
-            sourcePath: sourcePath,
-            sourceBytes: sourceBytes,
-            capturedAtEpochMs: capturedAtEpochMs,
-          );
+        targetPath: targetPath,
+        tempSuffix: tempSuffix,
+        sourcePath: sourcePath,
+        sourceBytes: sourceBytes,
+        capturedAtEpochMs: capturedAtEpochMs,
+      );
 
   Future<void> _atomicPersistFile({
     required String targetPath,
@@ -458,8 +463,9 @@ extension _SystemPhotoLibraryIoHelpersX on SystemPhotoLibraryService {
     final normalized = path
         .replaceAll(r'\', Platform.pathSeparator)
         .replaceAll('/', Platform.pathSeparator);
-    return normalized
-            .endsWith('${Platform.pathSeparator}$filmicAlbumSubfolder') ||
+    return normalized.endsWith(
+          '${Platform.pathSeparator}$filmicAlbumSubfolder',
+        ) ||
         normalized == filmicAlbumSubfolder;
   }
 
@@ -477,14 +483,15 @@ extension _SystemPhotoLibraryIoHelpersX on SystemPhotoLibraryService {
       return _filmicSubfolderUnder(override);
     }
 
-    final rawHome = Platform
-            .environment[_SystemPhotoLibraryConstants.homeEnvKey] ??
+    final rawHome =
+        Platform.environment[_SystemPhotoLibraryConstants.homeEnvKey] ??
         Platform.environment[_SystemPhotoLibraryConstants.userProfileEnvKey] ??
         Directory.systemTemp.path;
     final home = _normalizePath(rawHome);
 
-    final xdgPictures = Platform
-            .environment[_SystemPhotoLibraryConstants.xdgPicturesDirEnvKey] ??
+    final xdgPictures =
+        Platform.environment[_SystemPhotoLibraryConstants
+            .xdgPicturesDirEnvKey] ??
         _readXdgUserDirsPictures(home);
     if (xdgPictures != null && xdgPictures.trim().isNotEmpty) {
       final resolved = _expandXdgPath(xdgPictures, home);
@@ -550,8 +557,9 @@ extension _SystemPhotoLibraryIoHelpersX on SystemPhotoLibraryService {
       final lines = userDirsFile.readAsLinesSync();
       for (final line in lines) {
         final trimmed = line.trim();
-        if (trimmed
-            .startsWith(_SystemPhotoLibraryConstants.xdgPicturesPrefix)) {
+        if (trimmed.startsWith(
+          _SystemPhotoLibraryConstants.xdgPicturesPrefix,
+        )) {
           final value = trimmed
               .substring(_SystemPhotoLibraryConstants.xdgPicturesPrefix.length)
               .trim();

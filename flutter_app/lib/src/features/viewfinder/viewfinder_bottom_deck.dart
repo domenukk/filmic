@@ -128,12 +128,12 @@ class ViewfinderBottomDeck extends StatelessWidget {
     if (panelKind == DeckPanelKind.none && restingMetrics != null) {
       return restingMetrics.totalControlsHeight + bottomSafeInset;
     }
-    final showDialGuardrailStrip = studioState.isAutoExposure &&
+    final showDialGuardrailStrip =
+        studioState.isAutoExposure &&
         (studioState.activeDial == ManualDialParameter.shutterSpeed ||
             studioState.activeDial == ManualDialParameter.isoSensitivity);
     final manualDialsHeight = switch (studioState.activeDial) {
-      ManualDialParameter.shutterSpeed ||
-      ManualDialParameter.isoSensitivity =>
+      ManualDialParameter.shutterSpeed || ManualDialParameter.isoSensitivity =>
         LayoutConstants.viewfinderOverlayDialsHeight +
             (showDialGuardrailStrip
                 ? LayoutConstants.dialGuardrailRowHeight
@@ -172,10 +172,11 @@ class ViewfinderBottomDeck extends StatelessWidget {
     final hasRenderedLensChrome = showDeckLensChrome && liveFrame != null;
     final lensChromeTopPad = panelSlotHeight > 0.0
         ? (panelKind == DeckPanelKind.none
-            ? LayoutConstants.deckLensChromeRestingTopPadding
-            : LayoutConstants.deckLensChromeWithStripBottomPadding)
+              ? LayoutConstants.deckLensChromeRestingTopPadding
+              : LayoutConstants.deckLensChromeWithStripBottomPadding)
         : LayoutConstants.deckLensChromeTopPadding;
-    final deckLensChromeHeight = lensChromeTopPad +
+    final deckLensChromeHeight =
+        lensChromeTopPad +
         LayoutConstants.deckLensChromeRestingRowHeight +
         LayoutConstants.zoomToShutterClearance;
     return LayoutConstants.topTelemetryPlateHeight +
@@ -220,7 +221,7 @@ class ViewfinderBottomDeck extends StatelessWidget {
   /// Computes `(deckTopY, effectiveOverlayBottomInset)` for the bottom control
   /// deck relative to `viewfinderSlotHeight`.
   static (double deckTopY, double effectiveOverlayBottomInset)
-      computeOverlayDeckGeometry({
+  computeOverlayDeckGeometry({
     required BoxConstraints constraints,
     required FilmicStudioState studioState,
     required LiveViewfinderFrame? liveFrame,
@@ -254,7 +255,8 @@ class ViewfinderBottomDeck extends StatelessWidget {
       0.0,
       viewfinderSlotHeight * _maxDeckFrameOverlapFraction,
     );
-    final hasOverFrameChrome = !canPlaceLensChromeInDeck ||
+    final hasOverFrameChrome =
+        !canPlaceLensChromeInDeck ||
         forceOverFrameChrome ||
         studioState.activeRecipe.monochromeMode ||
         studioState.activeRecipe.typedInfraredMode != InfraredMode.none;
@@ -267,9 +269,11 @@ class ViewfinderBottomDeck extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isSideCluster) {
-      final isDesktopWidth = MediaQuery.sizeOf(context).width >
+      final isDesktopWidth =
+          MediaQuery.sizeOf(context).width >
           LayoutConstants.tabletMaxViewportWidth;
-      final hasExpandedPanel = activePanelKind(
+      final hasExpandedPanel =
+          activePanelKind(
             showManualDials: showManualDials,
             showToolsBar: showToolsBar,
             showLiveScopes: showLiveScopes,
@@ -281,8 +285,8 @@ class ViewfinderBottomDeck extends StatelessWidget {
       final restingClusterMaxWidth = isDesktopWidth
           ? LayoutConstants.desktopSideControlsMaxWidth
           : (hasExpandedPanel
-              ? LayoutConstants.tabletSideControlsMaxWidth
-              : LayoutConstants.tabletRestingControlsMaxWidth);
+                ? LayoutConstants.tabletSideControlsMaxWidth
+                : LayoutConstants.tabletRestingControlsMaxWidth);
       final maxClusterWidth = (showToolsBar || showFormatSheet)
           ? LayoutConstants.landscapeProToolsMaxWidth
           : restingClusterMaxWidth;
@@ -305,7 +309,8 @@ class ViewfinderBottomDeck extends StatelessWidget {
     }
     return LayoutBuilder(
       builder: (context, bottomConstraints) {
-        final isTablet = bottomConstraints.maxWidth >=
+        final isTablet =
+            bottomConstraints.maxWidth >=
             LayoutConstants.tabletViewportBreakpoint;
         final Widget bottomDeck = _buildBottomDeckContent(context);
         if (!isTablet) {
@@ -332,7 +337,8 @@ class ViewfinderBottomDeck extends StatelessWidget {
   }) {
     final uiCounterRotationTurns =
         resolveViewfinderUiCounterRotationTurnsForContext(context, studioState);
-    final peakingActive = studioState.activeRecipe.peakingSensitivity >
+    final peakingActive =
+        studioState.activeRecipe.peakingSensitivity >
         LayoutConstants.peakingSensitivityThreshold;
     // While the deck floats over the live image (an open sheet pushes it up
     // into the frame), its upper part becomes a translucent smoked-glass
@@ -346,8 +352,9 @@ class ViewfinderBottomDeck extends StatelessWidget {
       isAspectPickerOpen: isAspectPickerOpen ?? false,
       showFormatSheet: showFormatSheet,
     );
-    final activeRestingMetrics =
-        panelKind == DeckPanelKind.none ? restingMetrics : null;
+    final activeRestingMetrics = panelKind == DeckPanelKind.none
+        ? restingMetrics
+        : null;
     final overImage = _isTranslucentOverImage;
     final deckSurfaceColor = (isSideCluster || overImage)
         ? Colors.transparent
@@ -359,7 +366,8 @@ class ViewfinderBottomDeck extends StatelessWidget {
       peakingActive: peakingActive,
       counterRotationTurns: uiCounterRotationTurns,
       showGrabberPill: floatingDragHandle == null,
-      restingStripHeight: activeRestingMetrics?.filmStockStripHeight ??
+      restingStripHeight:
+          activeRestingMetrics?.filmStockStripHeight ??
           (isCompactRestingSideCluster
               ? LayoutConstants.floatingRestingStockStripHeight
               : LayoutConstants.filmStockStripHeight),
@@ -380,10 +388,11 @@ class ViewfinderBottomDeck extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        if (floatingDragHandle != null) floatingDragHandle,
+        ?floatingDragHandle,
         _buildTopTelemetry(
           panelKind: panelKind,
-          plateHeight: activeRestingMetrics?.telemetryHeight ??
+          plateHeight:
+              activeRestingMetrics?.telemetryHeight ??
               (isCompactRestingSideCluster
                   ? LayoutConstants.floatingRestingTelemetryHeight
                   : LayoutConstants.topTelemetryPlateHeight),
@@ -412,18 +421,19 @@ class ViewfinderBottomDeck extends StatelessWidget {
                     top: activeRestingMetrics != null
                         ? activeRestingMetrics.lensChromeTopPadding
                         : (panelSlot != null
-                            ? (panelKind == DeckPanelKind.none
-                                ? LayoutConstants
-                                    .deckLensChromeRestingTopPadding
-                                : LayoutConstants
-                                    .deckLensChromeWithStripBottomPadding)
-                            : LayoutConstants.deckLensChromeTopPadding),
+                              ? (panelKind == DeckPanelKind.none
+                                    ? LayoutConstants
+                                          .deckLensChromeRestingTopPadding
+                                    : LayoutConstants
+                                          .deckLensChromeWithStripBottomPadding)
+                              : LayoutConstants.deckLensChromeTopPadding),
                     bottom: activeRestingMetrics != null
                         ? activeRestingMetrics.lensChromeBottomPadding
                         : LayoutConstants.zoomToShutterClearance,
                   ),
                   child: SizedBox(
-                    height: activeRestingMetrics?.lensChromeRowHeight ??
+                    height:
+                        activeRestingMetrics?.lensChromeRowHeight ??
                         LayoutConstants.deckLensChromeRestingRowHeight,
                     child: lensChromeStrip,
                   ),
@@ -491,111 +501,108 @@ class ViewfinderBottomDeck extends StatelessWidget {
         : FilmicColors.dialDeckSurface;
     return switch (kind) {
       DeckPanelKind.formatMenu => DeckPanelSheet(
-          key: FilmicViewfinderKeys.deckPanelFormatMenu,
-          grabberKey: FilmicViewfinderKeys.deckPanelGrabber,
-          title: kind.title,
-          surfaceColor: panelSurface,
-          showGrabberPill: showGrabberPill,
-          onDismiss: onCloseFormatSheet ?? onToggleToolsBar,
-          child: CaptureFormatSheet(
-            studioState: studioState,
-            transparentSurface: _hasTransparentPanels,
-            counterRotationTurns: counterRotationTurns,
-            onSelectCaptureMode: controller.setCaptureMode,
-            onReturnToSinglePhoto: controller.returnToSinglePhotoMode,
-            onToggleMaxResolution: () =>
-                controller.setMaxResolutionCaptureEnabled(
-              !studioState.maxResolutionCaptureEnabled,
-            ),
-            onToggleLogRecording: controller.toggleLogRecording,
-            onSelectProVideoFrameRate: controller.setProVideoFrameRate,
-            onSelectProVideoShutterAngle: controller.setProVideoShutterAngle,
-            onSelectVideoStabilizationMode:
-                controller.setVideoStabilizationMode,
-            onSelectProAudioInputMode: controller.setProAudioInputMode,
-            onClose: onCloseFormatSheet,
-          ),
-        ),
-      DeckPanelKind.aspectPicker => DeckPanelSheet(
-          key: FilmicViewfinderKeys.deckPanelAspectPicker,
-          grabberKey: FilmicViewfinderKeys.deckPanelGrabber,
-          title: kind.title,
-          surfaceColor: panelSurface,
-          showGrabberPill: showGrabberPill,
-          onDismiss: () => onAspectPickerOpenChanged?.call(false),
-          child: ColoredBox(
-            color: panelSurface,
-            child: RangefinderAspectPickerStrip(
-              activeAspect: studioState.activeRecipe.typedFramingMask,
-              onSelectAspect: (ratio) {
-                controller.setFramingAspectRatio(ratio);
-                onAspectPickerOpenChanged?.call(false);
-              },
-            ),
-          ),
-        ),
-      DeckPanelKind.manualDials => DeckPanelSheet(
-          key: FilmicViewfinderKeys.deckPanelManualDials,
-          grabberKey: FilmicViewfinderKeys.deckPanelGrabber,
-          title: kind.title,
-          surfaceColor: panelSurface,
-          showGrabberPill: showGrabberPill,
-          onDismiss: onToggleManualDials,
-          child: ColoredBox(
-            color: panelSurface,
-            child: _buildManualDialsStrip(),
-          ),
-        ),
-      DeckPanelKind.cameraTools => DeckPanelSheet(
-          key: FilmicViewfinderKeys.deckPanelCameraTools,
-          grabberKey: FilmicViewfinderKeys.deckPanelGrabber,
-          title: kind.title,
-          surfaceColor: panelSurface,
-          showGrabberPill: showGrabberPill,
-          onDismiss: onToggleToolsBar,
-          child: _buildBottomProToolsBar(peakingActive: peakingActive),
-        ),
-      DeckPanelKind.liveScopes => DeckPanelSheet(
-          key: FilmicViewfinderKeys.deckPanelLiveScopes,
-          grabberKey: FilmicViewfinderKeys.deckPanelGrabber,
-          title: kind.title,
-          surfaceColor: panelSurface == FilmicColors.dialDeckSurface
-              ? FilmicColors.obsidianChassis
-              : panelSurface,
-          showGrabberPill: showGrabberPill,
-          onDismiss: onCloseLiveScopes,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              LayoutConstants.space10,
-              0.0,
-              LayoutConstants.space10,
-              LayoutConstants.space4,
-            ),
-            child: ScopesHudPanel(
-              scopes: liveFrame!.scopes,
-              activeRecipe: studioState.activeRecipe,
-              displayMode: studioState.scopeDisplayMode,
-              onSelectDisplayMode: controller.selectScopeDisplayMode,
-              onCalibrateOneShotAwb: controller.toggleWhiteBalanceLock,
-              compact: true,
-            ),
-          ),
-        ),
-      DeckPanelKind.none => hideFilmStockStrip
-          ? null
-          : Padding(
-              padding: isSideCluster
-                  ? const EdgeInsets.symmetric(
-                      horizontal: LayoutConstants.space8,
-                    )
-                  : EdgeInsets.zero,
-              child: buildStudioFilmStockStrip(
-                studioState: studioState,
-                controller: controller,
-                transparentSurface: _hasTransparentPanels,
-                stripHeight: restingStripHeight,
+        key: FilmicViewfinderKeys.deckPanelFormatMenu,
+        grabberKey: FilmicViewfinderKeys.deckPanelGrabber,
+        title: kind.title,
+        surfaceColor: panelSurface,
+        showGrabberPill: showGrabberPill,
+        onDismiss: onCloseFormatSheet ?? onToggleToolsBar,
+        child: CaptureFormatSheet(
+          studioState: studioState,
+          transparentSurface: _hasTransparentPanels,
+          counterRotationTurns: counterRotationTurns,
+          onSelectCaptureMode: controller.setCaptureMode,
+          onReturnToSinglePhoto: controller.returnToSinglePhotoMode,
+          onToggleMaxResolution: () =>
+              controller.setMaxResolutionCaptureEnabled(
+                !studioState.maxResolutionCaptureEnabled,
               ),
-            ),
+          onToggleLogRecording: controller.toggleLogRecording,
+          onSelectProVideoFrameRate: controller.setProVideoFrameRate,
+          onSelectProVideoShutterAngle: controller.setProVideoShutterAngle,
+          onSelectVideoStabilizationMode: controller.setVideoStabilizationMode,
+          onSelectProAudioInputMode: controller.setProAudioInputMode,
+          onClose: onCloseFormatSheet,
+        ),
+      ),
+      DeckPanelKind.aspectPicker => DeckPanelSheet(
+        key: FilmicViewfinderKeys.deckPanelAspectPicker,
+        grabberKey: FilmicViewfinderKeys.deckPanelGrabber,
+        title: kind.title,
+        surfaceColor: panelSurface,
+        showGrabberPill: showGrabberPill,
+        onDismiss: () => onAspectPickerOpenChanged?.call(false),
+        child: ColoredBox(
+          color: panelSurface,
+          child: RangefinderAspectPickerStrip(
+            activeAspect: studioState.activeRecipe.typedFramingMask,
+            onSelectAspect: (ratio) {
+              controller.setFramingAspectRatio(ratio);
+              onAspectPickerOpenChanged?.call(false);
+            },
+          ),
+        ),
+      ),
+      DeckPanelKind.manualDials => DeckPanelSheet(
+        key: FilmicViewfinderKeys.deckPanelManualDials,
+        grabberKey: FilmicViewfinderKeys.deckPanelGrabber,
+        title: kind.title,
+        surfaceColor: panelSurface,
+        showGrabberPill: showGrabberPill,
+        onDismiss: onToggleManualDials,
+        child: ColoredBox(color: panelSurface, child: _buildManualDialsStrip()),
+      ),
+      DeckPanelKind.cameraTools => DeckPanelSheet(
+        key: FilmicViewfinderKeys.deckPanelCameraTools,
+        grabberKey: FilmicViewfinderKeys.deckPanelGrabber,
+        title: kind.title,
+        surfaceColor: panelSurface,
+        showGrabberPill: showGrabberPill,
+        onDismiss: onToggleToolsBar,
+        child: _buildBottomProToolsBar(peakingActive: peakingActive),
+      ),
+      DeckPanelKind.liveScopes => DeckPanelSheet(
+        key: FilmicViewfinderKeys.deckPanelLiveScopes,
+        grabberKey: FilmicViewfinderKeys.deckPanelGrabber,
+        title: kind.title,
+        surfaceColor: panelSurface == FilmicColors.dialDeckSurface
+            ? FilmicColors.obsidianChassis
+            : panelSurface,
+        showGrabberPill: showGrabberPill,
+        onDismiss: onCloseLiveScopes,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            LayoutConstants.space10,
+            0.0,
+            LayoutConstants.space10,
+            LayoutConstants.space4,
+          ),
+          child: ScopesHudPanel(
+            scopes: liveFrame!.scopes,
+            activeRecipe: studioState.activeRecipe,
+            displayMode: studioState.scopeDisplayMode,
+            onSelectDisplayMode: controller.selectScopeDisplayMode,
+            onCalibrateOneShotAwb: controller.toggleWhiteBalanceLock,
+            compact: true,
+          ),
+        ),
+      ),
+      DeckPanelKind.none =>
+        hideFilmStockStrip
+            ? null
+            : Padding(
+                padding: isSideCluster
+                    ? const EdgeInsets.symmetric(
+                        horizontal: LayoutConstants.space8,
+                      )
+                    : EdgeInsets.zero,
+                child: buildStudioFilmStockStrip(
+                  studioState: studioState,
+                  controller: controller,
+                  transparentSurface: _hasTransparentPanels,
+                  stripHeight: restingStripHeight,
+                ),
+              ),
     };
   }
 
@@ -640,13 +647,11 @@ class ViewfinderBottomDeck extends StatelessWidget {
     );
     final toolsToggleLabel = switch (panelKind) {
       DeckPanelKind.cameraTools ||
-      DeckPanelKind.formatMenu =>
-        StringConstants.shortcutsDismissLabel,
+      DeckPanelKind.formatMenu => StringConstants.shortcutsDismissLabel,
       DeckPanelKind.none ||
       DeckPanelKind.liveScopes ||
       DeckPanelKind.manualDials ||
-      DeckPanelKind.aspectPicker =>
-        proToolsSemanticsLabel,
+      DeckPanelKind.aspectPicker => proToolsSemanticsLabel,
     };
     final annotatedTopBar = Stack(
       children: <Widget>[
@@ -807,12 +812,13 @@ final class RestingPortraitDeckMetrics {
     required bool showDeckLensChrome,
     double shutterBarHeight = LayoutConstants.bottomDeckHeight,
   }) {
-    final stripHeight =
-        hideFilmStockStrip ? 0.0 : LayoutConstants.filmStockStripHeight;
+    final stripHeight = hideFilmStockStrip
+        ? 0.0
+        : LayoutConstants.filmStockStripHeight;
     final lensTop = showDeckLensChrome
         ? (stripHeight > 0.0
-            ? LayoutConstants.deckLensChromeRestingTopPadding
-            : LayoutConstants.deckLensChromeTopPadding)
+              ? LayoutConstants.deckLensChromeRestingTopPadding
+              : LayoutConstants.deckLensChromeTopPadding)
         : 0.0;
     return RestingPortraitDeckMetrics(
       telemetryHeight: LayoutConstants.topTelemetryPlateHeight,
@@ -821,8 +827,9 @@ final class RestingPortraitDeckMetrics {
       lensChromeRowHeight: showDeckLensChrome
           ? LayoutConstants.deckLensChromeRestingRowHeight
           : 0.0,
-      lensChromeBottomPadding:
-          showDeckLensChrome ? LayoutConstants.zoomToShutterClearance : 0.0,
+      lensChromeBottomPadding: showDeckLensChrome
+          ? LayoutConstants.zoomToShutterClearance
+          : 0.0,
       shutterDeckHeight: shutterBarHeight,
       shutterOuterDiameter: LayoutConstants.shutterButtonOuterDiameter,
     );
@@ -843,17 +850,21 @@ final class RestingPortraitDeckMetrics {
     if (!isCompactEligible || !availableBelowFrame.isFinite) {
       return full;
     }
-    final minStripHeight =
-        hideFilmStockStrip ? 0.0 : LayoutConstants.compactFilmStockStripHeight;
-    final minLensRow =
-        showDeckLensChrome ? LayoutConstants.compactLensChromeRowHeight : 0.0;
-    final minLensBottomPad =
-        showDeckLensChrome ? LayoutConstants.zoomToShutterClearance : 0.0;
+    final minStripHeight = hideFilmStockStrip
+        ? 0.0
+        : LayoutConstants.compactFilmStockStripHeight;
+    final minLensRow = showDeckLensChrome
+        ? LayoutConstants.compactLensChromeRowHeight
+        : 0.0;
+    final minLensBottomPad = showDeckLensChrome
+        ? LayoutConstants.zoomToShutterClearance
+        : 0.0;
     final minShutterHeight = math.min(
       shutterBarHeight,
       LayoutConstants.compactShutterDeckMinHeight,
     );
-    final minTotal = LayoutConstants.compactTopTelemetryPlateHeight +
+    final minTotal =
+        LayoutConstants.compactTopTelemetryPlateHeight +
         minStripHeight +
         minLensRow +
         minLensBottomPad +
@@ -863,8 +874,10 @@ final class RestingPortraitDeckMetrics {
       return full;
     }
     final compactFraction =
-        ((fullTotal - availableBelowFrame) / (fullTotal - minTotal))
-            .clamp(0.0, 1.0);
+        ((fullTotal - availableBelowFrame) / (fullTotal - minTotal)).clamp(
+          0.0,
+          1.0,
+        );
     return RestingPortraitDeckMetrics(
       telemetryHeight: ui.lerpDouble(
         full.telemetryHeight,

@@ -17,10 +17,10 @@ class UndoVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _buildSingleSvgPathIcon(
-        FilmicEditorSvgPaths.historyUndoArrowPath,
-        size,
-        color,
-      );
+    FilmicEditorSvgPaths.historyUndoArrowPath,
+    size,
+    color,
+  );
 }
 
 /// Custom SVG-backed clockwise Redo arrow icon (`viewBox="0 0 24 24"`).
@@ -36,10 +36,10 @@ class RedoVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _buildSingleSvgPathIcon(
-        FilmicEditorSvgPaths.historyRedoArrowPath,
-        size,
-        color,
-      );
+    FilmicEditorSvgPaths.historyRedoArrowPath,
+    size,
+    color,
+  );
 }
 
 /// Custom SVG-backed History stack / timeline icon (`viewBox="0 0 24 24"`).

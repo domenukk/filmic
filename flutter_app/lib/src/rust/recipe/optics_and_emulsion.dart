@@ -14,7 +14,6 @@ enum DehazeMode {
 
   /// Dark-Channel Patch-Min + He–Sun–Tang `O(N)` luminance-guided transmission dehaze.
   darkChannelGuided,
-  ;
 }
 
 /// Oriented Beer–Lambert graduated neutral-density or colored glass filter attached to
@@ -77,7 +76,6 @@ enum HalationResponseMode {
 
   /// Energy-conserving multi-bounce halation (`(raw + hs * hal) / (1.0 + hs)`).
   energyConserving,
-  ;
 }
 
 /// Configurable RAW Bayer & X-Trans highlight reconstruction settings stored in Layer 1 on
@@ -134,7 +132,6 @@ enum HighlightReconstructMode {
 
   /// Always run multi-octave push-pull chrominance pyramid whenever any photosite reaches onset.
   forcePyramid,
-  ;
 }
 
 /// Multi-scale local contrast algorithm selector on [`FilmRecipe`].
@@ -144,7 +141,6 @@ enum LocalContrastMode {
 
   /// Clean-room Fast Local Laplacian Pyramid with multi-band detail and halo-free tone remapping.
   fastLocalLaplacian,
-  ;
 }
 
 /// Multi-band Fast Local Laplacian Pyramid parameters attached to

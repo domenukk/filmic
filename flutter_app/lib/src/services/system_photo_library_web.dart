@@ -17,10 +17,10 @@ export 'system_photo_library_models.dart';
 /// triggers browser anchor downloads for `<basename>.jpg`, `<basename>.dng`, `<basename>.mp4`, and `<basename>.filmic`.
 class SystemPhotoLibraryService {
   SystemPhotoLibraryService({
-    String? picturesDirOverride,
+    this._picturesDirOverride,
     @visibleForTesting Object? platformOverride,
     @visibleForTesting MethodChannel? controlChannelOverride,
-  }) : _picturesDirOverride = picturesDirOverride;
+  });
 
   /// Creates a [SystemPhotoLibraryService] backed by [exportsDir].
   factory SystemPhotoLibraryService.forStorageLocations(String exportsDir) =>
@@ -245,14 +245,14 @@ class SystemPhotoLibraryService {
 
   /// Web exports are browser-managed downloads; returns `0` local files deleted.
   Future<({int deletedCount, bool hadUnresolvedNativeUris})>
-      deleteExportedCaptureDetailed({
+  deleteExportedCaptureDetailed({
     required String basename,
     List<String> savedUris = const <String>[],
     String? protectedDirectoryPrefix,
-  }) =>
-          SynchronousFuture<({int deletedCount, bool hadUnresolvedNativeUris})>(
-            (deletedCount: 0, hadUnresolvedNativeUris: false),
-          );
+  }) => SynchronousFuture<({int deletedCount, bool hadUnresolvedNativeUris})>((
+    deletedCount: 0,
+    hadUnresolvedNativeUris: false,
+  ));
 
   void _triggerBrowserDownload(
     Uint8List bytes,

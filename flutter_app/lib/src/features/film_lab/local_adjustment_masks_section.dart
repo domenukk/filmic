@@ -40,8 +40,7 @@ class LocalAdjustmentMasksSection extends StatelessWidget {
         LocalMaskKind.radialGradient => FilmLabCanvasToolMode.radialGradient,
         LocalMaskKind.skyAuto ||
         LocalMaskKind.skinAuto ||
-        LocalMaskKind.lumaRange =>
-          FilmLabCanvasToolMode.none,
+        LocalMaskKind.lumaRange => FilmLabCanvasToolMode.none,
       };
 
   void _addMaskOfKind(
@@ -93,7 +92,8 @@ class LocalAdjustmentMasksSection extends StatelessWidget {
     final nextIdx = layers.isEmpty
         ? 0
         : toolState.selectedMaskIndex.clamp(0, layers.length - 1);
-    final shouldClearCanvas = layers.isEmpty ||
+    final shouldClearCanvas =
+        layers.isEmpty ||
         toolState.mode == FilmLabCanvasToolMode.magicMaskSeed ||
         toolState.mode == FilmLabCanvasToolMode.linearGradient ||
         toolState.mode == FilmLabCanvasToolMode.radialGradient;
@@ -180,9 +180,7 @@ class LocalAdjustmentMasksSection extends StatelessWidget {
               style: FilmicTheme.microEngravedStyle.copyWith(
                 color: FilmicColors.brassDialAccent,
                 fontWeight: FontWeight.w700,
-                fontFeatures: const <FontFeature>[
-                  FontFeature.tabularFigures(),
-                ],
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
               ),
             ),
           ],
@@ -211,11 +209,7 @@ class LocalAdjustmentMasksSection extends StatelessWidget {
           children: <Widget>[
             for (var i = 0; i < LocalMaskKind.values.length; i++) ...<Widget>[
               if (i > 0) const SizedBox(width: LayoutConstants.space8),
-              _buildAddKindButton(
-                LocalMaskKind.values[i],
-                notifier,
-                toolState,
-              ),
+              _buildAddKindButton(LocalMaskKind.values[i], notifier, toolState),
             ],
           ],
         ),
@@ -318,7 +312,8 @@ class LocalAdjustmentMasksSection extends StatelessWidget {
           canRequestFocus: false,
           borderRadius: BorderRadius.circular(LayoutConstants.radiusPill),
           onTap: () {
-            final keepOverlayMode = layer.kind.hasCanvasOverlayTool &&
+            final keepOverlayMode =
+                layer.kind.hasCanvasOverlayTool &&
                 (toolState.mode == FilmLabCanvasToolMode.magicMaskSeed ||
                     toolState.mode == FilmLabCanvasToolMode.linearGradient ||
                     toolState.mode == FilmLabCanvasToolMode.radialGradient);
@@ -327,8 +322,8 @@ class LocalAdjustmentMasksSection extends StatelessWidget {
               mode: keepOverlayMode
                   ? _canvasModeForKind(layer.kind)
                   : (layer.kind.hasCanvasOverlayTool
-                      ? toolState.mode
-                      : FilmLabCanvasToolMode.none),
+                        ? toolState.mode
+                        : FilmLabCanvasToolMode.none),
             );
           },
           child: ConstrainedBox(
@@ -345,8 +340,10 @@ class LocalAdjustmentMasksSection extends StatelessWidget {
                   opacity: layer.enabled ? 1.0 : 0.45,
                   child: FilmicTallyChoice(
                     isSelected: isSelected,
-                    child:
-                        FilmicTallyChoice.text(label, isSelected: isSelected),
+                    child: FilmicTallyChoice.text(
+                      label,
+                      isSelected: isSelected,
+                    ),
                   ),
                 ),
               ),
@@ -389,7 +386,8 @@ class LocalAdjustmentMasksSection extends StatelessWidget {
     FilmLabCanvasToolState toolState,
   ) {
     final targetMode = _canvasModeForKind(layer.kind);
-    final isEditingCanvas = targetMode != FilmLabCanvasToolMode.none &&
+    final isEditingCanvas =
+        targetMode != FilmLabCanvasToolMode.none &&
         toolState.mode == targetMode;
 
     return Padding(
@@ -635,7 +633,8 @@ class LocalAdjustmentMasksSection extends StatelessWidget {
     required ValueChanged<double> onChanged,
     double step = _unitStep,
   }) {
-    final isEdited = (value - defaultValue).abs() >
+    final isEdited =
+        (value - defaultValue).abs() >
         LayoutConstants.fineFloatComparisonEpsilon;
     return CurveDialPadding(
       child: TactileDialRow(
@@ -671,7 +670,9 @@ class LocalAdjustmentMasksSection extends StatelessWidget {
             defaultValue: GradingToolsBounds.defaultLocalSelectivity,
             formatted: DialReadoutFormat.percent(layer.selectivity),
             onChanged: (v) => _updateSelectedLayer(
-                activeIdx, (l) => l.copyWith(selectivity: v)),
+              activeIdx,
+              (l) => l.copyWith(selectivity: v),
+            ),
           ),
         if (layer.kind == LocalMaskKind.lumaRange) ...<Widget>[
           _buildLocalDial(

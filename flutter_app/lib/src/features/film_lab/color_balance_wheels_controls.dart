@@ -109,7 +109,8 @@ class _PolarColorDiscState extends State<_PolarColorDisc> {
 
     _lastDetent = _WheelDetentKind.none;
     final sat = colorWheelSaturationFromDisplayRadius(dist);
-    final angleDeg = (math.atan2(clampedVec.dy, clampedVec.dx) *
+    final angleDeg =
+        (math.atan2(clampedVec.dy, clampedVec.dx) *
             _wheelHalfCircleDeg /
             math.pi) %
         _wheelFullCircleDeg;
@@ -260,7 +261,9 @@ class _PolarColorDiscState extends State<_PolarColorDisc> {
               _finishInteraction();
               unawaited(FilmicHapticService.instance.triggerDetent());
               widget.onChanged(
-                  widget.baselineHueDeg, widget.baselineSaturation);
+                widget.baselineHueDeg,
+                widget.baselineSaturation,
+              );
             },
             child: SizedBox.square(
               dimension: widget.diameter,
@@ -447,11 +450,14 @@ class _VerticalLumaBarState extends State<_VerticalLumaBar> {
       if (delta == 0.0) {
         return;
       }
-      final step = _wheelStepLuma *
+      final step =
+          _wheelStepLuma *
           (HardwareKeyboard.instance.isShiftPressed ? _wheelFineScale : 1.0);
       final maxLuma = GradingToolsBounds.maxThreeWayLuma;
-      final next =
-          (widget.luma + (delta > 0.0 ? step : -step)).clamp(-maxLuma, maxLuma);
+      final next = (widget.luma + (delta > 0.0 ? step : -step)).clamp(
+        -maxLuma,
+        maxLuma,
+      );
       unawaited(FilmicHapticService.instance.triggerDetent());
       widget.onChanged(next);
     });
@@ -461,8 +467,10 @@ class _VerticalLumaBarState extends State<_VerticalLumaBar> {
   Widget build(BuildContext context) {
     final maxLuma = GradingToolsBounds.maxThreeWayLuma;
     final norm = ((widget.luma / maxLuma) * 0.5 + 0.5).clamp(0.0, 1.0);
-    final baselineNorm =
-        ((widget.baselineLuma / maxLuma) * 0.5 + 0.5).clamp(0.0, 1.0);
+    final baselineNorm = ((widget.baselineLuma / maxLuma) * 0.5 + 0.5).clamp(
+      0.0,
+      1.0,
+    );
     return Semantics(
       label: widget.semanticsLabel,
       child: MouseRegion(
@@ -533,8 +541,9 @@ class _VerticalLumaBarState extends State<_VerticalLumaBar> {
                 _dragAnchorGlobalY = details.globalPosition.dy;
                 _dragStartLuma = widget.luma;
                 _setScrubEditActive(true);
-                _activeExpandedHeight =
-                    widget.onStartExpand(details.globalPosition);
+                _activeExpandedHeight = widget.onStartExpand(
+                  details.globalPosition,
+                );
               }
               _isDragging = true;
             },

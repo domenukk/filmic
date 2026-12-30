@@ -98,7 +98,8 @@ abstract final class FilmicScopeModeSvgPaths {
   static const String canisterUnloadSlashPath = 'M 4.20 4.20 L 19.80 19.80';
 
   // Anamorphic Flare Streak (`AnamorphicStreakVectorIcon`).
-  static const String anamorphicStreakLinePath = 'M 2.40 12.00 H 21.60 '
+  static const String anamorphicStreakLinePath =
+      'M 2.40 12.00 H 21.60 '
       'M 6.40 9.60 H 17.60 M 6.40 14.40 H 17.60';
 
   static const String anamorphicCoreDiamondPath =
@@ -133,20 +134,14 @@ class ScopeModeVectorIcon extends StatelessWidget {
     return RepaintBoundary(
       child: CustomPaint(
         size: Size.square(size),
-        painter: _ScopeModeVectorPainter(
-          mode: mode,
-          color: effectiveColor,
-        ),
+        painter: _ScopeModeVectorPainter(mode: mode, color: effectiveColor),
       ),
     );
   }
 }
 
 class _ScopeModeVectorPainter extends CustomPainter {
-  const _ScopeModeVectorPainter({
-    required this.mode,
-    required this.color,
-  });
+  const _ScopeModeVectorPainter({required this.mode, required this.color});
 
   final ScopeDisplayMode mode;
   final Color color;
@@ -471,10 +466,7 @@ class AnamorphicStreakVectorIcon extends StatelessWidget {
 }
 
 class _AnamorphicStreakPainter extends CustomPainter {
-  const _AnamorphicStreakPainter({
-    required this.color,
-    required this.isActive,
-  });
+  const _AnamorphicStreakPainter({required this.color, required this.isActive});
 
   final Color color;
   final bool isActive;
@@ -574,10 +566,7 @@ class GamutCheckVectorIcon extends StatelessWidget {
 }
 
 class _GamutCheckVectorPainter extends CustomPainter {
-  const _GamutCheckVectorPainter({
-    required this.color,
-    required this.isActive,
-  });
+  const _GamutCheckVectorPainter({required this.color, required this.isActive});
 
   static const String _gamutTrianglePath =
       'M 11.40 4.00 L 20.00 18.60 L 4.00 19.20 Z';
@@ -612,10 +601,7 @@ class _GamutCheckVectorPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round,
     );
     canvas.drawCircle(
-      Offset(
-        size.width * _whitePointNorm.dx,
-        size.height * _whitePointNorm.dy,
-      ),
+      Offset(size.width * _whitePointNorm.dx, size.height * _whitePointNorm.dy),
       size.shortestSide * _whitePointRadiusRatio,
       Paint()
         ..color = color
@@ -673,8 +659,10 @@ class _ChannelViewVectorPainter extends CustomPainter {
       return;
     }
     final r = size.shortestSide * _ringRadiusRatio;
-    final top =
-        Offset(size.width * _topCenterNorm.dx, size.height * _topCenterNorm.dy);
+    final top = Offset(
+      size.width * _topCenterNorm.dx,
+      size.height * _topCenterNorm.dy,
+    );
     final left = Offset(
       size.width * _leftCenterNorm.dx,
       size.height * _leftCenterNorm.dy,

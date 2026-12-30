@@ -60,7 +60,6 @@ enum SpotHealMode {
 
   /// Direct feathered smoothstep clone copy from the source offset.
   clone,
-  ;
 }
 
 /// Non-destructive capsule spot/object removal stroke applied in linear space prior to film grain

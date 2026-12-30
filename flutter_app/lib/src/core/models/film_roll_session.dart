@@ -34,10 +34,7 @@ enum FilmRollCapacity {
   exp24(exposures: 24, label: '24 EXP'),
   exp36(exposures: 36, label: '36 EXP');
 
-  const FilmRollCapacity({
-    required this.exposures,
-    required this.label,
-  });
+  const FilmRollCapacity({required this.exposures, required this.label});
 
   final int exposures;
   final String label;
@@ -123,20 +120,17 @@ enum FilmPushPullStop {
       _enumByNameOrDefault(values, raw, boxSpeed);
 
   /// Applies this push/pull development profile onto an un-pushed [base] recipe in Rust.
-  FilmRecipe applyToBaseRecipe(FilmRecipe base) =>
-      rust_ssot_recipe.applyFilmPushPullStops(
-        recipe: base,
-        deltaStops: evDelta,
-      );
+  FilmRecipe applyToBaseRecipe(FilmRecipe base) => rust_ssot_recipe
+      .applyFilmPushPullStops(recipe: base, deltaStops: evDelta);
 
   /// Removes this push/pull development profile from a [pushed] recipe.
   FilmRecipe removeFromRecipe(FilmRecipe pushed) => pushed.copyWith(
-        shadowLift: pushed.shadowLift - shadowLiftOffset,
-        contrast: pushed.contrast - contrastOffset,
-        grainAmount: pushed.grainAmount - grainAmountOffset,
-        grainRoughness: pushed.grainRoughness - grainRoughnessOffset,
-        exposureCompensation: pushed.exposureCompensation - exposureEvOffset,
-      );
+    shadowLift: pushed.shadowLift - shadowLiftOffset,
+    contrast: pushed.contrast - contrastOffset,
+    grainAmount: pushed.grainAmount - grainAmountOffset,
+    grainRoughness: pushed.grainRoughness - grainRoughnessOffset,
+    exposureCompensation: pushed.exposureCompensation - exposureEvOffset,
+  );
 }
 
 /// Lifecycle phase of an S10 film roll session.
@@ -200,33 +194,32 @@ final class FilmRollCharacterConfig {
 
   /// Converts this config into the FRB Rust [RollCharacter].
   RollCharacter toRustRollCharacter() => RollCharacter(
-        batchSeed: BigInt.from(batchSeed).toUnsigned(64),
-        expiry: switch (expiry) {
-          FilmExpiryLevel.fresh => FilmExpiry.fresh,
-          FilmExpiryLevel.expired5y => FilmExpiry.expired5Y,
-          FilmExpiryLevel.expired15y => FilmExpiry.expired15Y,
-          FilmExpiryLevel.expired30y => FilmExpiry.expired30Y,
-        },
-        pushPull: switch (pushPull) {
-          FilmPushPullStop.pull1 => PushPull.pull1,
-          FilmPushPullStop.boxSpeed => PushPull.boxSpeed,
-          FilmPushPullStop.push1 => PushPull.push1,
-          FilmPushPullStop.push2 => PushPull.push2,
-        },
-        authenticLeader: authenticLeader,
-      );
+    batchSeed: BigInt.from(batchSeed).toUnsigned(64),
+    expiry: switch (expiry) {
+      FilmExpiryLevel.fresh => FilmExpiry.fresh,
+      FilmExpiryLevel.expired5y => FilmExpiry.expired5Y,
+      FilmExpiryLevel.expired15y => FilmExpiry.expired15Y,
+      FilmExpiryLevel.expired30y => FilmExpiry.expired30Y,
+    },
+    pushPull: switch (pushPull) {
+      FilmPushPullStop.pull1 => PushPull.pull1,
+      FilmPushPullStop.boxSpeed => PushPull.boxSpeed,
+      FilmPushPullStop.push1 => PushPull.push1,
+      FilmPushPullStop.push2 => PushPull.push2,
+    },
+    authenticLeader: authenticLeader,
+  );
 
   /// Applies this roll character for [frameNumberOneBased] (`1..=N`) to [base]
   /// via Rust `roll_character::apply_roll_character`.
   FilmRecipe applyToRecipe(
     FilmRecipe base, {
     required int frameNumberOneBased,
-  }) =>
-      applyRollCharacter(
-        base: base,
-        character: toRustRollCharacter(),
-        frameIndexOneBased: frameNumberOneBased < 1 ? 1 : frameNumberOneBased,
-      );
+  }) => applyRollCharacter(
+    base: base,
+    character: toRustRollCharacter(),
+    frameIndexOneBased: frameNumberOneBased < 1 ? 1 : frameNumberOneBased,
+  );
 
   FilmRollCharacterConfig copyWith({
     int? batchSeed,
@@ -243,11 +236,11 @@ final class FilmRollCharacterConfig {
   }
 
   Map<String, Object?> toJson() => <String, Object?>{
-        FilmRollSessionJsonKeys.batchSeed: batchSeed,
-        FilmRollSessionJsonKeys.expiry: expiry.name,
-        FilmRollSessionJsonKeys.pushPull: pushPull.name,
-        FilmRollSessionJsonKeys.authenticLeader: authenticLeader,
-      };
+    FilmRollSessionJsonKeys.batchSeed: batchSeed,
+    FilmRollSessionJsonKeys.expiry: expiry.name,
+    FilmRollSessionJsonKeys.pushPull: pushPull.name,
+    FilmRollSessionJsonKeys.authenticLeader: authenticLeader,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -304,12 +297,12 @@ final class FilmRollSession {
         json[FilmRollSessionJsonKeys.capacity],
         FilmRollCapacity.exp24,
       ),
-      lockedStockId: tryParseFilmStockId(
-            json[FilmRollSessionJsonKeys.lockedStockId],
-          ) ??
+      lockedStockId:
+          tryParseFilmStockId(json[FilmRollSessionJsonKeys.lockedStockId]) ??
           FilmStockId.chrome64,
-      lockedStockName:
-          stockNameRaw is String ? stockNameRaw : defaultLockedStockName,
+      lockedStockName: stockNameRaw is String
+          ? stockNameRaw
+          : defaultLockedStockName,
       exposuresTaken: takenRaw is int ? math.max(0, takenRaw) : 0,
       phase: _enumByNameOrDefault(
         FilmRollPhase.values,
@@ -384,16 +377,16 @@ final class FilmRollSession {
   }
 
   Map<String, Object?> toJson() => <String, Object?>{
-        FilmRollSessionJsonKeys.rollNumber: rollNumber,
-        FilmRollSessionJsonKeys.capacity: capacity.name,
-        FilmRollSessionJsonKeys.lockedStockId: lockedStockId.name,
-        FilmRollSessionJsonKeys.lockedStockName: lockedStockName,
-        FilmRollSessionJsonKeys.exposuresTaken: exposuresTaken,
-        FilmRollSessionJsonKeys.phase: phase.name,
-        FilmRollSessionJsonKeys.character: character.toJson(),
-        FilmRollSessionJsonKeys.noPeeking: noPeeking,
-        FilmRollSessionJsonKeys.printWithBorders: printWithBorders,
-      };
+    FilmRollSessionJsonKeys.rollNumber: rollNumber,
+    FilmRollSessionJsonKeys.capacity: capacity.name,
+    FilmRollSessionJsonKeys.lockedStockId: lockedStockId.name,
+    FilmRollSessionJsonKeys.lockedStockName: lockedStockName,
+    FilmRollSessionJsonKeys.exposuresTaken: exposuresTaken,
+    FilmRollSessionJsonKeys.phase: phase.name,
+    FilmRollSessionJsonKeys.character: character.toJson(),
+    FilmRollSessionJsonKeys.noPeeking: noPeeking,
+    FilmRollSessionJsonKeys.printWithBorders: printWithBorders,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -411,14 +404,14 @@ final class FilmRollSession {
 
   @override
   int get hashCode => Object.hash(
-        rollNumber,
-        capacity,
-        lockedStockId,
-        lockedStockName,
-        exposuresTaken,
-        phase,
-        character,
-        noPeeking,
-        printWithBorders,
-      );
+    rollNumber,
+    capacity,
+    lockedStockId,
+    lockedStockName,
+    exposuresTaken,
+    phase,
+    character,
+    noPeeking,
+    printWithBorders,
+  );
 }

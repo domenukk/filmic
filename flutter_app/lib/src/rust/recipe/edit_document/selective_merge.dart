@@ -31,5 +31,4 @@ enum RecipeCopyCategory {
 
   /// Layer 1 non-destructive spot / dust healing strokes.
   spotHeals,
-  ;
 }

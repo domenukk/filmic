@@ -21,7 +21,8 @@ abstract final class FilmicLabVectorSvgPaths {
       'M 17.80 6.20 V 9.40 M 16.20 7.80 H 19.40';
 
   /// Kelvin thermometer stem + `K` mark for Fixed Kelvin `[K]`.
-  static const String kelvinThermometerStemPath = 'M 7.40 4.60 V 13.80 '
+  static const String kelvinThermometerStemPath =
+      'M 7.40 4.60 V 13.80 '
       'M 5.40 16.40 A 2.60 2.60 0 1 0 9.40 16.40 A 2.60 2.60 0 1 0 5.40 16.40 '
       'M 9.60 6.80 H 11.60 M 9.60 10.00 H 11.20 '
       'M 14.20 7.20 V 16.80 M 19.20 7.40 L 14.40 12.20 L 19.40 16.80';
@@ -33,7 +34,8 @@ abstract final class FilmicLabVectorSvgPaths {
       'M 6.00 18.80 H 18.00';
 
   /// Black-level pedestal step-wedge shadow floor glyph.
-  static const String blackLevelStepPath = 'M 3.80 18.80 H 20.20 '
+  static const String blackLevelStepPath =
+      'M 3.80 18.80 H 20.20 '
       'M 4.60 18.80 V 14.80 H 9.60 V 10.80 H 14.60 V 6.80 H 19.40 V 18.80';
 
   /// Cinema filmstrip gate + lifted still photo frame corner brackets (`S60.2c`).
@@ -85,19 +87,18 @@ enum DarkroomMetadataIconKind {
   externalMaps;
 
   String get svgPath => switch (this) {
-        DarkroomMetadataIconKind.clock =>
-          FilmicLabVectorSvgPaths.metadataClockPath,
-        DarkroomMetadataIconKind.locationPin =>
-          FilmicLabVectorSvgPaths.metadataLocationPinPath,
-        DarkroomMetadataIconKind.compass =>
-          FilmicLabVectorSvgPaths.metadataCompassPath,
-        DarkroomMetadataIconKind.copyCoordinates =>
-          FilmicLabVectorSvgPaths.metadataCopyCoordinatesPath,
-        DarkroomMetadataIconKind.targetReticle =>
-          FilmicLabVectorSvgPaths.metadataTargetReticlePath,
-        DarkroomMetadataIconKind.externalMaps =>
-          FilmicLabVectorSvgPaths.metadataExternalMapsPath,
-      };
+    DarkroomMetadataIconKind.clock => FilmicLabVectorSvgPaths.metadataClockPath,
+    DarkroomMetadataIconKind.locationPin =>
+      FilmicLabVectorSvgPaths.metadataLocationPinPath,
+    DarkroomMetadataIconKind.compass =>
+      FilmicLabVectorSvgPaths.metadataCompassPath,
+    DarkroomMetadataIconKind.copyCoordinates =>
+      FilmicLabVectorSvgPaths.metadataCopyCoordinatesPath,
+    DarkroomMetadataIconKind.targetReticle =>
+      FilmicLabVectorSvgPaths.metadataTargetReticlePath,
+    DarkroomMetadataIconKind.externalMaps =>
+      FilmicLabVectorSvgPaths.metadataExternalMapsPath,
+  };
 }
 
 /// Centralized hairline vector icon for Darkroom civil date-time and location controls.
@@ -232,9 +233,7 @@ class MotionGrainStepVectorIcon extends StatelessWidget {
       child: CustomPaint(
         size: Size.square(size),
         painter: FilmicStaticSvgStrokePainter(
-          svgPaths: const <String>[
-            FilmicLabVectorSvgPaths.motionGrainStepPath,
-          ],
+          svgPaths: const <String>[FilmicLabVectorSvgPaths.motionGrainStepPath],
           color: color,
           strokeWidth: LayoutConstants.vectorIconStrokeWidth,
         ),

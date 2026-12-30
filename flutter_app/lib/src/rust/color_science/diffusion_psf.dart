@@ -19,5 +19,4 @@ enum OpticalMistProfile {
 
   /// Dreamy wide atmospheric highlight veil with warm amber scatter (`22.5 µm` core, `880 µm` bloom).
   atmosphericBloom,
-  ;
 }

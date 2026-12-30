@@ -129,8 +129,8 @@ PhotoFrameSampleMetadata resolvePhotoFrameSampleMetadata(
     final stockName = recipeName.isNotEmpty
         ? recipeName
         : (presetName.isNotEmpty
-            ? presetName
-            : StringConstants.photoFrameSampleStockName);
+              ? presetName
+              : StringConstants.photoFrameSampleStockName);
 
     final exifParts = <String>[
       if (record.hasKnownLensFocalMm) record.lensLabel,
@@ -315,7 +315,7 @@ class PhotoFramePreviewCarousel extends StatelessWidget {
                 horizontal: LayoutConstants.space12,
               ),
               itemCount: PhotoFramePreset.values.length,
-              separatorBuilder: (_, __) =>
+              separatorBuilder: (_, _) =>
                   const SizedBox(width: LayoutConstants.space8),
               itemBuilder: (context, index) {
                 final preset = PhotoFramePreset.values[index];
@@ -431,10 +431,12 @@ Future<void> showPhotoFrameSwipePickerSheet({
   PhotoFrameSampleMetadata? sampleMetadata,
 }) {
   final callerHasHorizontalHinge = hasHorizontalFoldHinge(context);
-  final resolvedMetadata = sampleMetadata ??
+  final resolvedMetadata =
+      sampleMetadata ??
       (samplePreviewBytes != null
-          ? PhotoFrameSampleMetadata.fallback
-              .withPreviewBytes(samplePreviewBytes)
+          ? PhotoFrameSampleMetadata.fallback.withPreviewBytes(
+              samplePreviewBytes,
+            )
           : PhotoFrameSampleMetadata.fallback);
   return showModalBottomSheet<void>(
     context: context,
@@ -533,7 +535,8 @@ class _PhotoFrameSwipePickerSheetState
         final availableHeight = sheetConstraints.maxHeight.isFinite
             ? sheetConstraints.maxHeight
             : MediaQuery.sizeOf(context).height;
-        final chromeReserve = _swipeSheetBaseChromeReserve +
+        final chromeReserve =
+            _swipeSheetBaseChromeReserve +
             (_config.isEnabled ? _swipeSheetFieldRowReserve : 0.0);
         final pageViewHeight = (availableHeight - topClearance - chromeReserve)
             .clamp(_swipePageViewMinHeight, _swipePageViewHeight)
@@ -598,19 +601,21 @@ class _PhotoFrameSwipePickerSheetState
                                     '${StringConstants.settingsPhotoFrameLabel}'
                                     '${StringConstants.readoutSeparator}'
                                     '${activePreset.label}',
-                                    style:
-                                        FilmicTheme.sectionHeaderStyle.copyWith(
-                                      color: FilmicColors.silverHalidePrimary,
-                                    ),
+                                    style: FilmicTheme.sectionHeaderStyle
+                                        .copyWith(
+                                          color:
+                                              FilmicColors.silverHalidePrimary,
+                                        ),
                                   ),
                                   const SizedBox(
-                                      height: LayoutConstants.space2),
+                                    height: LayoutConstants.space2,
+                                  ),
                                   Text(
                                     StringConstants.settingsPhotoFrameSwipeHint,
-                                    style:
-                                        FilmicTheme.microEngravedStyle.copyWith(
-                                      color: FilmicColors.seleniumSecondary,
-                                    ),
+                                    style: FilmicTheme.microEngravedStyle
+                                        .copyWith(
+                                          color: FilmicColors.seleniumSecondary,
+                                        ),
                                   ),
                                 ],
                               ),
@@ -636,11 +641,11 @@ class _PhotoFrameSwipePickerSheetState
                                     ),
                                     child: Text(
                                       StringConstants.settingsInfoCloseLabel,
-                                      style:
-                                          FilmicTheme.captionMonoStyle.copyWith(
-                                        color: FilmicColors.brassDialAccent,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                      style: FilmicTheme.captionMonoStyle
+                                          .copyWith(
+                                            color: FilmicColors.brassDialAccent,
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                     ),
                                   ),
                                 ),
@@ -663,21 +668,21 @@ class _PhotoFrameSwipePickerSheetState
                             return AnimatedBuilder(
                               animation: _pageController,
                               builder: (context, child) {
-                                final currentPage = _pageController
-                                            .hasClients &&
+                                final currentPage =
+                                    _pageController.hasClients &&
                                         _pageController.position.haveDimensions
                                     ? (_pageController.page ??
-                                        activePreset.index.toDouble())
+                                          activePreset.index.toDouble())
                                     : activePreset.index.toDouble();
-                                final distance =
-                                    (currentPage - index).abs().clamp(
-                                          0.0,
-                                          1.0,
-                                        );
+                                final distance = (currentPage - index)
+                                    .abs()
+                                    .clamp(0.0, 1.0);
                                 final focus = 1.0 - distance;
-                                final scale = _swipeCardMinScale +
+                                final scale =
+                                    _swipeCardMinScale +
                                     _swipeCardScaleSpan * focus;
-                                final opacity = _swipeCardMinOpacity +
+                                final opacity =
+                                    _swipeCardMinOpacity +
                                     _swipeCardOpacitySpan * focus;
                                 return Opacity(
                                   opacity: opacity,
@@ -742,13 +747,14 @@ class _PhotoFrameSwipePickerSheetState
                                         ),
                                         color: preset == activePreset
                                             ? (preset == PhotoFramePreset.off
-                                                ? FilmicColors
-                                                    .silverHalidePrimary
-                                                : FilmicColors.brassDialAccent)
+                                                  ? FilmicColors
+                                                        .silverHalidePrimary
+                                                  : FilmicColors
+                                                        .brassDialAccent)
                                             : FilmicColors.seleniumSecondary
-                                                .withValues(
-                                                alpha: _dotInactiveAlpha,
-                                              ),
+                                                  .withValues(
+                                                    alpha: _dotInactiveAlpha,
+                                                  ),
                                       ),
                                     ),
                                   ),

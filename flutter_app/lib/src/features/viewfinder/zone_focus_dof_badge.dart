@@ -36,18 +36,18 @@ class ZoneFocusDofBadge extends StatelessWidget {
 
   static const double _textShadowBlurRadius = 4.0;
 
-  static final TextStyle _manualZoneLabelStyle =
-      FilmicTheme.microEngravedStyle.copyWith(
-    color: FilmicColors.silverHalidePrimary,
-    fontWeight: FontWeight.w600,
-    fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-    shadows: const <Shadow>[
-      Shadow(
-        color: FilmicColors.textShadowOverlay,
-        blurRadius: _textShadowBlurRadius,
-      ),
-    ],
-  );
+  static final TextStyle _manualZoneLabelStyle = FilmicTheme.microEngravedStyle
+      .copyWith(
+        color: FilmicColors.silverHalidePrimary,
+        fontWeight: FontWeight.w600,
+        fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+        shadows: const <Shadow>[
+          Shadow(
+            color: FilmicColors.textShadowOverlay,
+            blurRadius: _textShadowBlurRadius,
+          ),
+        ],
+      );
 
   static TextScaler? _cachedZoneLabelTextScaler;
   static double? _cachedZoneLabelWidth;

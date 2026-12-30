@@ -91,13 +91,14 @@ final class _OffloadWorkerLane {
     }
     final instance = _OffloadWorkerInstance();
     _activeWorker = instance;
-    instance.portFuture = _spawnWorker(instance).catchError(
-      (Object err, StackTrace st) {
-        instance.disposed = true;
-        _clearIfSame(instance);
-        Error.throwWithStackTrace(err, st);
-      },
-    );
+    instance.portFuture = _spawnWorker(instance).catchError((
+      Object err,
+      StackTrace st,
+    ) {
+      instance.disposed = true;
+      _clearIfSame(instance);
+      Error.throwWithStackTrace(err, st);
+    });
     return instance;
   }
 
@@ -200,10 +201,12 @@ final class _OffloadWorkerLane {
   }
 }
 
-final _OffloadWorkerLane _interactiveLane =
-    _OffloadWorkerLane(_interactiveWorkerDebugName);
-final _OffloadWorkerLane _backgroundLane =
-    _OffloadWorkerLane(_backgroundWorkerDebugName);
+final _OffloadWorkerLane _interactiveLane = _OffloadWorkerLane(
+  _interactiveWorkerDebugName,
+);
+final _OffloadWorkerLane _backgroundLane = _OffloadWorkerLane(
+  _backgroundWorkerDebugName,
+);
 
 Future<void> _workerEntry(SendPort readyPort) async {
   _inOffloadWorker = true;

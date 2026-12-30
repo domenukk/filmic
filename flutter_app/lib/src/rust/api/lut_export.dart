@@ -38,10 +38,11 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 ///
 /// Returns an error string if dimensions, headroom stops, vendor header pairing, encoding, or
 /// validation fail.
-FrbLutExportResult exportRecipeLutBundle(
-        {required FrbLutExportRequest request}) =>
-    RustLib.instance.api
-        .crateApiLutExportExportRecipeLutBundle(request: request);
+FrbLutExportResult exportRecipeLutBundle({
+  required FrbLutExportRequest request,
+}) => RustLib.instance.api.crateApiLutExportExportRecipeLutBundle(
+  request: request,
+);
 
 /// One generated file inside a [`FrbLutExportResult`] bundle.
 class FrbLutExportArtifact {
@@ -51,10 +52,7 @@ class FrbLutExportArtifact {
   /// Raw file payload bytes (UTF-8 text for `.cube`/`.3dl`/`.ocio`, PNG bytes for Hald-CLUT).
   final Uint8List bytes;
 
-  const FrbLutExportArtifact({
-    required this.relativePath,
-    required this.bytes,
-  });
+  const FrbLutExportArtifact({required this.relativePath, required this.bytes});
 
   @override
   int get hashCode => relativePath.hashCode ^ bytes.hashCode;
@@ -87,7 +85,6 @@ enum FrbLutExportFormat {
 
   /// Standalone `OpenColorIO` v2 split Negative+Print bundle (`config.ocio` + 2 `.cube` LUTs).
   ocioV2SplitNegPrint,
-  ;
 }
 
 /// Compact numerical QA metrics returned alongside an exported 3D LUT bundle.

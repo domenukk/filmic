@@ -28,8 +28,8 @@ final class DesktopFfmpegVideoEncoder {
     required this.platform,
     this.gps,
     this.ffmpegExecutable = defaultFfmpegExecutable,
-  })  : encodeWidth = _makeEvenDimension(width),
-        encodeHeight = _makeEvenDimension(height);
+  }) : encodeWidth = _makeEvenDimension(width),
+       encodeHeight = _makeEvenDimension(height);
 
   static const String defaultFfmpegExecutable = 'ffmpeg';
   static const String errorCodeEncodeFailed = 'DESKTOP_VIDEO_ENCODE_FAILED';
@@ -92,7 +92,7 @@ final class DesktopFfmpegVideoEncoder {
     final needsScale = srcWidth != encodeWidth || srcHeight != encodeHeight;
     final normalizedRotation =
         ((orientationDegrees % _fullCircleDegrees) + _fullCircleDegrees) %
-            _fullCircleDegrees;
+        _fullCircleDegrees;
     final isoLocation = formatIso6709VideoLocation(gps);
     return <String>[
       '-hide_banner',
@@ -163,12 +163,11 @@ final class DesktopFfmpegVideoEncoder {
     required int srcWidth,
     required int srcHeight,
     bool withLinuxPulseAudio = false,
-  }) =>
-      _buildArgs(
-        srcWidth: srcWidth,
-        srcHeight: srcHeight,
-        withLinuxPulseAudio: withLinuxPulseAudio,
-      );
+  }) => _buildArgs(
+    srcWidth: srcWidth,
+    srcHeight: srcHeight,
+    withLinuxPulseAudio: withLinuxPulseAudio,
+  );
 
   /// Verifies that `ffmpeg` is installed before arming a desktop recording.
   Future<void> verifyAvailable() async {
@@ -219,17 +218,18 @@ final class DesktopFfmpegVideoEncoder {
         debugPrint('$_logLabel: encoder stdin closed: $err');
       }
     });
-    _stderrSub =
-        proc.stderr.transform(const Utf8Decoder(allowMalformed: true)).listen(
-      (chunk) {
-        if (_stderrBuf.length < _maxStderrChars) {
-          _stderrBuf.write(chunk);
-        }
-      },
-      onError: (Object err) {
-        debugPrint('$_logLabel: stderr read error: $err');
-      },
-    );
+    _stderrSub = proc.stderr
+        .transform(const Utf8Decoder(allowMalformed: true))
+        .listen(
+          (chunk) {
+            if (_stderrBuf.length < _maxStderrChars) {
+              _stderrBuf.write(chunk);
+            }
+          },
+          onError: (Object err) {
+            debugPrint('$_logLabel: stderr read error: $err');
+          },
+        );
     unawaited(
       proc.exitCode.then((code) {
         _exitCode = code;

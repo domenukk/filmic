@@ -145,7 +145,8 @@ class _TopTelemetryPlateState extends State<TopTelemetryPlate> {
   @override
   void didUpdateWidget(covariant TopTelemetryPlate oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final panelOpened = (widget.showToolsBar && !oldWidget.showToolsBar) ||
+    final panelOpened =
+        (widget.showToolsBar && !oldWidget.showToolsBar) ||
         (widget.showManualDials && !oldWidget.showManualDials);
     if (panelOpened && _localAspectPickerOpen) {
       _localAspectPickerOpen = false;
@@ -258,9 +259,10 @@ class _TopTelemetryPlateState extends State<TopTelemetryPlate> {
     }
     if (context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
         null) {
-      ProviderScope.containerOf(context, listen: false)
-          .read(filmicStudioControllerProvider.notifier)
-          .cycleSelfTimer();
+      ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(filmicStudioControllerProvider.notifier).cycleSelfTimer();
     }
   }
 
@@ -272,9 +274,10 @@ class _TopTelemetryPlateState extends State<TopTelemetryPlate> {
     }
     if (context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
         null) {
-      ProviderScope.containerOf(context, listen: false)
-          .read(filmicStudioControllerProvider.notifier)
-          .cycleFlashMode();
+      ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(filmicStudioControllerProvider.notifier).cycleFlashMode();
     }
   }
 
@@ -312,10 +315,12 @@ class _TopTelemetryPlateState extends State<TopTelemetryPlate> {
   Widget _buildInlineActiveModifiersCluster(BuildContext context) {
     FilmicStudioController? resolveCtrl() =>
         context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
-                null
-            ? ProviderScope.containerOf(context, listen: false)
-                .read(filmicStudioControllerProvider.notifier)
-            : null;
+            null
+        ? ProviderScope.containerOf(
+            context,
+            listen: false,
+          ).read(filmicStudioControllerProvider.notifier)
+        : null;
     return InlineActiveModifiersCluster(
       bypassed: _studioState.modifiersBypassed,
       items: _studioState.activeModifiers
@@ -375,7 +380,8 @@ class _TopTelemetryPlateState extends State<TopTelemetryPlate> {
     final showFlashBadge = _canShowActiveFlashBadge(effectiveFlash);
     final activeAspect = recipe.typedFramingMask;
     final isMenuExpanded = widget.showToolsBar || widget.showFormatSheet;
-    final showAspectSelector = _canShowAspectSelector(context) &&
+    final showAspectSelector =
+        _canShowAspectSelector(context) &&
         !isMenuExpanded &&
         !_studioState.captureMode.isVideo &&
         !_studioState.isRecordingVideo;
@@ -403,8 +409,9 @@ class _TopTelemetryPlateState extends State<TopTelemetryPlate> {
             builder: (context, plateConstraints) {
               final isCompact =
                   plateConstraints.maxWidth < _compactTopPlateWidthThreshold;
-              final gapWidth =
-                  isCompact ? LayoutConstants.space2 : LayoutConstants.space6;
+              final gapWidth = isCompact
+                  ? LayoutConstants.space2
+                  : LayoutConstants.space6;
               final itemGap = SizedBox(width: gapWidth);
               final statusBadges = <Widget>[
                 _buildThermalPressureSlot(context, itemGap),
@@ -419,7 +426,8 @@ class _TopTelemetryPlateState extends State<TopTelemetryPlate> {
                     isActive: true,
                     activeColor: FilmicColors.brassDialAccent,
                     counterRotationTurns: _uiCounterRotationTurns,
-                    onTap: widget.onCycleSelfTimer ??
+                    onTap:
+                        widget.onCycleSelfTimer ??
                         () => _cycleSelfTimerFallback(context),
                     flat: true,
                   ),
@@ -546,12 +554,14 @@ class _TopTelemetryPlateState extends State<TopTelemetryPlate> {
     required int displayedExposureIso,
     ExposureControlMode? exposureModeOverride,
   }) {
-    final apertureText =
-        FmcExposureFormat.tryFormatAperture(_studioState.activeLensApertureF);
+    final apertureText = FmcExposureFormat.tryFormatAperture(
+      _studioState.activeLensApertureF,
+    );
     final apertureSegment = apertureText != null
         ? '${StringConstants.readoutSeparator}$apertureText'
         : '';
-    final effectiveMode = exposureModeOverride ??
+    final effectiveMode =
+        exposureModeOverride ??
         (_studioState.isAutoExposure
             ? _studioState.exposureControlMode
             : ExposureControlMode.manual);
@@ -579,7 +589,7 @@ class _TopTelemetryPlateState extends State<TopTelemetryPlate> {
     final parts = <String>[
       exposureModePrefix,
       if (hasShutter) AppConstants.formatShutterSpeed(displayedShutterSpeedS),
-      if (apertureText != null) apertureText,
+      ?apertureText,
       if (hasIso) '${StringConstants.isoPrefix}$displayedExposureIso',
       if (showEvInReadout) AppConstants.formatSignedEv(exposureComp),
     ];
@@ -590,11 +600,7 @@ class _TopTelemetryPlateState extends State<TopTelemetryPlate> {
     BuildContext context,
     Color readoutColor,
   ) {
-    Widget buildText(
-      double shutterS,
-      int iso, [
-      ExposureControlMode? mode,
-    ]) =>
+    Widget buildText(double shutterS, int iso, [ExposureControlMode? mode]) =>
         Text(
           _formatExposureReadoutText(
             displayedShutterSpeedS: shutterS,
@@ -608,14 +614,13 @@ class _TopTelemetryPlateState extends State<TopTelemetryPlate> {
             color: readoutColor,
             fontSize: LayoutConstants.telemetryReadoutFontSize,
             fontWeight: FontWeight.w500,
-            fontFeatures: const <FontFeature>[
-              FontFeature.tabularFigures(),
-            ],
+            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
             letterSpacing: LayoutConstants.telemetryReadoutLetterSpacing,
           ),
         );
 
-    final needsLiveExposure = !widget.showManualDials &&
+    final needsLiveExposure =
+        !widget.showManualDials &&
         (_studioState.canControlShutterSpeed || _studioState.canControlIso) &&
         context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
             null;
@@ -690,9 +695,10 @@ class _TopTelemetryPlateState extends State<TopTelemetryPlate> {
     final modeWidth = !isAutoExposure
         ? LayoutConstants.telemetryExposureModeManualSlotWidth
         : (exposureControlMode == ExposureControlMode.isoPriority
-            ? _isoPriorityModeSlotWidth
-            : LayoutConstants.telemetryExposureModeAutoSlotWidth);
-    final total = modeWidth +
+              ? _isoPriorityModeSlotWidth
+              : LayoutConstants.telemetryExposureModeAutoSlotWidth);
+    final total =
+        modeWidth +
         (hasShutter ? LayoutConstants.telemetryExposureShutterSlotWidth : 0.0) +
         (hasAperture
             ? LayoutConstants.telemetryExposureApertureSlotWidth
@@ -710,7 +716,8 @@ class _TopTelemetryPlateState extends State<TopTelemetryPlate> {
         FmcExposureFormat.tryFormatAperture(activeAperture) != null;
     final hasEvOverride =
         !widget.showManualDials && _studioState.hasManualEvOverride;
-    final showEvInReadout = hasEvOverride &&
+    final showEvInReadout =
+        hasEvOverride &&
         _studioState.activeRecipe.exposureCompensation.isFinite;
     final readoutColor = widget.showManualDials
         ? FilmicColors.silverHalidePrimary
@@ -764,7 +771,8 @@ class _TopTelemetryPlateState extends State<TopTelemetryPlate> {
                             ? FilmicViewfinderKeys.apertureIrisIcon
                             : null,
                         size: LayoutConstants.telemetryHeaderPillIconSize,
-                        fNumber: _studioState.activeLensApertureF ??
+                        fNumber:
+                            _studioState.activeLensApertureF ??
                             defaultApertureFNumber,
                         color: readoutColor,
                       ),
@@ -819,7 +827,8 @@ class _TopTelemetryPlateState extends State<TopTelemetryPlate> {
         final maxW = readoutConstraints.maxWidth.isFinite
             ? readoutConstraints.maxWidth
             : double.infinity;
-        final showInlineReset = hasEvOverride &&
+        final showInlineReset =
+            hasEvOverride &&
             widget.onResetExposureBias != null &&
             maxW >= LayoutConstants.minTouchTargetSize * 2;
         if (!showInlineReset) {
@@ -907,8 +916,9 @@ class _TopTelemetryPlateState extends State<TopTelemetryPlate> {
                 minHeight: LayoutConstants.minTouchTargetSize,
               ),
               child: Align(
-                alignment:
-                    isExpanded ? Alignment.centerRight : Alignment.center,
+                alignment: isExpanded
+                    ? Alignment.centerRight
+                    : Alignment.center,
                 widthFactor: LayoutConstants.unscaledCropFactor,
                 heightFactor: LayoutConstants.unscaledCropFactor,
                 child: Padding(
@@ -931,10 +941,10 @@ class _TopTelemetryPlateState extends State<TopTelemetryPlate> {
                               key: FilmicViewfinderKeys.toolsMenuCloseIcon,
                               kind: HudAuxiliaryVectorKind.close,
                               size: LayoutConstants.toolsCloseIconSize,
-                              color:
-                                  FilmicColors.silverHalidePrimary.withValues(
-                                alpha: LayoutConstants.toolsCloseIconAlpha,
-                              ),
+                              color: FilmicColors.silverHalidePrimary
+                                  .withValues(
+                                    alpha: LayoutConstants.toolsCloseIconAlpha,
+                                  ),
                             )
                           : const ProToolChipVectorIcon(
                               kind: ProToolVectorKind.toolsMenu,

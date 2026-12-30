@@ -49,17 +49,16 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
     return summary;
   }
 
-  void _syncOffThreadCustomCubeLut(
-    String cubeText, {
-    required String context,
-  }) {
+  void _syncOffThreadCustomCubeLut(String cubeText, {required String context}) {
     final worker = _captureWorker;
     if (worker is! AuxiliaryOffThreadCaptureWorker) {
       return;
     }
     try {
       unawaited(
-        worker.parseCustomCubeLut(cubeText).then<void>(
+        worker
+            .parseCustomCubeLut(cubeText)
+            .then<void>(
               (_) {},
               onError: (Object err, StackTrace st) => debugPrint(
                 'FilmicStudioController: off-thread LUT failed ($context): $err\n$st',
@@ -107,7 +106,8 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
       activeSavedCubeLutId: nextSavedId,
       mixStrength: _currentState.proStudioPrefs.customLutMixStrength,
     );
-    final label = historyLabel ??
+    final label =
+        historyLabel ??
         (hasLattice
             ? '$_customLutHistoryPrefix${summary.title}'
             : _customLutClearedHistoryLabel);
@@ -137,11 +137,11 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
       final effectiveCubeText = trimmed.isEmpty
           ? ''
           : (rawSourceCubeText != null
-              ? cubeText
-              : blendCubeLutTextStrength(
-                  cubeText,
-                  _currentState.proStudioPrefs.customLutMixStrength,
-                ));
+                ? cubeText
+                : blendCubeLutTextStrength(
+                    cubeText,
+                    _currentState.proStudioPrefs.customLutMixStrength,
+                  ));
       final summary = _bridge.parseCustomCubeLut(effectiveCubeText);
       final nextRaw = (trimmed.isNotEmpty && summary.latticePoints > 0)
           ? (rawSourceCubeText ?? cubeText)
@@ -197,11 +197,11 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
       final effectiveCubeText = trimmed.isEmpty
           ? ''
           : (rawSourceCubeText != null
-              ? cubeText
-              : blendCubeLutTextStrength(
-                  cubeText,
-                  _currentState.proStudioPrefs.customLutMixStrength,
-                ));
+                ? cubeText
+                : blendCubeLutTextStrength(
+                    cubeText,
+                    _currentState.proStudioPrefs.customLutMixStrength,
+                  ));
       final worker = _captureWorker;
       final CustomLutSummary summary;
       if (worker is AuxiliaryOffThreadCaptureWorker) {
@@ -308,14 +308,16 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
     FilmRecipe? recipeOverride,
   }) {
     try {
-      final exportingDarkroomItem = recipeOverride == null &&
+      final exportingDarkroomItem =
+          recipeOverride == null &&
           _shouldTargetSelectedDarkroomRollItem(
             forceSelected: preferSelectedRollItem,
           );
-      final baseRecipe = recipeOverride ??
+      final baseRecipe =
+          recipeOverride ??
           (exportingDarkroomItem
               ? (_selectedRollItemRecipeOrNull(_currentState) ??
-                  _currentState.activeRecipe)
+                    _currentState.activeRecipe)
               : _currentState.activeRecipe);
       final preserveLiveCameraRecipe =
           recipeOverride != null || exportingDarkroomItem;
@@ -326,9 +328,10 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
           : baseRecipe;
       final namedBase =
           (trimmedDescription != null && trimmedDescription.isNotEmpty)
-              ? namedOnly.copyWith(description: trimmedDescription)
-              : namedOnly;
-      final namedRecipe = (!asFilmSim &&
+          ? namedOnly.copyWith(description: trimmedDescription)
+          : namedOnly;
+      final namedRecipe =
+          (!asFilmSim &&
               !preserveLiveCameraRecipe &&
               !_currentState.filmLabGradesSelectedPhoto &&
               namedBase.exposureCompensation.isFinite)
@@ -360,8 +363,8 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
       final nextEditorRecipe = preserveLiveCameraRecipe
           ? _currentState.activeRecipe
           : ((_currentState.filmLabGradesSelectedPhoto && asFilmSim)
-              ? _bridge.sanitize(namedRecipe)
-              : activeRecipe);
+                ? _bridge.sanitize(namedRecipe)
+                : activeRecipe);
       _setStateResyncingEditDocument(
         _currentState.copyWith(
           activeRecipe: nextEditorRecipe,
@@ -461,10 +464,12 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
     } else {
       _activeFilmSimBaselineRecipe = imported;
     }
-    final keepEv = !isGradingPhoto &&
+    final keepEv =
+        !isGradingPhoto &&
         respectManualOverrides &&
         previousState.hasManualEvOverride;
-    final keepWb = !isGradingPhoto &&
+    final keepWb =
+        !isGradingPhoto &&
         respectManualOverrides &&
         previousState.hasManualWbOverride;
     final FilmRecipe rawNextRecipe;
@@ -476,10 +481,12 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
             ? previousRecipe.exposureCompensation
             : imported.defaultExposureEv,
         smartAwb: keepWb ? previousRecipe.smartAwb : imported.smartAwb,
-        awbShiftKelvin:
-            keepWb ? previousRecipe.awbShiftKelvin : imported.awbShiftKelvin,
-        awbShiftTint:
-            keepWb ? previousRecipe.awbShiftTint : imported.awbShiftTint,
+        awbShiftKelvin: keepWb
+            ? previousRecipe.awbShiftKelvin
+            : imported.awbShiftKelvin,
+        awbShiftTint: keepWb
+            ? previousRecipe.awbShiftTint
+            : imported.awbShiftTint,
         temperature: keepWb ? previousRecipe.temperature : imported.temperature,
         tint: keepWb ? previousRecipe.tint : imported.tint,
       );
@@ -532,19 +539,19 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
     final nextManualEvOverride = isGradingPhoto
         ? previousState.hasManualEvOverride
         : (respectManualOverrides
-            ? keepEv
-            : FilmicStudioController._computeHasManualEvOverride(
-                sanitized,
-                FilmPushPullStop.boxSpeed,
-              ));
+              ? keepEv
+              : FilmicStudioController._computeHasManualEvOverride(
+                  sanitized,
+                  FilmPushPullStop.boxSpeed,
+                ));
     final nextManualWbOverride = isGradingPhoto
         ? previousState.hasManualWbOverride
         : (respectManualOverrides
-            ? keepWb
-            : FilmicStudioController._computeHasManualWbOverride(
-                sanitized,
-                imported,
-              ));
+              ? keepWb
+              : FilmicStudioController._computeHasManualWbOverride(
+                  sanitized,
+                  imported,
+                ));
     _setState(
       previousState.copyWith(
         activeStockId: nextStockId,
@@ -689,8 +696,9 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
       return;
     }
     try {
-      final updatedList =
-          await _recipeIo.listSavedFilmicRecipesAsync(_bridge.fromJson);
+      final updatedList = await _recipeIo.listSavedFilmicRecipesAsync(
+        _bridge.fromJson,
+      );
       if (!identical(_session, session)) {
         return;
       }
@@ -728,8 +736,8 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
     final undoName = trimmedName.isNotEmpty
         ? trimmedName
         : (imported.filmStock != null
-            ? _bridge.presetForStock(imported.filmStock!).name
-            : _importRecipeHistoryLabel);
+              ? _bridge.presetForStock(imported.filmStock!).name
+              : _importRecipeHistoryLabel);
     await _applySelectedRollItemQuickLook(
       undoLabel: '${StringConstants.undoLabelStockPrefix}$undoName',
       forceVideoApply: true,
@@ -744,11 +752,7 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
               ? pushed.copyWith(logMode: SensorLogMode.linearScene.toRust())
               : pushed,
         );
-        return (
-          stock: preset,
-          recipe: nextRecipe,
-          pushPullStop: curPushPull,
-        );
+        return (stock: preset, recipe: nextRecipe, pushPullStop: curPushPull);
       },
     );
     if (_session == null) {
@@ -794,7 +798,8 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
     if (saveToLibrary) {
       saveActiveRecipeAsFilmicFile();
     } else {
-      final updatedList = (_captureWorker.runsSynchronouslyInTests ||
+      final updatedList =
+          (_captureWorker.runsSynchronouslyInTests ||
               isNativeRustOffloadSynchronous)
           ? _recipeIo.listSavedFilmicRecipes(_bridge.fromJson)
           : _currentState.savedFilmicRecipes;
@@ -844,8 +849,9 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
         lower.startsWith('uklgr')) {
       try {
         final commaIdx = trimmed.indexOf(',');
-        final base64Payload =
-            commaIdx >= 0 ? trimmed.substring(commaIdx + 1) : trimmed;
+        final base64Payload = commaIdx >= 0
+            ? trimmed.substring(commaIdx + 1)
+            : trimmed;
         final decodedBytes = base64Decode(base64Payload);
         return importRecipeFromPhotoBytes(
           decodedBytes,
@@ -858,8 +864,9 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
         );
       }
     }
-    if (PhotoImportService.photoXmpRecipeExtensions
-            .any((ext) => lower.endsWith('.$ext')) ||
+    if (PhotoImportService.photoXmpRecipeExtensions.any(
+          (ext) => lower.endsWith('.$ext'),
+        ) ||
         lower.endsWith(_rawPhotoFileExtension)) {
       return importRecipeFromPhotoFile(
         trimmed,
@@ -871,8 +878,8 @@ extension FilmicStudioControllerIoX on FilmicStudioController {
       final FilmRecipe imported;
       final isShareLink =
           lower.contains(AppConstants.recipeDeepLinkSchemePrefix) ||
-              ((lower.contains('http://') || lower.contains('https://')) &&
-                  (lower.contains('recipe=') || lower.contains('json=')));
+          ((lower.contains('http://') || lower.contains('https://')) &&
+              (lower.contains('recipe=') || lower.contains('json=')));
       if (isShareLink) {
         imported = _bridge.decodeDeepLink(trimmed);
       } else if (lower.endsWith(AppConstants.filmicFileExtension) ||

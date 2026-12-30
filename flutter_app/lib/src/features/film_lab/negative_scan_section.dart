@@ -62,9 +62,8 @@ class NegativeScanSection extends StatelessWidget {
           label: S92UiPolishStrings.negativeScanToggleTitle,
           svgPathData: FilmicSpectralAndLutSvgPaths.negativeFilmInvertPath,
           isChecked: isActive,
-          onChanged: (enabled) => onUpdateRecipe(
-            recipe.withNegativeScanEnabled(enabled),
-          ),
+          onChanged: (enabled) =>
+              onUpdateRecipe(recipe.withNegativeScanEnabled(enabled)),
           trailingAction: isActive && onSampleFilmBorder != null
               ? Semantics(
                   button: true,

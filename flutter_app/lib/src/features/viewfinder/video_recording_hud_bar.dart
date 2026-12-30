@@ -47,8 +47,9 @@ class VideoRecordingHudBar extends StatelessWidget {
     required String formattedElapsed,
   }) {
     final useHoursTemplate = formattedElapsed.length > _minutesFormatMaxChars;
-    final template =
-        useHoursTemplate ? _elapsedHoursTemplate : _elapsedMinutesTemplate;
+    final template = useHoursTemplate
+        ? _elapsedHoursTemplate
+        : _elapsedMinutesTemplate;
     final painter = TextPainter(
       text: TextSpan(text: template, style: style),
       textDirection: TextDirection.ltr,
@@ -78,8 +79,7 @@ class VideoRecordingHudBar extends StatelessWidget {
         RecordingActive() ||
         RecordingArming() ||
         RecordingFinalizing() ||
-        RecordingFailed() =>
-          true,
+        RecordingFailed() => true,
         RecordingIdle() || RecordingSaved() => false,
       };
 
@@ -90,10 +90,8 @@ class VideoRecordingHudBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<int>(
       valueListenable: CaptureFormatSheet.openSheetCount,
-      builder: (context, openFormatSheets, _) => _buildBar(
-        context,
-        suppressProAvControls: openFormatSheets > 0,
-      ),
+      builder: (context, openFormatSheets, _) =>
+          _buildBar(context, suppressProAvControls: openFormatSheets > 0),
     );
   }
 
@@ -101,7 +99,8 @@ class VideoRecordingHudBar extends StatelessWidget {
     BuildContext context, {
     required bool suppressProAvControls,
   }) {
-    final showProAvControls = !suppressProAvControls &&
+    final showProAvControls =
+        !suppressProAvControls &&
         (studioState.captureMode == CaptureMode.video ||
             _hasRecordingTelemetry(studioState.recordingState)) &&
         ProVideoHudControlRow.hasVisibleControlsFor(
@@ -114,8 +113,10 @@ class VideoRecordingHudBar extends StatelessWidget {
         _buildLogFlatToggle(),
       ],
     ];
-    final telemetryItems =
-        _buildRecordingTelemetry(context, studioState.recordingState);
+    final telemetryItems = _buildRecordingTelemetry(
+      context,
+      studioState.recordingState,
+    );
     final hasLeading = telemetryItems.isNotEmpty || logWidgets.isNotEmpty;
     final items = <Widget>[
       ...telemetryItems,
@@ -211,9 +212,9 @@ class VideoRecordingHudBar extends StatelessWidget {
     final label = profile == StringConstants.hlg10SourceCode
         ? StringConstants.settingsHlgLogLabel
         : (profile.isNotEmpty
-            ? '${StringConstants.videoHudLogLabel}'
-                '${StringConstants.readoutSeparator}$profile'
-            : StringConstants.videoHudLogLabel);
+              ? '${StringConstants.videoHudLogLabel}'
+                    '${StringConstants.readoutSeparator}$profile'
+              : StringConstants.videoHudLogLabel);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: LayoutConstants.space2),
       child: Text(
@@ -286,8 +287,9 @@ class VideoRecordingHudBar extends StatelessWidget {
         container: true,
         label: '${StringConstants.videoHudRecPrefix}${active.formattedElapsed}',
         child: Padding(
-          padding:
-              const EdgeInsets.symmetric(horizontal: LayoutConstants.space2),
+          padding: const EdgeInsets.symmetric(
+            horizontal: LayoutConstants.space2,
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
@@ -401,7 +403,8 @@ class _HudToggleChip extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               const SizedBox(
-                height: LayoutConstants.proToolsTallyGap +
+                height:
+                    LayoutConstants.proToolsTallyGap +
                     LayoutConstants.proToolsTallyThickness,
               ),
               Text(

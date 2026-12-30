@@ -42,11 +42,12 @@ part 'capture_roll_blob_reads_io.dart';
 /// Optional off-thread preview developer hooked by `CaptureRollStore` so
 /// on-demand `original.jpg` / `negative.dng` ungraded preview generation runs
 /// on `FilmicCaptureWorker` instead of blocking the UI isolate.
-typedef UngradedPreviewDevelopFn = Future<DevelopedPhotoResult> Function({
-  required Uint8List bytes,
-  required bool isDng,
-  required FilmRecipe recipe,
-});
+typedef UngradedPreviewDevelopFn =
+    Future<DevelopedPhotoResult> Function({
+      required Uint8List bytes,
+      required bool isDng,
+      required FilmRecipe recipe,
+    });
 
 const int _emptyHistogramBins = 256;
 
@@ -113,12 +114,10 @@ final class _UngradedPreviewCacheState {
 /// legacy container path migration helpers for `CaptureRollStore`.
 final class CaptureRollPayloadIo {
   const CaptureRollPayloadIo({
-    required CaptureRollBlobs blobs,
-    required FilmicBridgeService bridge,
-    UngradedPreviewDevelopFn? developUngradedPreview,
-  })  : _blobs = blobs,
-        _bridge = bridge,
-        _developUngradedPreview = developUngradedPreview;
+    required this._blobs,
+    required this._bridge,
+    this._developUngradedPreview,
+  });
 
   final CaptureRollBlobs _blobs;
   final FilmicBridgeService _bridge;
@@ -155,8 +154,10 @@ final class CaptureRollPayloadIo {
     if (persistedMarkerIdx < 0 || persistedLibIdx <= persistedMarkerIdx) {
       return persistedPath;
     }
-    final currentContainerRoot =
-        currentReferencePath.substring(0, currentLibIdx);
+    final currentContainerRoot = currentReferencePath.substring(
+      0,
+      currentLibIdx,
+    );
     final persistedContainerRoot = persistedPath.substring(0, persistedLibIdx);
     if (currentContainerRoot == persistedContainerRoot) {
       return persistedPath;
@@ -171,9 +172,11 @@ final class CaptureRollPayloadIo {
       return SynchronousFuture<List<T>>(const <Never>[]);
     }
     final results = List<T?>.filled(futures.length, null);
-    List<T> materialize() =>
-        List<T>.generate(results.length, (j) => results[j] as T,
-            growable: false);
+    List<T> materialize() => List<T>.generate(
+      results.length,
+      (j) => results[j] as T,
+      growable: false,
+    );
     var remaining = futures.length;
     var finishedSync = false;
     Completer<List<T>>? completer;
@@ -352,22 +355,26 @@ final class CaptureRollPayloadIo {
     return sharedSourceProbe.then((probe) {
       final (ownerNegExists, ownerOrigExists) = probe;
       final negative = developed.dngBytes;
-      final hasNegative = (negative != null && negative.isNotEmpty) ||
+      final hasNegative =
+          (negative != null && negative.isNotEmpty) ||
           (!writeNegativeFile && record.summary.hasNegative) ||
           (isSharedExternalOwner &&
               (ownerNegExists ||
                   sharedOwnerNegativeSizeBytes != null ||
                   record.summary.hasNegative));
-      final shouldWriteNegative = writeNegativeFile &&
+      final shouldWriteNegative =
+          writeNegativeFile &&
           negative != null &&
           negative.isNotEmpty &&
           (!isSharedExternalOwner || !ownerNegExists);
-      final hasNewOrigBytes = writeOriginalJpegFile &&
+      final hasNewOrigBytes =
+          writeOriginalJpegFile &&
           originalJpegBytes != null &&
           originalJpegBytes.isNotEmpty;
       final shouldWriteOriginal =
           hasNewOrigBytes && (!isSharedExternalOwner || !ownerOrigExists);
-      final hasOriginalJpeg = shouldWriteOriginal ||
+      final hasOriginalJpeg =
+          shouldWriteOriginal ||
           hadOriginalJpeg ||
           hasExternalOriginalJpeg ||
           ownerOrigExists;
@@ -393,20 +400,21 @@ final class CaptureRollPayloadIo {
         renderOrdinal: record.renderOrdinal,
         isRawOnly: record.isRawOnly,
       );
-      final effectiveWriteDeveloped = writeDevelopedJpegFile &&
+      final effectiveWriteDeveloped =
+          writeDevelopedJpegFile &&
           !record.isRawOnly &&
           files.developed != null;
       final developedSizeBytes = record.isRawOnly
           ? 0
           : (effectiveWriteDeveloped && developed.jpegBytes.isNotEmpty
-              ? developed.jpegBytes.length
-              : record.summary.developedSizeBytes);
+                ? developed.jpegBytes.length
+                : record.summary.developedSizeBytes);
       final negativeSizeBytes = hasNegative
           ? ((shouldWriteNegative ? negative.length : null) ??
-              (isSharedExternalOwner ? sharedOwnerNegativeSizeBytes : null) ??
-              record.summary.negativeSizeBytes ??
-              sharedOwnerNegativeSizeBytes ??
-              0)
+                (isSharedExternalOwner ? sharedOwnerNegativeSizeBytes : null) ??
+                record.summary.negativeSizeBytes ??
+                sharedOwnerNegativeSizeBytes ??
+                0)
           : null;
       final serializedRecipe = _bridge.toJson(record.recipeSnapshot);
       final defaultStockRecipe = _bridge.toJson(record.stockPreset.recipe);
@@ -429,22 +437,22 @@ final class CaptureRollPayloadIo {
       final negativeKey = files.negative;
       final Future<void> writeNegative =
           (shouldWriteNegative && negativeKey != null)
-              ? _blobs.write(negativeKey, negative)
-              : SynchronousFuture<void>(null);
+          ? _blobs.write(negativeKey, negative)
+          : SynchronousFuture<void>(null);
       final originalJpegKey = files.originalJpeg;
       final Future<void> writeOriginal =
           (shouldWriteOriginal && originalJpegKey != null)
-              ? _blobs.write(originalJpegKey, originalJpegBytes)
-              : SynchronousFuture<void>(null);
+          ? _blobs.write(originalJpegKey, originalJpegBytes)
+          : SynchronousFuture<void>(null);
       final developedKey = files.developed;
       final Future<void> writeDeveloped =
           (effectiveWriteDeveloped && developedKey != null)
-              ? _blobs.write(developedKey, developed.jpegBytes)
-              : SynchronousFuture<void>(null);
+          ? _blobs.write(developedKey, developed.jpegBytes)
+          : SynchronousFuture<void>(null);
       final Future<void> removeSupersededDeveloped =
           (previousDevelopedKey != null && previousDevelopedKey != developedKey)
-              ? _blobs.delete(previousDevelopedKey)
-              : SynchronousFuture<void>(null);
+          ? _blobs.delete(previousDevelopedKey)
+          : SynchronousFuture<void>(null);
       final ungradedKey = files.ungraded;
       final Future<void> writeOrCleanUngraded = ungradedKey != null
           ? _blobs.write(ungradedKey, developed.ungradedBmpBytes)
@@ -468,10 +476,13 @@ final class CaptureRollPayloadIo {
     final legacyJpgKey =
         '$frameId${StorageConstants.rollKeySeparator}${StorageConstants.rollUngradedJpegFileName}';
     return _blobs.exists(legacyBmpKey).then((hasBmp) {
-      final Future<void> step1 =
-          hasBmp ? _blobs.delete(legacyBmpKey) : SynchronousFuture<void>(null);
+      final Future<void> step1 = hasBmp
+          ? _blobs.delete(legacyBmpKey)
+          : SynchronousFuture<void>(null);
       return step1.then(
-        (_) => _blobs.exists(legacyJpgKey).then(
+        (_) => _blobs
+            .exists(legacyJpgKey)
+            .then(
               (hasJpg) => hasJpg
                   ? _blobs.delete(legacyJpgKey)
                   : SynchronousFuture<void>(null),
@@ -522,8 +533,9 @@ final class CaptureRollPayloadIo {
       rawMetadata: base.rawMetadata,
       gps: base.gps,
       stackId: (stackId != null && stackId.isNotEmpty) ? stackId : null,
-      rawOwnerId:
-          (rawOwnerId != null && rawOwnerId.isNotEmpty) ? rawOwnerId : null,
+      rawOwnerId: (rawOwnerId != null && rawOwnerId.isNotEmpty)
+          ? rawOwnerId
+          : null,
       renderOrdinal: renderOrdinal >= defaultRollRenderOrdinal
           ? renderOrdinal
           : defaultRollRenderOrdinal,
@@ -555,8 +567,9 @@ final class CaptureRollPayloadIo {
 
   Future<void> _moveBlobReplacing(String fromKey, String toKey) =>
       _blobs.exists(toKey).then((destExists) {
-        final Future<void> clearDest =
-            destExists ? _blobs.delete(toKey) : SynchronousFuture<void>(null);
+        final Future<void> clearDest = destExists
+            ? _blobs.delete(toKey)
+            : SynchronousFuture<void>(null);
         return clearDest.then((_) => _blobs.move(fromKey, toKey));
       });
 
@@ -591,7 +604,8 @@ final class CaptureRollPayloadIo {
         hasCalibratedFocalLength: record.hasCalibratedFocalLength,
         lensApertureF: record.lensApertureF,
         cropFactor: record.cropFactor,
-        captureOrientation: captureOrientationOverride ??
+        captureOrientation:
+            captureOrientationOverride ??
             (record.captureOrientation == CaptureOrientation.deg0
                 ? null
                 : record.captureOrientation.name),

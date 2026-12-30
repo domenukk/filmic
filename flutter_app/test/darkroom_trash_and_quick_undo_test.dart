@@ -80,15 +80,17 @@ void main() {
         var state = container.read(filmicStudioControllerProvider);
         expect(state.capturedRoll.length, equals(2));
         final firstSelectedId = state.selectedCapture!.id;
-        final remainingId =
-            state.capturedRoll.firstWhere((r) => r.id != firstSelectedId).id;
+        final remainingId = state.capturedRoll
+            .firstWhere((r) => r.id != firstSelectedId)
+            .id;
 
         expect(
           find.byKey(const Key('darkroom_quick_undo_banner')),
           findsNothing,
         );
-        final trashBtn =
-            find.byKey(const Key('darkroom_trash_selected_button'));
+        final trashBtn = find.byKey(
+          const Key('darkroom_trash_selected_button'),
+        );
         expect(trashBtn, findsOneWidget);
 
         await tester.ensureVisible(trashBtn);
@@ -127,12 +129,15 @@ void main() {
           captureCount: 2,
         );
 
-        final trashedId =
-            container.read(filmicStudioControllerProvider).selectedCapture!.id;
+        final trashedId = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!
+            .id;
 
         // Soft-delete via 1-tap Trash pill -> undo via floating banner UNDO button.
-        final trashBtn =
-            find.byKey(const Key('darkroom_trash_selected_button'));
+        final trashBtn = find.byKey(
+          const Key('darkroom_trash_selected_button'),
+        );
         await tester.ensureVisible(trashBtn);
         await tester.tap(trashBtn);
         await tester.pumpAndSettle();
@@ -210,11 +215,14 @@ void main() {
           captureCount: 1,
         );
 
-        final onlyId =
-            container.read(filmicStudioControllerProvider).selectedCapture!.id;
+        final onlyId = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!
+            .id;
 
-        final trashBtn =
-            find.byKey(const Key('darkroom_trash_selected_button'));
+        final trashBtn = find.byKey(
+          const Key('darkroom_trash_selected_button'),
+        );
         await tester.ensureVisible(trashBtn);
         await tester.tap(trashBtn);
         await tester.pumpAndSettle();
@@ -246,10 +254,7 @@ void main() {
           find.byKey(const Key('trash_restore_all_button')),
           findsOneWidget,
         );
-        expect(
-          find.byKey(const Key('trash_empty_all_button')),
-          findsOneWidget,
-        );
+        expect(find.byKey(const Key('trash_empty_all_button')), findsOneWidget);
 
         // Close and reopen via DarkroomMoreMenu -> darkroom_toggle_trash_button.
         await tester.tap(find.byKey(const Key('trash_close_sheet_button')));
@@ -276,8 +281,9 @@ void main() {
           captureCount: 2,
         );
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final ids = container
             .read(filmicStudioControllerProvider)
             .capturedRoll
@@ -305,9 +311,7 @@ void main() {
         expect(find.byKey(Key('contact_sheet_item_$idA')), findsOneWidget);
 
         // Permanently delete idB -> removed from trashedRoll, Trash is empty.
-        await tester.tap(
-          find.byKey(Key('trash_delete_permanently_item_$idB')),
-        );
+        await tester.tap(find.byKey(Key('trash_delete_permanently_item_$idB')));
         await tester.pumpAndSettle();
 
         state = container.read(filmicStudioControllerProvider);
@@ -353,8 +357,9 @@ void main() {
         // Confirming Empty Trash permanently clears the Trash Bin.
         await tester.tap(find.byKey(const Key('trash_empty_all_button')));
         await tester.pumpAndSettle();
-        await tester
-            .tap(find.byKey(FilmicDarkroomKeys.trashEmptyConfirmButton));
+        await tester.tap(
+          find.byKey(FilmicDarkroomKeys.trashEmptyConfirmButton),
+        );
         await tester.pumpAndSettle();
 
         state = container.read(filmicStudioControllerProvider);
@@ -375,8 +380,10 @@ void main() {
           captureCount: 2,
         );
 
-        final firstId =
-            container.read(filmicStudioControllerProvider).selectedCapture!.id;
+        final firstId = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!
+            .id;
 
         // Pressing Delete in Darkroom soft-deletes firstId.
         await tester.sendKeyEvent(LogicalKeyboardKey.delete);
@@ -396,8 +403,9 @@ void main() {
         expect(state.trashedRoll.map((r) => r.id), contains(secondId));
 
         // Switch to Viewfinder: Delete resets the active manual dial instead of trashing.
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await controller.restoreAllTrashedItems();
         controller
           ..selectWorkspace(WorkspaceTab.viewfinder)
@@ -500,8 +508,9 @@ void main() {
 
         final container = createTestContainer(locations: locations);
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller
           ..selectWorkspace(WorkspaceTab.darkroom)
           ..selectVideoClip(_testVideoClipId);
@@ -518,8 +527,9 @@ void main() {
           container.read(filmicStudioControllerProvider).selectedVideoClipId,
           equals(_testVideoClipId),
         );
-        final trashBtn =
-            find.byKey(const Key('darkroom_trash_selected_button'));
+        final trashBtn = find.byKey(
+          const Key('darkroom_trash_selected_button'),
+        );
         expect(trashBtn, findsOneWidget);
 
         // 1-tap Trash moves video clip to trashedVideoClips and shows Quick Undo banner.
@@ -551,8 +561,9 @@ void main() {
         await tester.tap(find.byKey(const Key('darkroom_open_trash_button')));
         await tester.pumpAndSettle();
 
-        final videoTrashCard =
-            find.byKey(const Key('trash_item_card_$_testVideoClipId'));
+        final videoTrashCard = find.byKey(
+          const Key('trash_item_card_$_testVideoClipId'),
+        );
         expect(videoTrashCard, findsOneWidget);
         expect(
           find.descendant(

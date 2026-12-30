@@ -21,10 +21,7 @@ import '../dials/tactile_dial_row.dart';
 /// explanation sheet.
 @immutable
 final class SettingsInfoEntry {
-  const SettingsInfoEntry({
-    required this.heading,
-    required this.body,
-  });
+  const SettingsInfoEntry({required this.heading, required this.body});
 
   final String heading;
   final String body;
@@ -287,10 +284,7 @@ String formatDiagnosticsUnavailableReason(String reason) {
 
 /// Top navigation bar for `DiagnosticsWorkspace` with back-to-camera action.
 class DiagnosticsHeaderBar extends StatelessWidget {
-  const DiagnosticsHeaderBar({
-    super.key,
-    required this.onNavigateBack,
-  });
+  const DiagnosticsHeaderBar({super.key, required this.onNavigateBack});
 
   final VoidCallback onNavigateBack;
 
@@ -411,10 +405,7 @@ class DiagnosticsDialRow extends StatelessWidget {
 
 /// Engraved section header label inside `DiagnosticsWorkspace`.
 class DiagnosticsSectionLabel extends StatelessWidget {
-  const DiagnosticsSectionLabel({
-    super.key,
-    required this.title,
-  });
+  const DiagnosticsSectionLabel({super.key, required this.title});
 
   final String title;
 
@@ -480,8 +471,9 @@ class DiagnosticsSettingsPillRow extends StatelessWidget {
       baseColumnWidth,
       availableWidth * _maxLabelWidthFraction,
     );
-    final infoReserve =
-        inlineInfoButton ? LayoutConstants.minTouchTargetSize : 0.0;
+    final infoReserve = inlineInfoButton
+        ? LayoutConstants.minTouchTargetSize
+        : 0.0;
     return math.min(
       maxAllowedLabelWidth,
       math.max(
@@ -550,8 +542,9 @@ class DiagnosticsSettingsPillRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final labelStyle =
-        DefaultTextStyle.of(context).style.merge(FilmicTheme.captionMonoStyle);
+    final labelStyle = DefaultTextStyle.of(
+      context,
+    ).style.merge(FilmicTheme.captionMonoStyle);
     final naturalLabelWidth = _measureNaturalLabelWidth(context, labelStyle);
     final spec = infoSpec;
     return Padding(
@@ -561,7 +554,8 @@ class DiagnosticsSettingsPillRow extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final isNarrowLabelColumn = compactLabelColumn ||
+          final isNarrowLabelColumn =
+              compactLabelColumn ||
               constraints.maxWidth < _phoneSingleLineMinAvailableWidth;
           final inlineInfoButton = spec != null && !isNarrowLabelColumn;
           final labelWidth = _resolveLabelWidth(

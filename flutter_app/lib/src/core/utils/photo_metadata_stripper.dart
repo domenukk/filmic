@@ -13,17 +13,17 @@ abstract final class PhotoMetadataStripper {
   /// Optional test hook overriding [stripPhotoLocationOnlyForShare].
   @visibleForTesting
   static Uint8List Function(Uint8List bytes)?
-      debugStripPhotoLocationOnlyOverride;
+  debugStripPhotoLocationOnlyOverride;
 
   /// Optional test hook overriding [scrubVideoLocationOnlyBytesForShare].
   @visibleForTesting
   static Uint8List Function(Uint8List videoBytes)?
-      debugScrubVideoLocationOnlyBytesOverride;
+  debugScrubVideoLocationOnlyBytesOverride;
 
   /// Optional test hook overriding [scrubVideoLocationOnlyFileForShare].
   @visibleForTesting
   static String Function(String inputPath, String outputPath)?
-      debugScrubVideoLocationOnlyFileOverride;
+  debugScrubVideoLocationOnlyFileOverride;
 
   /// Strips all non-allowlisted metadata (`EXIF`, `GPS`, `XMP`, `IPTC`, `COM`,
   /// `C2PA`/`JUMBF`, PNG text/time) in Rust while preserving bitstreams, ICC

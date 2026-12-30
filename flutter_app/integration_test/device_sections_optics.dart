@@ -337,7 +337,7 @@ Future<void> runContinuousPinchChecks(
   var focal = s.state.effectiveLensFocalMm;
   var camera = s.state.activeLensRoute?.physicalCameraId;
   var sawBetweenStops = false;
-  final camerasVisited = <String>{if (camera != null) camera};
+  final camerasVisited = <String>{?camera};
 
   Future<void> pinchAndCheck(double scale, {required bool zoomIn}) async {
     await pinchOn(
@@ -354,11 +354,15 @@ Future<void> runContinuousPinchChecks(
         : _expectedCameraZoomingOut(natives, next, camera);
     final grew = zoomIn
         ? next >=
-            math.min(maxFocal * _reachedExtremeRatio,
-                focal * _minPinchFocalChangeRatio)
+              math.min(
+                maxFocal * _reachedExtremeRatio,
+                focal * _minPinchFocalChangeRatio,
+              )
         : next <=
-            math.max(minFocal / _reachedExtremeRatio,
-                focal / _minPinchFocalChangeRatio);
+              math.max(
+                minFocal / _reachedExtremeRatio,
+                focal / _minPinchFocalChangeRatio,
+              );
     r.check(
       grew,
       section,
@@ -394,9 +398,11 @@ Future<void> runContinuousPinchChecks(
     }
   }
 
-  for (var i = 0;
-      i < _maxPinchGestures && focal < maxFocal * _reachedExtremeRatio;
-      i++) {
+  for (
+    var i = 0;
+    i < _maxPinchGestures && focal < maxFocal * _reachedExtremeRatio;
+    i++
+  ) {
     await pinchAndCheck(_pinchZoomScale, zoomIn: true);
   }
   r.check(
@@ -416,9 +422,11 @@ Future<void> runContinuousPinchChecks(
     section,
     'continuous zoom lands between the predefined stops',
   );
-  for (var i = 0;
-      i < _maxPinchGestures && focal > minFocal / _reachedExtremeRatio;
-      i++) {
+  for (
+    var i = 0;
+    i < _maxPinchGestures && focal > minFocal / _reachedExtremeRatio;
+    i++
+  ) {
     await pinchAndCheck(1.0 / _pinchZoomScale, zoomIn: false);
   }
   r.check(
@@ -509,13 +517,16 @@ Future<void> _swipeEv(
   double ev() => s.state.focusExposureHud.exposureBiasEv;
   final before = ev();
   var afterSlop = before;
-  final travelSteps =
-      _evDragTravelSteps((before / _evPerThirdStop).round(), detents);
+  final travelSteps = _evDragTravelSteps(
+    (before / _evPerThirdStop).round(),
+    detents,
+  );
   await dragAcross(
     s.tester,
     area,
     direction: detents >= 0 ? up : -up,
-    distancePx: (travelSteps + _detentMarginRatio) *
+    distancePx:
+        (travelSteps + _detentMarginRatio) *
         LayoutConstants.focusReticleEvThirdStopStep,
     afterSlop: () => afterSlop = ev(),
   );
@@ -553,11 +564,13 @@ Future<void> runBrightnessChecks(
   await _swipeEv(s, r, section, CaptureOrientation.deg0, _thirdStopsPerEv);
   final hwRange = s.state.hardwareCapabilities.exposureCompensationRangeStops;
   final softwareEv = s.state.effectiveLiveOrCaptureRecipe.exposureCompensation;
-  final isPhysicallySaturated = s.state.aeExposureTargetOffsetEv != null &&
+  final isPhysicallySaturated =
+      s.state.aeExposureTargetOffsetEv != null &&
       s.state.isAutoExposureAtPhysicalIsoCeiling;
   final shortfallEv = s.state.autoExposureShortfallEv;
-  final expectedSpillEv =
-      hwRange.isSupported ? s.state.effectiveAutoExposureSpillEv() : 0.0;
+  final expectedSpillEv = hwRange.isSupported
+      ? s.state.effectiveAutoExposureSpillEv()
+      : 0.0;
   r.check(
     !hwRange.isSupported ||
         (isPhysicallySaturated || (shortfallEv.isFinite && shortfallEv > 0.0)
@@ -646,8 +659,9 @@ Future<void> runBrightnessChecks(
   await s.cameraService.cancelShutterHalfPress();
   await pumpFor(s.tester, _gestureSettle);
   final afterHalfPressCancel = await _settledSignal(s, meter);
-  final halfPressDriftEv =
-      _log2(afterHalfPressCancel.exposure / afterTap.exposure).abs();
+  final halfPressDriftEv = _log2(
+    afterHalfPressCancel.exposure / afterTap.exposure,
+  ).abs();
   r.check(
     s.state.focusExposureHud.focusReticleNormalized == reticle &&
         s.state.focusExposureHud.afLocked &&

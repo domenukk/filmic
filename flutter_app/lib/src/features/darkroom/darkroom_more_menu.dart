@@ -84,10 +84,7 @@ enum DarkroomMoreAction {
     label: FilmicDarkroomStrings.darkroomTrashBinLabel,
   );
 
-  const DarkroomMoreAction({
-    required this.label,
-    required this.itemKey,
-  });
+  const DarkroomMoreAction({required this.label, required this.itemKey});
 
   final String label;
   final Key itemKey;
@@ -115,19 +112,18 @@ enum DarkroomMoreAction {
     bool canSplitCompare = false,
     bool canSaveAsRecipe = true,
     bool hasLogMaster = false,
-  }) =>
-      <DarkroomMoreAction>[
-        if (canDuplicate) duplicate,
-        if (canSplitCompare) splitCompare,
-        copyLook,
-        pasteLook,
-        if (canSaveAsRecipe) saveAsRecipe,
-        extractVideoStill,
-        if (hasLogMaster) exportOriginal,
-        downloadAll,
-        trashEntireStack,
-        trashBin,
-      ];
+  }) => <DarkroomMoreAction>[
+    if (canDuplicate) duplicate,
+    if (canSplitCompare) splitCompare,
+    copyLook,
+    pasteLook,
+    if (canSaveAsRecipe) saveAsRecipe,
+    extractVideoStill,
+    if (hasLogMaster) exportOriginal,
+    downloadAll,
+    trashEntireStack,
+    trashBin,
+  ];
 }
 
 /// Alias matching Darkroom action bar button naming.
@@ -183,27 +179,27 @@ class DarkroomMoreMenu extends StatelessWidget {
   final ValueChanged<bool>? onMenuOpenChanged;
 
   bool _isActionVisible(DarkroomMoreAction action) => switch (action) {
-        DarkroomMoreAction.duplicate => canDuplicate,
-        DarkroomMoreAction.photoBorder => !isVideo && canShowPhotoBorder,
-        DarkroomMoreAction.splitCompare => canSplitCompare,
-        DarkroomMoreAction.composite => !isVideo && canComposite,
-        DarkroomMoreAction.fullNegative => !isVideo && canShowFullNegative,
-        DarkroomMoreAction.exportOriginal => canExportOriginal && !kIsWeb,
-        DarkroomMoreAction.archiveLosslessDng =>
-          !isVideo && canExportOriginal && !kIsWeb,
-        DarkroomMoreAction.saveAsRecipe => canSaveAsRecipe,
-        DarkroomMoreAction.pasteLook => hasCopiedLook,
-        DarkroomMoreAction.downloadAll => kIsWeb,
-        DarkroomMoreAction.trashEntireStack => stackRenderCount > 1,
-        DarkroomMoreAction.trashBin => trashedCount > 0 || showTrashBin,
-        DarkroomMoreAction.extractVideoStill => isVideo,
-        DarkroomMoreAction.copyLook || DarkroomMoreAction.importPhoto => true,
-      };
+    DarkroomMoreAction.duplicate => canDuplicate,
+    DarkroomMoreAction.photoBorder => !isVideo && canShowPhotoBorder,
+    DarkroomMoreAction.splitCompare => canSplitCompare,
+    DarkroomMoreAction.composite => !isVideo && canComposite,
+    DarkroomMoreAction.fullNegative => !isVideo && canShowFullNegative,
+    DarkroomMoreAction.exportOriginal => canExportOriginal && !kIsWeb,
+    DarkroomMoreAction.archiveLosslessDng =>
+      !isVideo && canExportOriginal && !kIsWeb,
+    DarkroomMoreAction.saveAsRecipe => canSaveAsRecipe,
+    DarkroomMoreAction.pasteLook => hasCopiedLook,
+    DarkroomMoreAction.downloadAll => kIsWeb,
+    DarkroomMoreAction.trashEntireStack => stackRenderCount > 1,
+    DarkroomMoreAction.trashBin => trashedCount > 0 || showTrashBin,
+    DarkroomMoreAction.extractVideoStill => isVideo,
+    DarkroomMoreAction.copyLook || DarkroomMoreAction.importPhoto => true,
+  };
 
   List<DarkroomMoreAction> get _visibleActions => <DarkroomMoreAction>[
-        for (final action in actions)
-          if (_isActionVisible(action)) action,
-      ];
+    for (final action in actions)
+      if (_isActionVisible(action)) action,
+  ];
 
   bool _isActionActive(DarkroomMoreAction action) =>
       (action == DarkroomMoreAction.trashBin && showTrashBin) ||
@@ -254,9 +250,7 @@ class DarkroomMoreMenu extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: FilmicTheme.captionMonoStyle.copyWith(
           color: FilmicColors.silverHalidePrimary,
-          fontFeatures: const <ui.FontFeature>[
-            ui.FontFeature.tabularFigures(),
-          ],
+          fontFeatures: const <ui.FontFeature>[ui.FontFeature.tabularFigures()],
         ),
       ),
     );
@@ -272,71 +266,71 @@ class DarkroomMoreMenu extends StatelessWidget {
     }
     return switch (action) {
       DarkroomMoreAction.duplicate => const StackAddRenderVectorIcon(
-          size: _menuLeadingIconSize,
-          color: FilmicColors.seleniumSecondary,
-        ),
+        size: _menuLeadingIconSize,
+        color: FilmicColors.seleniumSecondary,
+      ),
       DarkroomMoreAction.photoBorder => const PhotoFramePresetVectorIcon(
-          preset: PhotoFramePreset.filmRebate35mm,
-          size: _menuLeadingIconSize,
-          isActive: false,
-          color: FilmicColors.seleniumSecondary,
-        ),
+        preset: PhotoFramePreset.filmRebate35mm,
+        size: _menuLeadingIconSize,
+        isActive: false,
+        color: FilmicColors.seleniumSecondary,
+      ),
       DarkroomMoreAction.splitCompare => const SplitCompareVectorIcon(
-          size: _menuLeadingIconSize,
-          isActive: false,
-          color: FilmicColors.seleniumSecondary,
-        ),
+        size: _menuLeadingIconSize,
+        isActive: false,
+        color: FilmicColors.seleniumSecondary,
+      ),
       DarkroomMoreAction.copyLook => const CopyEditsVectorIcon(
-          size: _menuLeadingIconSize,
-          color: FilmicColors.seleniumSecondary,
-        ),
+        size: _menuLeadingIconSize,
+        color: FilmicColors.seleniumSecondary,
+      ),
       DarkroomMoreAction.pasteLook => const ClipboardPasteVectorIcon(
-          size: _menuLeadingIconSize,
-          color: FilmicColors.seleniumSecondary,
-        ),
+        size: _menuLeadingIconSize,
+        color: FilmicColors.seleniumSecondary,
+      ),
       DarkroomMoreAction.saveAsRecipe => const PresetBookmarkVectorIcon(
-          size: _menuLeadingIconSize,
-          color: FilmicColors.seleniumSecondary,
-        ),
+        size: _menuLeadingIconSize,
+        color: FilmicColors.seleniumSecondary,
+      ),
       DarkroomMoreAction.composite => const CompositeStackVectorIcon(
-          size: _menuLeadingIconSize,
-          color: FilmicColors.seleniumSecondary,
-        ),
+        size: _menuLeadingIconSize,
+        color: FilmicColors.seleniumSecondary,
+      ),
       DarkroomMoreAction.extractVideoStill => const ExtractVideoStillVectorIcon(
-          size: _menuLeadingIconSize,
-          color: FilmicColors.seleniumSecondary,
-        ),
+        size: _menuLeadingIconSize,
+        color: FilmicColors.seleniumSecondary,
+      ),
       DarkroomMoreAction.fullNegative => const FramingViewModeVectorIcon(
-          isFrameLines: true,
-          size: _menuLeadingIconSize,
-          color: FilmicColors.seleniumSecondary,
-        ),
+        isFrameLines: true,
+        size: _menuLeadingIconSize,
+        color: FilmicColors.seleniumSecondary,
+      ),
       DarkroomMoreAction.exportOriginal => const RawNegativeSaveVectorIcon(
-          size: _menuLeadingIconSize,
-          color: FilmicColors.seleniumSecondary,
-        ),
+        size: _menuLeadingIconSize,
+        color: FilmicColors.seleniumSecondary,
+      ),
       DarkroomMoreAction.archiveLosslessDng =>
         const ArchiveLosslessDngVectorIcon(
           size: _menuLeadingIconSize,
           color: FilmicColors.seleniumSecondary,
         ),
       DarkroomMoreAction.importPhoto => const ImportPhotoVectorIcon(
-          size: _menuLeadingIconSize,
-          color: FilmicColors.seleniumSecondary,
-        ),
+        size: _menuLeadingIconSize,
+        color: FilmicColors.seleniumSecondary,
+      ),
       DarkroomMoreAction.downloadAll => const SaveToLibraryVectorIcon(
-          size: _menuLeadingIconSize,
-          color: FilmicColors.seleniumSecondary,
-        ),
+        size: _menuLeadingIconSize,
+        color: FilmicColors.seleniumSecondary,
+      ),
       DarkroomMoreAction.trashEntireStack => const StackLayersVectorIcon(
-          size: _menuLeadingIconSize,
-          color: FilmicColors.seleniumSecondary,
-        ),
+        size: _menuLeadingIconSize,
+        color: FilmicColors.seleniumSecondary,
+      ),
       DarkroomMoreAction.trashBin => const RestoreFromTrashVectorIcon(
-          size: _menuLeadingIconSize,
-          isActive: false,
-          color: FilmicColors.seleniumSecondary,
-        ),
+        size: _menuLeadingIconSize,
+        isActive: false,
+        color: FilmicColors.seleniumSecondary,
+      ),
     };
   }
 
@@ -378,8 +372,9 @@ class DarkroomMoreMenu extends StatelessWidget {
               borderRadius: BorderRadius.circular(
                 LayoutConstants.frostedOverlayCardRadius,
               ),
-              padding:
-                  const EdgeInsets.symmetric(vertical: LayoutConstants.space4),
+              padding: const EdgeInsets.symmetric(
+                vertical: LayoutConstants.space4,
+              ),
               child: SingleChildScrollView(
                 primary: false,
                 child: IntrinsicWidth(
@@ -444,7 +439,7 @@ class DarkroomDeepLinkPanel extends StatelessWidget {
   final FilmicStudioController controller;
   final TextEditingController deepLinkController;
   final Future<void> Function(Future<bool> share, String failureMessage)
-      onShareOrReportFailure;
+  onShareOrReportFailure;
   final ValueChanged<String> onShowError;
   final EdgeInsetsGeometry padding;
 
@@ -452,7 +447,8 @@ class DarkroomDeepLinkPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final useSingleRowControls = constraints.maxWidth.isFinite &&
+        final useSingleRowControls =
+            constraints.maxWidth.isFinite &&
             constraints.maxWidth >= _singleRowControlsMinWidth;
         return Container(
           color: Colors.transparent,

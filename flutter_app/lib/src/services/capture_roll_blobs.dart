@@ -1,7 +1,8 @@
 import 'dart:typed_data';
 
 import 'capture_roll_blobs_io.dart'
-    if (dart.library.js_interop) 'capture_roll_blobs_web.dart' as platform;
+    if (dart.library.js_interop) 'capture_roll_blobs_web.dart'
+    as platform;
 import 'storage_locations.dart';
 
 /// Byte storage under the roll location, addressed by `/`-separated keys

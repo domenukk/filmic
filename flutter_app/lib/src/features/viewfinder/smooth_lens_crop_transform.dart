@@ -16,9 +16,9 @@ const double _sensorEquivEpsilonMm = 0.5;
 const double _minValidFocalMm = 0.1;
 
 double _clampCropScale(double scale) => scale.clamp(
-      LayoutConstants.unscaledCropFactor,
-      LayoutConstants.maxViewfinderCropScale,
-    );
+  LayoutConstants.unscaledCropFactor,
+  LayoutConstants.maxViewfinderCropScale,
+);
 
 /// Evaluates the instantaneous viewfinder crop scale at normalized eased
 /// animation progress [u] (`0.0..=1.0`) when transitioning from
@@ -79,7 +79,8 @@ double evaluateSmoothLensCropScale({
   }
 
   if (endFocalMm > startFocalMm && e1 > e0) {
-    final onOuterLens = fU < e1 - _focalEpsilonMm ||
+    final onOuterLens =
+        fU < e1 - _focalEpsilonMm ||
         (endFocalMm <= e1 + _focalEpsilonMm && clampedU < 1.0);
     final activeSensorFocalMm = onOuterLens ? e0 : e1;
     return _clampCropScale(fU / activeSensorFocalMm);
@@ -138,13 +139,13 @@ class _SmoothLensCropTransformState extends State<SmoothLensCropTransform>
 
   double _resolvedTargetCrop(SmoothLensCropTransform w) =>
       w.framingViewMode == FramingViewMode.cropView
-          ? _clampCropScale(w.targetCropFactor)
-          : LayoutConstants.unscaledCropFactor;
+      ? _clampCropScale(w.targetCropFactor)
+      : LayoutConstants.unscaledCropFactor;
 
   double _resolvedTargetFocalMm(SmoothLensCropTransform w) =>
       w.targetFocalMm > _minValidFocalMm
-          ? w.targetFocalMm
-          : LayoutConstants.defaultEquivFocalLengthMm.toDouble();
+      ? w.targetFocalMm
+      : LayoutConstants.defaultEquivFocalLengthMm.toDouble();
 
   double _resolvedSensorEquivMm(SmoothLensCropTransform w) {
     final explicit = w.streamingSensorEquivalentFocalMm;
@@ -162,15 +163,15 @@ class _SmoothLensCropTransformState extends State<SmoothLensCropTransform>
       _startFocalMm + (_endFocalMm - _startFocalMm) * _easedProgress;
 
   double get _currentScale => evaluateSmoothLensCropScale(
-        startFocalMm: _startFocalMm,
-        endFocalMm: _endFocalMm,
-        startSensorEquivalentFocalMm: _startSensorEquivMm,
-        endSensorEquivalentFocalMm: _endSensorEquivMm,
-        startCropFactor: _startCropFactor,
-        endCropFactor: _endCropFactor,
-        u: _easedProgress,
-        framingViewMode: widget.framingViewMode,
-      );
+    startFocalMm: _startFocalMm,
+    endFocalMm: _endFocalMm,
+    startSensorEquivalentFocalMm: _startSensorEquivMm,
+    endSensorEquivalentFocalMm: _endSensorEquivMm,
+    startCropFactor: _startCropFactor,
+    endCropFactor: _endCropFactor,
+    u: _easedProgress,
+    framingViewMode: widget.framingViewMode,
+  );
 
   @override
   void initState() {
@@ -199,7 +200,8 @@ class _SmoothLensCropTransformState extends State<SmoothLensCropTransform>
     final focalChanged = (nextFocalMm - _endFocalMm).abs() > _focalEpsilonMm;
     final sensorChanged =
         (nextSensorEquivMm - _endSensorEquivMm).abs() > _sensorEquivEpsilonMm;
-    final cropChanged = (nextCrop - _endCropFactor).abs() >
+    final cropChanged =
+        (nextCrop - _endCropFactor).abs() >
         LayoutConstants.floatComparisonEpsilon;
     final modeChanged = widget.framingViewMode != oldWidget.framingViewMode;
 
@@ -254,8 +256,10 @@ class _SmoothLensCropTransformState extends State<SmoothLensCropTransform>
     final currentScaleNow = _currentScale;
     final currentFocalNow = _currentFocalMm;
     final currentSensorNow = _controller.isAnimating
-        ? ((currentFocalNow / currentScaleNow)
-            .clamp(_minValidFocalMm, double.infinity))
+        ? ((currentFocalNow / currentScaleNow).clamp(
+            _minValidFocalMm,
+            double.infinity,
+          ))
         : _endSensorEquivMm;
 
     _startFocalMm = currentFocalNow;
@@ -282,16 +286,13 @@ class _SmoothLensCropTransformState extends State<SmoothLensCropTransform>
         final rawScale = _currentScale;
         final appliedFrameCrop =
             widget.framingViewMode == FramingViewMode.cropView
-                ? _clampCropScale(widget.frameCropFactor)
-                : LayoutConstants.unscaledCropFactor;
+            ? _clampCropScale(widget.frameCropFactor)
+            : LayoutConstants.unscaledCropFactor;
         final scale = _clampCropScale(rawScale / appliedFrameCrop);
         // Always keep the Transform in the tree (even at 1.0×): swapping
         // between a bare child and a Transform-wrapped child changes the
         // element depth, remounts the image and flashes black mid-zoom.
-        return Transform.scale(
-          scale: scale,
-          child: child,
-        );
+        return Transform.scale(scale: scale, child: child);
       },
     );
   }

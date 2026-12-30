@@ -65,10 +65,7 @@ class DarkroomCompositeBar extends StatelessWidget {
                 onMenuOpenChanged: onMenuOpenChanged,
               ),
               const SizedBox(width: LayoutConstants.space6),
-              _AutoEvChip(
-                autoEv: autoEv,
-                onToggleAutoEv: onToggleAutoEv,
-              ),
+              _AutoEvChip(autoEv: autoEv, onToggleAutoEv: onToggleAutoEv),
               if (selectedFrameCount > 0) ...<Widget>[
                 const SizedBox(width: LayoutConstants.space6),
                 _ClearSelectionButton(onClearSelection: onClearSelection),
@@ -78,8 +75,9 @@ class DarkroomCompositeBar extends StatelessWidget {
                 const SizedBox(width: LayoutConstants.space4),
                 InkWell(
                   key: FilmicDarkroomKeys.darkroomCompositeBatchPasteLookButton,
-                  borderRadius:
-                      BorderRadius.circular(LayoutConstants.radiusPill),
+                  borderRadius: BorderRadius.circular(
+                    LayoutConstants.radiusPill,
+                  ),
                   onTap: isProcessing ? null : onBatchPasteLook,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
@@ -95,7 +93,7 @@ class DarkroomCompositeBar extends StatelessWidget {
                           copiedLookLabel != null && copiedLookLabel!.isNotEmpty
                               ? '${FilmicDarkroomStrings.darkroomBatchPasteLookLabel} ($copiedLookLabel)'
                               : FilmicDarkroomStrings
-                                  .darkroomBatchPasteLookLabel,
+                                    .darkroomBatchPasteLookLabel,
                           style: FilmicTheme.microEngravedStyle.copyWith(
                             color: FilmicColors.brassDialAccent,
                             fontWeight: FontWeight.w700,
@@ -141,8 +139,8 @@ class _CountBadge extends StatelessWidget {
     final badgeText = count == 0
         ? FilmicDarkroomStrings.compositeZeroHintLabel
         : (count == 1
-            ? '1 · ${FilmicDarkroomStrings.compositePickMoreHintLabel}'
-            : '$count ${FilmicDarkroomStrings.compositeFramesShortSuffix}');
+              ? '1 · ${FilmicDarkroomStrings.compositePickMoreHintLabel}'
+              : '$count ${FilmicDarkroomStrings.compositeFramesShortSuffix}');
     return Semantics(
       label: '$count${FilmicDarkroomStrings.compositeFramesSelectedSuffix}',
       child: Container(
@@ -217,8 +215,9 @@ class _BlendModeDropdown extends StatelessWidget {
             ),
             child: FilmicFrostedOverlaySurface(
               borderRadius: BorderRadius.circular(LayoutConstants.radiusMedium),
-              padding:
-                  const EdgeInsets.symmetric(vertical: LayoutConstants.space4),
+              padding: const EdgeInsets.symmetric(
+                vertical: LayoutConstants.space4,
+              ),
               child: SingleChildScrollView(
                 primary: false,
                 child: IntrinsicWidth(
@@ -265,8 +264,9 @@ class _BlendModeDropdown extends StatelessWidget {
                           ? LayoutConstants.borderlessChipSelectedNeutralAlpha
                           : LayoutConstants.borderlessActionChipRestingAlpha,
                     ),
-                    borderRadius:
-                        BorderRadius.circular(LayoutConstants.radiusPill),
+                    borderRadius: BorderRadius.circular(
+                      LayoutConstants.radiusPill,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -349,10 +349,7 @@ class _BlendModeDropdown extends StatelessWidget {
 }
 
 class _AutoEvChip extends StatelessWidget {
-  const _AutoEvChip({
-    required this.autoEv,
-    required this.onToggleAutoEv,
-  });
+  const _AutoEvChip({required this.autoEv, required this.onToggleAutoEv});
 
   final bool autoEv;
   final VoidCallback onToggleAutoEv;
@@ -383,8 +380,9 @@ class _AutoEvChip extends StatelessWidget {
                   vertical: LayoutConstants.space4,
                 ),
                 decoration: BoxDecoration(
-                  borderRadius:
-                      BorderRadius.circular(LayoutConstants.radiusPill),
+                  borderRadius: BorderRadius.circular(
+                    LayoutConstants.radiusPill,
+                  ),
                   color: autoEv
                       ? FilmicColors.silverHalidePrimary.withValues(
                           alpha: LayoutConstants
@@ -506,8 +504,9 @@ class _DevelopCompositeButton extends StatelessWidget {
                   vertical: LayoutConstants.space4,
                 ),
                 decoration: BoxDecoration(
-                  borderRadius:
-                      BorderRadius.circular(LayoutConstants.radiusPill),
+                  borderRadius: BorderRadius.circular(
+                    LayoutConstants.radiusPill,
+                  ),
                   color: enabled
                       ? FilmicColors.brassDialAccent
                       : FilmicColors.silverHalidePrimary.withValues(

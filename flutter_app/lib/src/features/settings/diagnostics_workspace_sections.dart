@@ -99,8 +99,9 @@ extension _DiagnosticsWorkspaceSectionsX on _DiagnosticsWorkspaceState {
       children: <Widget>[
         for (final policy in ShareMetadataPolicy.values)
           SettingsChoiceButton(
-            pillKey:
-                FilmicSettingsKeys.settingsShareMetadataPolicy(policy.name),
+            pillKey: FilmicSettingsKeys.settingsShareMetadataPolicy(
+              policy.name,
+            ),
             label: policy.label,
             isSelected: activePolicy == policy,
             isOffOption: policy == ShareMetadataPolicy.keepAll,
@@ -197,8 +198,9 @@ extension _DiagnosticsWorkspaceSectionsX on _DiagnosticsWorkspaceState {
     FilmicStudioState studioState,
     FilmicStudioController controller,
   ) {
-    final activeTier =
-        PhotoQualityTier.fromQuality(studioState.photoCompressionQuality);
+    final activeTier = PhotoQualityTier.fromQuality(
+      studioState.photoCompressionQuality,
+    );
     return DiagnosticsSettingsPillRow(
       key: FilmicSettingsKeys.settingsPhotoQualityRow,
       label: StringConstants.settingsPhotoQualityLabel,
@@ -269,7 +271,8 @@ extension _DiagnosticsWorkspaceSectionsX on _DiagnosticsWorkspaceState {
     FilmicStudioController controller,
   ) {
     final maxSensorMp = _liveMaxSensorMegapixels(studioState);
-    final supportsMaxSensor = maxSensorMp != null &&
+    final supportsMaxSensor =
+        maxSensorMp != null &&
         maxSensorMp >= DiagnosticsWorkspace._minDisplayableSensorMp;
     final maxSelected =
         supportsMaxSensor && studioState.maxResolutionCaptureEnabled;
@@ -353,8 +356,9 @@ extension _DiagnosticsWorkspaceSectionsX on _DiagnosticsWorkspaceState {
             children: <Widget>[
               for (final placement in TabletShutterPlacement.values)
                 SettingsChoiceButton(
-                  pillKey:
-                      FilmicSettingsKeys.tabletShutterPlacement(placement.name),
+                  pillKey: FilmicSettingsKeys.tabletShutterPlacement(
+                    placement.name,
+                  ),
                   label: placement.code,
                   isSelected: studioState.tabletShutterPlacement == placement,
                   onTap: () => controller.setTabletShutterPlacement(placement),
@@ -409,7 +413,7 @@ extension _DiagnosticsWorkspaceSectionsX on _DiagnosticsWorkspaceState {
     final caps = studioState.hardwareCapabilities;
     final isLive =
         studioState.feedSourceMode == CameraFeedSourceMode.webOrDeviceCamera &&
-            caps.hasCameraHardware;
+        caps.hasCameraHardware;
     final availableTrackingModes = <AfTrackingMode>[
       for (final mode in AfTrackingMode.values)
         if (!isLive ||
@@ -497,8 +501,8 @@ extension _DiagnosticsWorkspaceSectionsX on _DiagnosticsWorkspaceState {
           valueColor: studioState.gpsFixStatus == GpsFixStatus.locked
               ? FilmicColors.rangefinderGreenOk
               : (studioState.gpsFixStatus == GpsFixStatus.denied
-                  ? FilmicColors.safelightRedAccent
-                  : FilmicColors.seleniumSecondary),
+                    ? FilmicColors.safelightRedAccent
+                    : FilmicColors.seleniumSecondary),
         ),
         if (studioState.gpsFixStatus == GpsFixStatus.denied &&
             SystemSettingsLauncher.canOpenLocationPermissionSettings)

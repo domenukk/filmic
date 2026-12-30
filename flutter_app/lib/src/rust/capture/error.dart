@@ -14,10 +14,7 @@ class CaptureError implements FrbException {
   /// Human-readable detail (offending value, path, or underlying error text).
   final String detail;
 
-  const CaptureError({
-    required this.kind,
-    required this.detail,
-  });
+  const CaptureError({required this.kind, required this.detail});
 
   @override
   int get hashCode => kind.hashCode ^ detail.hashCode;
@@ -59,5 +56,4 @@ enum CaptureErrorKind {
 
   /// Encoding the output JPEG or DNG failed.
   encode,
-  ;
 }

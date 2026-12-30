@@ -51,12 +51,14 @@ class _ExpandedColorWheelOverlay extends StatelessWidget {
         final isLuma = snapshot.control == _WheelPrecisionControl.luma;
         final lumaDeviated =
             (snapshot.value.luma - snapshot.baseline.luma).abs() >
-                LayoutConstants.floatComparisonEpsilon;
+            LayoutConstants.floatComparisonEpsilon;
         final maxLuma = GradingToolsBounds.maxThreeWayLuma;
-        final norm =
-            ((snapshot.value.luma / maxLuma) * 0.5 + 0.5).clamp(0.0, 1.0);
-        final baselineNorm =
-            ((snapshot.baseline.luma / maxLuma) * 0.5 + 0.5).clamp(0.0, 1.0);
+        final norm = ((snapshot.value.luma / maxLuma) * 0.5 + 0.5).clamp(
+          0.0,
+          1.0,
+        );
+        final baselineNorm = ((snapshot.baseline.luma / maxLuma) * 0.5 + 0.5)
+            .clamp(0.0, 1.0);
         final stripRadius = BorderRadius.circular(_stripCornerRadiusDp);
 
         final Widget floatingInstrument = isLuma
@@ -66,8 +68,9 @@ class _ExpandedColorWheelOverlay extends StatelessWidget {
                   borderRadius: stripRadius,
                   boxShadow: <BoxShadow>[
                     BoxShadow(
-                      color: FilmicColors.obsidianChassis
-                          .withValues(alpha: _shadowAlpha),
+                      color: FilmicColors.obsidianChassis.withValues(
+                        alpha: _shadowAlpha,
+                      ),
                       blurRadius: _shadowBlurRadius,
                       offset: const Offset(0.0, _shadowOffsetY),
                     ),
@@ -81,8 +84,9 @@ class _ExpandedColorWheelOverlay extends StatelessWidget {
                       sigmaY: _glassBlurSigma,
                     ),
                     child: ColoredBox(
-                      color: FilmicColors.vulcaniteSurface
-                          .withValues(alpha: _glassSurfaceAlpha),
+                      color: FilmicColors.vulcaniteSurface.withValues(
+                        alpha: _glassSurfaceAlpha,
+                      ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           vertical: _sharedExpandedLumaStripPadYDp,
@@ -113,8 +117,9 @@ class _ExpandedColorWheelOverlay extends StatelessWidget {
                   shape: BoxShape.circle,
                   boxShadow: <BoxShadow>[
                     BoxShadow(
-                      color: FilmicColors.obsidianChassis
-                          .withValues(alpha: _shadowAlpha),
+                      color: FilmicColors.obsidianChassis.withValues(
+                        alpha: _shadowAlpha,
+                      ),
                       blurRadius: _shadowBlurRadius,
                       offset: const Offset(0.0, _shadowOffsetY),
                     ),
@@ -296,21 +301,21 @@ abstract final class _PolarColorDiscPainter {
   /// so compositing over an opaque [SweepGradient] yields the exact same OKab tint wash as
   /// `saveLayer` + `BlendMode.dstIn` with zero offscreen render pass.
   static final List<Color> _restingWellVeilColors = <Color>[
-    _restingWellColorAt(_ambientMaskStops[0]).withValues(
-      alpha: 1.0 - _ambientTintAlpha * 0.0,
-    ),
-    _restingWellColorAt(_ambientMaskStops[1]).withValues(
-      alpha: 1.0 - _ambientTintAlpha * _ambientMaskInnerAlpha,
-    ),
-    _restingWellColorAt(_ambientMaskStops[2]).withValues(
-      alpha: 1.0 - _ambientTintAlpha * _ambientMaskMidAlpha,
-    ),
-    _restingWellColorAt(_ambientMaskStops[3]).withValues(
-      alpha: 1.0 - _ambientTintAlpha * _ambientMaskOuterAlpha,
-    ),
-    _restingWellColorAt(_ambientMaskStops[4]).withValues(
-      alpha: 1.0 - _ambientTintAlpha,
-    ),
+    _restingWellColorAt(
+      _ambientMaskStops[0],
+    ).withValues(alpha: 1.0 - _ambientTintAlpha * 0.0),
+    _restingWellColorAt(
+      _ambientMaskStops[1],
+    ).withValues(alpha: 1.0 - _ambientTintAlpha * _ambientMaskInnerAlpha),
+    _restingWellColorAt(
+      _ambientMaskStops[2],
+    ).withValues(alpha: 1.0 - _ambientTintAlpha * _ambientMaskMidAlpha),
+    _restingWellColorAt(
+      _ambientMaskStops[3],
+    ).withValues(alpha: 1.0 - _ambientTintAlpha * _ambientMaskOuterAlpha),
+    _restingWellColorAt(
+      _ambientMaskStops[4],
+    ).withValues(alpha: 1.0 - _ambientTintAlpha),
   ];
 
   static final List<Color> _restingRimSpectrum = _hueSpectrum
@@ -344,8 +349,9 @@ abstract final class _PolarColorDiscPainter {
     final radius = size.shortestSide * 0.5;
     final center = Offset(size.width * 0.5, size.height * 0.5);
     final rect = Rect.fromCircle(center: center, radius: radius);
-    final rimWidth =
-        isExpandedPrecision ? _expandedRimStrokeWidth : _rimStrokeWidth;
+    final rimWidth = isExpandedPrecision
+        ? _expandedRimStrokeWidth
+        : _rimStrokeWidth;
 
     if (isExpandedPrecision) {
       // Translucent frosted glass well + chromatic wash for the floating overlay.
@@ -397,11 +403,7 @@ abstract final class _PolarColorDiscPainter {
     } else {
       // Resting disc: draw opaque well base, full chromatic sweep, and the
       // mathematically equivalent radial graphite veil — zero `saveLayer` / offscreen pass.
-      canvas.drawCircle(
-        center,
-        radius,
-        Paint()..color = _wellEdgeColor,
-      );
+      canvas.drawCircle(center, radius, Paint()..color = _wellEdgeColor);
       canvas.drawCircle(
         center,
         radius - rimWidth * 0.5,
@@ -439,8 +441,9 @@ abstract final class _PolarColorDiscPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = _innerBevelStrokeWidth
-        ..color =
-            FilmicColors.obsidianChassis.withValues(alpha: _innerBevelAlpha),
+        ..color = FilmicColors.obsidianChassis.withValues(
+          alpha: _innerBevelAlpha,
+        ),
     );
     canvas.drawCircle(
       center,
@@ -452,11 +455,13 @@ abstract final class _PolarColorDiscPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: <Color>[
-            FilmicColors.silverHalidePrimary
-                .withValues(alpha: _specularRimAlpha),
+            FilmicColors.silverHalidePrimary.withValues(
+              alpha: _specularRimAlpha,
+            ),
             FilmicColors.silverHalidePrimary.withValues(alpha: 0.0),
-            FilmicColors.silverHalidePrimary
-                .withValues(alpha: _specularRimAlpha * 0.5),
+            FilmicColors.silverHalidePrimary.withValues(
+              alpha: _specularRimAlpha * 0.5,
+            ),
           ],
         ).createShader(rect),
     );
@@ -503,8 +508,9 @@ abstract final class _PolarColorDiscPainter {
     }
 
     final guidePaint = Paint()
-      ..color =
-          FilmicColors.silverHalidePrimary.withValues(alpha: _crosshairAlpha)
+      ..color = FilmicColors.silverHalidePrimary.withValues(
+        alpha: _crosshairAlpha,
+      )
       ..strokeWidth = _reticleStrokeWidth;
     final extent = radius * _crosshairExtentFraction;
     if (extent > _crosshairCenterGapDp) {
@@ -533,8 +539,9 @@ abstract final class _PolarColorDiscPainter {
       center,
       _originPipRadiusDp,
       Paint()
-        ..color =
-            FilmicColors.silverHalidePrimary.withValues(alpha: _originPipAlpha),
+        ..color = FilmicColors.silverHalidePrimary.withValues(
+          alpha: _originPipAlpha,
+        ),
     );
   }
 
@@ -551,13 +558,18 @@ abstract final class _PolarColorDiscPainter {
   }) {
     final radius = size.shortestSide * 0.5;
     final center = Offset(size.width * 0.5, size.height * 0.5);
-    final rimWidth =
-        isExpandedPrecision ? _expandedRimStrokeWidth : _rimStrokeWidth;
+    final rimWidth = isExpandedPrecision
+        ? _expandedRimStrokeWidth
+        : _rimStrokeWidth;
     final travel = (radius - puckRadius - rimWidth * 0.5).clamp(1.0, radius);
 
     final sat = saturation.clamp(0.0, 1.0);
-    final puck =
-        pointFor(center: center, travel: travel, deg: hueDeg, sat: sat);
+    final puck = pointFor(
+      center: center,
+      travel: travel,
+      deg: hueDeg,
+      sat: sat,
+    );
 
     // Subtle ghost ring marking the stock's home position when deviated.
     if (isDeviatedFromBaseline && baselineSaturation > _activeSatThreshold) {
@@ -575,8 +587,9 @@ abstract final class _PolarColorDiscPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = _baselineMarkerStrokeWidth
-          ..color = FilmicColors.silverHalidePrimary
-              .withValues(alpha: _baselineMarkerAlpha),
+          ..color = FilmicColors.silverHalidePrimary.withValues(
+            alpha: _baselineMarkerAlpha,
+          ),
       );
     }
 
@@ -585,8 +598,9 @@ abstract final class _PolarColorDiscPainter {
         ? HSVColor.fromAHSV(
             1.0,
             hueDeg % _wheelFullCircleDeg,
-            colorWheelDisplayRadiusFromSaturation(sat)
-                .clamp(_puckTintMinSat, _puckTintMaxSat),
+            colorWheelDisplayRadiusFromSaturation(
+              sat,
+            ).clamp(_puckTintMinSat, _puckTintMaxSat),
             _puckTintValue,
           ).toColor()
         : FilmicColors.silverHalidePrimary;
@@ -603,8 +617,9 @@ abstract final class _PolarColorDiscPainter {
           Paint()
             ..shader = LinearGradient(
               colors: <Color>[
-                FilmicColors.silverHalidePrimary
-                    .withValues(alpha: _tetherStartAlpha),
+                FilmicColors.silverHalidePrimary.withValues(
+                  alpha: _tetherStartAlpha,
+                ),
                 puckFill.withValues(alpha: _tetherEndAlpha),
               ],
             ).createShader(Rect.fromPoints(start, end))
@@ -622,10 +637,11 @@ abstract final class _PolarColorDiscPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = _reticleStrokeWidth
-          ..color = (isDeviatedFromBaseline
-                  ? FilmicColors.brassDialAccent
-                  : FilmicColors.silverHalidePrimary)
-              .withValues(alpha: _puckExpandedHaloAlpha),
+          ..color =
+              (isDeviatedFromBaseline
+                      ? FilmicColors.brassDialAccent
+                      : FilmicColors.silverHalidePrimary)
+                  .withValues(alpha: _puckExpandedHaloAlpha),
       );
     }
     final shadowRadius = puckRadius + _puckShadowSpreadDp;
@@ -658,8 +674,9 @@ abstract final class _PolarColorDiscPainter {
       Paint()
         ..color = isDeviatedFromBaseline
             ? FilmicColors.brassDialAccent
-            : FilmicColors.silverHalidePrimary
-                .withValues(alpha: _puckRestingRimAlpha)
+            : FilmicColors.silverHalidePrimary.withValues(
+                alpha: _puckRestingRimAlpha,
+              )
         ..style = PaintingStyle.stroke
         ..strokeWidth = _puckRimStrokeWidth
         ..isAntiAlias = true,
@@ -804,7 +821,8 @@ class _VerticalLumaBarPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final centerX = size.width *
+    final centerX =
+        size.width *
         (isExpandedPrecision
             ? _spineXFractionExpanded
             : _spineXFractionResting);
@@ -826,10 +844,12 @@ class _VerticalLumaBarPainter extends CustomPainter {
     );
 
     // 2. Graduated horizontal Vernier ticks (16 resting, 32 expanded).
-    final tickCount =
-        isExpandedPrecision ? _expandedTickCount : _restingTickCount;
-    final majorMod =
-        isExpandedPrecision ? _expandedMajorModulo : _restingMajorModulo;
+    final tickCount = isExpandedPrecision
+        ? _expandedTickCount
+        : _restingTickCount;
+    final majorMod = isExpandedPrecision
+        ? _expandedMajorModulo
+        : _restingMajorModulo;
     final midMod = isExpandedPrecision ? _expandedMidModulo : _restingMidModulo;
     final majorPaint = Paint()
       ..strokeWidth = _majorTickStrokeWidth
@@ -852,11 +872,11 @@ class _VerticalLumaBarPainter extends CustomPainter {
       final isMid = i % midMod == 0;
       final halfLen = isExpandedPrecision
           ? (isMajor
-              ? _expandedMajorHalfLenDp
-              : (isMid ? _expandedMidHalfLenDp : _expandedMinorHalfLenDp))
+                ? _expandedMajorHalfLenDp
+                : (isMid ? _expandedMidHalfLenDp : _expandedMinorHalfLenDp))
           : (isMajor
-              ? _restingMajorHalfLenDp
-              : (isMid ? _restingMidHalfLenDp : _restingMinorHalfLenDp));
+                ? _restingMajorHalfLenDp
+                : (isMid ? _restingMidHalfLenDp : _restingMinorHalfLenDp));
       canvas.drawLine(
         Offset(centerX - halfLen, y),
         Offset(centerX + halfLen, y),
@@ -881,8 +901,9 @@ class _VerticalLumaBarPainter extends CustomPainter {
     }
 
     // 4. Engraved brass baseline detent notch (plus tiny triangle when expanded).
-    final originColor =
-        FilmicColors.brassDialAccent.withValues(alpha: _originNotchAlpha);
+    final originColor = FilmicColors.brassDialAccent.withValues(
+      alpha: _originNotchAlpha,
+    );
     canvas.drawLine(
       Offset(centerX - _originNotchHalfLenDp, baseY),
       Offset(centerX + _originNotchHalfLenDp, baseY),

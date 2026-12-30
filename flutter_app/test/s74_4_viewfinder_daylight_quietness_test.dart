@@ -63,9 +63,9 @@ Future<ProviderContainer> _pumpViewfinderApp(
 }
 
 bool _hasAnyBorder(Decoration? decoration) => switch (decoration) {
-      final BoxDecoration box => box.border != null,
-      _ => false,
-    };
+  final BoxDecoration box => box.border != null,
+  _ => false,
+};
 
 void main() {
   setUpAll(() async {
@@ -149,13 +149,14 @@ void main() {
           recipe: state.activeRecipe.copyWith(name: _savedRecipeDisplayName),
           rawFilmicContent: _minimalFilmicJson,
         );
-        final controller = container
-            .read(filmicStudioControllerProvider.notifier)
-          ..selectFilmStock(FilmStockId.standard);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        )..selectFilmStock(FilmStockId.standard);
         await tester.pump(_settleDuration);
 
-        final stripFinder =
-            find.byKey(FilmicViewfinderKeys.quickFilmStockStrip);
+        final stripFinder = find.byKey(
+          FilmicViewfinderKeys.quickFilmStockStrip,
+        );
         final activeTallies = find
             .descendant(
               of: stripFinder,
@@ -171,9 +172,10 @@ void main() {
           reason:
               'Exactly one active film sim should display the unified brass tally inside QuickFilmStockStrip',
         );
-        for (final containerEl in find
-            .descendant(of: stripFinder, matching: find.byType(Container))
-            .evaluate()) {
+        for (final containerEl
+            in find
+                .descendant(of: stripFinder, matching: find.byType(Container))
+                .evaluate()) {
           final c = containerEl.widget as Container;
           expect(_hasAnyBorder(c.decoration), isFalse);
           expect(_hasAnyBorder(c.foregroundDecoration), isFalse);
@@ -279,12 +281,15 @@ void main() {
               in find.byType(LensOpticalCropIndicatorBar).evaluate()) {
             final bar = barEl.widget as LensOpticalCropIndicatorBar;
             if (!bar.isSelected) {
-              for (final childContainer in find
-                  .descendant(
-                    of: find.byElementPredicate((el) => identical(el, barEl)),
-                    matching: find.byType(Container),
-                  )
-                  .evaluate()) {
+              for (final childContainer
+                  in find
+                      .descendant(
+                        of: find.byElementPredicate(
+                          (el) => identical(el, barEl),
+                        ),
+                        matching: find.byType(Container),
+                      )
+                      .evaluate()) {
                 final c = childContainer.widget as Container;
                 final boxColor = switch (c.decoration) {
                   final BoxDecoration d => d.color,

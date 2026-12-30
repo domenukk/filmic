@@ -96,43 +96,36 @@ class ViewfinderSettingToast extends StatelessWidget {
   static String? _describeBorderChange(
     FilmicStudioState previous,
     FilmicStudioState next,
-  ) =>
-      previous.photoFrameConfig.preset == next.photoFrameConfig.preset
-          ? null
-          : _join(
-              StringConstants.settingToastBorder,
-              next.photoFrameConfig.preset.label,
-            );
+  ) => previous.photoFrameConfig.preset == next.photoFrameConfig.preset
+      ? null
+      : _join(
+          StringConstants.settingToastBorder,
+          next.photoFrameConfig.preset.label,
+        );
 
   static String? _describeTimerChange(
     FilmicStudioState previous,
     FilmicStudioState next,
-  ) =>
-      previous.selfTimer == next.selfTimer
-          ? null
-          : _join(
-              StringConstants.settingToastTimer,
-              next.selfTimer == SelfTimerDuration.off
-                  ? _onOff(false)
-                  : next.selfTimer.code,
-            );
+  ) => previous.selfTimer == next.selfTimer
+      ? null
+      : _join(
+          StringConstants.settingToastTimer,
+          next.selfTimer == SelfTimerDuration.off
+              ? _onOff(false)
+              : next.selfTimer.code,
+        );
 
   static String? _describeFlashChange(
     FilmicStudioState previous,
     FilmicStudioState next,
-  ) =>
-      previous.effectiveFlashMode == next.effectiveFlashMode
-          ? null
-          : _join(
-              StringConstants.settingToastFlash,
-              next.effectiveFlashMode.label,
-            );
+  ) => previous.effectiveFlashMode == next.effectiveFlashMode
+      ? null
+      : _join(StringConstants.settingToastFlash, next.effectiveFlashMode.label);
 
   static String? _describeCaptureModeChange(
     FilmicStudioState previous,
     FilmicStudioState next,
-  ) =>
-      previous.captureMode == next.captureMode ? null : next.captureMode.code;
+  ) => previous.captureMode == next.captureMode ? null : next.captureMode.code;
 
   static String? _describeRecordingAudioNotice(
     FilmicStudioState previous,
@@ -196,7 +189,9 @@ class ViewfinderSettingToast extends StatelessWidget {
     }
     if (_peakingOn(previous) != _peakingOn(next)) {
       return _join(
-          StringConstants.settingToastPeaking, _onOff(_peakingOn(next)));
+        StringConstants.settingToastPeaking,
+        _onOff(_peakingOn(next)),
+      );
     }
     if (previous.splitCompareEnabled != next.splitCompareEnabled) {
       return _join(
@@ -209,7 +204,8 @@ class ViewfinderSettingToast extends StatelessWidget {
           ? StringConstants.framingModeLinesLabel
           : StringConstants.framingModeCropLabel;
     }
-    final lightAndFrameLabel = _describeBorderChange(previous, next) ??
+    final lightAndFrameLabel =
+        _describeBorderChange(previous, next) ??
         _describeTimerChange(previous, next) ??
         _describeFlashChange(previous, next);
     if (lightAndFrameLabel != null) {

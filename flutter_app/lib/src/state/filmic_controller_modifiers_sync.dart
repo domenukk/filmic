@@ -1,9 +1,11 @@
 part of 'filmic_controller.dart';
 
-final Expando<bool> _syncingPrintFrameByController =
-    Expando<bool>('syncingPrintFrame');
-final Expando<bool> _syncingCustomLutModByController =
-    Expando<bool>('syncingCustomLutMod');
+final Expando<bool> _syncingPrintFrameByController = Expando<bool>(
+  'syncingPrintFrame',
+);
+final Expando<bool> _syncingCustomLutModByController = Expando<bool>(
+  'syncingCustomLutMod',
+);
 final Expando<CustomLutSessionSnapshot> _stashedBypassedLutByController =
     Expando<CustomLutSessionSnapshot>('stashedBypassedLut');
 
@@ -21,9 +23,9 @@ FrameScopes Function() _buildComputeBmpScopesTask(
   AwbAlgorithm algorithm,
 ) =>
     () => const FilmicBridgeService().computeBmpScopes(
-          bmpBytes: bmpBytes,
-          algorithm: algorithm,
-        );
+      bmpBytes: bmpBytes,
+      algorithm: algorithm,
+    );
 
 FrameScopes Function() _buildComputeRgbScopesTask(
   Uint8List rgbBytes,
@@ -32,11 +34,11 @@ FrameScopes Function() _buildComputeRgbScopesTask(
   AwbAlgorithm algorithm,
 ) =>
     () => const FilmicBridgeService().computeScopes(
-          rgbBytes: rgbBytes,
-          width: width,
-          height: height,
-          awbAlgorithm: algorithm,
-        );
+      rgbBytes: rgbBytes,
+      width: width,
+      height: height,
+      awbAlgorithm: algorithm,
+    );
 
 /// Bidirectional Layer-3 `PrintFrame` & `CustomCubeLut` state synchronization
 /// and interactive off-thread AWB scope helpers for [FilmicStudioController].
@@ -53,14 +55,15 @@ extension FilmicStudioControllerModifiersSyncX on FilmicStudioController {
     }
     final hadFrameMod =
         previousDoc?.modifiers.any((m) => m.kind == ModifierKind.printFrame) ??
-            false;
+        false;
     final frameMod = nextDoc.modifiers
         .where((m) => m.kind == ModifierKind.printFrame)
         .firstOrNull;
     if (!hadFrameMod && frameMod == null) {
       return;
     }
-    final isActiveFrame = !bypass &&
+    final isActiveFrame =
+        !bypass &&
         frameMod != null &&
         frameMod.enabled &&
         frameMod.blendMode != ModifierBlendMode.stripToZero &&
@@ -79,9 +82,9 @@ extension FilmicStudioControllerModifiersSyncX on FilmicStudioController {
         preset: targetPreset,
         lastActivePreset: targetPreset == PhotoFramePreset.off
             ? (frameMod != null &&
-                    frameMod.printFrameStyle != PhotoFrameStyle.none
-                ? _photoFramePresetFromRustStyle(frameMod.printFrameStyle)
-                : baseConfig.lastActivePreset)
+                      frameMod.printFrameStyle != PhotoFrameStyle.none
+                  ? _photoFramePresetFromRustStyle(frameMod.printFrameStyle)
+                  : baseConfig.lastActivePreset)
             : targetPreset,
         showFilmSimulation: isActiveFrame
             ? frameMod.printFrameVisibility.showFilmSimulation
@@ -98,7 +101,7 @@ extension FilmicStudioControllerModifiersSyncX on FilmicStudioController {
           nextConfig,
           recordQuickUndo:
               _currentState.activeWorkspace == WorkspaceTab.darkroom &&
-                  !_currentState.filmLabGradesSelectedPhoto,
+              !_currentState.filmLabGradesSelectedPhoto,
         );
         if (_currentState.filmLabGradesSelectedPhoto) {
           _scheduleInteractivePhotoPreviewGrade();
@@ -151,7 +154,8 @@ extension FilmicStudioControllerModifiersSyncX on FilmicStudioController {
           isStockLocked: false,
         );
       } else {
-        final seed = existingMod ??
+        final seed =
+            existingMod ??
             createDefaultModifierForKind(kind: ModifierKind.printFrame);
         final updatedMod = FilmicStudioControllerModifiersX._copyModifierFields(
           seed,
@@ -175,14 +179,14 @@ extension FilmicStudioControllerModifiersSyncX on FilmicStudioController {
       final selectedCap = _currentState.selectedCapture;
       final nextRoll =
           (_currentState.filmLabGradesSelectedPhoto && selectedCap != null)
-              ? _currentState.capturedRoll
-                  .map(
-                    (r) => r.id == selectedCap.id
-                        ? r.copyWith(editDocument: updatedDoc)
-                        : r,
-                  )
-                  .toList(growable: false)
-              : null;
+          ? _currentState.capturedRoll
+                .map(
+                  (r) => r.id == selectedCap.id
+                      ? r.copyWith(editDocument: updatedDoc)
+                      : r,
+                )
+                .toList(growable: false)
+          : null;
       _setState(
         _currentState.copyWith(
           activeEditDocument: updatedDoc,
@@ -208,7 +212,8 @@ extension FilmicStudioControllerModifiersSyncX on FilmicStudioController {
     if (_syncingCustomLutModByController[this] == true) {
       return;
     }
-    final prevLutMods = previousDoc?.modifiers
+    final prevLutMods =
+        previousDoc?.modifiers
             .where((m) => m.kind == ModifierKind.customCubeLut)
             .toList(growable: false) ??
         const <FrbRecipeModifier>[];
@@ -221,10 +226,11 @@ extension FilmicStudioControllerModifiersSyncX on FilmicStudioController {
     final activeMod = bypass
         ? null
         : nextLutMods
-            .where(
-              (m) => m.enabled && m.blendMode != ModifierBlendMode.stripToZero,
-            )
-            .lastOrNull;
+              .where(
+                (m) =>
+                    m.enabled && m.blendMode != ModifierBlendMode.stripToZero,
+              )
+              .lastOrNull;
 
     _syncingCustomLutModByController[this] = true;
     try {
@@ -261,7 +267,8 @@ extension FilmicStudioControllerModifiersSyncX on FilmicStudioController {
       final targetPath = activeMod.customLutPath?.trim();
       final curSavedId = _currentState.activeSavedCubeLutId?.trim();
       final stashed = _stashedBypassedLutByController[this];
-      final hasEngineLut = _activeCustomCubeLutRawText != null &&
+      final hasEngineLut =
+          _activeCustomCubeLutRawText != null &&
           _activeCustomCubeLutRawText!.trim().isNotEmpty &&
           _currentState.customLutSummary != null;
 
@@ -285,9 +292,7 @@ extension FilmicStudioControllerModifiersSyncX on FilmicStudioController {
           if (summary != null) {
             _stashedBypassedLutByController[this] = null;
             final matchedSaved = _currentState.savedCubeLuts
-                .where(
-                  (e) => e.id == targetPath || e.filePath == targetPath,
-                )
+                .where((e) => e.id == targetPath || e.filePath == targetPath)
                 .firstOrNull;
             final nextSavedId =
                 matchedSaved?.id ?? resolved.activeSavedCubeLutId;
@@ -390,7 +395,8 @@ extension FilmicStudioControllerModifiersSyncX on FilmicStudioController {
     _syncingCustomLutModByController[this] = true;
     try {
       final baseDoc = existingDoc ?? currentEditDocument();
-      final seed = existingMod ??
+      final seed =
+          existingMod ??
           createDefaultModifierForKind(kind: ModifierKind.customCubeLut);
       final cleanTitle = summary.title.trim().isEmpty
           ? FilterStackStrings.defaultCustomLutTitle
@@ -404,8 +410,9 @@ extension FilmicStudioControllerModifiersSyncX on FilmicStudioController {
           ProStudioPreferences.maxCustomLutMixStrength,
         ),
         customLutTitle: cleanTitle,
-        customLutPath:
-            (cleanPath != null && cleanPath.isNotEmpty) ? cleanPath : null,
+        customLutPath: (cleanPath != null && cleanPath.isNotEmpty)
+            ? cleanPath
+            : null,
         replaceCustomLutPath: true,
       );
       final FrbPhotoEditDocument nextDoc;
@@ -559,7 +566,8 @@ extension FilmicStudioControllerModifiersSyncX on FilmicStudioController {
           _buildComputeBmpScopesTask(frame.ungradedBmpBytes, algorithm),
         );
       } else {
-        final liveCam = _currentState.feedSourceMode ==
+        final liveCam =
+            _currentState.feedSourceMode ==
                 CameraFeedSourceMode.webOrDeviceCamera
             ? _lastLiveCameraFrame
             : null;

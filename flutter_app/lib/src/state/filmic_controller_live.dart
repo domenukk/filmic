@@ -44,8 +44,8 @@ extension FilmicStudioControllerLiveX on FilmicStudioController {
         _resetDisplayedAutoExposureTimers();
         final restoredBenchApertures =
             _currentState.cameraApertureFNumbers.isEmpty
-                ? FilmicStudioState.defaultCameraApertureFNumbers
-                : _currentState.cameraApertureFNumbers;
+            ? FilmicStudioState.defaultCameraApertureFNumbers
+            : _currentState.cameraApertureFNumbers;
         final benchState = _currentState.copyWith(
           feedSourceMode: CameraFeedSourceMode.calibrationBench,
           liveCameraStatus: const LiveCameraIdle(),
@@ -134,15 +134,15 @@ extension FilmicStudioControllerLiveX on FilmicStudioController {
         : _currentState.hardwareCapabilities;
     final probedCameras =
         nextCaps.hasCameraHardware && nextCaps.physicalCameras.isNotEmpty
-            ? _probePhysicalCameras(nextCaps)
-            : _currentState.availablePhysicalCameras;
+        ? _probePhysicalCameras(nextCaps)
+        : _currentState.availablePhysicalCameras;
     final mergedApertures = Map<String, double>.unmodifiable(<String, double>{
       ..._currentState.cameraApertureFNumbers,
       if (nextCaps.hasCameraHardware) ..._probeCameraApertures(nextCaps),
     });
     final resolvedActiveId =
         (nextCaps.hasCameraHardware ? nextCaps.activePhysicalCameraId : null) ??
-            cameraId;
+        cameraId;
     if (switched) {
       _hardwareActivePhysicalCameraId = resolvedActiveId;
     }
@@ -153,14 +153,14 @@ extension FilmicStudioControllerLiveX on FilmicStudioController {
     );
     final nextFocalMm =
         candidateState.nativeStopForCamera(resolvedActiveId)?.framedFocalMm ??
-            candidateState.equivalentFocalMmForCamera(resolvedActiveId) ??
-            candidateState.nativeStopForCamera(cameraId)?.framedFocalMm ??
-            candidateState.equivalentFocalMmForCamera(cameraId) ??
-            _currentState.lensFocalMm;
+        candidateState.equivalentFocalMmForCamera(resolvedActiveId) ??
+        candidateState.nativeStopForCamera(cameraId)?.framedFocalMm ??
+        candidateState.equivalentFocalMmForCamera(cameraId) ??
+        _currentState.lensFocalMm;
     final nextAperture =
         (nextCaps.hasCameraHardware ? nextCaps.apertureFNumber : null) ??
-            mergedApertures[resolvedActiveId] ??
-            mergedApertures[cameraId];
+        mergedApertures[resolvedActiveId] ??
+        mergedApertures[cameraId];
     final switchedState = _withCurrentLivePreviewSurface(
       candidateState.copyWith(
         lensFocalMm: nextFocalMm,
@@ -220,7 +220,8 @@ extension FilmicStudioControllerLiveX on FilmicStudioController {
         _resetTransientPipelineFlags();
         EngineFrameStreamPump.pausedOffscreen = true;
         _stopPreviewSubscription();
-        final shouldDisableLiveCamera = _currentState.feedSourceMode ==
+        final shouldDisableLiveCamera =
+            _currentState.feedSourceMode ==
             CameraFeedSourceMode.webOrDeviceCamera;
         if (_isRecordingActiveOrArming) {
           _isStoppingVideoForBackground = true;
@@ -259,7 +260,8 @@ extension FilmicStudioControllerLiveX on FilmicStudioController {
             _currentState.activeWorkspace != WorkspaceTab.viewfinder;
         _syncGpuViewfinder(null, _currentState);
         final wasReleased = _cameraReleasedInBackground;
-        final needsReconnect = wasReleased ||
+        final needsReconnect =
+            wasReleased ||
             _currentState.liveCameraStatus is! LiveCameraStreaming;
         _cameraReleasedInBackground = false;
         if (wasBackgrounded &&
@@ -293,8 +295,9 @@ extension FilmicStudioControllerLiveX on FilmicStudioController {
               unawaited(routeLensLatestWins(defaultStop));
             } else {
               unawaited(
-                _cameraService
-                    .setZoomFactor(LayoutConstants.unscaledCropFactor),
+                _cameraService.setZoomFactor(
+                  LayoutConstants.unscaledCropFactor,
+                ),
               );
             }
           }
@@ -442,21 +445,25 @@ extension FilmicStudioControllerLiveX on FilmicStudioController {
       started,
       _cameraService.liveStreamState,
     );
-    final deferStreamingUntilWarmFrames = started &&
+    final deferStreamingUntilWarmFrames =
+        started &&
         !_captureWorker.runsSynchronouslyInTests &&
         previewSurface == LivePreviewSurface.bitmapFrames;
     final LiveCameraStatus status = started
         ? (deferStreamingUntilWarmFrames
-            ? const LiveCameraConnecting()
-            : const LiveCameraStreaming())
+              ? const LiveCameraConnecting()
+              : const LiveCameraStreaming())
         : LiveCameraUnavailable(
-            reason: capabilities.fallbackReason ??
+            reason:
+                capabilities.fallbackReason ??
                 StringConstants.liveCameraStartFailed,
             permissionDenied: capabilities.cameraPermissionDenied,
           );
     if (status is LiveCameraUnavailable) {
-      debugPrint('FilmicStudioController: live camera unavailable: '
-          '${status.reason}');
+      debugPrint(
+        'FilmicStudioController: live camera unavailable: '
+        '${status.reason}',
+      );
     }
     _applyLiveCameraConnectedState(
       started: started,
@@ -521,12 +528,14 @@ extension FilmicStudioControllerLiveX on FilmicStudioController {
   }) {
     final liveStream = _cameraService.liveStreamState;
     final surface = _resolvePreviewSurface(started, liveStream);
-    final activeCameraId = capabilities.activePhysicalCameraId ??
+    final activeCameraId =
+        capabilities.activePhysicalCameraId ??
         initialRoute?.physicalCameraId ??
         capabilities.cameraId ??
         _currentState.focusExposureHud.activePhysicalCameraId;
     if (started) {
-      _hardwareActivePhysicalCameraId = capabilities.activePhysicalCameraId ??
+      _hardwareActivePhysicalCameraId =
+          capabilities.activePhysicalCameraId ??
           capabilities.cameraId ??
           activeCameraId;
       if (activeCameraId != null) {
@@ -535,11 +544,13 @@ extension FilmicStudioControllerLiveX on FilmicStudioController {
     } else {
       _hardwareActivePhysicalCameraId = null;
     }
-    final initialLiveAperture = capabilities.apertureFNumber ??
+    final initialLiveAperture =
+        capabilities.apertureFNumber ??
         (activeCameraId != null
             ? cameraApertureFNumbers[activeCameraId]
             : null);
-    final supportsHardwareLog = capabilities.supports10BitHdrEncode &&
+    final supportsHardwareLog =
+        capabilities.supports10BitHdrEncode &&
         capabilities.supportedLogSource != HardwareLogSource.none;
     final hardwareLogLabel = switch (capabilities.supportedLogSource) {
       HardwareLogSource.appleLog => 'Apple Log',
@@ -572,23 +583,23 @@ extension FilmicStudioControllerLiveX on FilmicStudioController {
         logSourceLabel: hardwareLogLabel,
         logRecordingEnabled:
             capabilities.hasCameraHardware && !supportsHardwareLog
-                ? false
-                : (_hasExplicitLogRecordingPreference
-                    ? (supportsHardwareLog
+            ? false
+            : (_hasExplicitLogRecordingPreference
+                  ? (supportsHardwareLog
                         ? _currentState.logRecordingEnabled
                         : false)
-                    : (supportsHardwareLog
+                  : (supportsHardwareLog
                         ? true
                         : _currentState.logRecordingEnabled)),
         logFlatViewEnabled:
             (capabilities.hasCameraHardware && !supportsHardwareLog)
-                ? false
-                : _currentState.logFlatViewEnabled,
+            ? false
+            : _currentState.logFlatViewEnabled,
         liveCameraStatus: status,
         captureStatus:
             started && _currentState.captureStatus is CaptureStatusFailed
-                ? const CaptureStatusIdle()
-                : _currentState.captureStatus,
+            ? const CaptureStatusIdle()
+            : _currentState.captureStatus,
         clearLastCaptureFailureMessage: started,
         livePreviewSurface: surface,
         previewTextureId: started ? liveStream.previewTextureId : null,
@@ -625,12 +636,14 @@ extension FilmicStudioControllerLiveX on FilmicStudioController {
   }
 
   List<PhysicalCamera> _probePhysicalCameras(
-      HardwareCameraCapabilities capabilities) {
+    HardwareCameraCapabilities capabilities,
+  ) {
     final facingSpecs = capabilities.physicalCameras
         .where((spec) => spec.lensFacing == capabilities.lensFacing)
         .toList(growable: false);
-    final effectiveSpecs =
-        facingSpecs.isNotEmpty ? facingSpecs : capabilities.physicalCameras;
+    final effectiveSpecs = facingSpecs.isNotEmpty
+        ? facingSpecs
+        : capabilities.physicalCameras;
     if (effectiveSpecs.isEmpty) {
       return _currentState.availablePhysicalCameras;
     }
@@ -705,8 +718,8 @@ extension FilmicStudioControllerLiveX on FilmicStudioController {
   ) {
     final initialCrop =
         _currentState.framingViewMode == FramingViewMode.cropView
-            ? (initialRoute?.cropFactor ?? LayoutConstants.unscaledCropFactor)
-            : LayoutConstants.unscaledCropFactor;
+        ? (initialRoute?.cropFactor ?? LayoutConstants.unscaledCropFactor)
+        : LayoutConstants.unscaledCropFactor;
     void applyCropAndSync() {
       _lastSentNativeZoomFactor = initialCrop;
       unawaited(_cameraService.setZoomFactor(initialCrop));
@@ -717,16 +730,16 @@ extension FilmicStudioControllerLiveX on FilmicStudioController {
         capabilities.cameraId != null &&
         initialRoute.physicalCamera != capabilities.cameraId) {
       unawaited(
-        _cameraService
-            .selectPhysicalCamera(initialRoute.physicalCamera)
-            .then((switched) {
+        _cameraService.selectPhysicalCamera(initialRoute.physicalCamera).then((
+          switched,
+        ) {
           if (_session == null) {
             return;
           }
           if (switched) {
             _hardwareActivePhysicalCameraId =
                 _cameraService.capabilities.activePhysicalCameraId ??
-                    initialRoute.physicalCamera;
+                initialRoute.physicalCamera;
             final nextState = _cameraService.capabilities.hasCameraHardware
                 ? _currentState.copyWith(
                     hardwareCapabilities: _cameraService.capabilities,

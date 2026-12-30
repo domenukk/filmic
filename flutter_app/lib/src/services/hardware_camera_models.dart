@@ -19,13 +19,12 @@ T _parseHardwareWireEnum<T extends Enum>({
   required String Function(T) wireOf,
   required String wire,
   required String label,
-}) =>
-    parseHardwareWireEnum(
-      values: values,
-      wireOf: wireOf,
-      wire: wire,
-      label: label,
-    );
+}) => parseHardwareWireEnum(
+  values: values,
+  wireOf: wireOf,
+  wire: wire,
+  label: label,
+);
 
 /// Hardware capture pipeline tier executed for a still photo or burst.
 enum HardwareCameraCaptureTier {
@@ -88,11 +87,11 @@ enum CameraLensFacing {
   final String wire;
 
   static CameraLensFacing fromWire(String wire) => _parseHardwareWireEnum(
-        values: values,
-        wireOf: (f) => f.wire,
-        wire: wire,
-        label: 'lens facing',
-      );
+    values: values,
+    wireOf: (f) => f.wire,
+    wire: wire,
+    label: 'lens facing',
+  );
 }
 
 /// Clockwise rotation of the sensor's native pixel grid relative to the
@@ -139,34 +138,29 @@ enum TiffOrientation {
 
   /// Converts this platform-channel orientation code to the Rust finishing enum.
   rust_transform.TiffOrientation get toRust => switch (this) {
-        TiffOrientation.normal => rust_transform.TiffOrientation.topLeft,
-        TiffOrientation.mirrorHorizontal =>
-          rust_transform.TiffOrientation.topRight,
-        TiffOrientation.rotate180 => rust_transform.TiffOrientation.bottomRight,
-        TiffOrientation.mirrorVertical =>
-          rust_transform.TiffOrientation.bottomLeft,
-        TiffOrientation.transpose => rust_transform.TiffOrientation.leftTop,
-        TiffOrientation.rotate90 => rust_transform.TiffOrientation.rightTop,
-        TiffOrientation.transverse =>
-          rust_transform.TiffOrientation.rightBottom,
-        TiffOrientation.rotate270 => rust_transform.TiffOrientation.leftBottom,
-      };
+    TiffOrientation.normal => rust_transform.TiffOrientation.topLeft,
+    TiffOrientation.mirrorHorizontal => rust_transform.TiffOrientation.topRight,
+    TiffOrientation.rotate180 => rust_transform.TiffOrientation.bottomRight,
+    TiffOrientation.mirrorVertical => rust_transform.TiffOrientation.bottomLeft,
+    TiffOrientation.transpose => rust_transform.TiffOrientation.leftTop,
+    TiffOrientation.rotate90 => rust_transform.TiffOrientation.rightTop,
+    TiffOrientation.transverse => rust_transform.TiffOrientation.rightBottom,
+    TiffOrientation.rotate270 => rust_transform.TiffOrientation.leftBottom,
+  };
 
   /// Converts a Rust [rust_transform.TiffOrientation] into this platform-channel enum.
-  static TiffOrientation fromRust(rust_transform.TiffOrientation orientation) =>
-      switch (orientation) {
-        rust_transform.TiffOrientation.topLeft => TiffOrientation.normal,
-        rust_transform.TiffOrientation.topRight =>
-          TiffOrientation.mirrorHorizontal,
-        rust_transform.TiffOrientation.bottomRight => TiffOrientation.rotate180,
-        rust_transform.TiffOrientation.bottomLeft =>
-          TiffOrientation.mirrorVertical,
-        rust_transform.TiffOrientation.leftTop => TiffOrientation.transpose,
-        rust_transform.TiffOrientation.rightTop => TiffOrientation.rotate90,
-        rust_transform.TiffOrientation.rightBottom =>
-          TiffOrientation.transverse,
-        rust_transform.TiffOrientation.leftBottom => TiffOrientation.rotate270,
-      };
+  static TiffOrientation fromRust(
+    rust_transform.TiffOrientation orientation,
+  ) => switch (orientation) {
+    rust_transform.TiffOrientation.topLeft => TiffOrientation.normal,
+    rust_transform.TiffOrientation.topRight => TiffOrientation.mirrorHorizontal,
+    rust_transform.TiffOrientation.bottomRight => TiffOrientation.rotate180,
+    rust_transform.TiffOrientation.bottomLeft => TiffOrientation.mirrorVertical,
+    rust_transform.TiffOrientation.leftTop => TiffOrientation.transpose,
+    rust_transform.TiffOrientation.rightTop => TiffOrientation.rotate90,
+    rust_transform.TiffOrientation.rightBottom => TiffOrientation.transverse,
+    rust_transform.TiffOrientation.leftBottom => TiffOrientation.rotate270,
+  };
 }
 
 /// Unbinned vs default readout of the RAW stream.
@@ -185,11 +179,11 @@ enum RawResolutionMode {
   final String wire;
 
   static RawResolutionMode fromWire(String wire) => _parseHardwareWireEnum(
-        values: values,
-        wireOf: (m) => m.wire,
-        wire: wire,
-        label: 'RAW resolution',
-      );
+    values: values,
+    wireOf: (m) => m.wire,
+    wire: wire,
+    label: 'RAW resolution',
+  );
 }
 
 /// Calibration quality of the lens focus distance scale (`S5`).
@@ -203,11 +197,11 @@ enum FocusScaleCalibration {
   final String wire;
 
   static FocusScaleCalibration fromWire(String wire) => _parseHardwareWireEnum(
-        values: values,
-        wireOf: (c) => c.wire,
-        wire: wire,
-        label: 'focus distance calibration',
-      );
+    values: values,
+    wireOf: (c) => c.wire,
+    wire: wire,
+    label: 'focus distance calibration',
+  );
 }
 
 /// Hardware 10-bit / RAW log video source capability (`S7b`).
@@ -224,11 +218,11 @@ enum HardwareLogSource {
   final String wire;
 
   static HardwareLogSource fromWire(String wire) => _parseHardwareWireEnum(
-        values: values,
-        wireOf: (s) => s.wire,
-        wire: wire,
-        label: 'log source',
-      );
+    values: values,
+    wireOf: (s) => s.wire,
+    wire: wire,
+    label: 'log source',
+  );
 }
 
 /// Physical lens specification enumerated from the native camera subsystem (`S3`).
@@ -288,18 +282,18 @@ final class PhysicalCameraSpec {
 
   @override
   int get hashCode => Object.hash(
-        cameraId,
-        lensFacing,
-        focalLengthMm,
-        sensorWidthMm,
-        sensorHeightMm,
-        pixelWidth,
-        pixelHeight,
-        equivalentFocalMm,
-        hasCalibratedFocalLength,
-        apertureFNumber,
-        minFocusDistanceDiopters,
-      );
+    cameraId,
+    lensFacing,
+    focalLengthMm,
+    sensorWidthMm,
+    sensorHeightMm,
+    pixelWidth,
+    pixelHeight,
+    equivalentFocalMm,
+    hasCalibratedFocalLength,
+    apertureFNumber,
+    minFocusDistanceDiopters,
+  );
 }
 
 /// Supported exposure compensation range in EV stops (`S5`).
@@ -311,9 +305,9 @@ final class ExposureCompensationRange {
   });
 
   const ExposureCompensationRange.unsupported()
-      : minEv = 0.0,
-        maxEv = 0.0,
-        stepEv = 0.0;
+    : minEv = 0.0,
+      maxEv = 0.0,
+      stepEv = 0.0;
 
   static const ExposureCompensationRange zero =
       ExposureCompensationRange.unsupported();
@@ -339,14 +333,9 @@ final class ExposureCompensationRange {
 
 /// Supported sensor exposure time range in nanoseconds (`S5`).
 final class ExposureTimeRange {
-  const ExposureTimeRange({
-    required this.minNs,
-    required this.maxNs,
-  });
+  const ExposureTimeRange({required this.minNs, required this.maxNs});
 
-  const ExposureTimeRange.unsupported()
-      : minNs = 0,
-        maxNs = 0;
+  const ExposureTimeRange.unsupported() : minNs = 0, maxNs = 0;
 
   static const ExposureTimeRange zero = ExposureTimeRange.unsupported();
 
@@ -411,12 +400,16 @@ final class ExposureTimeRange {
     if (!isSupported) {
       return defaultBenchShutterStopsSeconds;
     }
-    final minS =
-        (minNs / _nanosPerSecond).clamp(_minShutterSeconds, _maxShutterSeconds);
+    final minS = (minNs / _nanosPerSecond).clamp(
+      _minShutterSeconds,
+      _maxShutterSeconds,
+    );
     // Cap manual dial stops at 4s unless the sensor max is smaller, so live
     // viewfinder scrubbing remains responsive while respecting device limits.
-    final maxS =
-        (maxNs / _nanosPerSecond).clamp(minS, _maxViewfinderDialShutterSeconds);
+    final maxS = (maxNs / _nanosPerSecond).clamp(
+      minS,
+      _maxViewfinderDialShutterSeconds,
+    );
     final filtered = <double>[
       for (final s in canonicalShutterStopsSeconds)
         if (s >= minS * _lowerStopTolerance && s <= maxS * _upperStopTolerance)
@@ -438,14 +431,9 @@ final class ExposureTimeRange {
 
 /// Supported sensor ISO sensitivity range (`S5`).
 final class IsoRange {
-  const IsoRange({
-    required this.minIso,
-    required this.maxIso,
-  });
+  const IsoRange({required this.minIso, required this.maxIso});
 
-  const IsoRange.unsupported()
-      : minIso = 0,
-        maxIso = 0;
+  const IsoRange.unsupported() : minIso = 0, maxIso = 0;
 
   static const IsoRange zero = IsoRange.unsupported();
 

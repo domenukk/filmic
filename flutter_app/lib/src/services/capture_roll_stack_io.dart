@@ -54,68 +54,66 @@ extension CaptureRollStackIoX on CaptureRollPayloadIo {
     required List<Map<String, Object?>> entries,
     Uint8List? ungradedPreviewBmpOrJpeg,
     CapturedFrameRecord? currentRecord,
-  }) =>
-      _ensureEntriesLoaded(entries).then((_) {
-        final found = CaptureRollPruneAndDeleteIoX._lookupValidEntry(
-          entries,
-          frameId,
-          _callerConvertRawOnly,
-        );
-        if (found == null) {
+  }) => _ensureEntriesLoaded(entries).then((_) {
+    final found = CaptureRollPruneAndDeleteIoX._lookupValidEntry(
+      entries,
+      frameId,
+      _callerConvertRawOnly,
+    );
+    if (found == null) {
+      return SynchronousFuture<CapturedFrameRecord?>(null);
+    }
+    final (idx, rawEntry, existingEntry) = found;
+    final ownerId = existingEntry.effectiveRawOwnerId;
+    final negativeKey =
+        existingEntry.files.negative ??
+        CaptureRollPayloadIo.negativeBlobKey(ownerId);
+
+    return _blobs.exists(negativeKey).then((negExists) {
+      final Future<bool> resolvedNegExists = negExists
+          ? SynchronousFuture<bool>(true)
+          : _recoverMissingNegativeOnRestore(
+              rawOwnerId: ownerId,
+              negativeKey: negativeKey,
+              hasDevelopedJpeg: false,
+            ).then((res) => res.hasNeg);
+
+      return resolvedNegExists.then((hasIntactNeg) {
+        if (!hasIntactNeg) {
           return SynchronousFuture<CapturedFrameRecord?>(null);
         }
-        final (idx, rawEntry, existingEntry) = found;
-        final ownerId = existingEntry.effectiveRawOwnerId;
-        final negativeKey = existingEntry.files.negative ??
-            CaptureRollPayloadIo.negativeBlobKey(ownerId);
 
-        return _blobs.exists(negativeKey).then((negExists) {
-          final Future<bool> resolvedNegExists = negExists
-              ? SynchronousFuture<bool>(true)
-              : _recoverMissingNegativeOnRestore(
-                  rawOwnerId: ownerId,
-                  negativeKey: negativeKey,
-                  hasDevelopedJpeg: false,
-                ).then((res) => res.hasNeg);
+        final Future<int> resolveNegSize =
+            (existingEntry.negativeSizeBytes != null &&
+                existingEntry.negativeSizeBytes! > 0)
+            ? SynchronousFuture<int>(existingEntry.negativeSizeBytes!)
+            : _blobs.read(negativeKey).then((bytes) => bytes?.length ?? 0);
 
-          return resolvedNegExists.then((hasIntactNeg) {
-            if (!hasIntactNeg) {
-              return SynchronousFuture<CapturedFrameRecord?>(null);
-            }
-
-            final Future<int> resolveNegSize =
-                (existingEntry.negativeSizeBytes != null &&
-                        existingEntry.negativeSizeBytes! > 0)
-                    ? SynchronousFuture<int>(existingEntry.negativeSizeBytes!)
-                    : _blobs
-                        .read(negativeKey)
-                        .then((bytes) => bytes?.length ?? 0);
-
-            return resolveNegSize.then((negSizeBytes) {
-              if (negSizeBytes <= 0) {
-                return SynchronousFuture<CapturedFrameRecord?>(null);
-              }
-              return _ensureRawOnlyPreviewOnDisk(
-                frameId: frameId,
-                existingEntry: existingEntry,
-                negativeKey: negativeKey,
-                ungradedPreviewBmpOrJpeg: ungradedPreviewBmpOrJpeg,
-              ).then((resolvedPreviewBytes) {
-                return _finalizeRawOnlyTransition(
-                  idx: idx,
-                  rawEntry: rawEntry,
-                  existingEntry: existingEntry,
-                  entries: entries,
-                  negativeKey: negativeKey,
-                  negSizeBytes: negSizeBytes,
-                  previewBytes: resolvedPreviewBytes,
-                  currentRecord: currentRecord,
-                );
-              });
-            });
+        return resolveNegSize.then((negSizeBytes) {
+          if (negSizeBytes <= 0) {
+            return SynchronousFuture<CapturedFrameRecord?>(null);
+          }
+          return _ensureRawOnlyPreviewOnDisk(
+            frameId: frameId,
+            existingEntry: existingEntry,
+            negativeKey: negativeKey,
+            ungradedPreviewBmpOrJpeg: ungradedPreviewBmpOrJpeg,
+          ).then((resolvedPreviewBytes) {
+            return _finalizeRawOnlyTransition(
+              idx: idx,
+              rawEntry: rawEntry,
+              existingEntry: existingEntry,
+              entries: entries,
+              negativeKey: negativeKey,
+              negSizeBytes: negSizeBytes,
+              previewBytes: resolvedPreviewBytes,
+              currentRecord: currentRecord,
+            );
           });
         });
       });
+    });
+  });
 
   Future<Uint8List> _ensureRawOnlyPreviewOnDisk({
     required String frameId,
@@ -168,18 +166,21 @@ extension CaptureRollStackIoX on CaptureRollPayloadIo {
       recipe: existingEntry.files.recipe,
       manifest: existingEntry.files.manifest,
     );
-    final safeWidth = existingEntry.width ??
+    final safeWidth =
+        existingEntry.width ??
         existingEntry.rawWidth ??
         currentRecord?.developed.width ??
         AppConstants.darkroomRenderWidth;
-    final safeHeight = existingEntry.height ??
+    final safeHeight =
+        existingEntry.height ??
         existingEntry.rawHeight ??
         currentRecord?.developed.height ??
         AppConstants.darkroomRenderHeight;
     final preset = _bridge.presetForStock(
       parseFilmStockId(existingEntry.stockId),
     );
-    final safeIso = existingEntry.iso ??
+    final safeIso =
+        existingEntry.iso ??
         currentRecord?.recipeSnapshot.iso ??
         preset.recipe.iso;
 
@@ -193,7 +194,8 @@ extension CaptureRollStackIoX on CaptureRollPayloadIo {
           );
 
     return baseRecordFuture.then((baseRecord) {
-      final template = baseRecord ??
+      final template =
+          baseRecord ??
           _buildMinimalRawOnlyRecord(
             existingEntry: existingEntry,
             preset: preset,
@@ -233,22 +235,24 @@ extension CaptureRollStackIoX on CaptureRollPayloadIo {
       ).then((manifestBytes) {
         final updatedEntryJson =
             CaptureRollPayloadIo._serializeIndexEntryFromRecord(
-          record: rawOnlyRecord,
-          files: updatedFiles,
-          developedSizeBytes: 0,
-          negativeSizeBytes: negSizeBytes,
-          width: safeWidth,
-          height: safeHeight,
-          executionBackend: existingEntry.executionBackend ??
-              rawOnlyRecord.developed.executionBackend,
-          processingTimeMs: existingEntry.processingTimeMs ??
-              rawOnlyRecord.developed.processingTimeMs,
-          customRecipeJson: existingEntry.recipeJson,
-          captureModeOverride: existingEntry.captureMode,
-          stockIdOverride: existingEntry.stockId,
-          captureOrientationOverride: existingEntry.captureOrientation,
-          captureTierOverride: existingEntry.captureTier,
-        );
+              record: rawOnlyRecord,
+              files: updatedFiles,
+              developedSizeBytes: 0,
+              negativeSizeBytes: negSizeBytes,
+              width: safeWidth,
+              height: safeHeight,
+              executionBackend:
+                  existingEntry.executionBackend ??
+                  rawOnlyRecord.developed.executionBackend,
+              processingTimeMs:
+                  existingEntry.processingTimeMs ??
+                  rawOnlyRecord.developed.processingTimeMs,
+              customRecipeJson: existingEntry.recipeJson,
+              captureModeOverride: existingEntry.captureMode,
+              stockIdOverride: existingEntry.stockId,
+              captureOrientationOverride: existingEntry.captureOrientation,
+              captureTierOverride: existingEntry.captureTier,
+            );
         for (final key in const <String>[
           FilmRollSessionJsonKeys.rollNumber,
           FilmRollSessionJsonKeys.rollFrameNumber,
@@ -362,8 +366,9 @@ extension CaptureRollStackIoX on CaptureRollPayloadIo {
         if (index >= candidateFolders.length) {
           return SynchronousFuture<int>(reclaimedBytes);
         }
-        final prunedKey =
-            CaptureRollPayloadIo.prunedNegativeBlobKey(candidateFolders[index]);
+        final prunedKey = CaptureRollPayloadIo.prunedNegativeBlobKey(
+          candidateFolders[index],
+        );
         return _blobs.exists(prunedKey).then((exists) {
           if (!exists) {
             return reclaimAt(index + 1);

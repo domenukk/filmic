@@ -19,7 +19,6 @@ enum FocusPeakingColor {
 
   /// High-contrast amber/yellow focus-peaking edge highlight (`code = 3`).
   yellow,
-  ;
 }
 
 /// Pipeline input color/transfer domain (`0 = Rgb`, `1 = Raw`).
@@ -29,7 +28,6 @@ enum RecipeInputDomain {
 
   /// Sensor-linear Bayer RAW negative input (DNG/RAW; `code = 1`).
   raw,
-  ;
 }
 
 /// Sensor log transfer curve encoding/decoding stage (`0 = LinearScene`, `1 = FilmicLog2`, `2 = AcesCct`).
@@ -42,7 +40,6 @@ enum SensorLogMode {
 
   /// Decode incoming logarithmic footage (`ACEScct` / log) back to linear before grading (`code = 2`).
   acesCct,
-  ;
 }
 
 /// Scene-to-display tonemapping operator (`0 = AgX`, `1 = Aces`, `2 = Reinhard`, `3 = Sigmoid`).
@@ -58,5 +55,4 @@ enum TonemapMode {
 
   /// Energy-conserving hue-preserving generalized log-logistic `Sigmoid` curve (`code = 3`).
   sigmoid,
-  ;
 }

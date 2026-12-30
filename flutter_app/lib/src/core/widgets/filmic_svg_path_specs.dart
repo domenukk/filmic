@@ -170,8 +170,9 @@ abstract final class FilmicSvgPathSpecs {
     final unitPath = _parseUnitPath(svgPathData);
     final sx = size.width / viewBox;
     final sy = size.height / viewBox;
-    final scaledPath =
-        unitPath.transform(Matrix4.diagonal3Values(sx, sy, 1.0).storage);
+    final scaledPath = unitPath.transform(
+      Matrix4.diagonal3Values(sx, sy, 1.0).storage,
+    );
     if (_scaledPathCache.length >= _maxScaledPathCacheEntries) {
       _scaledPathCache.remove(_scaledPathCache.keys.first);
     }

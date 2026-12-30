@@ -16,8 +16,9 @@ abstract final class FilterStackKeys {
   static const Key importCubeLutButton = Key('filter_import_cube_lut_button');
   static Key savedCubeLutChip(String id) => Key('filter_saved_cube_lut_$id');
   static const Key saveDialogNameField = Key('filter_save_dialog_name_field');
-  static const Key saveDialogIncludePointColorToggle =
-      Key('filter_save_dialog_include_point_color');
+  static const Key saveDialogIncludePointColorToggle = Key(
+    'filter_save_dialog_include_point_color',
+  );
   static const Key saveDialogCancelButton = Key('filter_save_dialog_cancel');
   static const Key saveDialogConfirmButton = Key('filter_save_dialog_confirm');
 }

@@ -40,11 +40,10 @@ abstract final class FmcMediaNaming {
   static CaptureTimestamp captureTimestampFrom(
     DateTime instant, {
     int? utcOffsetMinutes,
-  }) =>
-      CaptureTimestamp(
-        unixEpochMs: PlatformInt64Util.from(instant.millisecondsSinceEpoch),
-        utcOffsetMinutes: utcOffsetMinutes ?? instant.timeZoneOffset.inMinutes,
-      );
+  }) => CaptureTimestamp(
+    unixEpochMs: PlatformInt64Util.from(instant.millisecondsSinceEpoch),
+    utcOffsetMinutes: utcOffsetMinutes ?? instant.timeZoneOffset.inMinutes,
+  );
 
   /// Formats [timestamp] via Rust SSOT [`formatFmcCaptureStem`], appending
   /// `_NN` (`subsecSeq > 1`) for same-second bursts and `_editN` (`editRevision > 0`)
@@ -70,8 +69,9 @@ abstract final class FmcMediaNaming {
       final hh = civil.hour.toString().padLeft(2, '0');
       final mm = civil.minute.toString().padLeft(2, '0');
       final ss = civil.second.toString().padLeft(2, '0');
-      final seqPart =
-          safeSeq > 1 ? '_${safeSeq.toString().padLeft(2, '0')}' : '';
+      final seqPart = safeSeq > 1
+          ? '_${safeSeq.toString().padLeft(2, '0')}'
+          : '';
       baseStem = '${prefix}_$y$m${d}_$hh$mm$ss$seqPart';
     }
     final editPart = editRevision > 0 ? '_edit$editRevision' : '';
@@ -87,12 +87,11 @@ abstract final class FmcMediaNaming {
     int subsecSeq = 1,
     int editRevision = 0,
     int? utcOffsetMinutes,
-  }) =>
-      formatFromTimestamp(
-        captureTimestampFrom(capturedAt, utcOffsetMinutes: utcOffsetMinutes),
-        subsecSeq: subsecSeq,
-        editRevision: editRevision,
-      );
+  }) => formatFromTimestamp(
+    captureTimestampFrom(capturedAt, utcOffsetMinutes: utcOffsetMinutes),
+    subsecSeq: subsecSeq,
+    editRevision: editRevision,
+  );
 
   /// Picks the next non-colliding `FMC_YYYYMMDD_HHMMSS` (or `_02`, `_03`, ...)
   /// basename for [capturedAt] given [existingBasenames] already in the roll.
@@ -100,11 +99,10 @@ abstract final class FmcMediaNaming {
     DateTime capturedAt,
     Iterable<String?> existingBasenames, {
     int? utcOffsetMinutes,
-  }) =>
-      nextUniqueBasenameFromTimestamp(
-        captureTimestampFrom(capturedAt, utcOffsetMinutes: utcOffsetMinutes),
-        existingBasenames,
-      );
+  }) => nextUniqueBasenameFromTimestamp(
+    captureTimestampFrom(capturedAt, utcOffsetMinutes: utcOffsetMinutes),
+    existingBasenames,
+  );
 
   /// Picks the next non-colliding `FMC_YYYYMMDD_HHMMSS` (or `_02`, `_03`, ...)
   /// basename for [timestamp] given [existingBasenames] already in the roll.

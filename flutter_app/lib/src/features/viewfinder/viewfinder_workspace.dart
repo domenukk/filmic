@@ -147,8 +147,9 @@ class _ViewfinderWorkspaceState extends ConsumerState<ViewfinderWorkspace>
   ) {
     if (_lastReportedLandscape == null) {
       _lastReportedLandscape = isLandscape;
-      final currentLandscape =
-          ref.read(filmicStudioControllerProvider).isLandscape;
+      final currentLandscape = ref
+          .read(filmicStudioControllerProvider)
+          .isLandscape;
       if (isLandscape && !currentLandscape) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
@@ -180,14 +181,14 @@ class _ViewfinderWorkspaceState extends ConsumerState<ViewfinderWorkspace>
   }) {
     final measuredViewfinder =
         ViewfinderWorkspaceBuilders.measureRectRelativeToStack(
-      stackKey: _workspaceStackKey,
-      targetKey: _viewfinderBoxKey,
-    );
+          stackKey: _workspaceStackKey,
+          targetKey: _viewfinderBoxKey,
+        );
     final measuredRollThumb =
         ViewfinderWorkspaceBuilders.measureRectRelativeToStack(
-      stackKey: _workspaceStackKey,
-      targetKey: _rollThumbBoxKey,
-    );
+          stackKey: _workspaceStackKey,
+          targetKey: _rollThumbBoxKey,
+        );
     setState(() {
       if (shutterReleaseSeq != null) {
         _lastAnimatedShutterSeq = shutterReleaseSeq;
@@ -206,7 +207,8 @@ class _ViewfinderWorkspaceState extends ConsumerState<ViewfinderWorkspace>
     FilmicStudioState? previousState,
     FilmicStudioState nextState,
   ) {
-    final alreadyInRoll = nextState.capturedRoll.isNotEmpty &&
+    final alreadyInRoll =
+        nextState.capturedRoll.isNotEmpty &&
         (previousState == null ||
             previousState.capturedRoll.isEmpty ||
             nextState.capturedRoll.first.id !=
@@ -327,12 +329,12 @@ class _ViewfinderWorkspaceState extends ConsumerState<ViewfinderWorkspace>
           _showToolsBar || _showFormatSheet || next.showManualDials;
       final isOnViewfinder =
           previous.activeWorkspace == WorkspaceTab.viewfinder &&
-              next.activeWorkspace == WorkspaceTab.viewfinder;
+          next.activeWorkspace == WorkspaceTab.viewfinder;
       final settingLabel = hasOpenSheet
           ? ViewfinderSettingToast.describeChange(previous, next)
           : (isOnViewfinder
-              ? ViewfinderSettingToast.describeBadgeChange(previous, next)
-              : null);
+                ? ViewfinderSettingToast.describeBadgeChange(previous, next)
+                : null);
       if (settingLabel != null) {
         _flashSettingToast(settingLabel);
       }
@@ -676,9 +678,9 @@ class _ViewfinderWorkspaceState extends ConsumerState<ViewfinderWorkspace>
               animation: _shutterAnimController,
               viewfinderRect:
                   ViewfinderWorkspaceBuilders.effectiveViewfinderRect(
-                context,
-                _measuredViewfinderRect,
-              ),
+                    context,
+                    _measuredViewfinderRect,
+                  ),
               rollThumbRect: ViewfinderWorkspaceBuilders.effectiveRollThumbRect(
                 context,
                 _measuredRollThumbRect,

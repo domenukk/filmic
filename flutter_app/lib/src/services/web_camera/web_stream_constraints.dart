@@ -122,13 +122,13 @@ abstract final class WebStreamConstraints {
     return <String, Object?>{
       ...switch (selector) {
         WebCameraByFacing(:final lensFacing) => <String, Object?>{
-            keyFacingMode: lensFacing == CameraLensFacing.front
-                ? facingUser
-                : facingEnvironment,
-          },
+          keyFacingMode: lensFacing == CameraLensFacing.front
+              ? facingUser
+              : facingEnvironment,
+        },
         WebCameraByDeviceId(:final deviceId) => <String, Object?>{
-            keyDeviceId: <String, String>{keyExact: deviceId},
-          },
+          keyDeviceId: <String, String>{keyExact: deviceId},
+        },
       },
       keyWidth: <String, int>{keyIdeal: effectiveWidth},
       keyHeight: <String, int>{keyIdeal: effectiveHeight},
@@ -162,8 +162,9 @@ abstract final class WebStreamConstraints {
     if (continuousTracking &&
         !keepPinnedSingleShot &&
         (supportedModes == null ||
-            supportedModes
-                .contains(WebCameraConstraintConstants.modeContinuous))) {
+            supportedModes.contains(
+              WebCameraConstraintConstants.modeContinuous,
+            ))) {
       return WebCameraConstraintConstants.modeContinuous;
     }
     return null;
@@ -334,7 +335,8 @@ abstract final class WebStreamConstraints {
     bool supportsAeLock,
     bool supportsAfLock,
     double minFocusDistanceDiopters,
-  }) evaluateTrackFocusAndRegionSupport({
+  })
+  evaluateTrackFocusAndRegionSupport({
     required bool browserSupportsPointsOfInterest,
     required Set<String>? focusModes,
     required Set<String>? exposureModes,
@@ -346,24 +348,30 @@ abstract final class WebStreamConstraints {
       minVal: focusDistanceMin,
       maxVal: focusDistanceMax,
     );
-    final supportsManualFocus = hasFocusDistanceRange &&
+    final supportsManualFocus =
+        hasFocusDistanceRange &&
         (focusModes == null ||
             focusModes.contains(WebCameraConstraintConstants.modeManual));
-    final supportsAutofocusModes = focusModes != null &&
+    final supportsAutofocusModes =
+        focusModes != null &&
         (focusModes.contains(WebCameraConstraintConstants.modeSingleShot) ||
             focusModes.contains(WebCameraConstraintConstants.modeContinuous));
-    final supportsAutoExposureModes = exposureModes != null &&
+    final supportsAutoExposureModes =
+        exposureModes != null &&
         (exposureModes.contains(WebCameraConstraintConstants.modeContinuous) ||
-            exposureModes
-                .contains(WebCameraConstraintConstants.modeSingleShot));
+            exposureModes.contains(
+              WebCameraConstraintConstants.modeSingleShot,
+            ));
     final supportsFocusRegions =
         browserSupportsPointsOfInterest && supportsAutofocusModes;
     final supportsExposureRegions =
         browserSupportsPointsOfInterest && supportsAutoExposureModes;
-    final supportsAfLock = supportsManualFocus ||
+    final supportsAfLock =
+        supportsManualFocus ||
         (focusModes != null &&
             focusModes.contains(WebCameraConstraintConstants.modeSingleShot));
-    final supportsAeLock = hasManualExposureRange ||
+    final supportsAeLock =
+        hasManualExposureRange ||
         (exposureModes != null &&
             exposureModes.contains(WebCameraConstraintConstants.modeManual));
     final minMeters = focusDistanceMin?.toDouble() ?? 0.0;

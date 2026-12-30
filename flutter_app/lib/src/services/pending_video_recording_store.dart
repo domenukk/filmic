@@ -159,10 +159,12 @@ final class PendingVideoRecordingEntry {
     if (trimmedPath.isEmpty || trimmedRoll.isEmpty) {
       return trimmedPath;
     }
-    final normPath =
-        _stripTrailingSlashes(normalizeStoragePathSeparators(trimmedPath));
-    final normRoll =
-        _stripTrailingSlashes(normalizeStoragePathSeparators(trimmedRoll));
+    final normPath = _stripTrailingSlashes(
+      normalizeStoragePathSeparators(trimmedPath),
+    );
+    final normRoll = _stripTrailingSlashes(
+      normalizeStoragePathSeparators(trimmedRoll),
+    );
     final prefix = '$normRoll${StorageConstants.rollKeySeparator}';
     if (normPath.startsWith(prefix) && normPath.length > prefix.length) {
       return normPath.substring(prefix.length);
@@ -186,61 +188,59 @@ final class PendingVideoRecordingEntry {
   PendingVideoRecordingEntry copyWith({
     String? videoFilePath,
     String? xmpSidecarPath,
-  }) =>
-      PendingVideoRecordingEntry(
-        videoFilePath: videoFilePath ?? this.videoFilePath,
-        xmpSidecarPath: xmpSidecarPath ?? this.xmpSidecarPath,
-        capturedAtEpochMs: capturedAtEpochMs,
-        utcOffsetMinutes: utcOffsetMinutes,
-        width: width,
-        height: height,
-        fps: fps,
-        orientationDegrees: orientationDegrees,
-        is10BitLog: is10BitLog,
-        logSource: logSource,
-        logSourceLabel: logSourceLabel,
-        stockId: stockId,
-        pushPullStop: pushPullStop,
-        recipeJson: recipeJson,
-        savedCubeLutId: savedCubeLutId,
-        customLutMixStrength: customLutMixStrength,
-        gps: gps,
-      );
+  }) => PendingVideoRecordingEntry(
+    videoFilePath: videoFilePath ?? this.videoFilePath,
+    xmpSidecarPath: xmpSidecarPath ?? this.xmpSidecarPath,
+    capturedAtEpochMs: capturedAtEpochMs,
+    utcOffsetMinutes: utcOffsetMinutes,
+    width: width,
+    height: height,
+    fps: fps,
+    orientationDegrees: orientationDegrees,
+    is10BitLog: is10BitLog,
+    logSource: logSource,
+    logSourceLabel: logSourceLabel,
+    stockId: stockId,
+    pushPullStop: pushPullStop,
+    recipeJson: recipeJson,
+    savedCubeLutId: savedCubeLutId,
+    customLutMixStrength: customLutMixStrength,
+    gps: gps,
+  );
 
   Map<String, Object?> toJson() => <String, Object?>{
-        _PendingVideoRecordingJsonKeys.formatVersion:
-            StorageConstants.pendingVideoRecordingFormatVersion,
-        _PendingVideoRecordingJsonKeys.videoFilePath: videoFilePath,
-        if (xmpSidecarPath != null && xmpSidecarPath!.isNotEmpty)
-          _PendingVideoRecordingJsonKeys.xmpSidecarPath: xmpSidecarPath,
-        _PendingVideoRecordingJsonKeys.capturedAtEpochMs: capturedAtEpochMs,
-        _PendingVideoRecordingJsonKeys.utcOffsetMinutes: utcOffsetMinutes,
-        _PendingVideoRecordingJsonKeys.width: width,
-        _PendingVideoRecordingJsonKeys.height: height,
-        _PendingVideoRecordingJsonKeys.fps: fps,
-        _PendingVideoRecordingJsonKeys.orientationDegrees: orientationDegrees,
-        _PendingVideoRecordingJsonKeys.is10BitLog: is10BitLog,
-        _PendingVideoRecordingJsonKeys.logSource: logSource.wire,
-        _PendingVideoRecordingJsonKeys.logSourceLabel: logSourceLabel,
-        _PendingVideoRecordingJsonKeys.stockId: stockId.name,
-        if (pushPullStop != FilmPushPullStop.boxSpeed)
-          _PendingVideoRecordingJsonKeys.pushPullStop: pushPullStop.name,
-        _PendingVideoRecordingJsonKeys.recipeJson: recipeJson,
-        if (savedCubeLutId != null && savedCubeLutId!.isNotEmpty)
-          _PendingVideoRecordingJsonKeys.savedCubeLutId: savedCubeLutId,
-        if (customLutMixStrength != null && customLutMixStrength!.isFinite)
-          _PendingVideoRecordingJsonKeys.customLutMixStrength:
-              customLutMixStrength,
-        if (gps != null) ...<String, Object?>{
-          _PendingVideoRecordingJsonKeys.gpsLat: gps!.latitudeDeg,
-          _PendingVideoRecordingJsonKeys.gpsLon: gps!.longitudeDeg,
-          if (gps!.altitudeM != null && gps!.altitudeM!.isFinite)
-            _PendingVideoRecordingJsonKeys.gpsAlt: gps!.altitudeM,
-          if (gps!.timestampUtcUnixS != null)
-            _PendingVideoRecordingJsonKeys.gpsTimeUtcS:
-                gps!.timestampUtcUnixS!.toString(),
-        },
-      };
+    _PendingVideoRecordingJsonKeys.formatVersion:
+        StorageConstants.pendingVideoRecordingFormatVersion,
+    _PendingVideoRecordingJsonKeys.videoFilePath: videoFilePath,
+    if (xmpSidecarPath != null && xmpSidecarPath!.isNotEmpty)
+      _PendingVideoRecordingJsonKeys.xmpSidecarPath: xmpSidecarPath,
+    _PendingVideoRecordingJsonKeys.capturedAtEpochMs: capturedAtEpochMs,
+    _PendingVideoRecordingJsonKeys.utcOffsetMinutes: utcOffsetMinutes,
+    _PendingVideoRecordingJsonKeys.width: width,
+    _PendingVideoRecordingJsonKeys.height: height,
+    _PendingVideoRecordingJsonKeys.fps: fps,
+    _PendingVideoRecordingJsonKeys.orientationDegrees: orientationDegrees,
+    _PendingVideoRecordingJsonKeys.is10BitLog: is10BitLog,
+    _PendingVideoRecordingJsonKeys.logSource: logSource.wire,
+    _PendingVideoRecordingJsonKeys.logSourceLabel: logSourceLabel,
+    _PendingVideoRecordingJsonKeys.stockId: stockId.name,
+    if (pushPullStop != FilmPushPullStop.boxSpeed)
+      _PendingVideoRecordingJsonKeys.pushPullStop: pushPullStop.name,
+    _PendingVideoRecordingJsonKeys.recipeJson: recipeJson,
+    if (savedCubeLutId != null && savedCubeLutId!.isNotEmpty)
+      _PendingVideoRecordingJsonKeys.savedCubeLutId: savedCubeLutId,
+    if (customLutMixStrength != null && customLutMixStrength!.isFinite)
+      _PendingVideoRecordingJsonKeys.customLutMixStrength: customLutMixStrength,
+    if (gps != null) ...<String, Object?>{
+      _PendingVideoRecordingJsonKeys.gpsLat: gps!.latitudeDeg,
+      _PendingVideoRecordingJsonKeys.gpsLon: gps!.longitudeDeg,
+      if (gps!.altitudeM != null && gps!.altitudeM!.isFinite)
+        _PendingVideoRecordingJsonKeys.gpsAlt: gps!.altitudeM,
+      if (gps!.timestampUtcUnixS != null)
+        _PendingVideoRecordingJsonKeys.gpsTimeUtcS: gps!.timestampUtcUnixS!
+            .toString(),
+    },
+  };
 
   static PendingVideoRecordingEntry? tryFromJson(Map<String, Object?> json) {
     final version = json[_PendingVideoRecordingJsonKeys.formatVersion];
@@ -311,11 +311,13 @@ final class PendingVideoRecordingEntry {
     final logSource = logSourceRaw is String
         ? HardwareLogSource.fromWire(logSourceRaw)
         : HardwareLogSource.none;
-    final logSourceLabel = _tryNonEmptyString(
+    final logSourceLabel =
+        _tryNonEmptyString(
           json[_PendingVideoRecordingJsonKeys.logSourceLabel],
         ) ??
         _defaultLogSourceLabel;
-    final pushPullStop = _tryEnumByName(
+    final pushPullStop =
+        _tryEnumByName(
           FilmPushPullStop.values,
           json[_PendingVideoRecordingJsonKeys.pushPullStop],
         ) ??

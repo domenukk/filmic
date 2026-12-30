@@ -83,9 +83,7 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group(
-      'Viewfinder QR scanner, QR Share Sheet, Vignette Shape & Exposure Priority',
-      () {
+  group('Viewfinder QR scanner, QR Share Sheet, Vignette Shape & Exposure Priority', () {
     testWidgets(
       'Viewfinder scans Recipe QR Card, safe URL QR, and unsafe-scheme QR safely',
       (tester) async {
@@ -99,24 +97,22 @@ void main() {
         var clipboardText = '';
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'Clipboard.setData') {
-            final args = call.arguments as Map<Object?, Object?>?;
-            clipboardText = (args?['text'] as String?) ?? '';
-          }
-          if (call.method == 'Clipboard.getData') {
-            return <String, dynamic>{'text': clipboardText};
-          }
-          return null;
-        });
+              if (call.method == 'Clipboard.setData') {
+                final args = call.arguments as Map<Object?, Object?>?;
+                clipboardText = (args?['text'] as String?) ?? '';
+              }
+              if (call.method == 'Clipboard.getData') {
+                return <String, dynamic>{'text': clipboardText};
+              }
+              return null;
+            });
         addTearDown(() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
               .setMockMethodCallHandler(SystemChannels.platform, null);
         });
 
         final container = ProviderContainer(
-          overrides: <Override>[
-            storageOverride(createTestStorageLocations()),
-          ],
+          overrides: <Override>[storageOverride(createTestStorageLocations())],
         );
         addTearDown(container.dispose);
 
@@ -138,13 +134,15 @@ void main() {
         await tester.pumpAndSettle();
 
         const bridge = FilmicBridgeService();
-        final customRecipe =
-            bridge.presetForStock(FilmStockId.golden200).recipe.copyWith(
-                  name: 'Kyoto Dusk',
-                  vignetteAmount: 0.42,
-                  vignetteMidpoint: 0.35,
-                  vignetteFeather: 0.80,
-                );
+        final customRecipe = bridge
+            .presetForStock(FilmStockId.golden200)
+            .recipe
+            .copyWith(
+              name: 'Kyoto Dusk',
+              vignetteAmount: 0.42,
+              vignetteMidpoint: 0.35,
+              vignetteFeather: 0.80,
+            );
         final cardPng = await tester.runAsync(
           () => ctrl.renderRecipeQrCardBytes(
             recipeOverride: customRecipe,
@@ -198,8 +196,10 @@ void main() {
           launchedUri = uri;
           return true;
         };
-        final webQrBmp =
-            _renderQrPngViaRust(bridge, 'https://example.com/film-guide');
+        final webQrBmp = _renderQrPngViaRust(
+          bridge,
+          'https://example.com/film-guide',
+        );
         final webDetection = await tester.runAsync(
           () => ctrl.scanViewfinderFrameForQr(encodedImageBytes: webQrBmp),
         );
@@ -260,21 +260,19 @@ void main() {
         var clipboardText = '';
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'Clipboard.setData') {
-            final args = call.arguments as Map<Object?, Object?>?;
-            clipboardText = (args?['text'] as String?) ?? '';
-          }
-          return null;
-        });
+              if (call.method == 'Clipboard.setData') {
+                final args = call.arguments as Map<Object?, Object?>?;
+                clipboardText = (args?['text'] as String?) ?? '';
+              }
+              return null;
+            });
         addTearDown(() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
               .setMockMethodCallHandler(SystemChannels.platform, null);
         });
 
         final container = ProviderContainer(
-          overrides: <Override>[
-            storageOverride(createTestStorageLocations()),
-          ],
+          overrides: <Override>[storageOverride(createTestStorageLocations())],
         );
         addTearDown(container.dispose);
 
@@ -292,10 +290,8 @@ void main() {
               home: Scaffold(
                 body: Builder(
                   builder: (context) => ElevatedButton(
-                    onPressed: () => showRecipeQrShareSheet(
-                      context,
-                      controller: ctrl,
-                    ),
+                    onPressed: () =>
+                        showRecipeQrShareSheet(context, controller: ctrl),
                     child: const Text('Open Share'),
                   ),
                 ),
@@ -420,9 +416,7 @@ void main() {
         });
 
         final container = ProviderContainer(
-          overrides: <Override>[
-            storageOverride(createTestStorageLocations()),
-          ],
+          overrides: <Override>[storageOverride(createTestStorageLocations())],
         );
         addTearDown(container.dispose);
 
@@ -553,9 +547,7 @@ void main() {
       'Native Android Y-plane QR detection JSON populates viewfinder overlay and rejects malformed JSON',
       (tester) async {
         final container = ProviderContainer(
-          overrides: <Override>[
-            storageOverride(createTestStorageLocations()),
-          ],
+          overrides: <Override>[storageOverride(createTestStorageLocations())],
         );
         addTearDown(container.dispose);
 
@@ -566,10 +558,10 @@ void main() {
         );
 
         const bridge = FilmicBridgeService();
-        final recipe =
-            bridge.presetForStock(FilmStockId.chrome64).recipe.copyWith(
-                  name: 'Android Y-Plane Chrome',
-                );
+        final recipe = bridge
+            .presetForStock(FilmStockId.chrome64)
+            .recipe
+            .copyWith(name: 'Android Y-Plane Chrome');
         final shareUrl = bridge.preferredShareLink(recipe);
 
         // Malformed and NaN-bounds JSON strings are ignored safely.
@@ -594,8 +586,9 @@ void main() {
           'bounds_norm': <double>[0.18, 0.22, 0.76, 0.78],
         });
         ctrl.applyNativeQrDetectionJsonForTesting(validJson);
-        final detected =
-            container.read(filmicStudioControllerProvider).detectedViewfinderQr;
+        final detected = container
+            .read(filmicStudioControllerProvider)
+            .detectedViewfinderQr;
         expect(detected, isNotNull);
         expect(detected!.kind, equals(QrPayloadKind.filmicRecipe));
         expect(detected.displayLabel, equals('Android Y-Plane Chrome'));

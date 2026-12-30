@@ -15,10 +15,7 @@ class QrMatrix {
   /// Row-major `width * width` module flags (`1` = dark module, `0` = light module).
   final Uint8List modules;
 
-  const QrMatrix({
-    required this.width,
-    required this.modules,
-  });
+  const QrMatrix({required this.width, required this.modules});
 
   @override
   int get hashCode => width.hashCode ^ modules.hashCode;
@@ -52,7 +49,6 @@ enum QrPayloadKind {
 
   /// Any other text payload (safe to copy to clipboard, never auto-launched as a URI).
   plainText,
-  ;
 }
 
 /// Decoded QR code detection with safe classification, human-readable HUD labels, and normalized

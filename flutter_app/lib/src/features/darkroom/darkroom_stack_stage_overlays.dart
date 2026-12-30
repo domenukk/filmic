@@ -165,9 +165,11 @@ class _DarkroomDevelopingStatusPillState
         return;
       }
       final nextSeconds = _computeElapsedSeconds();
-      final wasVisible = _elapsedSeconds >=
+      final wasVisible =
+          _elapsedSeconds >=
           DarkroomDevelopingStatusPill.elapsedDisplayThresholdSeconds;
-      final isVisible = nextSeconds >=
+      final isVisible =
+          nextSeconds >=
           DarkroomDevelopingStatusPill.elapsedDisplayThresholdSeconds;
       if (isVisible || wasVisible) {
         setState(() {
@@ -193,8 +195,10 @@ class _DarkroomDevelopingStatusPillState
   }
 
   double _computeElapsedSeconds() {
-    final diffMs =
-        DateTime.now().toUtc().difference(_anchorTime).inMilliseconds;
+    final diffMs = DateTime.now()
+        .toUtc()
+        .difference(_anchorTime)
+        .inMilliseconds;
     return diffMs <= 0 ? 0.0 : diffMs / _millisPerSecond;
   }
 
@@ -213,7 +217,8 @@ class _DarkroomDevelopingStatusPillState
   @override
   Widget build(BuildContext context) {
     final statusText = _resolveStatusText();
-    final showElapsed = _elapsedSeconds >=
+    final showElapsed =
+        _elapsedSeconds >=
         DarkroomDevelopingStatusPill.elapsedDisplayThresholdSeconds;
     final elapsedText = '${_elapsedSeconds.toStringAsFixed(1)}s';
     final onCancel = widget.onCancel;
@@ -221,8 +226,9 @@ class _DarkroomDevelopingStatusPillState
     final row = Padding(
       padding: EdgeInsets.only(
         left: LayoutConstants.space12,
-        right:
-            onCancel != null ? LayoutConstants.space4 : LayoutConstants.space12,
+        right: onCancel != null
+            ? LayoutConstants.space4
+            : LayoutConstants.space12,
         top: onCancel != null ? 0.0 : LayoutConstants.space6,
         bottom: onCancel != null ? 0.0 : LayoutConstants.space6,
       ),
@@ -280,8 +286,9 @@ class _DarkroomDevelopingStatusPillState
                 type: MaterialType.transparency,
                 child: InkWell(
                   key: DarkroomDevelopingStatusPill.cancelButtonKey,
-                  borderRadius:
-                      BorderRadius.circular(LayoutConstants.radiusPill),
+                  borderRadius: BorderRadius.circular(
+                    LayoutConstants.radiusPill,
+                  ),
                   onTap: onCancel,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
@@ -437,33 +444,41 @@ class DarkroomFloatingStagePillsColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final photoItem =
-        selection is PhotoRollItem ? selection as PhotoRollItem : null;
-    final videoClip =
-        selection is VideoRollItem ? selection as VideoRollItem : null;
+    final photoItem = selection is PhotoRollItem
+        ? selection as PhotoRollItem
+        : null;
+    final videoClip = selection is VideoRollItem
+        ? selection as VideoRollItem
+        : null;
     final selectedCapture = photoItem?.photo;
-    final showDevelopingPill = !isChromeHidden &&
+    final showDevelopingPill =
+        !isChromeHidden &&
         selectedCapture != null &&
         selectedCapture.isDeveloping;
-    final showRawOnlyPill = !isChromeHidden &&
+    final showRawOnlyPill =
+        !isChromeHidden &&
         activeDrawer == DarkroomActiveDrawer.none &&
         selectedCapture != null &&
         selectedCapture.isRawOnly &&
         !selectedCapture.isDeveloping;
-    final showLogOnlyPill = !isChromeHidden &&
+    final showLogOnlyPill =
+        !isChromeHidden &&
         activeDrawer == DarkroomActiveDrawer.none &&
         videoClip != null &&
         videoClip.isLogOnly;
-    final showPhotoStackSwitcher = !isChromeHidden &&
+    final showPhotoStackSwitcher =
+        !isChromeHidden &&
         activeDrawer == DarkroomActiveDrawer.none &&
         photoItem != null &&
         photoItem.isStacked &&
         selectedCapture != null;
-    final showVideoStackSwitcher = !isChromeHidden &&
+    final showVideoStackSwitcher =
+        !isChromeHidden &&
         activeDrawer == DarkroomActiveDrawer.none &&
         videoClip != null &&
         videoClip.isStacked;
-    final showSplitCompareExitPill = !isChromeHidden &&
+    final showSplitCompareExitPill =
+        !isChromeHidden &&
         studioState.splitCompareEnabled &&
         ((selectedCapture != null &&
                 !selectedCapture.isDeveloping &&
@@ -483,9 +498,8 @@ class DarkroomFloatingStagePillsColumn extends StatelessWidget {
           developingCount: countActiveDevelopingCaptures(studioState),
           stageDescription: activeStageDescription,
           startedAt: selectedCapture.capturedAt,
-          onCancel: () => unawaited(
-            controller.trashPhotoById(selectedCapture.id),
-          ),
+          onCancel: () =>
+              unawaited(controller.trashPhotoById(selectedCapture.id)),
         ),
       if (showSplitCompareExitPill)
         DarkroomSplitCompareExitPill(
@@ -526,7 +540,8 @@ class DarkroomFloatingStagePillsColumn extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final isFlushStripOnly = !alignQuickUndoEnd &&
+    final isFlushStripOnly =
+        !alignQuickUndoEnd &&
         pills.length == 1 &&
         pills.first is DarkroomQuickUndoBanner;
     return Padding(
@@ -550,8 +565,8 @@ class DarkroomFloatingStagePillsColumn extends StatelessWidget {
               Align(
                 alignment:
                     alignQuickUndoEnd && pills[i] is DarkroomQuickUndoBanner
-                        ? Alignment.centerRight
-                        : Alignment.center,
+                    ? Alignment.centerRight
+                    : Alignment.center,
                 child: pills[i],
               ),
           ],
@@ -570,7 +585,7 @@ abstract final class DarkroomTargetActionDispatcher {
     required RollItem? targetItem,
     required CapturedFrameRecord? targetPhoto,
     required Future<void> Function(Future<bool> share, String failureMessage)
-        onShareOrReportFailure,
+    onShareOrReportFailure,
   }) async {
     if (targetItem is VideoRollItem) {
       await onShareOrReportFailure(
@@ -607,13 +622,9 @@ abstract final class DarkroomTargetActionDispatcher {
     required FilmicStudioController controller,
     required RollItem? targetItem,
     required CapturedFrameRecord? targetPhoto,
-  }) =>
-      targetItem != null
-          ? controller.trashRollItemById(
-              targetItem.id,
-              renderId: targetPhoto?.id,
-            )
-          : controller.trashSelectedRollItem();
+  }) => targetItem != null
+      ? controller.trashRollItemById(targetItem.id, renderId: targetPhoto?.id)
+      : controller.trashSelectedRollItem();
 
   static Future<void> _duplicateTarget({
     required FilmicStudioController controller,
@@ -637,7 +648,7 @@ abstract final class DarkroomTargetActionDispatcher {
     required RollItem? targetItem,
     required CapturedFrameRecord? targetPhoto,
     required Future<void> Function(Future<bool> share, String failureMessage)
-        onShareOrReportFailure,
+    onShareOrReportFailure,
   }) async {
     switch (action) {
       case DarkroomExportAction.saveToLibrary:
@@ -646,10 +657,7 @@ abstract final class DarkroomTargetActionDispatcher {
         }
       case DarkroomExportAction.saveCopy:
         if (targetItem is VideoRollItem) {
-          await controller.exportVideoClipById(
-            targetItem.id,
-            saveAsCopy: true,
-          );
+          await controller.exportVideoClipById(targetItem.id, saveAsCopy: true);
         } else if (targetPhoto != null) {
           await controller.saveCaptureToLibraryById(
             targetPhoto.id,

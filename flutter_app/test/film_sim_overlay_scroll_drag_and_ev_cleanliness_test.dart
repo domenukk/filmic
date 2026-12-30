@@ -59,25 +59,24 @@ final class _ExposureTelemetryCameraDriver extends DelayedHardwareCameraDriver {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      HardwareCameraCapabilities(
-        hasCameraHardware: true,
-        supportsRawSensor: true,
-        deviceMake: 'Test',
-        deviceModel: 'Stabilizer Camera',
-        cfaPattern: 'RGGB',
-        sensorWidth: sampleRgbFrame.width,
-        sensorHeight: sampleRgbFrame.height,
-        lensFacing: lensFacing,
-        sensorOrientation: SensorMountOrientation.deg90,
-        rawResolutionMode: RawResolutionMode.standard,
-        cameraId: '0',
-        exposureTimeRangeNs: const ExposureTimeRange(
-          minNs: 100000,
-          maxNs: 1000000000,
-        ),
-        isoRange: const IsoRange(minIso: 50, maxIso: 12800),
-      );
+  }) async => HardwareCameraCapabilities(
+    hasCameraHardware: true,
+    supportsRawSensor: true,
+    deviceMake: 'Test',
+    deviceModel: 'Stabilizer Camera',
+    cfaPattern: 'RGGB',
+    sensorWidth: sampleRgbFrame.width,
+    sensorHeight: sampleRgbFrame.height,
+    lensFacing: lensFacing,
+    sensorOrientation: SensorMountOrientation.deg90,
+    rawResolutionMode: RawResolutionMode.standard,
+    cameraId: '0',
+    exposureTimeRangeNs: const ExposureTimeRange(
+      minNs: 100000,
+      maxNs: 1000000000,
+    ),
+    isoRange: const IsoRange(minIso: 50, maxIso: 12800),
+  );
 }
 
 Future<ProviderContainer> _pumpBenchApp(WidgetTester tester) async {
@@ -131,8 +130,9 @@ void main() {
         );
 
         // Every stock card Tooltip uses TooltipTriggerMode.manual so touch scrolling has zero LongPress arena contention.
-        final catalog =
-            container.read(filmicStudioControllerProvider).filmStockCatalog;
+        final catalog = container
+            .read(filmicStudioControllerProvider)
+            .filmStockCatalog;
         for (final preset in catalog) {
           final tooltip = tester.widget<Tooltip>(
             find.byKey(FilmicFilmLabKeys.filmStockExplanation(preset.slug)),
@@ -192,7 +192,9 @@ void main() {
           ),
         );
         await tester.drag(
-            grainScroll, const Offset(0.0, _verticalScrollDragDy));
+          grainScroll,
+          const Offset(0.0, _verticalScrollDragDy),
+        );
         await tester.pumpAndSettle();
         final savedGrainOffset = tester
             .widget<SingleChildScrollView>(grainScroll)
@@ -420,8 +422,9 @@ void main() {
           ..selectFilmLabSection(FilmLabSection.filmStocks);
         await tester.pumpAndSettle();
 
-        final catalog =
-            container.read(filmicStudioControllerProvider).filmStockCatalog;
+        final catalog = container
+            .read(filmicStudioControllerProvider)
+            .filmStockCatalog;
         for (final preset in catalog) {
           final cardInkWell = tester.widget<InkWell>(
             find.byKey(FilmicFilmLabKeys.filmStockCard(preset.slug)),
@@ -457,9 +460,9 @@ void main() {
       '4. Tapping or dragging down filmLabSheetDragHandle closes FilmLabWorkspace (and prompts FilmLabExitEditSheet on unsaved photo edits)',
       (tester) async {
         final container = await _pumpBenchApp(tester);
-        final controller = container
-            .read(filmicStudioControllerProvider.notifier)
-          ..selectWorkspace(WorkspaceTab.filmLab);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        )..selectWorkspace(WorkspaceTab.filmLab);
         await tester.pumpAndSettle();
 
         final handleFinder = find.byKey(
@@ -538,8 +541,9 @@ void main() {
       '5. Viewfinder has zero duplicate EV readouts across all states, inline 1-tap reset in TopTelemetryPlate, and transient drag-only EV pill',
       (tester) async {
         final container = await _pumpBenchApp(tester);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         int countVisibleEvTextWidgets() {
           var count = 0;
@@ -702,10 +706,12 @@ void main() {
       '6. QuickFilmStockStrip preserves constant pill widths across active selection and anchors scrubbing to strip center without jump',
       (tester) async {
         final container = await _pumpBenchApp(tester);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
-        final catalog =
-            container.read(filmicStudioControllerProvider).filmStockCatalog;
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
+        final catalog = container
+            .read(filmicStudioControllerProvider)
+            .filmStockCatalog;
 
         controller.selectFilmStock(catalog.first.id);
         await tester.pumpAndSettle();
@@ -723,8 +729,9 @@ void main() {
             preset.slug: tester
                 .getTopLeft(
                   find.descendant(
-                    of: find
-                        .byKey(FilmicViewfinderKeys.quickStock(preset.slug)),
+                    of: find.byKey(
+                      FilmicViewfinderKeys.quickStock(preset.slug),
+                    ),
                     matching: find.byType(Text),
                   ),
                 )
@@ -759,8 +766,9 @@ void main() {
         }
 
         // Scrub across QuickFilmStockStrip and verify release settle does not yank far off-anchor.
-        final stripFinder =
-            find.byKey(FilmicViewfinderKeys.quickFilmStockStrip);
+        final stripFinder = find.byKey(
+          FilmicViewfinderKeys.quickFilmStockStrip,
+        );
         final stripScrollFinder = find.descendant(
           of: stripFinder,
           matching: find.byType(SingleChildScrollView),
@@ -822,8 +830,9 @@ void main() {
           ],
         );
         addTearDown(container.dispose);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         var syntheticNow = DateTime.utc(2026, 11, 25, 12, 0, 0);
         controller.debugClockNow = () => syntheticNow;
         await controller.connectLiveCamera();
@@ -918,9 +927,9 @@ void main() {
       '8. DarkroomOverviewInfoSheet shows zero repeated DR or Shutter/ISO metadata, Film Lab Recipe Studio icon stays monochrome when closed, and Color tab eliminates double-K stutter',
       (tester) async {
         final container = await _pumpBenchApp(tester);
-        final controller = container
-            .read(filmicStudioControllerProvider.notifier)
-          ..selectFilmStock(FilmStockId.standard);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        )..selectFilmStock(FilmStockId.standard);
 
         await tester.runAsync(() async {
           await controller.triggerShutterCapture();
@@ -939,19 +948,14 @@ void main() {
         // already shown in DarkroomExifAndActionsBar and ScopesHudPanel.
         final inspectorFinder = find.byType(RawMetadataInspector);
         final inspectorTexts = <String>[
-          for (final el in find
-              .descendant(of: inspectorFinder, matching: find.byType(Text))
-              .evaluate())
+          for (final el
+              in find
+                  .descendant(of: inspectorFinder, matching: find.byType(Text))
+                  .evaluate())
             (el.widget as Text).data ?? '',
         ];
-        expect(
-          inspectorTexts.where((t) => t.contains('ISO ')),
-          isEmpty,
-        );
-        expect(
-          inspectorTexts.where((t) => t.contains('DR ')),
-          isEmpty,
-        );
+        expect(inspectorTexts.where((t) => t.contains('ISO ')), isEmpty);
+        expect(inspectorTexts.where((t) => t.contains('DR ')), isEmpty);
         expect(
           inspectorTexts,
           contains(StringConstants.rawInspectorFocusLabel),

@@ -166,9 +166,9 @@ void main() {
           ],
         );
         await selectCalibrationBench(container);
-        final controller = container
-            .read(filmicStudioControllerProvider.notifier)
-          ..setAvailablePhysicalCameras(_flagshipThreeCameraArray);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        )..setAvailablePhysicalCameras(_flagshipThreeCameraArray);
 
         final initial = container.read(filmicStudioControllerProvider);
         expect(initial.pinchZoomMode, PinchZoomMode.continuous);
@@ -190,8 +190,9 @@ void main() {
           );
         await pumpEventQueue();
 
-        final atUltraIntermediate =
-            container.read(filmicStudioControllerProvider);
+        final atUltraIntermediate = container.read(
+          filmicStudioControllerProvider,
+        );
         expect(cameraService.selectedCameraIds, contains(_uwCameraId));
         expect(
           atUltraIntermediate.focusExposureHud.activePhysicalCameraId,
@@ -234,8 +235,9 @@ void main() {
         // 3. Continue pinching IN past main's 2x stop to 85mm (still on main),
         // then across telephoto's native focal (~121mm) to 165mm:
         const targetPortrait85Mm = 85.0;
-        controller
-            .updatePinchZoom(targetPortrait85Mm / mainNative.framedFocalMm);
+        controller.updatePinchZoom(
+          targetPortrait85Mm / mainNative.framedFocalMm,
+        );
         await pumpEventQueue();
         expect(
           container
@@ -298,64 +300,57 @@ void main() {
       },
     );
 
-    test(
-      'zoom-out hysteresis holds active optical camera near boundary and '
-      'switches cleanly once pinched past the hysteresis band',
-      () async {
-        final cameraService = _TrackingPinchCameraService();
-        final container = createTestContainer(
-          extraOverrides: <Override>[
-            crossPlatformCameraServiceProvider.overrideWithValue(cameraService),
-          ],
-        );
-        await selectCalibrationBench(container);
-        final controller = container
-            .read(filmicStudioControllerProvider.notifier)
-          ..setAvailablePhysicalCameras(_flagshipThreeCameraArray);
+    test('zoom-out hysteresis holds active optical camera near boundary and '
+        'switches cleanly once pinched past the hysteresis band', () async {
+      final cameraService = _TrackingPinchCameraService();
+      final container = createTestContainer(
+        extraOverrides: <Override>[
+          crossPlatformCameraServiceProvider.overrideWithValue(cameraService),
+        ],
+      );
+      await selectCalibrationBench(container);
+      final controller = container.read(filmicStudioControllerProvider.notifier)
+        ..setAvailablePhysicalCameras(_flagshipThreeCameraArray);
 
-        final teleNative = container
-            .read(filmicStudioControllerProvider)
-            .nativeStopForCamera(_teleCameraId)!;
-        await controller.selectFocalStopWithRouting(teleNative);
-        cameraService.selectedCameraIds.clear();
+      final teleNative = container
+          .read(filmicStudioControllerProvider)
+          .nativeStopForCamera(_teleCameraId)!;
+      await controller.selectFocalStopWithRouting(teleNative);
+      cameraService.selectedCameraIds.clear();
 
-        // Slight 2% dip below tele native (inside the 4% hysteresis band):
-        // must hold tele at 1.0x without triggering a hardware camera switch.
-        controller
-          ..beginPinchZoom()
-          ..updatePinchZoom(0.98);
-        await pumpEventQueue();
+      // Slight 2% dip below tele native (inside the 4% hysteresis band):
+      // must hold tele at 1.0x without triggering a hardware camera switch.
+      controller
+        ..beginPinchZoom()
+        ..updatePinchZoom(0.98);
+      await pumpEventQueue();
 
-        final heldOnTele = container.read(filmicStudioControllerProvider);
-        expect(cameraService.selectedCameraIds, isEmpty);
-        expect(
-          heldOnTele.focusExposureHud.activePhysicalCameraId,
-          _teleCameraId,
-        );
-        expect(
-          heldOnTele.effectiveLensFocalMm,
-          closeTo(teleNative.equivalentFocalMm, _focalMatchEpsilon),
-        );
+      final heldOnTele = container.read(filmicStudioControllerProvider);
+      expect(cameraService.selectedCameraIds, isEmpty);
+      expect(heldOnTele.focusExposureHud.activePhysicalCameraId, _teleCameraId);
+      expect(
+        heldOnTele.effectiveLensFocalMm,
+        closeTo(teleNative.equivalentFocalMm, _focalMatchEpsilon),
+      );
 
-        // Deliberate 8% pinch-out (past 0.96 hysteresis threshold):
-        // switches cleanly down to main camera at the exact requested focal.
-        controller
-          ..updatePinchZoom(0.92)
-          ..endPinchZoom();
-        await pumpEventQueue();
+      // Deliberate 8% pinch-out (past 0.96 hysteresis threshold):
+      // switches cleanly down to main camera at the exact requested focal.
+      controller
+        ..updatePinchZoom(0.92)
+        ..endPinchZoom();
+      await pumpEventQueue();
 
-        final switchedToMain = container.read(filmicStudioControllerProvider);
-        expect(cameraService.selectedCameraIds, <String>[_mainCameraId]);
-        expect(
-          switchedToMain.focusExposureHud.activePhysicalCameraId,
-          _mainCameraId,
-        );
-        expect(
-          switchedToMain.effectiveLensFocalMm,
-          closeTo(teleNative.equivalentFocalMm * 0.92, _focalMatchEpsilon),
-        );
-      },
-    );
+      final switchedToMain = container.read(filmicStudioControllerProvider);
+      expect(cameraService.selectedCameraIds, <String>[_mainCameraId]);
+      expect(
+        switchedToMain.focusExposureHud.activePhysicalCameraId,
+        _mainCameraId,
+      );
+      expect(
+        switchedToMain.effectiveLensFocalMm,
+        closeTo(teleNative.equivalentFocalMm * 0.92, _focalMatchEpsilon),
+      );
+    });
 
     test(
       'in-flight async selectPhysicalCamera never freezes continuous pinch '
@@ -370,9 +365,9 @@ void main() {
           ],
         );
         await selectCalibrationBench(container);
-        final controller = container
-            .read(filmicStudioControllerProvider.notifier)
-          ..setAvailablePhysicalCameras(_flagshipThreeCameraArray);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        )..setAvailablePhysicalCameras(_flagshipThreeCameraArray);
 
         final state0 = container.read(filmicStudioControllerProvider);
         final mainNative = state0.nativeStopForCamera(_mainCameraId)!;
@@ -407,7 +402,9 @@ void main() {
         expect(
           midSwitch.effectiveViewfinderCropFactor,
           closeTo(
-              crossFocal2 / mainNative.equivalentFocalMm, _cropMatchEpsilon),
+            crossFocal2 / mainNative.equivalentFocalMm,
+            _cropMatchEpsilon,
+          ),
         );
 
         // Complete the async hardware camera switch:
@@ -425,7 +422,9 @@ void main() {
         expect(
           settled.effectiveViewfinderCropFactor,
           closeTo(
-              crossFocal2 / teleNative.equivalentFocalMm, _cropMatchEpsilon),
+            crossFocal2 / teleNative.equivalentFocalMm,
+            _cropMatchEpsilon,
+          ),
         );
       },
     );
@@ -448,9 +447,9 @@ void main() {
         );
         addTearDown(container.dispose);
         await selectCalibrationBench(container);
-        final controller = container
-            .read(filmicStudioControllerProvider.notifier)
-          ..setAvailablePhysicalCameras(_flagshipThreeCameraArray);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        )..setAvailablePhysicalCameras(_flagshipThreeCameraArray);
 
         final state0 = container.read(filmicStudioControllerProvider);
         final mainNative = state0.nativeStopForCamera(_mainCameraId)!;
@@ -528,8 +527,9 @@ void main() {
         final container = ProviderScope.containerOf(
           tester.element(find.byType(FilmicCameraApp)),
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await controller.selectFeedSourceMode(
           CameraFeedSourceMode.calibrationBench,
         );
@@ -556,8 +556,9 @@ void main() {
           closeTo(customFocalMm, _focalMatchEpsilon),
         );
         // Anchor pill `lens_pill_<mainFocal>` displays `35mm` live:
-        final mainPillFinder =
-            find.byKey(Key('lens_pill_${mainStop.focalLabel}'));
+        final mainPillFinder = find.byKey(
+          Key('lens_pill_${mainStop.focalLabel}'),
+        );
         expect(mainPillFinder, findsOneWidget);
         expect(
           find.descendant(of: mainPillFinder, matching: find.text('35mm')),
@@ -666,9 +667,9 @@ void main() {
           ],
         );
         await selectCalibrationBench(container);
-        final controller = container
-            .read(filmicStudioControllerProvider.notifier)
-          ..setAvailablePhysicalCameras(_flagshipThreeCameraArray);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        )..setAvailablePhysicalCameras(_flagshipThreeCameraArray);
 
         final mainStop = container
             .read(filmicStudioControllerProvider)
@@ -684,10 +685,14 @@ void main() {
         await pumpEventQueue();
         await controller.triggerShutterCapture();
 
-        final captured =
-            container.read(filmicStudioControllerProvider).capturedRoll.first;
+        final captured = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll
+            .first;
         expect(
-            captured.lensFocalMm, closeTo(freeformFocalMm, _focalMatchEpsilon));
+          captured.lensFocalMm,
+          closeTo(freeformFocalMm, _focalMatchEpsilon),
+        );
         expect(captured.lensLabel, '37mm');
 
         // Start video recording when supportsCameraSwitchWhileRecording == false:

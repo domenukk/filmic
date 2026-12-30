@@ -47,7 +47,8 @@ void _expectZeroFourSidedBorders(WidgetTester tester, Finder root) {
     };
     if (dec is BoxDecoration && dec.border is Border) {
       final b = dec.border! as Border;
-      final isFourSided = b.top.style != BorderStyle.none &&
+      final isFourSided =
+          b.top.style != BorderStyle.none &&
           b.right.style != BorderStyle.none &&
           b.bottom.style != BorderStyle.none &&
           b.left.style != BorderStyle.none;
@@ -65,9 +66,9 @@ void main() {
   testWidgets(
     'SpectralEmulsionPrintEnlargerSection seeds spectralEnlargerConfig on spectral41BandCascade and exposes negative, paper, grade, and glare without overflow at 248dp',
     (tester) async {
-      var recipe = const FilmicBridgeService()
-          .defaultRecipe()
-          .copyWith(name: 'Test Look');
+      var recipe = const FilmicBridgeService().defaultRecipe().copyWith(
+        name: 'Test Look',
+      );
       late StateSetter rebuildHost;
 
       await tester.pumpWidget(
@@ -173,9 +174,10 @@ void main() {
   testWidgets(
     'HalationMultiBounceControls exposes Highlight Boost dial and updates halationHighlightBoost cleanly at 248dp',
     (tester) async {
-      var recipe = const FilmicBridgeService()
-          .defaultRecipe()
-          .copyWith(name: 'Night Halation', halationAmount: 0.6);
+      var recipe = const FilmicBridgeService().defaultRecipe().copyWith(
+        name: 'Night Halation',
+        halationAmount: 0.6,
+      );
       await tester.pumpWidget(
         StatefulBuilder(
           builder: (context, setState) => _wrapNarrowDock(
@@ -200,9 +202,9 @@ void main() {
   testWidgets(
     'RawSensorPanel renders all 4 DirCouplerMode SVG pills without overflow at 248dp',
     (tester) async {
-      var recipe = const FilmicBridgeService()
-          .defaultRecipe()
-          .copyWith(name: 'Slide Test');
+      var recipe = const FilmicBridgeService().defaultRecipe().copyWith(
+        name: 'Slide Test',
+      );
       await tester.pumpWidget(
         StatefulBuilder(
           builder: (context, setState) => _wrapNarrowDock(
@@ -214,8 +216,9 @@ void main() {
         ),
       );
       expect(tester.takeException(), isNull);
-      final pipelineDisclosure =
-          find.byKey(S92UiPolishKeys.sensorColorPipelineDisclosure);
+      final pipelineDisclosure = find.byKey(
+        S92UiPolishKeys.sensorColorPipelineDisclosure,
+      );
       await tester.ensureVisible(pipelineDisclosure);
       await tester.tap(pipelineDisclosure);
       await tester.pumpAndSettle();
@@ -389,10 +392,7 @@ void main() {
       expect(captured!.outputSpace, OutputColorSpace.displayP3);
       expect(captured!.dimension, 33);
       expect(captured!.runQa, isTrue);
-      expect(
-        find.byKey(S91LutAndSpectralKeys.proLutQaBadge),
-        findsOneWidget,
-      );
+      expect(find.byKey(S91LutAndSpectralKeys.proLutQaBadge), findsOneWidget);
       expect(find.textContaining('0.14 avg'), findsOneWidget);
       expect(find.textContaining('(+2)'), findsOneWidget);
       expect(tester.takeException(), isNull);

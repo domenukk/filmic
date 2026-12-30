@@ -38,26 +38,10 @@ T _requireEnumById<T extends Enum>(
 
 /// Top-level screens in the Filmic phone camera application.
 enum WorkspaceTab {
-  viewfinder(
-    code: 'CAM',
-    label: 'Camera',
-    subtitle: 'Live viewfinder',
-  ),
-  filmLab(
-    code: 'LAB',
-    label: 'Film Lab',
-    subtitle: 'Stocks, tone & grain',
-  ),
-  darkroom(
-    code: 'RAW',
-    label: 'Darkroom',
-    subtitle: 'Roll & RAW develop',
-  ),
-  diagnostics(
-    code: 'SET',
-    label: 'Settings',
-    subtitle: 'Camera & studio',
-  );
+  viewfinder(code: 'CAM', label: 'Camera', subtitle: 'Live viewfinder'),
+  filmLab(code: 'LAB', label: 'Film Lab', subtitle: 'Stocks, tone & grain'),
+  darkroom(code: 'RAW', label: 'Darkroom', subtitle: 'Roll & RAW develop'),
+  diagnostics(code: 'SET', label: 'Settings', subtitle: 'Camera & studio');
 
   const WorkspaceTab({
     required this.code,
@@ -245,11 +229,7 @@ enum FilmLabSection {
 
 /// 8-channel selective HSL color bands matching `film_grade_image.wgsl`.
 enum HslColorBand {
-  reds(
-    code: 'Red',
-    label: 'Red',
-    swatchColor: FilmicColors.hslRedSwatch,
-  ),
+  reds(code: 'Red', label: 'Red', swatchColor: FilmicColors.hslRedSwatch),
   oranges(
     code: 'Org',
     label: 'Orange',
@@ -260,21 +240,9 @@ enum HslColorBand {
     label: 'Yellow',
     swatchColor: FilmicColors.hslYellowSwatch,
   ),
-  greens(
-    code: 'Grn',
-    label: 'Green',
-    swatchColor: FilmicColors.hslGreenSwatch,
-  ),
-  cyans(
-    code: 'Cyn',
-    label: 'Cyan',
-    swatchColor: FilmicColors.hslCyanSwatch,
-  ),
-  blues(
-    code: 'Blu',
-    label: 'Blue',
-    swatchColor: FilmicColors.hslBlueSwatch,
-  ),
+  greens(code: 'Grn', label: 'Green', swatchColor: FilmicColors.hslGreenSwatch),
+  cyans(code: 'Cyn', label: 'Cyan', swatchColor: FilmicColors.hslCyanSwatch),
+  blues(code: 'Blu', label: 'Blue', swatchColor: FilmicColors.hslBlueSwatch),
   purples(
     code: 'Prp',
     label: 'Purple',
@@ -330,11 +298,11 @@ enum TonemapCurveMode {
       _requireEnumById(values, (v) => v.id, id, 'TonemapCurveMode');
 
   rust_modes.TonemapMode toRust() => switch (this) {
-        TonemapCurveMode.agxDefault => rust_modes.TonemapMode.agX,
-        TonemapCurveMode.acesFilmic => rust_modes.TonemapMode.aces,
-        TonemapCurveMode.reinhardExtended => rust_modes.TonemapMode.reinhard,
-        TonemapCurveMode.sigmoid => rust_modes.TonemapMode.sigmoid,
-      };
+    TonemapCurveMode.agxDefault => rust_modes.TonemapMode.agX,
+    TonemapCurveMode.acesFilmic => rust_modes.TonemapMode.aces,
+    TonemapCurveMode.reinhardExtended => rust_modes.TonemapMode.reinhard,
+    TonemapCurveMode.sigmoid => rust_modes.TonemapMode.sigmoid,
+  };
 
   static TonemapCurveMode fromRust(rust_modes.TonemapMode mode) =>
       switch (mode) {
@@ -365,10 +333,10 @@ enum SensorLogMode {
       _requireEnumById(values, (v) => v.id, id, 'SensorLogMode');
 
   rust_modes.SensorLogMode toRust() => switch (this) {
-        SensorLogMode.linearScene => rust_modes.SensorLogMode.linearScene,
-        SensorLogMode.filmicLog2 => rust_modes.SensorLogMode.filmicLog2,
-        SensorLogMode.acesCct => rust_modes.SensorLogMode.acesCct,
-      };
+    SensorLogMode.linearScene => rust_modes.SensorLogMode.linearScene,
+    SensorLogMode.filmicLog2 => rust_modes.SensorLogMode.filmicLog2,
+    SensorLogMode.acesCct => rust_modes.SensorLogMode.acesCct,
+  };
 
   static SensorLogMode fromRust(rust_modes.SensorLogMode mode) =>
       switch (mode) {
@@ -394,20 +362,19 @@ enum OutputColorSpace {
   final String label;
 
   static OutputColorSpace fromRustKey(String key) => switch (key) {
-        'sRGB' => OutputColorSpace.sRgb,
-        'Display P3' => OutputColorSpace.displayP3,
-        _ => throw ArgumentError.value(
-            key,
-            'key',
-            'Unknown OutputColorSpace rust key',
-          ),
-      };
+    'sRGB' => OutputColorSpace.sRgb,
+    'Display P3' => OutputColorSpace.displayP3,
+    _ => throw ArgumentError.value(
+      key,
+      'key',
+      'Unknown OutputColorSpace rust key',
+    ),
+  };
 
   rust_working_space.OutputColorSpace toRust() => switch (this) {
-        OutputColorSpace.sRgb => rust_working_space.OutputColorSpace.srgb,
-        OutputColorSpace.displayP3 =>
-          rust_working_space.OutputColorSpace.displayP3,
-      };
+    OutputColorSpace.sRgb => rust_working_space.OutputColorSpace.srgb,
+    OutputColorSpace.displayP3 => rust_working_space.OutputColorSpace.displayP3,
+  };
 
   static OutputColorSpace fromRust(rust_working_space.OutputColorSpace space) =>
       switch (space) {
@@ -455,11 +422,11 @@ enum FocusPeakingColor {
       _requireEnumById(values, (v) => v.id, id, 'FocusPeakingColor');
 
   rust_modes.FocusPeakingColor toRust() => switch (this) {
-        FocusPeakingColor.red => rust_modes.FocusPeakingColor.red,
-        FocusPeakingColor.green => rust_modes.FocusPeakingColor.green,
-        FocusPeakingColor.blue => rust_modes.FocusPeakingColor.blue,
-        FocusPeakingColor.yellow => rust_modes.FocusPeakingColor.yellow,
-      };
+    FocusPeakingColor.red => rust_modes.FocusPeakingColor.red,
+    FocusPeakingColor.green => rust_modes.FocusPeakingColor.green,
+    FocusPeakingColor.blue => rust_modes.FocusPeakingColor.blue,
+    FocusPeakingColor.yellow => rust_modes.FocusPeakingColor.yellow,
+  };
 
   static FocusPeakingColor fromRust(rust_modes.FocusPeakingColor color) =>
       switch (color) {
@@ -523,33 +490,33 @@ enum CameraFeedSourceMode {
 /// UI metadata extensions on Rust `SyntheticScenePreset`.
 extension SyntheticScenePresetUiX on SyntheticScenePreset {
   String get code => switch (this) {
-        SyntheticScenePreset.colorCheckerStudio => 'Studio',
-        SyntheticScenePreset.neonNightStreet => 'Neon',
-        SyntheticScenePreset.goldenHourPortrait => 'Portrait',
-        SyntheticScenePreset.highContrastArchitecture => 'Arch',
-        SyntheticScenePreset.monochromeStillLife => 'Still Life',
-      };
+    SyntheticScenePreset.colorCheckerStudio => 'Studio',
+    SyntheticScenePreset.neonNightStreet => 'Neon',
+    SyntheticScenePreset.goldenHourPortrait => 'Portrait',
+    SyntheticScenePreset.highContrastArchitecture => 'Arch',
+    SyntheticScenePreset.monochromeStillLife => 'Still Life',
+  };
 
   String get title => switch (this) {
-        SyntheticScenePreset.colorCheckerStudio => 'Studio ColorChecker',
-        SyntheticScenePreset.neonNightStreet => 'Neon Night Street',
-        SyntheticScenePreset.goldenHourPortrait => 'Golden Hour Portrait',
-        SyntheticScenePreset.highContrastArchitecture => 'Sunlit Architecture',
-        SyntheticScenePreset.monochromeStillLife => 'Still Life Study',
-      };
+    SyntheticScenePreset.colorCheckerStudio => 'Studio ColorChecker',
+    SyntheticScenePreset.neonNightStreet => 'Neon Night Street',
+    SyntheticScenePreset.goldenHourPortrait => 'Golden Hour Portrait',
+    SyntheticScenePreset.highContrastArchitecture => 'Sunlit Architecture',
+    SyntheticScenePreset.monochromeStillLife => 'Still Life Study',
+  };
 }
 
 /// UI metadata extensions on Rust `FilmStockCategory`.
 extension FilmStockCategoryUiX on FilmStockCategory {
   String get label => switch (this) {
-        FilmStockCategory.standardNeutral => 'Neutral',
-        FilmStockCategory.colorNegative => 'Color Negative',
-        FilmStockCategory.slideChrome => 'Slide Chrome',
-        FilmStockCategory.blackAndWhite => 'Black & White',
-        FilmStockCategory.instantPrint => 'Instant Print',
-        FilmStockCategory.cinemaTungsten => 'Tungsten Cinema',
-        FilmStockCategory.compactDigital => 'Compact Digital',
-      };
+    FilmStockCategory.standardNeutral => 'Neutral',
+    FilmStockCategory.colorNegative => 'Color Negative',
+    FilmStockCategory.slideChrome => 'Slide Chrome',
+    FilmStockCategory.blackAndWhite => 'Black & White',
+    FilmStockCategory.instantPrint => 'Instant Print',
+    FilmStockCategory.cinemaTungsten => 'Tungsten Cinema',
+    FilmStockCategory.compactDigital => 'Compact Digital',
+  };
 }
 
 /// UI metadata extensions on Rust `FilmStockPreset`.
@@ -597,9 +564,7 @@ extension FilmRecipeMonochromeUiX on FilmRecipe {
 /// and hold-to-compare preview.
 enum SplitCompareBaseline {
   /// Raw/ungraded sensor frame (`RAW`, `LOG`, or neutral `Before`).
-  ungradedSource(
-    toastLabel: StringConstants.splitCompareBaselineSourceToast,
-  ),
+  ungradedSource(toastLabel: StringConstants.splitCompareBaselineSourceToast),
 
   /// Saved look as it stood when the active Film Lab edit session opened.
   sessionEntryEdit(
@@ -612,9 +577,9 @@ enum SplitCompareBaseline {
 
   /// Cycles between the ungraded source frame and the session entry edit.
   SplitCompareBaseline get toggled => switch (this) {
-        SplitCompareBaseline.ungradedSource =>
-          SplitCompareBaseline.sessionEntryEdit,
-        SplitCompareBaseline.sessionEntryEdit =>
-          SplitCompareBaseline.ungradedSource,
-      };
+    SplitCompareBaseline.ungradedSource =>
+      SplitCompareBaseline.sessionEntryEdit,
+    SplitCompareBaseline.sessionEntryEdit =>
+      SplitCompareBaseline.ungradedSource,
+  };
 }

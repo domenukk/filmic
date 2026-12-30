@@ -108,10 +108,13 @@ String encodeRecipeDeepLink({required FilmRecipe recipe}) =>
 /// # Errors
 ///
 /// Returns an error string if `base_url` is not an `http(s)://` URL or serialization fails.
-String encodeRecipeWebShareUrl(
-        {required String baseUrl, required FilmRecipe recipe}) =>
-    RustLib.instance.api
-        .crateApiEncodeRecipeWebShareUrl(baseUrl: baseUrl, recipe: recipe);
+String encodeRecipeWebShareUrl({
+  required String baseUrl,
+  required FilmRecipe recipe,
+}) => RustLib.instance.api.crateApiEncodeRecipeWebShareUrl(
+  baseUrl: baseUrl,
+  recipe: recipe,
+);
 
 /// Decodes and sanitizes a [`FilmRecipe`] from a `filmic://recipe?json=...` deep link, a clickable
 /// `https://<host>/?recipe=...` web URL, or a multi-line message containing either link.
@@ -124,10 +127,13 @@ FilmRecipe decodeRecipeDeepLink({required String url}) =>
 
 /// Blends an Adobe/Iridas `.cube` 1D, 3D, or combined 1D+3D LUT text linearly toward its domain
 /// identity lattice in Rust using `wide::f64x4` SIMD.
-String blendCubeLutTextStrength(
-        {required String cubeText, required double strength}) =>
-    RustLib.instance.api.crateApiBlendCubeLutTextStrength(
-        cubeText: cubeText, strength: strength);
+String blendCubeLutTextStrength({
+  required String cubeText,
+  required double strength,
+}) => RustLib.instance.api.crateApiBlendCubeLutTextStrength(
+  cubeText: cubeText,
+  strength: strength,
+);
 
 /// Parses, validates, and activates an Adobe/Iridas `.cube` 3D LUT file (or clears the active custom
 /// LUT when `cube_text` is empty) and returns its [`CustomLutSummary`].
@@ -140,10 +146,13 @@ CustomLutSummary parseCustomCubeLut({required String cubeText}) =>
 
 /// Evaluates the exact Rust/WGSL tone curve transfer functions (`master_luma`, `red`, `green`, `blue`)
 /// across `num_points` evenly-spaced samples in `[0.0, 1.0]`.
-ToneCurveSamples evaluateRecipeToneCurves(
-        {required FilmRecipe recipe, required int numPoints}) =>
-    RustLib.instance.api
-        .crateApiEvaluateRecipeToneCurves(recipe: recipe, numPoints: numPoints);
+ToneCurveSamples evaluateRecipeToneCurves({
+  required FilmRecipe recipe,
+  required int numPoints,
+}) => RustLib.instance.api.crateApiEvaluateRecipeToneCurves(
+  recipe: recipe,
+  numPoints: numPoints,
+);
 
 /// Develops an 8-bit RGB image buffer through the Filmic GPU/CPU pipeline and encodes a
 /// color-managed JPEG (embedded sRGB ICC profile) along with preview BMPs and [`FrameScopes`].
@@ -154,20 +163,21 @@ ToneCurveSamples evaluateRecipeToneCurves(
 /// # Errors
 ///
 /// Returns an error string if dimensions or buffer length are invalid or encoding fails.
-DevelopedPhotoResult developRgbImage(
-        {required List<int> rgbBytes,
-        required int width,
-        required int height,
-        required FilmRecipe recipe,
-        FilmStockId? stockId,
-        required int jpegQuality}) =>
-    RustLib.instance.api.crateApiDevelopRgbImage(
-        rgbBytes: rgbBytes,
-        width: width,
-        height: height,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality);
+DevelopedPhotoResult developRgbImage({
+  required List<int> rgbBytes,
+  required int width,
+  required int height,
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  required int jpegQuality,
+}) => RustLib.instance.api.crateApiDevelopRgbImage(
+  rgbBytes: rgbBytes,
+  width: width,
+  height: height,
+  recipe: recipe,
+  stockId: stockId,
+  jpegQuality: jpegQuality,
+);
 
 /// Decodes an encoded image file (JPEG, PNG, WebP, TIFF) from memory, orients its stored
 /// pixels to upright via any embedded EXIF `Orientation` tag, and develops it through the
@@ -179,16 +189,17 @@ DevelopedPhotoResult developRgbImage(
 /// # Errors
 ///
 /// Returns an error string if image decoding or grading fails.
-DevelopedPhotoResult developEncodedImageBytes(
-        {required List<int> encodedBytes,
-        required FilmRecipe recipe,
-        FilmStockId? stockId,
-        required int jpegQuality}) =>
-    RustLib.instance.api.crateApiDevelopEncodedImageBytes(
-        encodedBytes: encodedBytes,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality);
+DevelopedPhotoResult developEncodedImageBytes({
+  required List<int> encodedBytes,
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  required int jpegQuality,
+}) => RustLib.instance.api.crateApiDevelopEncodedImageBytes(
+  encodedBytes: encodedBytes,
+  recipe: recipe,
+  stockId: stockId,
+  jpegQuality: jpegQuality,
+);
 
 /// Decodes an encoded image file (JPEG, PNG, WebP, TIFF) from memory, orients its stored
 /// pixels to upright, develops it through the Filmic pipeline, and encodes in `format`
@@ -197,18 +208,19 @@ DevelopedPhotoResult developEncodedImageBytes(
 /// # Errors
 ///
 /// Returns an error string if image decoding, grading, or encoding fails.
-DevelopedPhotoResult developEncodedImageBytesWithFormat(
-        {required List<int> encodedBytes,
-        required FilmRecipe recipe,
-        FilmStockId? stockId,
-        required PhotoDeliveryFormat format,
-        required int quality}) =>
-    RustLib.instance.api.crateApiDevelopEncodedImageBytesWithFormat(
-        encodedBytes: encodedBytes,
-        recipe: recipe,
-        stockId: stockId,
-        format: format,
-        quality: quality);
+DevelopedPhotoResult developEncodedImageBytesWithFormat({
+  required List<int> encodedBytes,
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  required PhotoDeliveryFormat format,
+  required int quality,
+}) => RustLib.instance.api.crateApiDevelopEncodedImageBytesWithFormat(
+  encodedBytes: encodedBytes,
+  recipe: recipe,
+  stockId: stockId,
+  format: format,
+  quality: quality,
+);
 
 /// Develops an 8-bit or 16-bit LE Bayer RAW sensor buffer through the Filmic RAW pipeline
 /// (`bayer_denoise` + Malvar-He-Cutler `demosaic` + `film_grade_image`) and optionally exports
@@ -217,22 +229,23 @@ DevelopedPhotoResult developEncodedImageBytesWithFormat(
 /// # Errors
 ///
 /// Returns an error string if buffer dimensions are invalid or RAW processing fails.
-DevelopedPhotoResult developBayerRawBytes(
-        {required List<int> rawBytes,
-        required int width,
-        required int height,
-        required FilmRecipe recipe,
-        FilmStockId? stockId,
-        required int jpegQuality,
-        required bool includeDng}) =>
-    RustLib.instance.api.crateApiDevelopBayerRawBytes(
-        rawBytes: rawBytes,
-        width: width,
-        height: height,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-        includeDng: includeDng);
+DevelopedPhotoResult developBayerRawBytes({
+  required List<int> rawBytes,
+  required int width,
+  required int height,
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  required int jpegQuality,
+  required bool includeDng,
+}) => RustLib.instance.api.crateApiDevelopBayerRawBytes(
+  rawBytes: rawBytes,
+  width: width,
+  height: height,
+  recipe: recipe,
+  stockId: stockId,
+  jpegQuality: jpegQuality,
+  includeDng: includeDng,
+);
 
 /// Develops an in-memory Bayer RAW sensor buffer in the requested [`PhotoDeliveryFormat`]
 /// (`Jpeg` or `Webp`) and optionally archives a 16-bit DNG negative.
@@ -240,9 +253,9 @@ DevelopedPhotoResult developBayerRawBytes(
 /// # Errors
 ///
 /// Returns an error string if buffer dimensions are invalid, RAW processing fails, or encoding fails.
-DevelopedPhotoResult developBayerRawBytesWithFormat(
-        {required BayerRawDevelopInput input}) =>
-    RustLib.instance.api.crateApiDevelopBayerRawBytesWithFormat(input: input);
+DevelopedPhotoResult developBayerRawBytesWithFormat({
+  required BayerRawDevelopInput input,
+}) => RustLib.instance.api.crateApiDevelopBayerRawBytesWithFormat(input: input);
 
 /// Decodes a DNG/RAW file via `rawloader`, normalizes sensor black/white levels, and develops
 /// it through the Filmic pipeline.
@@ -250,16 +263,17 @@ DevelopedPhotoResult developBayerRawBytesWithFormat(
 /// # Errors
 ///
 /// Returns an error string if the DNG/RAW file cannot be decoded or processed.
-DevelopedPhotoResult developDngBytes(
-        {required List<int> dngBytes,
-        required FilmRecipe recipe,
-        FilmStockId? stockId,
-        required int jpegQuality}) =>
-    RustLib.instance.api.crateApiDevelopDngBytes(
-        dngBytes: dngBytes,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality);
+DevelopedPhotoResult developDngBytes({
+  required List<int> dngBytes,
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  required int jpegQuality,
+}) => RustLib.instance.api.crateApiDevelopDngBytes(
+  dngBytes: dngBytes,
+  recipe: recipe,
+  stockId: stockId,
+  jpegQuality: jpegQuality,
+);
 
 /// Decodes a DNG/RAW file via `rawloader`, develops it through the Filmic pipeline, and encodes
 /// the delivered image in `format` (`PhotoDeliveryFormat::Jpeg` or `PhotoDeliveryFormat::Webp`).
@@ -267,18 +281,19 @@ DevelopedPhotoResult developDngBytes(
 /// # Errors
 ///
 /// Returns an error string if the DNG/RAW file cannot be decoded, processed, or encoded.
-DevelopedPhotoResult developDngBytesWithFormat(
-        {required List<int> dngBytes,
-        required FilmRecipe recipe,
-        FilmStockId? stockId,
-        required PhotoDeliveryFormat format,
-        required int quality}) =>
-    RustLib.instance.api.crateApiDevelopDngBytesWithFormat(
-        dngBytes: dngBytes,
-        recipe: recipe,
-        stockId: stockId,
-        format: format,
-        quality: quality);
+DevelopedPhotoResult developDngBytesWithFormat({
+  required List<int> dngBytes,
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  required PhotoDeliveryFormat format,
+  required int quality,
+}) => RustLib.instance.api.crateApiDevelopDngBytesWithFormat(
+  dngBytes: dngBytes,
+  recipe: recipe,
+  stockId: stockId,
+  format: format,
+  quality: quality,
+);
 
 /// Inspects EXIF/sensor metadata of a DNG or camera RAW file buffer.
 ///
@@ -294,20 +309,21 @@ RawMetadataInfo inspectRawDngBytes({required List<int> dngBytes}) =>
 /// # Errors
 ///
 /// Returns an error string if DNG encoding fails.
-Uint8List exportSyntheticRawDng(
-        {required SyntheticScenePreset scene,
-        required int width,
-        required int height,
-        required int iso,
-        required double shutterSpeedS,
-        required double focusDistanceM}) =>
-    RustLib.instance.api.crateApiExportSyntheticRawDng(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM);
+Uint8List exportSyntheticRawDng({
+  required SyntheticScenePreset scene,
+  required int width,
+  required int height,
+  required int iso,
+  required double shutterSpeedS,
+  required double focusDistanceM,
+}) => RustLib.instance.api.crateApiExportSyntheticRawDng(
+  scene: scene,
+  width: width,
+  height: height,
+  iso: iso,
+  shutterSpeedS: shutterSpeedS,
+  focusDistanceM: focusDistanceM,
+);
 
 /// Aligns and merges multiple burst RAW or encoded frames to boost SNR and develops the merged result.
 ///
@@ -318,20 +334,21 @@ Uint8List exportSyntheticRawDng(
 /// # Errors
 ///
 /// Returns an error string if `frames` is empty, frame buffers cannot be decoded, or development fails.
-DevelopedPhotoResult mergeAndDevelopBurstRaw(
-        {required List<Uint8List> frames,
-        required int width,
-        required int height,
-        required FilmRecipe recipe,
-        FilmStockId? stockId,
-        required int jpegQuality}) =>
-    RustLib.instance.api.crateApiMergeAndDevelopBurstRaw(
-        frames: frames,
-        width: width,
-        height: height,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality);
+DevelopedPhotoResult mergeAndDevelopBurstRaw({
+  required List<Uint8List> frames,
+  required int width,
+  required int height,
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  required int jpegQuality,
+}) => RustLib.instance.api.crateApiMergeAndDevelopBurstRaw(
+  frames: frames,
+  width: width,
+  height: height,
+  recipe: recipe,
+  stockId: stockId,
+  jpegQuality: jpegQuality,
+);
 
 /// Aligns and merges multiple burst RAW or encoded frames to boost SNR and develops the merged
 /// result in `format` (`PhotoDeliveryFormat::Jpeg` or `PhotoDeliveryFormat::Webp`).
@@ -339,48 +356,51 @@ DevelopedPhotoResult mergeAndDevelopBurstRaw(
 /// # Errors
 ///
 /// Returns an error string if `frames` is empty, frame buffers cannot be decoded, or development fails.
-DevelopedPhotoResult mergeAndDevelopBurstRawWithFormat(
-        {required List<Uint8List> frames,
-        required int width,
-        required int height,
-        required FilmRecipe recipe,
-        FilmStockId? stockId,
-        required PhotoDeliveryFormat format,
-        required int quality}) =>
-    RustLib.instance.api.crateApiMergeAndDevelopBurstRawWithFormat(
-        frames: frames,
-        width: width,
-        height: height,
-        recipe: recipe,
-        stockId: stockId,
-        format: format,
-        quality: quality);
+DevelopedPhotoResult mergeAndDevelopBurstRawWithFormat({
+  required List<Uint8List> frames,
+  required int width,
+  required int height,
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  required PhotoDeliveryFormat format,
+  required int quality,
+}) => RustLib.instance.api.crateApiMergeAndDevelopBurstRawWithFormat(
+  frames: frames,
+  width: width,
+  height: height,
+  recipe: recipe,
+  stockId: stockId,
+  format: format,
+  quality: quality,
+);
 
 /// Classifies Windows camera [`crate::capture::orientation::LensFacing`] from its friendly name.
 LensFacing classifyWindowsCameraLensFacing({required String name}) =>
     RustLib.instance.api.crateApiClassifyWindowsCameraLensFacing(name: name);
 
 /// Parses Windows `DirectShow` device list output into [`FrbWindowsCameraDevice`] descriptors.
-List<FrbWindowsCameraDevice> parseWindowsCameraDeviceList(
-        {required String output}) =>
-    RustLib.instance.api.crateApiParseWindowsCameraDeviceList(output: output);
+List<FrbWindowsCameraDevice> parseWindowsCameraDeviceList({
+  required String output,
+}) => RustLib.instance.api.crateApiParseWindowsCameraDeviceList(output: output);
 
 /// Parses Windows `Win32_PnPEntity` camera names into deduplicated [`FrbWindowsCameraDevice`] records.
-List<FrbWindowsCameraDevice> parseWindowsPnpCameraList(
-        {required String output}) =>
-    RustLib.instance.api.crateApiParseWindowsPnpCameraList(output: output);
+List<FrbWindowsCameraDevice> parseWindowsPnpCameraList({
+  required String output,
+}) => RustLib.instance.api.crateApiParseWindowsPnpCameraList(output: output);
 
 /// Parses Windows `DirectShow` format/resolution lines into [`FrbWindowsCameraFormat`] records.
-List<FrbWindowsCameraFormat> parseWindowsCameraFormatOptions(
-        {required String output}) =>
-    RustLib.instance.api
-        .crateApiParseWindowsCameraFormatOptions(output: output);
+List<FrbWindowsCameraFormat> parseWindowsCameraFormatOptions({
+  required String output,
+}) => RustLib.instance.api.crateApiParseWindowsCameraFormatOptions(
+  output: output,
+);
 
 /// Selects the highest-resolution Windows camera format (preferring `mjpeg` on pixel-count ties).
-FrbWindowsCameraFormat selectBestWindowsCameraFormat(
-        {required List<FrbWindowsCameraFormat> options}) =>
-    RustLib.instance.api
-        .crateApiSelectBestWindowsCameraFormat(options: options);
+FrbWindowsCameraFormat selectBestWindowsCameraFormat({
+  required List<FrbWindowsCameraFormat> options,
+}) => RustLib.instance.api.crateApiSelectBestWindowsCameraFormat(
+  options: options,
+);
 
 /// Input bundle for delivery-format-aware in-memory Bayer RAW development.
 class BayerRawDevelopInput {

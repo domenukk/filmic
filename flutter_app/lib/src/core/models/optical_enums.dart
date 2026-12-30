@@ -73,22 +73,21 @@ enum FlareAnamorphicTint {
   final Color tintColor;
 
   static FlareAnamorphicTint fromCode(int code) => _findEnumByInt(
-        values,
-        (v) => v.code,
-        code,
-        FlareAnamorphicTint.cookeBlue,
-      );
+    values,
+    (v) => v.code,
+    code,
+    FlareAnamorphicTint.cookeBlue,
+  );
 
   rust_optics.AnamorphicCoating toRust() => switch (this) {
-        FlareAnamorphicTint.cookeBlue =>
-          rust_optics.AnamorphicCoating.cookeBlue,
-        FlareAnamorphicTint.vintageAmber =>
-          rust_optics.AnamorphicCoating.vintageAmber,
-        FlareAnamorphicTint.magentaSciFi =>
-          rust_optics.AnamorphicCoating.magentaSciFi,
-        FlareAnamorphicTint.neutralWhite =>
-          rust_optics.AnamorphicCoating.neutralWhite,
-      };
+    FlareAnamorphicTint.cookeBlue => rust_optics.AnamorphicCoating.cookeBlue,
+    FlareAnamorphicTint.vintageAmber =>
+      rust_optics.AnamorphicCoating.vintageAmber,
+    FlareAnamorphicTint.magentaSciFi =>
+      rust_optics.AnamorphicCoating.magentaSciFi,
+    FlareAnamorphicTint.neutralWhite =>
+      rust_optics.AnamorphicCoating.neutralWhite,
+  };
 
   static FlareAnamorphicTint fromRust(rust_optics.AnamorphicCoating coating) =>
       switch (coating) {
@@ -169,20 +168,20 @@ enum ApertureBladeCount {
   final int starburstRayCount;
 
   static ApertureBladeCount fromBladeCount(int count) => _findEnumByInt(
-        values,
-        (v) => v.bladeCount,
-        count,
-        ApertureBladeCount.circular,
-      );
+    values,
+    (v) => v.bladeCount,
+    count,
+    ApertureBladeCount.circular,
+  );
 
   rust_optics.ApertureBladeCount toRust() => switch (this) {
-        ApertureBladeCount.circular => rust_optics.ApertureBladeCount.circular,
-        ApertureBladeCount.blades5 => rust_optics.ApertureBladeCount.five,
-        ApertureBladeCount.blades6 => rust_optics.ApertureBladeCount.six,
-        ApertureBladeCount.blades7 => rust_optics.ApertureBladeCount.seven,
-        ApertureBladeCount.blades8 => rust_optics.ApertureBladeCount.eight,
-        ApertureBladeCount.blades9 => rust_optics.ApertureBladeCount.nine,
-      };
+    ApertureBladeCount.circular => rust_optics.ApertureBladeCount.circular,
+    ApertureBladeCount.blades5 => rust_optics.ApertureBladeCount.five,
+    ApertureBladeCount.blades6 => rust_optics.ApertureBladeCount.six,
+    ApertureBladeCount.blades7 => rust_optics.ApertureBladeCount.seven,
+    ApertureBladeCount.blades8 => rust_optics.ApertureBladeCount.eight,
+    ApertureBladeCount.blades9 => rust_optics.ApertureBladeCount.nine,
+  };
 
   static ApertureBladeCount fromRust(rust_optics.ApertureBladeCount count) =>
       switch (count) {
@@ -266,48 +265,47 @@ enum AnamorphicDesqueezeFactor {
   final String description;
 
   static AnamorphicDesqueezeFactor fromCode(int code) => _findEnumByInt(
-        values,
-        (v) => v.code,
-        code,
-        AnamorphicDesqueezeFactor.spherical1_0x,
-      );
+    values,
+    (v) => v.code,
+    code,
+    AnamorphicDesqueezeFactor.spherical1_0x,
+  );
 
   rust_optics.AnamorphicDesqueeze toRust() => switch (this) {
-        AnamorphicDesqueezeFactor.spherical1_0x =>
-          rust_optics.AnamorphicDesqueeze.spherical10X,
-        AnamorphicDesqueezeFactor.desqueeze1_25x =>
-          rust_optics.AnamorphicDesqueeze.desqueeze125X,
-        AnamorphicDesqueezeFactor.desqueeze1_33x =>
-          rust_optics.AnamorphicDesqueeze.desqueeze133X,
-        AnamorphicDesqueezeFactor.desqueeze1_50x =>
-          rust_optics.AnamorphicDesqueeze.desqueeze150X,
-        AnamorphicDesqueezeFactor.desqueeze1_60x =>
-          rust_optics.AnamorphicDesqueeze.desqueeze160X,
-        AnamorphicDesqueezeFactor.desqueeze1_80x =>
-          rust_optics.AnamorphicDesqueeze.desqueeze180X,
-        AnamorphicDesqueezeFactor.desqueeze2_00x =>
-          rust_optics.AnamorphicDesqueeze.desqueeze200X,
-      };
+    AnamorphicDesqueezeFactor.spherical1_0x =>
+      rust_optics.AnamorphicDesqueeze.spherical10X,
+    AnamorphicDesqueezeFactor.desqueeze1_25x =>
+      rust_optics.AnamorphicDesqueeze.desqueeze125X,
+    AnamorphicDesqueezeFactor.desqueeze1_33x =>
+      rust_optics.AnamorphicDesqueeze.desqueeze133X,
+    AnamorphicDesqueezeFactor.desqueeze1_50x =>
+      rust_optics.AnamorphicDesqueeze.desqueeze150X,
+    AnamorphicDesqueezeFactor.desqueeze1_60x =>
+      rust_optics.AnamorphicDesqueeze.desqueeze160X,
+    AnamorphicDesqueezeFactor.desqueeze1_80x =>
+      rust_optics.AnamorphicDesqueeze.desqueeze180X,
+    AnamorphicDesqueezeFactor.desqueeze2_00x =>
+      rust_optics.AnamorphicDesqueeze.desqueeze200X,
+  };
 
   static AnamorphicDesqueezeFactor fromRust(
     rust_optics.AnamorphicDesqueeze desqueeze,
-  ) =>
-      switch (desqueeze) {
-        rust_optics.AnamorphicDesqueeze.spherical10X =>
-          AnamorphicDesqueezeFactor.spherical1_0x,
-        rust_optics.AnamorphicDesqueeze.desqueeze125X =>
-          AnamorphicDesqueezeFactor.desqueeze1_25x,
-        rust_optics.AnamorphicDesqueeze.desqueeze133X =>
-          AnamorphicDesqueezeFactor.desqueeze1_33x,
-        rust_optics.AnamorphicDesqueeze.desqueeze150X =>
-          AnamorphicDesqueezeFactor.desqueeze1_50x,
-        rust_optics.AnamorphicDesqueeze.desqueeze160X =>
-          AnamorphicDesqueezeFactor.desqueeze1_60x,
-        rust_optics.AnamorphicDesqueeze.desqueeze180X =>
-          AnamorphicDesqueezeFactor.desqueeze1_80x,
-        rust_optics.AnamorphicDesqueeze.desqueeze200X =>
-          AnamorphicDesqueezeFactor.desqueeze2_00x,
-      };
+  ) => switch (desqueeze) {
+    rust_optics.AnamorphicDesqueeze.spherical10X =>
+      AnamorphicDesqueezeFactor.spherical1_0x,
+    rust_optics.AnamorphicDesqueeze.desqueeze125X =>
+      AnamorphicDesqueezeFactor.desqueeze1_25x,
+    rust_optics.AnamorphicDesqueeze.desqueeze133X =>
+      AnamorphicDesqueezeFactor.desqueeze1_33x,
+    rust_optics.AnamorphicDesqueeze.desqueeze150X =>
+      AnamorphicDesqueezeFactor.desqueeze1_50x,
+    rust_optics.AnamorphicDesqueeze.desqueeze160X =>
+      AnamorphicDesqueezeFactor.desqueeze1_60x,
+    rust_optics.AnamorphicDesqueeze.desqueeze180X =>
+      AnamorphicDesqueezeFactor.desqueeze1_80x,
+    rust_optics.AnamorphicDesqueeze.desqueeze200X =>
+      AnamorphicDesqueezeFactor.desqueeze2_00x,
+  };
 }
 
 /// Cinematic aspect ratio framing masks for composition and cropping.
@@ -419,61 +417,44 @@ enum FramingAspectRatio {
   final String shortLabel;
   final String description;
 
-  static FramingAspectRatio fromCode(int code) => _findEnumByInt(
-        values,
-        (v) => v.code,
-        code,
-        FramingAspectRatio.openGate,
-      );
+  static FramingAspectRatio fromCode(int code) =>
+      _findEnumByInt(values, (v) => v.code, code, FramingAspectRatio.openGate);
 
   rust_optics.FramingAspectRatio toRust() => switch (this) {
-        FramingAspectRatio.openGate => rust_optics.FramingAspectRatio.openGate,
-        FramingAspectRatio.ratio16x9 =>
-          rust_optics.FramingAspectRatio.ratio16X9,
-        FramingAspectRatio.ratio1_85x1 =>
-          rust_optics.FramingAspectRatio.ratio185X1,
-        FramingAspectRatio.ratio2_35x1 =>
-          rust_optics.FramingAspectRatio.ratio235X1,
-        FramingAspectRatio.ratio2_39x1 =>
-          rust_optics.FramingAspectRatio.ratio239X1,
-        FramingAspectRatio.ratio2_76x1 =>
-          rust_optics.FramingAspectRatio.ratio276X1,
-        FramingAspectRatio.ratio1_66x1 =>
-          rust_optics.FramingAspectRatio.ratio166X1,
-        FramingAspectRatio.ratio1_375x1 =>
-          rust_optics.FramingAspectRatio.ratio1375X1,
-        FramingAspectRatio.ratio1x1 => rust_optics.FramingAspectRatio.ratio1X1,
-        FramingAspectRatio.ratio4x5 => rust_optics.FramingAspectRatio.ratio4X5,
-        FramingAspectRatio.ratio65x24 =>
-          rust_optics.FramingAspectRatio.ratio65X24,
-        FramingAspectRatio.ratio3x2 => rust_optics.FramingAspectRatio.ratio3X2,
-        FramingAspectRatio.ratio4x3 => rust_optics.FramingAspectRatio.ratio4X3,
-      };
+    FramingAspectRatio.openGate => rust_optics.FramingAspectRatio.openGate,
+    FramingAspectRatio.ratio16x9 => rust_optics.FramingAspectRatio.ratio16X9,
+    FramingAspectRatio.ratio1_85x1 => rust_optics.FramingAspectRatio.ratio185X1,
+    FramingAspectRatio.ratio2_35x1 => rust_optics.FramingAspectRatio.ratio235X1,
+    FramingAspectRatio.ratio2_39x1 => rust_optics.FramingAspectRatio.ratio239X1,
+    FramingAspectRatio.ratio2_76x1 => rust_optics.FramingAspectRatio.ratio276X1,
+    FramingAspectRatio.ratio1_66x1 => rust_optics.FramingAspectRatio.ratio166X1,
+    FramingAspectRatio.ratio1_375x1 =>
+      rust_optics.FramingAspectRatio.ratio1375X1,
+    FramingAspectRatio.ratio1x1 => rust_optics.FramingAspectRatio.ratio1X1,
+    FramingAspectRatio.ratio4x5 => rust_optics.FramingAspectRatio.ratio4X5,
+    FramingAspectRatio.ratio65x24 => rust_optics.FramingAspectRatio.ratio65X24,
+    FramingAspectRatio.ratio3x2 => rust_optics.FramingAspectRatio.ratio3X2,
+    FramingAspectRatio.ratio4x3 => rust_optics.FramingAspectRatio.ratio4X3,
+  };
 
-  static FramingAspectRatio fromRust(rust_optics.FramingAspectRatio ratio) =>
-      switch (ratio) {
-        rust_optics.FramingAspectRatio.openGate => FramingAspectRatio.openGate,
-        rust_optics.FramingAspectRatio.ratio16X9 =>
-          FramingAspectRatio.ratio16x9,
-        rust_optics.FramingAspectRatio.ratio185X1 =>
-          FramingAspectRatio.ratio1_85x1,
-        rust_optics.FramingAspectRatio.ratio235X1 =>
-          FramingAspectRatio.ratio2_35x1,
-        rust_optics.FramingAspectRatio.ratio239X1 =>
-          FramingAspectRatio.ratio2_39x1,
-        rust_optics.FramingAspectRatio.ratio276X1 =>
-          FramingAspectRatio.ratio2_76x1,
-        rust_optics.FramingAspectRatio.ratio166X1 =>
-          FramingAspectRatio.ratio1_66x1,
-        rust_optics.FramingAspectRatio.ratio1375X1 =>
-          FramingAspectRatio.ratio1_375x1,
-        rust_optics.FramingAspectRatio.ratio1X1 => FramingAspectRatio.ratio1x1,
-        rust_optics.FramingAspectRatio.ratio4X5 => FramingAspectRatio.ratio4x5,
-        rust_optics.FramingAspectRatio.ratio65X24 =>
-          FramingAspectRatio.ratio65x24,
-        rust_optics.FramingAspectRatio.ratio3X2 => FramingAspectRatio.ratio3x2,
-        rust_optics.FramingAspectRatio.ratio4X3 => FramingAspectRatio.ratio4x3,
-      };
+  static FramingAspectRatio fromRust(
+    rust_optics.FramingAspectRatio ratio,
+  ) => switch (ratio) {
+    rust_optics.FramingAspectRatio.openGate => FramingAspectRatio.openGate,
+    rust_optics.FramingAspectRatio.ratio16X9 => FramingAspectRatio.ratio16x9,
+    rust_optics.FramingAspectRatio.ratio185X1 => FramingAspectRatio.ratio1_85x1,
+    rust_optics.FramingAspectRatio.ratio235X1 => FramingAspectRatio.ratio2_35x1,
+    rust_optics.FramingAspectRatio.ratio239X1 => FramingAspectRatio.ratio2_39x1,
+    rust_optics.FramingAspectRatio.ratio276X1 => FramingAspectRatio.ratio2_76x1,
+    rust_optics.FramingAspectRatio.ratio166X1 => FramingAspectRatio.ratio1_66x1,
+    rust_optics.FramingAspectRatio.ratio1375X1 =>
+      FramingAspectRatio.ratio1_375x1,
+    rust_optics.FramingAspectRatio.ratio1X1 => FramingAspectRatio.ratio1x1,
+    rust_optics.FramingAspectRatio.ratio4X5 => FramingAspectRatio.ratio4x5,
+    rust_optics.FramingAspectRatio.ratio65X24 => FramingAspectRatio.ratio65x24,
+    rust_optics.FramingAspectRatio.ratio3X2 => FramingAspectRatio.ratio3x2,
+    rust_optics.FramingAspectRatio.ratio4X3 => FramingAspectRatio.ratio4x3,
+  };
 }
 
 /// Translucent or solid matte shading mode for out-of-frame framing areas.
@@ -521,20 +502,15 @@ enum FramingMaskOpacity {
   final String shortLabel;
   final String description;
 
-  static FramingMaskOpacity fromCode(int code) => _findEnumByInt(
-        values,
-        (v) => v.code,
-        code,
-        FramingMaskOpacity.solid100,
-      );
+  static FramingMaskOpacity fromCode(int code) =>
+      _findEnumByInt(values, (v) => v.code, code, FramingMaskOpacity.solid100);
 
   rust_optics.FramingMaskOpacity toRust() => switch (this) {
-        FramingMaskOpacity.solid100 => rust_optics.FramingMaskOpacity.solid100,
-        FramingMaskOpacity.matte75 => rust_optics.FramingMaskOpacity.matte75,
-        FramingMaskOpacity.matte50 => rust_optics.FramingMaskOpacity.matte50,
-        FramingMaskOpacity.linesOnly =>
-          rust_optics.FramingMaskOpacity.linesOnly,
-      };
+    FramingMaskOpacity.solid100 => rust_optics.FramingMaskOpacity.solid100,
+    FramingMaskOpacity.matte75 => rust_optics.FramingMaskOpacity.matte75,
+    FramingMaskOpacity.matte50 => rust_optics.FramingMaskOpacity.matte50,
+    FramingMaskOpacity.linesOnly => rust_optics.FramingMaskOpacity.linesOnly,
+  };
 
   static FramingMaskOpacity fromRust(rust_optics.FramingMaskOpacity opacity) =>
       switch (opacity) {
@@ -619,23 +595,18 @@ enum ChemicalTonerType {
   final String description;
   final Color accentColor;
 
-  static ChemicalTonerType fromCode(int code) => _findEnumByInt(
-        values,
-        (v) => v.code,
-        code,
-        ChemicalTonerType.none,
-      );
+  static ChemicalTonerType fromCode(int code) =>
+      _findEnumByInt(values, (v) => v.code, code, ChemicalTonerType.none);
 
   rust_toning.DarkroomToner toRust() => switch (this) {
-        ChemicalTonerType.none => rust_toning.DarkroomToner.none,
-        ChemicalTonerType.selenium => rust_toning.DarkroomToner.selenium,
-        ChemicalTonerType.sepia => rust_toning.DarkroomToner.sepia,
-        ChemicalTonerType.cyanotype => rust_toning.DarkroomToner.cyanotype,
-        ChemicalTonerType.platinumPalladium =>
-          rust_toning.DarkroomToner.platinumPalladium,
-        ChemicalTonerType.goldChloride =>
-          rust_toning.DarkroomToner.goldChloride,
-      };
+    ChemicalTonerType.none => rust_toning.DarkroomToner.none,
+    ChemicalTonerType.selenium => rust_toning.DarkroomToner.selenium,
+    ChemicalTonerType.sepia => rust_toning.DarkroomToner.sepia,
+    ChemicalTonerType.cyanotype => rust_toning.DarkroomToner.cyanotype,
+    ChemicalTonerType.platinumPalladium =>
+      rust_toning.DarkroomToner.platinumPalladium,
+    ChemicalTonerType.goldChloride => rust_toning.DarkroomToner.goldChloride,
+  };
 
   static ChemicalTonerType fromRust(rust_toning.DarkroomToner toner) =>
       switch (toner) {

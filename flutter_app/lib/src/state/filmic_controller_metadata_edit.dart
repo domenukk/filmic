@@ -14,9 +14,9 @@ String Function() _buildScrubVideoLocationOnlyFileTask(
   String outputPath,
 ) =>
     () => PhotoMetadataStripper.scrubVideoLocationOnlyFileForShare(
-          inputPath,
-          outputPath,
-        );
+      inputPath,
+      outputPath,
+    );
 
 typedef _QuickLookTarget = ({
   FilmStockPreset stock,
@@ -36,7 +36,8 @@ extension FilmicStudioControllerMetadataEditX on FilmicStudioController {
     String rawInput, {
     int? defaultUtcOffsetMinutes,
   }) {
-    final fallbackOffset = defaultUtcOffsetMinutes ??
+    final fallbackOffset =
+        defaultUtcOffsetMinutes ??
         _selectedRollItemUtcOffsetMinutes() ??
         _clockNow().timeZoneOffset.inMinutes;
     return _bridge.parseUserCaptureTimestamp(
@@ -60,13 +61,13 @@ extension FilmicStudioControllerMetadataEditX on FilmicStudioController {
     if (c == null) return;
     for (final f in <CapturedFrameRecord>[
       ...c.capturedRoll,
-      ...c.trashedRoll
+      ...c.trashedRoll,
     ]) {
       if (f.id != excludedId) yield f.exportBasename;
     }
     for (final v in <VideoRollItem>[
       ...c.capturedVideoClips,
-      ...c.trashedVideoClips
+      ...c.trashedVideoClips,
     ]) {
       if (v.id != excludedId) yield v.exportBasename;
     }
@@ -83,9 +84,9 @@ extension FilmicStudioControllerMetadataEditX on FilmicStudioController {
       previousVideo: previousClip,
       needsArchiveRedevelop: false,
     );
-    final updatedVideos =
-        List<VideoRollItem>.of(_currentState.capturedVideoClips)
-          ..[videoIndex] = updatedClip;
+    final updatedVideos = List<VideoRollItem>.of(
+      _currentState.capturedVideoClips,
+    )..[videoIndex] = updatedClip;
     _commitTrashOrUndoState(
       _currentState.copyWith(
         capturedVideoClips: updatedVideos,
@@ -198,29 +199,29 @@ extension FilmicStudioControllerMetadataEditX on FilmicStudioController {
     }
     final utc = newInstantUtc.toUtc();
     String nextStem(String id) => FmcMediaNaming.nextUniqueBasename(
-          utc,
-          _basenamesExcluding(id),
-          utcOffsetMinutes: utcOffsetMinutes,
-        );
+      utc,
+      _basenamesExcluding(id),
+      utcOffsetMinutes: utcOffsetMinutes,
+    );
     return _editSelectedRollItemMetadata(
       onPhoto: (p) =>
           (p.capturedAt == utc && p.utcOffsetMinutes == utcOffsetMinutes)
-              ? null
-              : p.copyWith(
-                  capturedAt: utc,
-                  utcOffsetMinutes: utcOffsetMinutes,
-                  exportBasename: nextStem(p.id),
-                  hasUnsavedEdits: true,
-                ),
+          ? null
+          : p.copyWith(
+              capturedAt: utc,
+              utcOffsetMinutes: utcOffsetMinutes,
+              exportBasename: nextStem(p.id),
+              hasUnsavedEdits: true,
+            ),
       onVideo: (c) =>
           (c.capturedAt == utc && c.utcOffsetMinutes == utcOffsetMinutes)
-              ? null
-              : c.copyWith(
-                  capturedAt: utc,
-                  utcOffsetMinutes: utcOffsetMinutes,
-                  exportBasename: nextStem(c.id),
-                  hasUnsavedEdits: true,
-                ),
+          ? null
+          : c.copyWith(
+              capturedAt: utc,
+              utcOffsetMinutes: utcOffsetMinutes,
+              exportBasename: nextStem(c.id),
+              hasUnsavedEdits: true,
+            ),
       buildUndoLabel: (id) => '${StringConstants.undoLabelTimestampPrefix}$id',
       clearFramedCache: true,
     );
@@ -469,10 +470,8 @@ extension FilmicStudioControllerMetadataEditX on FilmicStudioController {
       }
       final previewRecipe =
           targetRecipe.typedLogMode == SensorLogMode.linearScene
-              ? targetRecipe
-              : targetRecipe.copyWith(
-                  logMode: SensorLogMode.linearScene.toRust(),
-                );
+          ? targetRecipe
+          : targetRecipe.copyWith(logMode: SensorLogMode.linearScene.toRust());
       final developed = await _captureWorker.developEncodedPhoto(
         encodedBytes: sourceBmp,
         recipe: previewRecipe,
@@ -497,7 +496,8 @@ extension FilmicStudioControllerMetadataEditX on FilmicStudioController {
       FilmStockId stockId,
       FilmRecipe recipe,
       FilmPushPullStop pushPullStop,
-    ) resolveTarget,
+    )
+    resolveTarget,
   }) async {
     final current = _currentStateOrNull;
     final selected = current?.selectedRollItem;
@@ -514,8 +514,9 @@ extension FilmicStudioControllerMetadataEditX on FilmicStudioController {
           livePhoto.pushPullStop,
         );
         if (target == null) return;
-        final optimisticRoll =
-            List<CapturedFrameRecord>.of(current.capturedRoll);
+        final optimisticRoll = List<CapturedFrameRecord>.of(
+          current.capturedRoll,
+        );
         optimisticRoll[idx] = livePhoto.copyWith(
           stockPreset: target.stock,
           pushPullStop: target.pushPullStop,
@@ -569,22 +570,23 @@ extension FilmicStudioControllerMetadataEditX on FilmicStudioController {
           stockId: target.stock.id,
         );
         if (_session == null) return;
-        final latestIdx =
-            _currentState.capturedVideoClips.indexWhere((c) => c.id == id);
+        final latestIdx = _currentState.capturedVideoClips.indexWhere(
+          (c) => c.id == id,
+        );
         if (latestIdx < 0) return;
         final nextScopes = _bridge.computeScopesFromBmpBytes(
           nextPoster,
           awbAlgorithm: _currentState.awbAlgorithm,
         );
-        final updatedClip =
-            _currentState.capturedVideoClips[latestIdx].copyWith(
-          stockId: target.stock.id,
-          pushPullStop: target.pushPullStop,
-          recipeSnapshot: target.recipe,
-          posterBmpBytes: nextPoster,
-          scopes: nextScopes,
-          hasUnsavedEdits: true,
-        );
+        final updatedClip = _currentState.capturedVideoClips[latestIdx]
+            .copyWith(
+              stockId: target.stock.id,
+              pushPullStop: target.pushPullStop,
+              recipeSnapshot: target.recipe,
+              posterBmpBytes: nextPoster,
+              scopes: nextScopes,
+              hasUnsavedEdits: true,
+            );
         final updatedVideos = _commitVideoUndoAndState(
           videoIndex: latestIdx,
           previousClip: liveClip,
@@ -596,9 +598,9 @@ extension FilmicStudioControllerMetadataEditX on FilmicStudioController {
             liveClip.fileStatus == VideoClipFileStatus.recorded &&
             _cameraService.supportsVideoDevelop) {
           unawaited(
-            cancelVideoDevelop(liveClip.id).then(
-              (_) => developVideoClip(liveClip.id),
-            ),
+            cancelVideoDevelop(
+              liveClip.id,
+            ).then((_) => developVideoClip(liveClip.id)),
           );
         }
     }
@@ -644,15 +646,17 @@ extension FilmicStudioControllerMetadataEditX on FilmicStudioController {
     required FrbPhotoEditDocument nextDoc,
     required PhotoFrameConfig baseConfig,
   }) {
-    final hadFrame =
-        previousDoc.modifiers.any((m) => m.kind == ModifierKind.printFrame);
+    final hadFrame = previousDoc.modifiers.any(
+      (m) => m.kind == ModifierKind.printFrame,
+    );
     final frameMod = nextDoc.modifiers
         .where((m) => m.kind == ModifierKind.printFrame)
         .lastOrNull;
     if (!hadFrame && frameMod == null) {
       return null;
     }
-    final isActive = frameMod != null &&
+    final isActive =
+        frameMod != null &&
         frameMod.enabled &&
         frameMod.blendMode != ModifierBlendMode.stripToZero &&
         frameMod.printFrameStyle != PhotoFrameStyle.none;
@@ -661,8 +665,9 @@ extension FilmicStudioControllerMetadataEditX on FilmicStudioController {
         : PhotoFramePreset.off;
     return baseConfig.copyWith(
       preset: preset,
-      lastActivePreset:
-          preset == PhotoFramePreset.off ? baseConfig.lastActivePreset : preset,
+      lastActivePreset: preset == PhotoFramePreset.off
+          ? baseConfig.lastActivePreset
+          : preset,
       showFilmSimulation: isActive
           ? frameMod.printFrameVisibility.showFilmSimulation
           : baseConfig.showFilmSimulation,
@@ -757,7 +762,8 @@ extension FilmicStudioControllerMetadataEditX on FilmicStudioController {
           return false;
         }
         final livePhoto = current.capturedRoll[idx];
-        final baseDoc = livePhoto.editDocument ??
+        final baseDoc =
+            livePhoto.editDocument ??
             decomposeRecipeToEditDocument(recipe: livePhoto.recipeSnapshot);
         final nextDoc = transform(baseDoc);
         final compiled = _bridge.sanitize(
@@ -783,8 +789,9 @@ extension FilmicStudioControllerMetadataEditX on FilmicStudioController {
         final updatedPhoto = livePhoto.copyWith(
           recipeSnapshot: compiled,
           editDocument: nextDoc,
-          frameConfigOverride:
-              frameChanged ? nextFrameConfig : livePhoto.frameConfigOverride,
+          frameConfigOverride: frameChanged
+              ? nextFrameConfig
+              : livePhoto.frameConfigOverride,
           hasUnsavedEdits: true,
         );
         final updatedRoll = List<CapturedFrameRecord>.of(current.capturedRoll)
@@ -823,8 +830,9 @@ extension FilmicStudioControllerMetadataEditX on FilmicStudioController {
           return false;
         }
         final liveClip = current.capturedVideoClips[vIdx];
-        final baseDoc =
-            decomposeRecipeToEditDocument(recipe: liveClip.recipeSnapshot);
+        final baseDoc = decomposeRecipeToEditDocument(
+          recipe: liveClip.recipeSnapshot,
+        );
         final nextDoc = transform(baseDoc);
         final compiled = _bridge.sanitize(
           compilePhotoEditDocument(doc: nextDoc),
@@ -840,8 +848,9 @@ extension FilmicStudioControllerMetadataEditX on FilmicStudioController {
         if (_session == null) {
           return false;
         }
-        final latestIdx =
-            _currentState.capturedVideoClips.indexWhere((c) => c.id == id);
+        final latestIdx = _currentState.capturedVideoClips.indexWhere(
+          (c) => c.id == id,
+        );
         if (latestIdx < 0) {
           return false;
         }
@@ -849,13 +858,13 @@ extension FilmicStudioControllerMetadataEditX on FilmicStudioController {
           nextPoster,
           awbAlgorithm: _currentState.awbAlgorithm,
         );
-        final updatedClip =
-            _currentState.capturedVideoClips[latestIdx].copyWith(
-          recipeSnapshot: compiled,
-          posterBmpBytes: nextPoster,
-          scopes: nextScopes,
-          hasUnsavedEdits: true,
-        );
+        final updatedClip = _currentState.capturedVideoClips[latestIdx]
+            .copyWith(
+              recipeSnapshot: compiled,
+              posterBmpBytes: nextPoster,
+              scopes: nextScopes,
+              hasUnsavedEdits: true,
+            );
         final updatedVideos = _commitVideoUndoAndState(
           videoIndex: latestIdx,
           previousClip: liveClip,
@@ -867,9 +876,9 @@ extension FilmicStudioControllerMetadataEditX on FilmicStudioController {
             liveClip.fileStatus == VideoClipFileStatus.recorded &&
             _cameraService.supportsVideoDevelop) {
           unawaited(
-            cancelVideoDevelop(liveClip.id).then(
-              (_) => developVideoClip(liveClip.id),
-            ),
+            cancelVideoDevelop(
+              liveClip.id,
+            ).then((_) => developVideoClip(liveClip.id)),
           );
         }
         return true;

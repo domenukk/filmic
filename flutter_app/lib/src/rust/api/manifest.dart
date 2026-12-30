@@ -14,22 +14,23 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 
 /// Builds a [`DevelopedFrameManifest`] at the current format version.
-DevelopedFrameManifest buildDevelopedFrameManifest(
-        {required int width,
-        required int height,
-        required String executionBackend,
-        required double processingTimeMs,
-        required FrameScopes scopes,
-        RawMetadataInfo? rawMetadata,
-        GpsCoordinates? gps}) =>
-    RustLib.instance.api.crateApiManifestBuildDevelopedFrameManifest(
-        width: width,
-        height: height,
-        executionBackend: executionBackend,
-        processingTimeMs: processingTimeMs,
-        scopes: scopes,
-        rawMetadata: rawMetadata,
-        gps: gps);
+DevelopedFrameManifest buildDevelopedFrameManifest({
+  required int width,
+  required int height,
+  required String executionBackend,
+  required double processingTimeMs,
+  required FrameScopes scopes,
+  RawMetadataInfo? rawMetadata,
+  GpsCoordinates? gps,
+}) => RustLib.instance.api.crateApiManifestBuildDevelopedFrameManifest(
+  width: width,
+  height: height,
+  executionBackend: executionBackend,
+  processingTimeMs: processingTimeMs,
+  scopes: scopes,
+  rawMetadata: rawMetadata,
+  gps: gps,
+);
 
 /// Serializes a [`DevelopedFrameManifest`] to pretty-printed JSON.
 ///
@@ -38,10 +39,11 @@ DevelopedFrameManifest buildDevelopedFrameManifest(
 /// Returns [`ManifestCodecErrorKind::UnsupportedFormatVersion`] when `format_version` is not
 /// the current version, [`ManifestCodecErrorKind::InvalidManifest`] for zero dimensions or a
 /// non-finite processing time, and [`ManifestCodecErrorKind::EncodeFailed`] if serialization fails.
-String encodeDevelopedFrameManifest(
-        {required DevelopedFrameManifest manifest}) =>
-    RustLib.instance.api
-        .crateApiManifestEncodeDevelopedFrameManifest(manifest: manifest);
+String encodeDevelopedFrameManifest({
+  required DevelopedFrameManifest manifest,
+}) => RustLib.instance.api.crateApiManifestEncodeDevelopedFrameManifest(
+  manifest: manifest,
+);
 
 /// Parses a [`DevelopedFrameManifest`] from JSON written by [`encode_developed_frame_manifest`].
 ///
@@ -50,8 +52,9 @@ String encodeDevelopedFrameManifest(
 /// Returns a [`ManifestCodecError`] whose kind says whether the JSON was malformed, lacked a
 /// version, carried an unsupported version, or did not match the schema.
 DevelopedFrameManifest decodeDevelopedFrameManifest({required String json}) =>
-    RustLib.instance.api
-        .crateApiManifestDecodeDevelopedFrameManifest(json: json);
+    RustLib.instance.api.crateApiManifestDecodeDevelopedFrameManifest(
+      json: json,
+    );
 
 /// Metadata of one developed frame, persisted as JSON in the roll index.
 class DevelopedFrameManifest {
@@ -148,10 +151,7 @@ class ManifestCodecError implements FrbException {
   /// Human-readable detail (serde message or offending value).
   final String detail;
 
-  const ManifestCodecError({
-    required this.kind,
-    required this.detail,
-  });
+  const ManifestCodecError({required this.kind, required this.detail});
 
   @override
   int get hashCode => kind.hashCode ^ detail.hashCode;
@@ -184,5 +184,4 @@ enum ManifestCodecErrorKind {
 
   /// JSON serialization failed.
   encodeFailed,
-  ;
 }

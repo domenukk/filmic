@@ -136,7 +136,8 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace>
     }
     final studioState = ref.read(filmicStudioControllerProvider);
     final selectedId = studioState.selectedRollItem?.id;
-    final wantsUngraded = studioState.effectiveSplitCompareEnabled ||
+    final wantsUngraded =
+        studioState.effectiveSplitCompareEnabled ||
         studioState.holdingOriginalCompare;
     final keysToEvict = <String>[
       for (final id in _ungradedPreviewLru.keys)
@@ -215,11 +216,13 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace>
     required bool isVideoSelected,
   }) {
     final session = studioState.filmRollSession;
-    final shouldAutoOpenRoll = !isVideoSelected &&
+    final shouldAutoOpenRoll =
+        !isVideoSelected &&
         (session.arePreviewsHidden ||
             session.phase == FilmRollPhase.readyToRewind ||
             session.phase == FilmRollPhase.rewoundUndeveloped);
-    final rawDrawer = _userActiveDrawer ??
+    final rawDrawer =
+        _userActiveDrawer ??
         (shouldAutoOpenRoll
             ? DarkroomActiveDrawer.filmRoll
             : DarkroomActiveDrawer.none);
@@ -230,9 +233,10 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace>
     }
     return switch (rawDrawer) {
       DarkroomActiveDrawer.none || DarkroomActiveDrawer.trashBin => rawDrawer,
-      DarkroomActiveDrawer.info => selection != null
-          ? DarkroomActiveDrawer.info
-          : DarkroomActiveDrawer.none,
+      DarkroomActiveDrawer.info =>
+        selection != null
+            ? DarkroomActiveDrawer.info
+            : DarkroomActiveDrawer.none,
       DarkroomActiveDrawer.photoFrame ||
       DarkroomActiveDrawer.composite ||
       DarkroomActiveDrawer.filmRoll =>
@@ -268,8 +272,9 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace>
     required DarkroomActiveDrawer currentEffective,
   }) {
     setState(() {
-      final next =
-          currentEffective == target ? DarkroomActiveDrawer.none : target;
+      final next = currentEffective == target
+          ? DarkroomActiveDrawer.none
+          : target;
       _userActiveDrawer = next;
       _setChromeHidden(false);
       if (next != DarkroomActiveDrawer.composite) {
@@ -291,7 +296,8 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace>
       setState(() => _setChromeHidden(false));
       return;
     }
-    final shouldCloseDrawerFirst = activeDrawer != DarkroomActiveDrawer.none &&
+    final shouldCloseDrawerFirst =
+        activeDrawer != DarkroomActiveDrawer.none &&
         !(activeDrawer == DarkroomActiveDrawer.composite &&
             _selectedCompositeIds.isNotEmpty);
     if (shouldCloseDrawerFirst) {
@@ -352,8 +358,10 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace>
       return;
     }
     setState(() {
-      _openPopupMenuCount = (_openPopupMenuCount + (isOpen ? 1 : -1))
-          .clamp(0, _maxConcurrentPopupMenus);
+      _openPopupMenuCount = (_openPopupMenuCount + (isOpen ? 1 : -1)).clamp(
+        0,
+        _maxConcurrentPopupMenus,
+      );
       if (isOpen &&
           _lastDarkroomIsLandscape &&
           _userActiveDrawer == DarkroomActiveDrawer.info) {
@@ -433,29 +441,31 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace>
     final requestedId = capture.id;
     _loadingUngradedFrameId = requestedId;
     _loadedUngradedFrameId = requestedId;
-    controller.loadUngradedPreview(requestedId).then(
-      (bytes) {
-        if (_loadingUngradedFrameId == requestedId) {
-          _loadingUngradedFrameId = null;
-        }
-        _rememberUngradedPreview(requestedId, bytes);
-        if (!mounted || _loadedUngradedFrameId != requestedId) {
-          return;
-        }
-        unawaited(GaplessBmpImage.prewarmCache(bytes));
-        setState(() {
-          _loadedUngradedBmpBytes = bytes;
-        });
-      },
-      onError: (Object error, StackTrace stackTrace) {
-        if (_loadingUngradedFrameId == requestedId) {
-          _loadingUngradedFrameId = null;
-        }
-        debugPrint(
-          '[DarkroomWorkspace] Failed to load ungraded preview for capture ${capture.id}: $error\n$stackTrace',
+    controller
+        .loadUngradedPreview(requestedId)
+        .then(
+          (bytes) {
+            if (_loadingUngradedFrameId == requestedId) {
+              _loadingUngradedFrameId = null;
+            }
+            _rememberUngradedPreview(requestedId, bytes);
+            if (!mounted || _loadedUngradedFrameId != requestedId) {
+              return;
+            }
+            unawaited(GaplessBmpImage.prewarmCache(bytes));
+            setState(() {
+              _loadedUngradedBmpBytes = bytes;
+            });
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            if (_loadingUngradedFrameId == requestedId) {
+              _loadingUngradedFrameId = null;
+            }
+            debugPrint(
+              '[DarkroomWorkspace] Failed to load ungraded preview for capture ${capture.id}: $error\n$stackTrace',
+            );
+          },
         );
-      },
-    );
   }
 
   void _prewarmAdjacentRollPhotos(
@@ -478,9 +488,11 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace>
     if (idx < 0) {
       return;
     }
-    for (var delta = -_adjacentPrewarmRadius;
-        delta <= _adjacentPrewarmRadius;
-        delta++) {
+    for (
+      var delta = -_adjacentPrewarmRadius;
+      delta <= _adjacentPrewarmRadius;
+      delta++
+    ) {
       if (delta == 0) {
         continue;
       }
@@ -513,7 +525,8 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace>
     required String? activeRecipeDeepLink,
   }) {
     final selectedCaptureId = selectedItemId;
-    final previewBecameUnloaded = selectedHasLoadedPreview == false &&
+    final previewBecameUnloaded =
+        selectedHasLoadedPreview == false &&
         _lastSyncedHasLoadedPreview != false;
     final compareActivated = wantsUngradedCompare && !_lastSyncedWantsUngraded;
     if (!previewBecameUnloaded &&
@@ -668,7 +681,8 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace>
       VideoRollItem() || null => null,
     };
     final isVideoSelected = selection is VideoRollItem;
-    final wantsUngradedCompare = studioState.effectiveSplitCompareEnabled ||
+    final wantsUngradedCompare =
+        studioState.effectiveSplitCompareEnabled ||
         studioState.holdingOriginalCompare;
     final loupeActive =
         studioState.focusExposureHud.darkroomOneToOneLoupeActive;
@@ -693,7 +707,8 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace>
     _scheduleSelectionAndDeepLinkSync(
       controller: controller,
       selectedItemId: selection?.id,
-      selectedIsDeveloping: selectedCapture?.isDeveloping ??
+      selectedIsDeveloping:
+          selectedCapture?.isDeveloping ??
           (selection is VideoRollItem ? selection.isDeveloping : null),
       selectedHasLoadedPreview: selectedCapture?.hasLoadedPreview,
       wantsUngradedCompare: wantsUngradedCompare,
@@ -736,16 +751,18 @@ class _DarkroomWorkspaceState extends ConsumerState<DarkroomWorkspace>
         builder: (context, hostConstraints) {
           final sidewaysQuarterTurns =
               StudioSidewaysRotationStage.resolveSidewaysQuarterTurns(
-            hostConstraints: hostConstraints,
-            captureOrientation: studioState.captureOrientation,
-          );
+                hostConstraints: hostConstraints,
+                captureOrientation: studioState.captureOrientation,
+              );
           return StudioSidewaysRotationStage(
             quarterTurns: sidewaysQuarterTurns,
             messengerKey: _messengerKey,
             child: LayoutBuilder(
               builder: (context, studioConstraints) {
-                final displayPosture =
-                    watchEffectiveDisplayPosture(context, ref);
+                final displayPosture = watchEffectiveDisplayPosture(
+                  context,
+                  ref,
+                );
                 final effectiveSafeInsets = displayPosture.mergeOcclusionInsets(
                   MediaQuery.paddingOf(context),
                   studioConstraints.biggest,

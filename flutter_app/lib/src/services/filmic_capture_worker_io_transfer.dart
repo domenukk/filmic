@@ -2,25 +2,21 @@ part of 'filmic_capture_worker_io.dart';
 
 TransferableTypedData? _packBytesForTransfer(Uint8List? bytes) =>
     (bytes == null || bytes.isEmpty)
-        ? null
-        : TransferableTypedData.fromList(<Uint8List>[bytes]);
+    ? null
+    : TransferableTypedData.fromList(<Uint8List>[bytes]);
 
 Uint8List _unpackBytesFromTransfer(TransferableTypedData? data) =>
     data?.materialize().asUint8List() ?? Uint8List(0);
 
 List<TransferableTypedData?> _packFrameListForTransfer(
   List<Uint8List> frames,
-) =>
-    <TransferableTypedData?>[
-      for (final frame in frames) _packBytesForTransfer(frame),
-    ];
+) => <TransferableTypedData?>[
+  for (final frame in frames) _packBytesForTransfer(frame),
+];
 
 List<Uint8List> _unpackFrameListFromTransfer(
   List<TransferableTypedData?> frames,
-) =>
-    <Uint8List>[
-      for (final frame in frames) _unpackBytesFromTransfer(frame),
-    ];
+) => <Uint8List>[for (final frame in frames) _unpackBytesFromTransfer(frame)];
 
 final class _TransferredSingleBufferJob {
   const _TransferredSingleBufferJob({
@@ -49,164 +45,164 @@ Object _wrapWorkerJobForTransfer(_WorkerJob job) {
   final empty = Uint8List(0);
   return switch (job) {
     _DevelopLiveFrameJob() => _TransferredSingleBufferJob(
-        jobTemplate: _DevelopLiveFrameJob(
-          rgbBytes: empty,
-          width: job.width,
-          height: job.height,
-          recipe: job.recipe,
-          stockId: job.stockId,
-          jpegQuality: job.jpegQuality,
-          computeRangefinder: job.computeRangefinder,
-          prevPeakSharpness: job.prevPeakSharpness,
-          prevSharpness: job.prevSharpness,
-          dialDeltaM: job.dialDeltaM,
-          afTrackingRequest: job.afTrackingRequest,
-          coalesceWithLivePreview: job.coalesceWithLivePreview,
-        ),
-        payload: _packBytesForTransfer(job.rgbBytes),
+      jobTemplate: _DevelopLiveFrameJob(
+        rgbBytes: empty,
+        width: job.width,
+        height: job.height,
+        recipe: job.recipe,
+        stockId: job.stockId,
+        jpegQuality: job.jpegQuality,
+        computeRangefinder: job.computeRangefinder,
+        prevPeakSharpness: job.prevPeakSharpness,
+        prevSharpness: job.prevSharpness,
+        dialDeltaM: job.dialDeltaM,
+        afTrackingRequest: job.afTrackingRequest,
+        coalesceWithLivePreview: job.coalesceWithLivePreview,
       ),
+      payload: _packBytesForTransfer(job.rgbBytes),
+    ),
     _InMemoryRawOrDngJob() => _TransferredSingleBufferJob(
-        jobTemplate: _InMemoryRawOrDngJob(
-          bytes: empty,
-          isTiff: job.isTiff,
-          sensorWidth: job.sensorWidth,
-          sensorHeight: job.sensorHeight,
-          deviceMake: job.deviceMake,
-          deviceModel: job.deviceModel,
-          recipe: job.recipe,
-          stockId: job.stockId,
-          includeDng: job.includeDng,
-          cropFactor: job.cropFactor,
-          format: job.format,
-          quality: job.quality,
-        ),
-        payload: _packBytesForTransfer(job.bytes),
+      jobTemplate: _InMemoryRawOrDngJob(
+        bytes: empty,
+        isTiff: job.isTiff,
+        sensorWidth: job.sensorWidth,
+        sensorHeight: job.sensorHeight,
+        deviceMake: job.deviceMake,
+        deviceModel: job.deviceModel,
+        recipe: job.recipe,
+        stockId: job.stockId,
+        includeDng: job.includeDng,
+        cropFactor: job.cropFactor,
+        format: job.format,
+        quality: job.quality,
       ),
+      payload: _packBytesForTransfer(job.bytes),
+    ),
     _DevelopEncodedPhotoJob() => _TransferredSingleBufferJob(
-        jobTemplate: _DevelopEncodedPhotoJob(
-          encodedBytes: empty,
-          recipe: job.recipe,
-          stockId: job.stockId,
-          jpegQuality: job.jpegQuality,
-          cropFactor: job.cropFactor,
-          format: job.format,
-        ),
-        payload: _packBytesForTransfer(job.encodedBytes),
+      jobTemplate: _DevelopEncodedPhotoJob(
+        encodedBytes: empty,
+        recipe: job.recipe,
+        stockId: job.stockId,
+        jpegQuality: job.jpegQuality,
+        cropFactor: job.cropFactor,
+        format: job.format,
       ),
+      payload: _packBytesForTransfer(job.encodedBytes),
+    ),
     _DevelopDngBytesJob() => _TransferredSingleBufferJob(
-        jobTemplate: _DevelopDngBytesJob(
-          dngBytes: empty,
-          recipe: job.recipe,
-          stockId: job.stockId,
-          jpegQuality: job.jpegQuality,
-          cropFactor: job.cropFactor,
-          format: job.format,
-        ),
-        payload: _packBytesForTransfer(job.dngBytes),
+      jobTemplate: _DevelopDngBytesJob(
+        dngBytes: empty,
+        recipe: job.recipe,
+        stockId: job.stockId,
+        jpegQuality: job.jpegQuality,
+        cropFactor: job.cropFactor,
+        format: job.format,
       ),
+      payload: _packBytesForTransfer(job.dngBytes),
+    ),
     _DevelopImportedPhotoJob() => _TransferredSingleBufferJob(
-        jobTemplate: _DevelopImportedPhotoJob(
-          bytes: empty,
-          isRaw: job.isRaw,
-          recipe: job.recipe,
-          stockId: job.stockId,
-          format: job.format,
-          quality: job.quality,
-        ),
-        payload: _packBytesForTransfer(job.bytes),
+      jobTemplate: _DevelopImportedPhotoJob(
+        bytes: empty,
+        isRaw: job.isRaw,
+        recipe: job.recipe,
+        stockId: job.stockId,
+        format: job.format,
+        quality: job.quality,
       ),
+      payload: _packBytesForTransfer(job.bytes),
+    ),
     _MergeBurstFramesJob() => _TransferredFrameListJob(
-        jobTemplate: _MergeBurstFramesJob(
-          frames: const <Uint8List>[],
-          width: job.width,
-          height: job.height,
-          recipe: job.recipe,
-          stockId: job.stockId,
-          cropFactor: job.cropFactor,
-          format: job.format,
-          quality: job.quality,
-        ),
-        frames: _packFrameListForTransfer(job.frames),
+      jobTemplate: _MergeBurstFramesJob(
+        frames: const <Uint8List>[],
+        width: job.width,
+        height: job.height,
+        recipe: job.recipe,
+        stockId: job.stockId,
+        cropFactor: job.cropFactor,
+        format: job.format,
+        quality: job.quality,
       ),
+      frames: _packFrameListForTransfer(job.frames),
+    ),
     _CompositeFramesJob() => _TransferredFrameListJob(
-        jobTemplate: _CompositeFramesJob(
-          frames: const <Uint8List>[],
-          blendMode: job.blendMode,
-          autoEv: job.autoEv,
-          recipe: job.recipe,
-          stockId: job.stockId,
-          format: job.format,
-          quality: job.quality,
-          cropFactor: job.cropFactor,
-        ),
-        frames: _packFrameListForTransfer(job.frames),
+      jobTemplate: _CompositeFramesJob(
+        frames: const <Uint8List>[],
+        blendMode: job.blendMode,
+        autoEv: job.autoEv,
+        recipe: job.recipe,
+        stockId: job.stockId,
+        format: job.format,
+        quality: job.quality,
+        cropFactor: job.cropFactor,
       ),
+      frames: _packFrameListForTransfer(job.frames),
+    ),
     _RenderFramedPhotoJob() => _TransferredSingleBufferJob(
-        jobTemplate: _RenderFramedPhotoJob(
-          photoBytes: empty,
-          spec: job.spec,
-          recipe: job.recipe,
-          stockId: job.stockId,
-          format: job.format,
-          quality: job.quality,
-        ),
-        payload: _packBytesForTransfer(job.photoBytes),
+      jobTemplate: _RenderFramedPhotoJob(
+        photoBytes: empty,
+        spec: job.spec,
+        recipe: job.recipe,
+        stockId: job.stockId,
+        format: job.format,
+        quality: job.quality,
       ),
+      payload: _packBytesForTransfer(job.photoBytes),
+    ),
     _EvaluateAfSubjectTrackingJob() => _TransferredSingleBufferJob(
-        jobTemplate: _EvaluateAfSubjectTrackingJob(
-          rgbBytes: empty,
-          request: job.request,
-        ),
-        payload: _packBytesForTransfer(job.rgbBytes),
+      jobTemplate: _EvaluateAfSubjectTrackingJob(
+        rgbBytes: empty,
+        request: job.request,
       ),
+      payload: _packBytesForTransfer(job.rgbBytes),
+    ),
     _OpenDngPreviewSessionJob() => _TransferredSingleBufferJob(
-        jobTemplate: _OpenDngPreviewSessionJob(
-          dngBytes: empty,
-          recipe: job.recipe,
-          maxLongEdge: job.maxLongEdge,
-        ),
-        payload: _packBytesForTransfer(job.dngBytes),
+      jobTemplate: _OpenDngPreviewSessionJob(
+        dngBytes: empty,
+        recipe: job.recipe,
+        maxLongEdge: job.maxLongEdge,
       ),
+      payload: _packBytesForTransfer(job.dngBytes),
+    ),
     _RenderEncodedPhotoRoiCropJob() => _TransferredSingleBufferJob(
-        jobTemplate: _RenderEncodedPhotoRoiCropJob(
-          encodedBytes: empty,
-          normX: job.normX,
-          normY: job.normY,
-          outWidth: job.outWidth,
-          outHeight: job.outHeight,
-        ),
-        payload: _packBytesForTransfer(job.encodedBytes),
+      jobTemplate: _RenderEncodedPhotoRoiCropJob(
+        encodedBytes: empty,
+        normX: job.normX,
+        normY: job.normY,
+        outWidth: job.outWidth,
+        outHeight: job.outHeight,
       ),
+      payload: _packBytesForTransfer(job.encodedBytes),
+    ),
     _RenderDngFullResRoiCropJob() => _TransferredSingleBufferJob(
-        jobTemplate: _RenderDngFullResRoiCropJob(
-          dngBytes: empty,
-          recipe: job.recipe,
-          stockId: job.stockId,
-          normX: job.normX,
-          normY: job.normY,
-          outWidth: job.outWidth,
-          outHeight: job.outHeight,
-        ),
-        payload: _packBytesForTransfer(job.dngBytes),
+      jobTemplate: _RenderDngFullResRoiCropJob(
+        dngBytes: empty,
+        recipe: job.recipe,
+        stockId: job.stockId,
+        normX: job.normX,
+        normY: job.normY,
+        outWidth: job.outWidth,
+        outHeight: job.outHeight,
       ),
+      payload: _packBytesForTransfer(job.dngBytes),
+    ),
     _DevelopLogVideoPreviewJob() => _TransferredSingleBufferJob(
-        jobTemplate: _DevelopLogVideoPreviewJob(
-          sourcePosterBmp: empty,
-          recipe: job.recipe,
-          source: job.source,
-          stockId: job.stockId,
-          awbAlgorithm: job.awbAlgorithm,
-          includeNeutralBaseline: job.includeNeutralBaseline,
-        ),
-        payload: _packBytesForTransfer(job.sourcePosterBmp),
+      jobTemplate: _DevelopLogVideoPreviewJob(
+        sourcePosterBmp: empty,
+        recipe: job.recipe,
+        source: job.source,
+        stockId: job.stockId,
+        awbAlgorithm: job.awbAlgorithm,
+        includeNeutralBaseline: job.includeNeutralBaseline,
       ),
+      payload: _packBytesForTransfer(job.sourcePosterBmp),
+    ),
     _ComputePreviewScopesJob() => _TransferredSingleBufferJob(
-        jobTemplate: _ComputePreviewScopesJob(
-          encodedBytes: empty,
-          awbAlgorithm: job.awbAlgorithm,
-        ),
-        payload: _packBytesForTransfer(job.encodedBytes),
+      jobTemplate: _ComputePreviewScopesJob(
+        encodedBytes: empty,
+        awbAlgorithm: job.awbAlgorithm,
       ),
+      payload: _packBytesForTransfer(job.encodedBytes),
+    ),
     _SyntheticRawDngJob() ||
     _SyntheticFilmJpegJob() ||
     _SyntheticBurstStackJob() ||
@@ -215,8 +211,7 @@ Object _wrapWorkerJobForTransfer(_WorkerJob job) {
     _RenderSimulatedFrameJob() ||
     _ParseCustomCubeLutJob() ||
     _GradeDngPreviewSessionJob() ||
-    _CloseDngPreviewSessionJob() =>
-      job,
+    _CloseDngPreviewSessionJob() => job,
   };
 }
 
@@ -229,102 +224,102 @@ _WorkerJob _unwrapTransferredWorkerJob(Object rawJob) {
     final tpl = rawJob.jobTemplate;
     return switch (tpl) {
       _DevelopLiveFrameJob() => _DevelopLiveFrameJob(
-          rgbBytes: bytes,
-          width: tpl.width,
-          height: tpl.height,
-          recipe: tpl.recipe,
-          stockId: tpl.stockId,
-          jpegQuality: tpl.jpegQuality,
-          computeRangefinder: tpl.computeRangefinder,
-          prevPeakSharpness: tpl.prevPeakSharpness,
-          prevSharpness: tpl.prevSharpness,
-          dialDeltaM: tpl.dialDeltaM,
-          afTrackingRequest: tpl.afTrackingRequest,
-          coalesceWithLivePreview: tpl.coalesceWithLivePreview,
-        ),
+        rgbBytes: bytes,
+        width: tpl.width,
+        height: tpl.height,
+        recipe: tpl.recipe,
+        stockId: tpl.stockId,
+        jpegQuality: tpl.jpegQuality,
+        computeRangefinder: tpl.computeRangefinder,
+        prevPeakSharpness: tpl.prevPeakSharpness,
+        prevSharpness: tpl.prevSharpness,
+        dialDeltaM: tpl.dialDeltaM,
+        afTrackingRequest: tpl.afTrackingRequest,
+        coalesceWithLivePreview: tpl.coalesceWithLivePreview,
+      ),
       _InMemoryRawOrDngJob() => _InMemoryRawOrDngJob(
-          bytes: bytes,
-          isTiff: tpl.isTiff,
-          sensorWidth: tpl.sensorWidth,
-          sensorHeight: tpl.sensorHeight,
-          deviceMake: tpl.deviceMake,
-          deviceModel: tpl.deviceModel,
-          recipe: tpl.recipe,
-          stockId: tpl.stockId,
-          includeDng: tpl.includeDng,
-          cropFactor: tpl.cropFactor,
-          format: tpl.format,
-          quality: tpl.quality,
-        ),
+        bytes: bytes,
+        isTiff: tpl.isTiff,
+        sensorWidth: tpl.sensorWidth,
+        sensorHeight: tpl.sensorHeight,
+        deviceMake: tpl.deviceMake,
+        deviceModel: tpl.deviceModel,
+        recipe: tpl.recipe,
+        stockId: tpl.stockId,
+        includeDng: tpl.includeDng,
+        cropFactor: tpl.cropFactor,
+        format: tpl.format,
+        quality: tpl.quality,
+      ),
       _DevelopEncodedPhotoJob() => _DevelopEncodedPhotoJob(
-          encodedBytes: bytes,
-          recipe: tpl.recipe,
-          stockId: tpl.stockId,
-          jpegQuality: tpl.jpegQuality,
-          cropFactor: tpl.cropFactor,
-          format: tpl.format,
-        ),
+        encodedBytes: bytes,
+        recipe: tpl.recipe,
+        stockId: tpl.stockId,
+        jpegQuality: tpl.jpegQuality,
+        cropFactor: tpl.cropFactor,
+        format: tpl.format,
+      ),
       _DevelopDngBytesJob() => _DevelopDngBytesJob(
-          dngBytes: bytes,
-          recipe: tpl.recipe,
-          stockId: tpl.stockId,
-          jpegQuality: tpl.jpegQuality,
-          cropFactor: tpl.cropFactor,
-          format: tpl.format,
-        ),
+        dngBytes: bytes,
+        recipe: tpl.recipe,
+        stockId: tpl.stockId,
+        jpegQuality: tpl.jpegQuality,
+        cropFactor: tpl.cropFactor,
+        format: tpl.format,
+      ),
       _DevelopImportedPhotoJob() => _DevelopImportedPhotoJob(
-          bytes: bytes,
-          isRaw: tpl.isRaw,
-          recipe: tpl.recipe,
-          stockId: tpl.stockId,
-          format: tpl.format,
-          quality: tpl.quality,
-        ),
+        bytes: bytes,
+        isRaw: tpl.isRaw,
+        recipe: tpl.recipe,
+        stockId: tpl.stockId,
+        format: tpl.format,
+        quality: tpl.quality,
+      ),
       _RenderFramedPhotoJob() => _RenderFramedPhotoJob(
-          photoBytes: bytes,
-          spec: tpl.spec,
-          recipe: tpl.recipe,
-          stockId: tpl.stockId,
-          format: tpl.format,
-          quality: tpl.quality,
-        ),
+        photoBytes: bytes,
+        spec: tpl.spec,
+        recipe: tpl.recipe,
+        stockId: tpl.stockId,
+        format: tpl.format,
+        quality: tpl.quality,
+      ),
       _EvaluateAfSubjectTrackingJob() => _EvaluateAfSubjectTrackingJob(
-          rgbBytes: bytes,
-          request: tpl.request,
-        ),
+        rgbBytes: bytes,
+        request: tpl.request,
+      ),
       _OpenDngPreviewSessionJob() => _OpenDngPreviewSessionJob(
-          dngBytes: bytes,
-          recipe: tpl.recipe,
-          maxLongEdge: tpl.maxLongEdge,
-        ),
+        dngBytes: bytes,
+        recipe: tpl.recipe,
+        maxLongEdge: tpl.maxLongEdge,
+      ),
       _RenderEncodedPhotoRoiCropJob() => _RenderEncodedPhotoRoiCropJob(
-          encodedBytes: bytes,
-          normX: tpl.normX,
-          normY: tpl.normY,
-          outWidth: tpl.outWidth,
-          outHeight: tpl.outHeight,
-        ),
+        encodedBytes: bytes,
+        normX: tpl.normX,
+        normY: tpl.normY,
+        outWidth: tpl.outWidth,
+        outHeight: tpl.outHeight,
+      ),
       _RenderDngFullResRoiCropJob() => _RenderDngFullResRoiCropJob(
-          dngBytes: bytes,
-          recipe: tpl.recipe,
-          stockId: tpl.stockId,
-          normX: tpl.normX,
-          normY: tpl.normY,
-          outWidth: tpl.outWidth,
-          outHeight: tpl.outHeight,
-        ),
+        dngBytes: bytes,
+        recipe: tpl.recipe,
+        stockId: tpl.stockId,
+        normX: tpl.normX,
+        normY: tpl.normY,
+        outWidth: tpl.outWidth,
+        outHeight: tpl.outHeight,
+      ),
       _DevelopLogVideoPreviewJob() => _DevelopLogVideoPreviewJob(
-          sourcePosterBmp: bytes,
-          recipe: tpl.recipe,
-          source: tpl.source,
-          stockId: tpl.stockId,
-          awbAlgorithm: tpl.awbAlgorithm,
-          includeNeutralBaseline: tpl.includeNeutralBaseline,
-        ),
+        sourcePosterBmp: bytes,
+        recipe: tpl.recipe,
+        source: tpl.source,
+        stockId: tpl.stockId,
+        awbAlgorithm: tpl.awbAlgorithm,
+        includeNeutralBaseline: tpl.includeNeutralBaseline,
+      ),
       _ComputePreviewScopesJob() => _ComputePreviewScopesJob(
-          encodedBytes: bytes,
-          awbAlgorithm: tpl.awbAlgorithm,
-        ),
+        encodedBytes: bytes,
+        awbAlgorithm: tpl.awbAlgorithm,
+      ),
       _ => throw StateError('Unexpected single-buffer template: $tpl'),
     };
   }
@@ -333,25 +328,25 @@ _WorkerJob _unwrapTransferredWorkerJob(Object rawJob) {
     final tpl = rawJob.jobTemplate;
     return switch (tpl) {
       _MergeBurstFramesJob() => _MergeBurstFramesJob(
-          frames: frames,
-          width: tpl.width,
-          height: tpl.height,
-          recipe: tpl.recipe,
-          stockId: tpl.stockId,
-          cropFactor: tpl.cropFactor,
-          format: tpl.format,
-          quality: tpl.quality,
-        ),
+        frames: frames,
+        width: tpl.width,
+        height: tpl.height,
+        recipe: tpl.recipe,
+        stockId: tpl.stockId,
+        cropFactor: tpl.cropFactor,
+        format: tpl.format,
+        quality: tpl.quality,
+      ),
       _CompositeFramesJob() => _CompositeFramesJob(
-          frames: frames,
-          blendMode: tpl.blendMode,
-          autoEv: tpl.autoEv,
-          recipe: tpl.recipe,
-          stockId: tpl.stockId,
-          format: tpl.format,
-          quality: tpl.quality,
-          cropFactor: tpl.cropFactor,
-        ),
+        frames: frames,
+        blendMode: tpl.blendMode,
+        autoEv: tpl.autoEv,
+        recipe: tpl.recipe,
+        stockId: tpl.stockId,
+        format: tpl.format,
+        quality: tpl.quality,
+        cropFactor: tpl.cropFactor,
+      ),
       _ => throw StateError('Unexpected frame-list template: $tpl'),
     };
   }
@@ -548,11 +543,12 @@ Object _unwrapTransferredWorkerResult(Object result) {
   if (result is _TransferableLoupeRoiCrop) {
     return result.materialize();
   }
-  if (result is ({
-    TransferableTypedData? gradedBmp,
-    TransferableTypedData? neutralBmp,
-    FrameScopes? scopes,
-  })) {
+  if (result
+      is ({
+        TransferableTypedData? gradedBmp,
+        TransferableTypedData? neutralBmp,
+        FrameScopes? scopes,
+      })) {
     return (
       gradedBmpBytes: _unpackBytesFromTransfer(result.gradedBmp),
       neutralBmpBytes: result.neutralBmp?.materialize().asUint8List(),
@@ -562,42 +558,46 @@ Object _unwrapTransferredWorkerResult(Object result) {
   if (result is _TransferableDevelopedPhoto) {
     return result.materialize();
   }
-  if (result is ({
-    _TransferableDevelopedPhoto developed,
-    RangefinderPatchState? computedPatch,
-    AfTrackingUpdate? afTrackingUpdate,
-  })) {
+  if (result
+      is ({
+        _TransferableDevelopedPhoto developed,
+        RangefinderPatchState? computedPatch,
+        AfTrackingUpdate? afTrackingUpdate,
+      })) {
     return (
       developed: result.developed.materialize(),
       computedPatch: result.computedPatch,
       afTrackingUpdate: result.afTrackingUpdate,
     );
   }
-  if (result is ({
-    _TransferableLiveViewfinderFrame liveFrame,
-    RangefinderPatchState patchState,
-    AfTrackingUpdate? afTrackingUpdate,
-  })) {
+  if (result
+      is ({
+        _TransferableLiveViewfinderFrame liveFrame,
+        RangefinderPatchState patchState,
+        AfTrackingUpdate? afTrackingUpdate,
+      })) {
     return (
       liveFrame: result.liveFrame.materialize(),
       patchState: result.patchState,
       afTrackingUpdate: result.afTrackingUpdate,
     );
   }
-  if (result is ({
-    _TransferableDevelopedPhoto developed,
-    rust_api.RawMetadataInfo? metadata,
-  })) {
+  if (result
+      is ({
+        _TransferableDevelopedPhoto developed,
+        rust_api.RawMetadataInfo? metadata,
+      })) {
     return (
       developed: result.developed.materialize(),
       metadata: result.metadata,
     );
   }
-  if (result is ({
-    TransferableTypedData dng,
-    rust_api.RawMetadataInfo metadata,
-    _TransferableDevelopedPhoto developed,
-  })) {
+  if (result
+      is ({
+        TransferableTypedData dng,
+        rust_api.RawMetadataInfo metadata,
+        _TransferableDevelopedPhoto developed,
+      })) {
     return (
       dngBytes: result.dng.materialize().asUint8List(),
       metadata: result.metadata,

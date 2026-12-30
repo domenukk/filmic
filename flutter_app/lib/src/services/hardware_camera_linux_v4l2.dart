@@ -16,18 +16,19 @@ export 'hardware_camera_linux_v4l2_parser.dart';
 part 'hardware_camera_linux_v4l2_controls.dart';
 
 /// External process execution hook for `v4l2-ctl` and `ffmpeg`, injectable in unit tests.
-typedef V4l2ProcessRunner = Future<ProcessResult> Function(
-  String executable,
-  List<String> arguments, {
-  required Duration timeout,
-});
+typedef V4l2ProcessRunner =
+    Future<ProcessResult> Function(
+      String executable,
+      List<String> arguments, {
+      required Duration timeout,
+    });
 
 /// Linux V4L2 camera access through `v4l2-ctl` (sizes/controls) and `ffmpeg` (capture).
 final class LinuxV4l2Camera {
   const LinuxV4l2Camera(
     this.devicePath, {
-    @visibleForTesting V4l2ProcessRunner? processRunner,
-  }) : _processRunner = processRunner;
+    @visibleForTesting this._processRunner,
+  });
 
   final String devicePath;
   final V4l2ProcessRunner? _processRunner;
@@ -158,14 +159,13 @@ final class LinuxV4l2Camera {
     List<String> arguments, {
     required Duration timeout,
     bool binaryStdout = false,
-  }) =>
-      DesktopProcessRunner.runWithTermination(
-        executable,
-        arguments,
-        timeout: timeout,
-        binaryStdout: binaryStdout,
-        logLabel: _logLabel,
-      );
+  }) => DesktopProcessRunner.runWithTermination(
+    executable,
+    arguments,
+    timeout: timeout,
+    binaryStdout: binaryStdout,
+    logLabel: _logLabel,
+  );
 
   static Iterable<String> _existingDevicePaths() sync* {
     if (!Platform.isLinux) return;
@@ -179,13 +179,16 @@ final class LinuxV4l2Camera {
   static Future<List<LinuxV4l2Camera>> findAll() async {
     final existingPaths = _existingDevicePaths().toList();
     if (existingPaths.isEmpty) return const <LinuxV4l2Camera>[];
-    final results = await Future.wait(existingPaths.map((path) async {
-      final camera = LinuxV4l2Camera(path);
-      final info = await camera.queryInfo();
-      return (info != null && info.isCaptureDevice) ? camera : null;
-    }));
+    final results = await Future.wait(
+      existingPaths.map((path) async {
+        final camera = LinuxV4l2Camera(path);
+        final info = await camera.queryInfo();
+        return (info != null && info.isCaptureDevice) ? camera : null;
+      }),
+    );
     return List<LinuxV4l2Camera>.unmodifiable(
-        results.whereType<LinuxV4l2Camera>());
+      results.whereType<LinuxV4l2Camera>(),
+    );
   }
 
   /// First existing `/dev/videoN` node, or `null`.
@@ -207,10 +210,10 @@ final class LinuxV4l2Camera {
   }
 
   Future<ProcessResult> _runV4l2Ctl(String flagSpec) => _invokeProcess(
-        _v4l2Ctl,
-        <String>[_v4l2DeviceFlag, devicePath, flagSpec],
-        timeout: _v4l2ProcessTimeout,
-      );
+    _v4l2Ctl,
+    <String>[_v4l2DeviceFlag, devicePath, flagSpec],
+    timeout: _v4l2ProcessTimeout,
+  );
 
   /// Queries hardware info and capabilities via `v4l2-ctl --info`.
   Future<V4l2DeviceInfo?> queryInfo() async {
@@ -230,7 +233,8 @@ final class LinuxV4l2Camera {
 
   Never _throwUnavailable(String detail, Object err, StackTrace st) {
     debugPrint(
-        'LinuxV4l2Camera: querySizes $detail for $devicePath: $err\n$st');
+      'LinuxV4l2Camera: querySizes $detail for $devicePath: $err\n$st',
+    );
     throw HardwareCaptureUnavailableException(detail);
   }
 
@@ -254,11 +258,15 @@ final class LinuxV4l2Camera {
       );
     } on HardwareCameraException catch (err, st) {
       debugPrint(
-          'LinuxV4l2Camera: querySizes exception for $devicePath: $err\n$st');
+        'LinuxV4l2Camera: querySizes exception for $devicePath: $err\n$st',
+      );
       rethrow;
     } on Object catch (err, st) {
       _throwUnavailable(
-          '$_v4l2Ctl query failed for $devicePath: $err', err, st);
+        '$_v4l2Ctl query failed for $devicePath: $err',
+        err,
+        st,
+      );
     }
   }
 
@@ -352,11 +360,13 @@ final class LinuxV4l2Camera {
         : ExposureCompensationRange.zero;
     final exposureRange = exposureCtrl != null && exposureCtrl.isNonEmpty
         ? ExposureTimeRange(
-            minNs: (exposureCtrl.min < bounds.effectiveMinExposure100Us
+            minNs:
+                (exposureCtrl.min < bounds.effectiveMinExposure100Us
                     ? bounds.effectiveMinExposure100Us
                     : exposureCtrl.min) *
                 _nanosPerHundredMicros,
-            maxNs: (exposureCtrl.max > bounds.effectiveMaxExposure100Us
+            maxNs:
+                (exposureCtrl.max > bounds.effectiveMaxExposure100Us
                     ? bounds.effectiveMaxExposure100Us
                     : exposureCtrl.max) *
                 _nanosPerHundredMicros,
@@ -396,8 +406,9 @@ final class LinuxV4l2Camera {
       focusDistanceCalibration: FocusScaleCalibration.uncalibrated,
       minFocusDistanceDiopters: hasFocusAbs ? _v4l2MaxDiopters : 0.0,
       exposureCompensationRangeStops: evRange,
-      exposureTimeRangeNs:
-          exposureRange.isSupported ? exposureRange : ExposureTimeRange.zero,
+      exposureTimeRangeNs: exposureRange.isSupported
+          ? exposureRange
+          : ExposureTimeRange.zero,
       isoRange: resolvedIsoRange.isSupported ? resolvedIsoRange : IsoRange.zero,
       supportedLogSource: HardwareLogSource.none,
       supports10BitHdrEncode: false,
@@ -416,8 +427,9 @@ final class LinuxV4l2Camera {
     } on Object catch (err, st) {
       debugPrint('LinuxV4l2Camera: cache dir creation failed: $err\n$st');
       throw HardwareCaptureFailedException(
-          code: _cacheDirErrorCode,
-          message: 'Failed to initialize capture cache directory: $err');
+        code: _cacheDirErrorCode,
+        message: 'Failed to initialize capture cache directory: $err',
+      );
     }
   }
 
@@ -426,20 +438,19 @@ final class LinuxV4l2Camera {
     required String inputFormat,
     required V4l2FormatSize jpeg,
     required String outPath,
-  }) =>
-      <String>[
-        _ffmpegNoStdinFlag, _ffmpegLogLevelFlag, _ffmpegLogLevelError, //
-        _ffmpegOverwrite, _ffmpegFormatFlag, _ffmpegV4l2Demuxer, //
-        _ffmpegInputFormatFlag, inputFormat, //
-        _ffmpegVideoSizeFlag, '${jpeg.width}x${jpeg.height}', //
-        _ffmpegInputFlag, devicePath, _ffmpegFramesFlag, _ffmpegSingleFrame, //
-        if (jpeg.fourcc == v4l2MjpegFourcc) ...<String>[
-          _ffmpegCodecFlag, _ffmpegStreamCopy, //
-        ] else ...<String>[
-          _ffmpegQualityFlag, _ffmpegJpegQuality, //
-        ],
-        outPath,
-      ];
+  }) => <String>[
+    _ffmpegNoStdinFlag, _ffmpegLogLevelFlag, _ffmpegLogLevelError, //
+    _ffmpegOverwrite, _ffmpegFormatFlag, _ffmpegV4l2Demuxer, //
+    _ffmpegInputFormatFlag, inputFormat, //
+    _ffmpegVideoSizeFlag, '${jpeg.width}x${jpeg.height}', //
+    _ffmpegInputFlag, devicePath, _ffmpegFramesFlag, _ffmpegSingleFrame, //
+    if (jpeg.fourcc == v4l2MjpegFourcc) ...<String>[
+      _ffmpegCodecFlag, _ffmpegStreamCopy, //
+    ] else ...<String>[
+      _ffmpegQualityFlag, _ffmpegJpegQuality, //
+    ],
+    outPath,
+  ];
 
   Never _failFfmpeg(String message, Object err, StackTrace st) {
     debugPrint('LinuxV4l2Camera: $message ($err)\n$st');
@@ -484,7 +495,8 @@ final class LinuxV4l2Camera {
     } on ProcessException catch (err, st) {
       _deletePartialOutputFile(outPath);
       debugPrint(
-          'LinuxV4l2Camera: ffmpeg process error for $devicePath: $err\n$st');
+        'LinuxV4l2Camera: ffmpeg process error for $devicePath: $err\n$st',
+      );
       throw HardwareCaptureUnavailableException(
         '$_ffmpeg is required to capture from $devicePath: ${err.message}',
       );
@@ -495,7 +507,10 @@ final class LinuxV4l2Camera {
     } on Object catch (err, st) {
       _deletePartialOutputFile(outPath);
       _failFfmpeg(
-          'Unexpected failure during capture from $devicePath: $err', err, st);
+        'Unexpected failure during capture from $devicePath: $err',
+        err,
+        st,
+      );
     }
   }
 
@@ -544,7 +559,9 @@ final class LinuxV4l2Camera {
     } finally {
       await restorePostCaptureAeAfIfNeeded();
       if (identical(
-          _activeStillCaptureByDevice[devicePath], stillDone.future)) {
+        _activeStillCaptureByDevice[devicePath],
+        stillDone.future,
+      )) {
         _activeStillCaptureByDevice.remove(devicePath);
       }
       if (!stillDone.isCompleted) {
@@ -558,27 +575,23 @@ final class LinuxV4l2Camera {
     required int width,
     required int height,
     required bool singleFrame,
-  }) =>
-      <String>[
-        _ffmpegNoStdinFlag,
-        _ffmpegLogLevelFlag,
-        _ffmpegLogLevelError,
-        _ffmpegFormatFlag,
-        _ffmpegV4l2Demuxer,
-        _ffmpegInputFlag,
-        devicePath,
-        if (singleFrame) ...<String>[
-          _ffmpegFramesFlag,
-          _ffmpegSingleFrame,
-        ],
-        _videoFilterFlag,
-        'scale=$width:$height:force_original_aspect_ratio=increase,crop=$width:$height',
-        _ffmpegFormatFlag,
-        _rawVideoFormat,
-        _pixFmtFlag,
-        _rgb24PixFmt,
-        _stdoutPipeTarget,
-      ];
+  }) => <String>[
+    _ffmpegNoStdinFlag,
+    _ffmpegLogLevelFlag,
+    _ffmpegLogLevelError,
+    _ffmpegFormatFlag,
+    _ffmpegV4l2Demuxer,
+    _ffmpegInputFlag,
+    devicePath,
+    if (singleFrame) ...<String>[_ffmpegFramesFlag, _ffmpegSingleFrame],
+    _videoFilterFlag,
+    'scale=$width:$height:force_original_aspect_ratio=increase,crop=$width:$height',
+    _ffmpegFormatFlag,
+    _rawVideoFormat,
+    _pixFmtFlag,
+    _rgb24PixFmt,
+    _stdoutPipeTarget,
+  ];
 
   /// Delivers a live RGB preview frame (`rgb24`) from a persistent `ffmpeg`
   /// V4L2 reader (falling back to the injected test runner in unit tests),
@@ -688,7 +701,8 @@ final class LinuxV4l2Camera {
       }
     } on Object catch (e, st) {
       debugPrint(
-          'LinuxV4l2Camera: failed to cleanup partial file $path: $e\n$st');
+        'LinuxV4l2Camera: failed to cleanup partial file $path: $e\n$st',
+      );
     }
   }
 }

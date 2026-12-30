@@ -118,7 +118,8 @@ void main() {
       expect(
         find.byKey(
           S79GradingKeys.gamutWarningSpacePill(
-              GamutWarningSpace.displayP3.name),
+            GamutWarningSpace.displayP3.name,
+          ),
         ),
         findsNothing,
       );
@@ -142,8 +143,9 @@ void main() {
       );
 
       // Expand Color Pipeline and open Color Coupling (?) guide to select Slide.
-      final pipelineRow =
-          find.byKey(S92UiPolishKeys.sensorColorPipelineDisclosure);
+      final pipelineRow = find.byKey(
+        S92UiPolishKeys.sensorColorPipelineDisclosure,
+      );
       await tester.ensureVisible(pipelineRow);
       await tester.tap(pipelineRow);
       await tester.pumpAndSettle();
@@ -203,8 +205,9 @@ void main() {
         find.text(S79GradingStrings.negativeScanSampleBorderLabel),
         findsNothing,
       );
-      final sampleBtn =
-          find.byKey(S79GradingKeys.negativeScanSampleBorderButton);
+      final sampleBtn = find.byKey(
+        S79GradingKeys.negativeScanSampleBorderButton,
+      );
       expect(sampleBtn, findsOneWidget);
       await tester.tap(sampleBtn);
       await tester.pump();
@@ -269,12 +272,7 @@ void main() {
         spectralGlassFilter: SpectralGlassFilter.didymiumSodiumNotch,
       );
       await tester.pumpWidget(
-        _wrapDock(
-          SplitToningPanel(
-            recipe: activeChem,
-            onUpdateRecipe: (_) {},
-          ),
-        ),
+        _wrapDock(SplitToningPanel(recipe: activeChem, onUpdateRecipe: (_) {})),
       );
       expect(
         find.byKey(
@@ -347,8 +345,9 @@ void main() {
       final container = createTestContainer();
       addTearDown(container.dispose);
       await tester.runAsync(() => selectCalibrationBench(container));
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
       final base = container.read(filmicStudioControllerProvider);
       controller.updateRecipe(base.activeRecipe.copyWith(saturation: 0.0));
       final monoState = container.read(filmicStudioControllerProvider);
@@ -366,15 +365,15 @@ void main() {
                 child: LayoutBuilder(
                   builder: (context, constraints) => Stack(
                     fit: StackFit.expand,
-                    children: ViewfinderSideDockAndBanners
-                        .buildFloatingFilterOverlays(
-                      slotConstraints: constraints,
-                      studioState: monoState,
-                      controller: controller,
-                      showManualDials: false,
-                      overlayFilmStockStrip: false,
-                      externalBelowFrameChrome: true,
-                    ),
+                    children:
+                        ViewfinderSideDockAndBanners.buildFloatingFilterOverlays(
+                          slotConstraints: constraints,
+                          studioState: monoState,
+                          controller: controller,
+                          showManualDials: false,
+                          overlayFilmStockStrip: false,
+                          externalBelowFrameChrome: true,
+                        ),
                   ),
                 ),
               ),
@@ -384,14 +383,15 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       final stripRect = tester.getRect(find.byType(MonoContrastFilterStrip));
-      const bracketTopFromBottom = LayoutConstants.rangefinderBrightlineInset +
+      const bracketTopFromBottom =
+          LayoutConstants.rangefinderBrightlineInset +
           LayoutConstants.rangefinderCornerBracketLength;
       final bracketTopY = slotHeight - bracketTopFromBottom;
       expect(
         stripRect.bottom,
-        lessThanOrEqualTo(bracketTopY -
-            LayoutConstants.viewfinderCornerOverlayBracketGap +
-            0.5),
+        lessThanOrEqualTo(
+          bracketTopY - LayoutConstants.viewfinderCornerOverlayBracketGap + 0.5,
+        ),
       );
     },
   );
@@ -407,8 +407,9 @@ void main() {
       final container = createTestContainer();
       addTearDown(container.dispose);
       await tester.runAsync(() => selectCalibrationBench(container));
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
       final base = container.read(filmicStudioControllerProvider);
       controller.updateRecipe(base.activeRecipe.copyWith(saturation: 0.0));
       final monoState = container.read(filmicStudioControllerProvider);
@@ -425,17 +426,18 @@ void main() {
                 child: LayoutBuilder(
                   builder: (context, constraints) => Stack(
                     fit: StackFit.expand,
-                    children: ViewfinderSideDockAndBanners
-                        .buildFloatingFilterOverlays(
-                      slotConstraints: constraints,
-                      studioState: monoState,
-                      controller: controller,
-                      showManualDials: false,
-                      overlayFilmStockStrip: false,
-                      externalBelowFrameChrome: true,
-                      overlaySafeInsets:
-                          const EdgeInsets.only(bottom: safeBottom),
-                    ),
+                    children:
+                        ViewfinderSideDockAndBanners.buildFloatingFilterOverlays(
+                          slotConstraints: constraints,
+                          studioState: monoState,
+                          controller: controller,
+                          showManualDials: false,
+                          overlayFilmStockStrip: false,
+                          externalBelowFrameChrome: true,
+                          overlaySafeInsets: const EdgeInsets.only(
+                            bottom: safeBottom,
+                          ),
+                        ),
                   ),
                 ),
               ),
@@ -445,10 +447,12 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       final stripRect = tester.getRect(find.byType(MonoContrastFilterStrip));
-      const reticleTickTopFromBottom = safeBottom +
+      const reticleTickTopFromBottom =
+          safeBottom +
           LayoutConstants.rangefinderBrightlineInset +
           RangefinderFramelinesConstants.centerIndexTickDepth;
-      const bracketTopFromBottom = safeBottom +
+      const bracketTopFromBottom =
+          safeBottom +
           LayoutConstants.rangefinderBrightlineInset +
           LayoutConstants.rangefinderCornerBracketLength;
       expect(
@@ -481,7 +485,8 @@ void main() {
     (tester) async {
       const axisTolerance = 0.5;
       for (final dockWidth in const <double>[380.0, 500.0]) {
-        final expectedTrailingCenterX = dockWidth -
+        final expectedTrailingCenterX =
+            dockWidth -
             kFilmicDisclosureTrailingEdgeInset -
             kFilmicDisclosureTrailingSlotWidth / 2.0;
 
@@ -550,8 +555,9 @@ void main() {
         );
         expect(tester.takeException(), isNull);
 
-        final checkCenterX =
-            tester.getCenter(find.byType(AnimatedContainer)).dx;
+        final checkCenterX = tester
+            .getCenter(find.byType(AnimatedContainer))
+            .dx;
         expect(checkCenterX, closeTo(expectedTrailingCenterX, axisTolerance));
 
         final chevrons = find.byType(AnimatedRotation);
@@ -614,14 +620,16 @@ void main() {
           FilmicCaptureWorker(bridge: bridge) as PlatformExtendedCaptureWorker;
       final base = bridge.defaultRecipe();
       final agxBmp = await FilmicConceptPreviewRenderer.renderVariantBmp(
-        recipe:
-            base.copyWith(tonemapMode: TonemapCurveMode.agxDefault.toRust()),
+        recipe: base.copyWith(
+          tonemapMode: TonemapCurveMode.agxDefault.toRust(),
+        ),
         fallbackScene: SyntheticScenePreset.neonNightStreet,
         worker: worker,
       );
       final acesBmp = await FilmicConceptPreviewRenderer.renderVariantBmp(
-        recipe:
-            base.copyWith(tonemapMode: TonemapCurveMode.acesFilmic.toRust()),
+        recipe: base.copyWith(
+          tonemapMode: TonemapCurveMode.acesFilmic.toRust(),
+        ),
         fallbackScene: SyntheticScenePreset.neonNightStreet,
         worker: worker,
       );
@@ -688,10 +696,12 @@ void main() {
         ),
       );
       expect(tester.takeException(), isNull);
-      final importBtn =
-          find.byKey(FilmicSettingsKeys.noCameraImportPhotoButton);
-      final darkroomBtn =
-          find.byKey(FilmicSettingsKeys.noCameraOpenDarkroomButton);
+      final importBtn = find.byKey(
+        FilmicSettingsKeys.noCameraImportPhotoButton,
+      );
+      final darkroomBtn = find.byKey(
+        FilmicSettingsKeys.noCameraOpenDarkroomButton,
+      );
       final retryBtn = find.byKey(FilmicViewfinderKeys.liveCameraRetryButton);
       expect(importBtn, findsOneWidget);
       expect(darkroomBtn, findsOneWidget);
@@ -762,8 +772,9 @@ void main() {
           ),
         ),
       );
-      final pipelineRow =
-          find.byKey(S92UiPolishKeys.sensorColorPipelineDisclosure);
+      final pipelineRow = find.byKey(
+        S92UiPolishKeys.sensorColorPipelineDisclosure,
+      );
       await tester.ensureVisible(pipelineRow);
       await tester.tap(pipelineRow);
       await tester.pumpAndSettle();
@@ -778,8 +789,9 @@ void main() {
 
       final thumbBytes = <Uint8List>[];
       for (final mode in DirCouplerMode.values) {
-        final thumbFinder =
-            find.byKey(S92UiPolishKeys.conceptGuidePreviewThumb(mode.name));
+        final thumbFinder = find.byKey(
+          S92UiPolishKeys.conceptGuidePreviewThumb(mode.name),
+        );
         expect(thumbFinder, findsOneWidget);
         final imageWidget = tester.widget<Image>(thumbFinder);
         final provider = imageWidget.image as MemoryImage;
@@ -844,7 +856,9 @@ void main() {
       final handleFinder = find.byKey(FilmicFilmLabKeys.filmLabSheetDragHandle);
       final initialWidth = tester.getSize(sideDockFinder).width;
       expect(
-          initialWidth, closeTo(LayoutConstants.tabletFloatingPanelWidth, 1.0));
+        initialWidth,
+        closeTo(LayoutConstants.tabletFloatingPanelWidth, 1.0),
+      );
 
       await tester.drag(handleFinder, const Offset(-90.0, 0.0));
       await tester.pump(settle);
@@ -861,11 +875,13 @@ void main() {
       expect(tester.getSize(sideDockFinder).width, closeTo(initialWidth, 1.0));
 
       // Toggling side-dock overlay mode expands the preview stage to the full viewport width.
-      final splitPreviewWidth =
-          tester.getSize(find.byType(FilmLabWorkspacePreviewStack)).width;
+      final splitPreviewWidth = tester
+          .getSize(find.byType(FilmLabWorkspacePreviewStack))
+          .width;
       expect(splitPreviewWidth, lessThan(desktopViewport.width - 100.0));
-      final overlayToggle =
-          find.byKey(S92UiPolishKeys.filmLabSideDockOverlayToggle);
+      final overlayToggle = find.byKey(
+        S92UiPolishKeys.filmLabSideDockOverlayToggle,
+      );
       expect(overlayToggle, findsOneWidget);
       await tester.tap(overlayToggle);
       await tester.pump();
@@ -934,7 +950,8 @@ void main() {
       await tester.pump();
       const dockWidth = LayoutConstants.filmLabSideDockMinWidth;
       const axisTolerance = 0.5;
-      const expectedTrailingCenterX = dockWidth -
+      const expectedTrailingCenterX =
+          dockWidth -
           kFilmicDisclosureTrailingEdgeInset -
           kFilmicDisclosureTrailingSlotWidth * 0.5;
       const toggleKey = Key('s92_narrow_axis_toggle');

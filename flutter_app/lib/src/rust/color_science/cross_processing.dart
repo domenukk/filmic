@@ -25,5 +25,4 @@ enum CrossProcessMode {
 
   /// Luma-Preserving Contrast & Portrait Skin-Tone Uniformity.
   lumaSkinPro,
-  ;
 }

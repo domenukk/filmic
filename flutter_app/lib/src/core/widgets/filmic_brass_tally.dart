@@ -36,8 +36,9 @@ class FilmicBrassTally extends StatelessWidget {
       height: LayoutConstants.proToolsTallyThickness,
       decoration: BoxDecoration(
         color: isActive ? FilmicColors.brassDialAccent : Colors.transparent,
-        borderRadius:
-            BorderRadius.circular(LayoutConstants.proToolsTallyThickness),
+        borderRadius: BorderRadius.circular(
+          LayoutConstants.proToolsTallyThickness,
+        ),
       ),
     );
   }

@@ -322,19 +322,19 @@ enum HardwareGpsStatus {
 const String defaultSystemLibraryRelativePath = 'DCIM/Filmic';
 
 /// Builds the argument map for [HardwareCameraMethod.captureStillPhoto].
-Map<String, Object?> encodeCaptureRequest(HardwareCaptureRequest request) =>
-    <String, Object?>{
-      HardwareCameraArg.captureMode: request.mode.name,
-      HardwareCameraArg.iso: request.iso,
-      HardwareCameraArg.shutterSpeedS: request.shutterSpeedS,
-      HardwareCameraArg.tiffOrientation: request.tiffOrientation.code,
-      if (request.preferMaxResolution)
-        HardwareCameraArg.preferMaxResolution: true,
-      if (request.enforceBoundedExposure)
-        HardwareCameraArg.enforceBoundedExposure: true,
-      if (request.flashMode != FlashMode.off)
-        HardwareCameraArg.flashMode: request.flashMode.wire,
-    };
+Map<String, Object?> encodeCaptureRequest(
+  HardwareCaptureRequest request,
+) => <String, Object?>{
+  HardwareCameraArg.captureMode: request.mode.name,
+  HardwareCameraArg.iso: request.iso,
+  HardwareCameraArg.shutterSpeedS: request.shutterSpeedS,
+  HardwareCameraArg.tiffOrientation: request.tiffOrientation.code,
+  if (request.preferMaxResolution) HardwareCameraArg.preferMaxResolution: true,
+  if (request.enforceBoundedExposure)
+    HardwareCameraArg.enforceBoundedExposure: true,
+  if (request.flashMode != FlashMode.off)
+    HardwareCameraArg.flashMode: request.flashMode.wire,
+};
 
 /// Builds the argument map for [HardwareCameraMethod.saveToSystemLibrary] (`S6`, `S38.2`).
 Map<String, Object?> encodeSaveToSystemLibrary({
@@ -353,22 +353,19 @@ Map<String, Object?> encodeSaveToSystemLibrary({
     HardwareCameraArg.basename: basename,
     HardwareCameraArg.dngPath: dngPath,
     HardwareCameraArg.relativePath: relativePath,
-    if (videoPath != null) HardwareCameraArg.videoPath: videoPath,
+    HardwareCameraArg.videoPath: ?videoPath,
     if (effectiveReplaceUri != null &&
         effectiveReplaceUri.isNotEmpty) ...<String, Object?>{
       HardwareCameraArg.replaceJpegUri: effectiveReplaceUri,
       HardwareCameraArg.replacePhotoUri: effectiveReplaceUri,
     },
-    if (capturedAtEpochMs != null)
-      HardwareCameraArg.capturedAtEpochMs: capturedAtEpochMs,
+    HardwareCameraArg.capturedAtEpochMs: ?capturedAtEpochMs,
   };
 }
 
 /// Builds the argument map for [HardwareCameraMethod.selectPhysicalCamera].
 Map<String, Object?> encodeSelectPhysicalCamera(String cameraId) =>
-    <String, Object?>{
-      HardwareCameraArg.cameraId: cameraId,
-    };
+    <String, Object?>{HardwareCameraArg.cameraId: cameraId};
 
 /// Builds the argument map for [HardwareCameraMethod.setFocusMeteringPoint].
 Map<String, Object?> encodeFocusMeteringPoint({
@@ -379,36 +376,31 @@ Map<String, Object?> encodeFocusMeteringPoint({
   required int sensorRight,
   required int sensorBottom,
   bool continuousTracking = false,
-}) =>
-    <String, Object?>{
-      HardwareCameraArg.normX: normX,
-      HardwareCameraArg.normY: normY,
-      HardwareCameraArg.sensorLeft: sensorLeft,
-      HardwareCameraArg.sensorTop: sensorTop,
-      HardwareCameraArg.sensorRight: sensorRight,
-      HardwareCameraArg.sensorBottom: sensorBottom,
-      if (continuousTracking) HardwareCameraArg.continuousTracking: true,
-    };
+}) => <String, Object?>{
+  HardwareCameraArg.normX: normX,
+  HardwareCameraArg.normY: normY,
+  HardwareCameraArg.sensorLeft: sensorLeft,
+  HardwareCameraArg.sensorTop: sensorTop,
+  HardwareCameraArg.sensorRight: sensorRight,
+  HardwareCameraArg.sensorBottom: sensorBottom,
+  if (continuousTracking) HardwareCameraArg.continuousTracking: true,
+};
 
 /// Builds the argument map for [HardwareCameraMethod.setExposureBias].
 Map<String, Object?> encodeExposureBias(double evStops) => <String, Object?>{
-      HardwareCameraArg.evStops: evStops,
-    };
+  HardwareCameraArg.evStops: evStops,
+};
 
 /// Builds the argument map for [HardwareCameraMethod.setAeAfLock].
 Map<String, Object?> encodeAeAfLock({required bool locked}) =>
-    <String, Object?>{
-      HardwareCameraArg.locked: locked,
-    };
+    <String, Object?>{HardwareCameraArg.locked: locked};
 
 /// Builds the argument map for [HardwareCameraMethod.setWhiteBalanceLock].
 Map<String, Object?> buildSetWhiteBalanceLockArgs({required bool locked}) =>
     <String, Object?>{HardwareCameraArg.locked: locked};
 
 /// Builds the argument map for [HardwareCameraMethod.setManualFocus].
-Map<String, Object?> encodeManualFocus({
-  required double focusDioptersOrNorm,
-}) =>
+Map<String, Object?> encodeManualFocus({required double focusDioptersOrNorm}) =>
     <String, Object?>{
       HardwareCameraArg.focusDioptersOrNorm: focusDioptersOrNorm,
     };
@@ -417,11 +409,10 @@ Map<String, Object?> encodeManualFocus({
 Map<String, Object?> encodeManualExposure({
   required int exposureTimeNs,
   required int iso,
-}) =>
-    <String, Object?>{
-      HardwareCameraArg.exposureTimeNs: exposureTimeNs,
-      HardwareCameraArg.iso: iso,
-    };
+}) => <String, Object?>{
+  HardwareCameraArg.exposureTimeNs: exposureTimeNs,
+  HardwareCameraArg.iso: iso,
+};
 
 /// Builds the argument map for [HardwareCameraMethod.setAutoExposureLimits].
 Map<String, Object?> encodeAutoExposureLimits({
@@ -434,41 +425,36 @@ Map<String, Object?> encodeAutoExposureLimits({
   bool enforceReciprocalShutter = false,
   double reciprocalSafetyFactor = 1.0,
   double effectiveFocalLengthMm = 0.0,
-}) =>
-    <String, Object?>{
-      HardwareCameraArg.minExposureTimeNs: minExposureTimeNs,
-      HardwareCameraArg.maxExposureTimeNs: maxExposureTimeNs,
-      HardwareCameraArg.minIso: minIso,
-      HardwareCameraArg.maxIso: maxIso,
-      HardwareCameraArg.slowestShutterSeconds: slowestShutterSeconds,
-      HardwareCameraArg.fastestShutterSeconds: fastestShutterSeconds,
-      HardwareCameraArg.enforceReciprocalShutter: enforceReciprocalShutter,
-      HardwareCameraArg.reciprocalSafetyFactor: reciprocalSafetyFactor,
-      HardwareCameraArg.effectiveFocalLengthMm: effectiveFocalLengthMm,
-    };
+}) => <String, Object?>{
+  HardwareCameraArg.minExposureTimeNs: minExposureTimeNs,
+  HardwareCameraArg.maxExposureTimeNs: maxExposureTimeNs,
+  HardwareCameraArg.minIso: minIso,
+  HardwareCameraArg.maxIso: maxIso,
+  HardwareCameraArg.slowestShutterSeconds: slowestShutterSeconds,
+  HardwareCameraArg.fastestShutterSeconds: fastestShutterSeconds,
+  HardwareCameraArg.enforceReciprocalShutter: enforceReciprocalShutter,
+  HardwareCameraArg.reciprocalSafetyFactor: reciprocalSafetyFactor,
+  HardwareCameraArg.effectiveFocalLengthMm: effectiveFocalLengthMm,
+};
 
 /// Builds the argument map for [HardwareCameraMethod.setZoomFactor].
 Map<String, Object?> encodeZoomFactor(double zoomFactor) => <String, Object?>{
-      HardwareCameraArg.zoomFactor: zoomFactor,
-    };
+  HardwareCameraArg.zoomFactor: zoomFactor,
+};
 
 /// Builds the argument map for [HardwareCameraMethod.setFlashConfiguration].
 Map<String, Object?> encodeFlashConfiguration({
   required FlashMode flashMode,
   required AfAssistLightMode afAssistLight,
-}) =>
-    <String, Object?>{
-      HardwareCameraArg.flashMode: flashMode.wire,
-      HardwareCameraArg.afAssistLight: afAssistLight.wire,
-      HardwareCameraArg.afAssistTorchFraction:
-          afAssistLight.torchStrengthFraction,
-    };
+}) => <String, Object?>{
+  HardwareCameraArg.flashMode: flashMode.wire,
+  HardwareCameraArg.afAssistLight: afAssistLight.wire,
+  HardwareCameraArg.afAssistTorchFraction: afAssistLight.torchStrengthFraction,
+};
 
 /// Builds the argument map for [HardwareCameraMethod.setHardwareShutterEnabled].
 Map<String, Object?> encodeHardwareShutterEnabled({required bool enabled}) =>
-    <String, Object?>{
-      HardwareCameraArg.enabled: enabled,
-    };
+    <String, Object?>{HardwareCameraArg.enabled: enabled};
 
 /// Builds the argument map for [HardwareCameraMethod.syncCameraControls].
 Map<String, Object?> encodeCameraControls(CameraControlsConfig config) =>
@@ -540,8 +526,10 @@ String _formatIso6709Component(
 }) {
   final fixed = value.abs().toStringAsFixed(fractionDigits);
   final dotIdx = fixed.indexOf('.');
-  final intPart = (dotIdx >= 0 ? fixed.substring(0, dotIdx) : fixed)
-      .padLeft(integerDigits, '0');
+  final intPart = (dotIdx >= 0 ? fixed.substring(0, dotIdx) : fixed).padLeft(
+    integerDigits,
+    '0',
+  );
   final fracPart = dotIdx >= 0 ? fixed.substring(dotIdx) : '';
   final isNonZeroNeg = value.isNegative && double.parse(fixed) > 0.0;
   return '${isNonZeroNeg ? '-' : '+'}$intPart$fracPart';
@@ -584,12 +572,13 @@ String? formatIso6709VideoLocation(GpsCoordinates? gps) {
 Map<String, Object?> encodeStartVideoRecording(VideoRecordingRequest request) {
   final lockedExposureNs = request.lockedExposureTimeNs;
   final gps = request.gps;
-  final hasValidGps = gps != null &&
+  final hasValidGps =
+      gps != null &&
       isValidVideoGpsCoordinate(gps.latitudeDeg, gps.longitudeDeg);
   final validAltitude =
       (hasValidGps && gps.altitudeM != null && gps.altitudeM!.isFinite)
-          ? gps.altitudeM
-          : null;
+      ? gps.altitudeM
+      : null;
   return <String, Object?>{
     HardwareCameraArg.width: request.width,
     HardwareCameraArg.height: request.height,
@@ -599,8 +588,7 @@ Map<String, Object?> encodeStartVideoRecording(VideoRecordingRequest request) {
     HardwareCameraArg.logSource: request.logSource.wire,
     HardwareCameraArg.recipeJson: request.recipeJson,
     HardwareCameraArg.enableAudio: request.enableAudio,
-    if (lockedExposureNs != null)
-      HardwareCameraArg.exposureTimeNs: lockedExposureNs,
+    HardwareCameraArg.exposureTimeNs: ?lockedExposureNs,
     if (request.lock180ShutterAngle)
       HardwareCameraArg.lock180ShutterAngle: true,
     if (request.outputDirectory case final String directory)
@@ -614,7 +602,7 @@ Map<String, Object?> encodeStartVideoRecording(VideoRecordingRequest request) {
     if (hasValidGps) ...<String, Object?>{
       HardwareCameraArg.gpsLatitude: gps.latitudeDeg,
       HardwareCameraArg.gpsLongitude: gps.longitudeDeg,
-      if (validAltitude != null) HardwareCameraArg.gpsAltitude: validAltitude,
+      HardwareCameraArg.gpsAltitude: ?validAltitude,
     },
   };
 }
@@ -631,18 +619,17 @@ Map<String, Object?> encodeConfigureVideoMode({
   VideoStabilizationMode? videoStabilizationMode,
   int? exposureTimeNs,
   bool lock180ShutterAngle = false,
-}) =>
-    <String, Object?>{
-      HardwareCameraArg.record10BitLog: record10BitLog,
-      HardwareCameraArg.width: width,
-      HardwareCameraArg.height: height,
-      HardwareCameraArg.fps: fps,
-      if (videoStabilizationMode != null)
-        HardwareCameraArg.videoStabilizationMode: videoStabilizationMode.name,
-      if (exposureTimeNs != null && exposureTimeNs > 0)
-        HardwareCameraArg.exposureTimeNs: exposureTimeNs,
-      if (lock180ShutterAngle) HardwareCameraArg.lock180ShutterAngle: true,
-    };
+}) => <String, Object?>{
+  HardwareCameraArg.record10BitLog: record10BitLog,
+  HardwareCameraArg.width: width,
+  HardwareCameraArg.height: height,
+  HardwareCameraArg.fps: fps,
+  if (videoStabilizationMode != null)
+    HardwareCameraArg.videoStabilizationMode: videoStabilizationMode.name,
+  if (exposureTimeNs != null && exposureTimeNs > 0)
+    HardwareCameraArg.exposureTimeNs: exposureTimeNs,
+  if (lock180ShutterAngle) HardwareCameraArg.lock180ShutterAngle: true,
+};
 
 /// Builds the argument map for [HardwareCameraMethod.developLogVideoClip] (`S7b`).
 Map<String, Object?> encodeDevelopLogVideoClip({
@@ -710,9 +697,9 @@ enum ThermalPressureLevel {
   /// True only at `serious` or `critical`, keeping the resting viewfinder calm
   /// and indicator-free at `nominal` and `fair`.
   bool get shouldShowIndicator => switch (this) {
-        ThermalPressureLevel.nominal || ThermalPressureLevel.fair => false,
-        ThermalPressureLevel.serious || ThermalPressureLevel.critical => true,
-      };
+    ThermalPressureLevel.nominal || ThermalPressureLevel.fair => false,
+    ThermalPressureLevel.serious || ThermalPressureLevel.critical => true,
+  };
 
   /// Parses a native thermal or camera pressure wire string, or returns `null`
   /// for unrecognized/missing inputs. Maps iOS `shutdown` pressure to [critical].
@@ -736,8 +723,7 @@ enum ThermalPressureLevel {
   static ThermalPressureLevel maxLevel(
     ThermalPressureLevel a,
     ThermalPressureLevel b,
-  ) =>
-      a.severity >= b.severity ? a : b;
+  ) => a.severity >= b.severity ? a : b;
 }
 
 /// Contributing hardware factor reported in `AVCaptureDevice.SystemPressureState.Factors`.
@@ -796,11 +782,11 @@ final class CameraThermalPressure {
 
   @override
   int get hashCode => Object.hash(
-        level,
-        thermalState,
-        systemPressureLevel,
-        Object.hashAll(factors),
-      );
+    level,
+    thermalState,
+    systemPressureLevel,
+    Object.hashAll(factors),
+  );
 
   @override
   String toString() =>
@@ -814,8 +800,9 @@ CameraThermalPressure? decodeThermalPressure(Object? raw) {
   if (raw is! Map<Object?, Object?>) {
     return null;
   }
-  final parsedThermal =
-      ThermalPressureLevel.tryFromWire(raw[HardwareCameraKey.thermalState]);
+  final parsedThermal = ThermalPressureLevel.tryFromWire(
+    raw[HardwareCameraKey.thermalState],
+  );
   final parsedPressure = ThermalPressureLevel.tryFromWire(
     raw[HardwareCameraKey.systemPressureLevel],
   );
@@ -846,11 +833,11 @@ CameraThermalPressure? decodeThermalPressure(Object? raw) {
 /// `onThermalPressureChanged` control callbacks into one deduplicated typed stream.
 final class ThermalPressureChannelHub {
   ThermalPressureChannelHub({
-    required bool listenEventChannel,
-    EventChannel telemetryChannel =
-        const EventChannel(HardwareCameraChannelName.telemetry),
-  })  : _listenEventChannel = listenEventChannel,
-        _telemetryChannel = telemetryChannel;
+    required this._listenEventChannel,
+    this._telemetryChannel = const EventChannel(
+      HardwareCameraChannelName.telemetry,
+    ),
+  });
 
   final bool _listenEventChannel;
   final EventChannel _telemetryChannel;
@@ -859,9 +846,9 @@ final class ThermalPressureChannelHub {
   StreamSubscription<Object?>? _telemetrySubscription;
   late final StreamController<CameraThermalPressure> _controller =
       StreamController<CameraThermalPressure>.broadcast(
-    onListen: _onListen,
-    onCancel: _onCancel,
-  );
+        onListen: _onListen,
+        onCancel: _onCancel,
+      );
 
   CameraThermalPressure get latest => _latest;
 

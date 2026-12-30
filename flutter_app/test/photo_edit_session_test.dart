@@ -174,21 +174,21 @@ Future<void> _testFilmSimRawEditorFlow(WidgetTester tester) async {
   await tester.runAsync(() async {
     controller.updateRecipe(
       read().activeRecipe.copyWith(
-            smartAwb: false,
-            temperature: 3400.0,
-            tint: -12.0,
-            exposureCompensation: 1.25,
-            shadowLift: 0.35,
-            highlightRolloff: 0.40,
-            blackLevel: 0.04,
-            localTonemapStrength: 0.45,
-            denoiseLuma: 0.30,
-            denoiseChroma: 0.25,
-            contrast: 1.40,
-            saturation: 1.22,
-            grainAmount: 0.48,
-            halationAmount: 0.32,
-          ),
+        smartAwb: false,
+        temperature: 3400.0,
+        tint: -12.0,
+        exposureCompensation: 1.25,
+        shadowLift: 0.35,
+        highlightRolloff: 0.40,
+        blackLevel: 0.04,
+        localTonemapStrength: 0.45,
+        denoiseLuma: 0.30,
+        denoiseChroma: 0.25,
+        contrast: 1.40,
+        saturation: 1.22,
+        grainAmount: 0.48,
+        halationAmount: 0.32,
+      ),
     );
     await Future<void>.delayed(const Duration(milliseconds: 50));
   });
@@ -224,12 +224,12 @@ Future<void> _testFilmSimRawEditorFlow(WidgetTester tester) async {
   await tester.runAsync(() async {
     controller.updateRecipe(
       read().activeRecipe.copyWith(
-            contrast: 1.45,
-            grainAmount: 0.52,
-            halationAmount: 0.36,
-            denoiseLuma: 0.30,
-            denoiseChroma: 0.25,
-          ),
+        contrast: 1.45,
+        grainAmount: 0.52,
+        halationAmount: 0.36,
+        denoiseLuma: 0.30,
+        denoiseChroma: 0.25,
+      ),
     );
     controller.saveActiveRecipeAsFilmicFile(
       customName: 'Custom Raw Extracted Sim',
@@ -243,8 +243,7 @@ Future<void> _testFilmSimRawEditorFlow(WidgetTester tester) async {
 
   // The saved Film Sim in the library has creative look parameters preserved
   // and per-shot RAW adjustments reset to neutral camera defaults:
-  final savedSim = read()
-      .savedFilmicRecipes
+  final savedSim = read().savedFilmicRecipes
       .where((e) => e.recipe.name == 'Custom Raw Extracted Sim')
       .firstOrNull;
   expect(savedSim, isNotNull);
@@ -295,8 +294,11 @@ Future<void> _testMultiDeviceViewportMatrix(WidgetTester tester) async {
     tester.view.physicalSize = size;
     controller.selectWorkspace(WorkspaceTab.viewfinder);
     await tester.pump(const Duration(milliseconds: 120));
-    expect(tester.takeException(), isNull,
-        reason: 'Viewfinder overflow at $size');
+    expect(
+      tester.takeException(),
+      isNull,
+      reason: 'Viewfinder overflow at $size',
+    );
 
     controller.openSelectedPhotoInFilmLab();
     controller.updateRecipe(
@@ -315,8 +317,9 @@ Future<void> _testMultiDeviceViewportMatrix(WidgetTester tester) async {
     // Open inline Save Recipe shelf in Stocks and verify Save button without overflow.
     controller.selectFilmLabSection(FilmLabSection.filmStocks);
     await tester.pump(const Duration(milliseconds: 120));
-    final saveRecipeShelfBtn =
-        find.byKey(const Key('stocks_quick_save_preset_button'));
+    final saveRecipeShelfBtn = find.byKey(
+      const Key('stocks_quick_save_preset_button'),
+    );
     await tester.ensureVisible(saveRecipeShelfBtn);
     await tester.pump();
     await tester.tap(saveRecipeShelfBtn);
@@ -343,8 +346,11 @@ Future<void> _testMultiDeviceViewportMatrix(WidgetTester tester) async {
 
     controller.selectWorkspace(WorkspaceTab.darkroom);
     await tester.pump(const Duration(milliseconds: 120));
-    expect(tester.takeException(), isNull,
-        reason: 'Darkroom overflow at $size');
+    expect(
+      tester.takeException(),
+      isNull,
+      reason: 'Darkroom overflow at $size',
+    );
 
     controller.selectWorkspace(WorkspaceTab.diagnostics);
     await tester.pump(const Duration(milliseconds: 120));

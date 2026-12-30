@@ -9,46 +9,60 @@ import 'package:flutter/widgets.dart';
 /// and `(?)` guide sheets.
 abstract final class S92UiPolishKeys {
   // Sensor tab local disclosures
-  static const Key sensorColorPipelineDisclosure =
-      Key('s92_sensor_color_pipeline_disclosure');
-  static const Key sensorHighlightRecoveryDisclosure =
-      Key('s92_sensor_highlight_recovery_disclosure');
-  static const Key sensorCalibrationDisclosure =
-      Key('s92_sensor_calibration_disclosure');
-  static const Key sensorDiagnosticsDisclosure =
-      Key('s92_sensor_diagnostics_disclosure');
+  static const Key sensorColorPipelineDisclosure = Key(
+    's92_sensor_color_pipeline_disclosure',
+  );
+  static const Key sensorHighlightRecoveryDisclosure = Key(
+    's92_sensor_highlight_recovery_disclosure',
+  );
+  static const Key sensorCalibrationDisclosure = Key(
+    's92_sensor_calibration_disclosure',
+  );
+  static const Key sensorDiagnosticsDisclosure = Key(
+    's92_sensor_diagnostics_disclosure',
+  );
 
   // Chemistry tab local disclosures & 1-line toggles
-  static const Key chemistryPrintEnlargerDisclosure =
-      Key('s92_chemistry_print_enlarger_disclosure');
-  static const Key chemistrySpecialEffectsDisclosure =
-      Key('s92_chemistry_special_effects_disclosure');
-  static const Key chemistryFilterStackDisclosure =
-      Key('s92_chemistry_filter_stack_disclosure');
-  static const Key filmLabBookResizeHandle =
-      Key('s92_film_lab_book_resize_handle');
-  static const Key filmLabSideDockOverlayToggle =
-      Key('s92_film_lab_side_dock_overlay_toggle');
+  static const Key chemistryPrintEnlargerDisclosure = Key(
+    's92_chemistry_print_enlarger_disclosure',
+  );
+  static const Key chemistrySpecialEffectsDisclosure = Key(
+    's92_chemistry_special_effects_disclosure',
+  );
+  static const Key chemistryFilterStackDisclosure = Key(
+    's92_chemistry_filter_stack_disclosure',
+  );
+  static const Key filmLabBookResizeHandle = Key(
+    's92_film_lab_book_resize_handle',
+  );
+  static const Key filmLabSideDockOverlayToggle = Key(
+    's92_film_lab_side_dock_overlay_toggle',
+  );
 
   // Optics tab local disclosures & 1-line toggles
-  static const Key opticsLensGeometryDisclosure =
-      Key('s92_optics_lens_geometry_disclosure');
+  static const Key opticsLensGeometryDisclosure = Key(
+    's92_optics_lens_geometry_disclosure',
+  );
   static const Key opticsFlareDisclosure = Key('s92_optics_flare_disclosure');
-  static const Key opticsMultiScaleDetailCheckRow =
-      Key('s92_optics_multiscale_detail_check_row');
+  static const Key opticsMultiScaleDetailCheckRow = Key(
+    's92_optics_multiscale_detail_check_row',
+  );
 
   // Tone tab local disclosure
-  static const Key toneFineCurvesDisclosure =
-      Key('s92_tone_fine_curves_disclosure');
+  static const Key toneFineCurvesDisclosure = Key(
+    's92_tone_fine_curves_disclosure',
+  );
 
   // (?) Guide buttons & modal sheet
   static const Key tonemapGuideButton = Key('s92_tonemap_guide_button');
   static const Key couplerGuideButton = Key('s92_coupler_guide_button');
-  static const Key printEnlargerGuideButton =
-      Key('s92_print_enlarger_guide_button');
+  static const Key printEnlargerGuideButton = Key(
+    's92_print_enlarger_guide_button',
+  );
   static const Key conceptGuideSheet = Key('s92_concept_guide_sheet');
-  static const Key conceptGuideDragHandle =
-      Key('s92_concept_guide_drag_handle');
+  static const Key conceptGuideDragHandle = Key(
+    's92_concept_guide_drag_handle',
+  );
   static Key conceptGuideOption(String id) => Key('s92_guide_option_$id');
   static Key conceptGuidePreviewThumb(String id) =>
       Key('s92_guide_preview_$id');

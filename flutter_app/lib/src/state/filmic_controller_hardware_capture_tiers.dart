@@ -3,8 +3,9 @@ part of 'filmic_controller.dart';
 /// Non-blocking FIFO file-development queue commit/rollback, 16-bit Bayer burst
 /// merge tier, and hardware JPEG/WebP fallback tier for [FilmicStudioController].
 /// Ephemeral Pass 1 encoded image bytes for in-memory/Web 2× double-exposure captures.
-final Expando<Uint8List> _pendingInMemoryMultiExpPass1 =
-    Expando<Uint8List>('pendingInMemoryMultiExpPass1');
+final Expando<Uint8List> _pendingInMemoryMultiExpPass1 = Expando<Uint8List>(
+  'pendingInMemoryMultiExpPass1',
+);
 
 extension FilmicStudioControllerHardwareCaptureTiersX
     on FilmicStudioController {
@@ -93,10 +94,7 @@ extension FilmicStudioControllerHardwareCaptureTiersX
     final effectiveFrameId = _peekProvisionalFrameId(frameNumber);
     if (!isLatentPass && _isFrameCancelledOrTrashed(effectiveFrameId)) {
       if (staged != null) {
-        await _discardPendingPhotoJob(
-          staged.jobId,
-          frameId: effectiveFrameId,
-        );
+        await _discardPendingPhotoJob(staged.jobId, frameId: effectiveFrameId);
       } else {
         _deleteTempCaptureFiles(<String?>[
           ...orderedInputPaths,
@@ -119,15 +117,18 @@ extension FilmicStudioControllerHardwareCaptureTiersX
 
     final effectiveInputPaths = staged?.stagedInputPaths ?? orderedInputPaths;
     final effectiveInputPath = effectiveInputPaths.first;
-    final effectiveAdditionalInputPaths =
-        effectiveInputPaths.skip(1).toList(growable: false);
+    final effectiveAdditionalInputPaths = effectiveInputPaths
+        .skip(1)
+        .toList(growable: false);
     final effectiveOutputPhotoPath = staged?.outputPhotoPath ?? outputJpegPath;
     final effectiveOutputDngPath =
         staged?.outputDngPath ?? (mergeInputs ? negativePath : null);
-    final effectiveNegativePath =
-        staged != null ? staged.negativePath : negativePath;
-    final effectiveOriginalJpegPath =
-        staged != null ? staged.originalJpegPath : originalJpegPath;
+    final effectiveNegativePath = staged != null
+        ? staged.negativePath
+        : negativePath;
+    final effectiveOriginalJpegPath = staged != null
+        ? staged.originalJpegPath
+        : originalJpegPath;
     final pendingPhotoJobId = staged?.jobId;
 
     if (!isLatentPass) {
@@ -295,11 +296,13 @@ extension FilmicStudioControllerHardwareCaptureTiersX
             inputPath,
             ...additionalInputPaths,
             outputJpegPath,
-            if (completedTicket.state
-                case QueuedCompleted(outputJpegPath: final completedOut))
+            if (completedTicket.state case QueuedCompleted(
+              outputJpegPath: final completedOut,
+            ))
               completedOut,
-            if (completedTicket.state
-                case QueuedCompleted(outputDngPath: final completedDng?))
+            if (completedTicket.state case QueuedCompleted(
+              outputDngPath: final completedDng?,
+            ))
               completedDng,
             negativePath,
             originalJpegPath,
@@ -434,8 +437,8 @@ extension FilmicStudioControllerHardwareCaptureTiersX
         switch (negative) {
           FileNegative(:final path) => path,
           InMemoryNegative() => throw const HardwareCaptureUnavailableException(
-              'Burst RAW merge requires file-backed DNG negatives',
-            ),
+            'Burst RAW merge requires file-backed DNG negatives',
+          ),
         },
     ];
     if (inputPaths.isEmpty) {
@@ -533,9 +536,9 @@ extension FilmicStudioControllerHardwareCaptureTiersX
       onQueueHandoffCompleted: onQueueHandoffCompleted,
       buildSummary: (developedFile) =>
           FilmicStudioControllerCaptureX._prefixAutoLoadedRollSummary(
-        autoLoadedRollNumber,
-        'Stacked & merged ${inputPaths.length}× 16-bit Hardware RAW DNG (${payload.deviceMake} ${payload.deviceModel}) in ${developedFile.manifest.processingTimeMs.toStringAsFixed(1)} ms',
-      ),
+            autoLoadedRollNumber,
+            'Stacked & merged ${inputPaths.length}× 16-bit Hardware RAW DNG (${payload.deviceMake} ${payload.deviceModel}) in ${developedFile.manifest.processingTimeMs.toStringAsFixed(1)} ms',
+          ),
     );
   }
 
@@ -555,7 +558,8 @@ extension FilmicStudioControllerHardwareCaptureTiersX
     VoidCallback? onHardwareCaptured,
     VoidCallback? onQueueHandoffCompleted,
   }) async {
-    final fallbackReason = payload.fallbackReason ??
+    final fallbackReason =
+        payload.fallbackReason ??
         _currentState.hardwareCapabilities.fallbackReason;
     final recordedMode = mode == CaptureMode.multiExposure2x
         ? CaptureMode.multiExposure2x
@@ -625,9 +629,11 @@ extension FilmicStudioControllerHardwareCaptureTiersX
     final photoFormat = _currentState.photoFileFormat;
     final photoQuality = _currentState.photoCompressionQuality;
     final outputPhotoPath = _developedOutputPath(path);
-    final isLatentPass = mode == CaptureMode.multiExposure2x &&
+    final isLatentPass =
+        mode == CaptureMode.multiExposure2x &&
         _isHardwareLatentMultiExposurePass;
-    final frameNumber = preallocatedFrameNumber ??
+    final frameNumber =
+        preallocatedFrameNumber ??
         (isLatentPass ? _captureCounter : _allocateProvisionalFrameNumber());
     final frameId = formatRollFrameId(frameNumber);
     await _enqueueAndFinishFileCaptureDevelopment(
@@ -659,9 +665,9 @@ extension FilmicStudioControllerHardwareCaptureTiersX
       onQueueHandoffCompleted: onQueueHandoffCompleted,
       buildSummary: (developedFile) =>
           FilmicStudioControllerCaptureX._prefixAutoLoadedRollSummary(
-        autoLoadedRollNumber,
-        'Developed Hardware ${photoFormat.code} (${payload.deviceMake} ${payload.deviceModel}, ${developedFile.manifest.width}x${developedFile.manifest.height}) in ${developedFile.manifest.processingTimeMs.toStringAsFixed(1)} ms',
-      ),
+            autoLoadedRollNumber,
+            'Developed Hardware ${photoFormat.code} (${payload.deviceMake} ${payload.deviceModel}, ${developedFile.manifest.width}x${developedFile.manifest.height}) in ${developedFile.manifest.processingTimeMs.toStringAsFixed(1)} ms',
+          ),
     );
   }
 
@@ -686,7 +692,8 @@ extension FilmicStudioControllerHardwareCaptureTiersX
     final session = _session;
     final photoFormat = _currentState.photoFileFormat;
     final photoQuality = _currentState.photoCompressionQuality;
-    final isLatentPass = mode == CaptureMode.multiExposure2x &&
+    final isLatentPass =
+        mode == CaptureMode.multiExposure2x &&
         _isHardwareLatentMultiExposurePass;
     final frameNumber = !isLatentPass
         ? (preallocatedFrameNumber ?? _allocateProvisionalFrameNumber())
@@ -727,13 +734,15 @@ extension FilmicStudioControllerHardwareCaptureTiersX
     _pendingInMemoryMultiExpPass1[this] = null;
     final blendMode = _currentState.multiExposureSession.blendMode;
     final autoEv = _currentState.multiExposureSession.autoEvCompensation;
-    final isComposite = mode == CaptureMode.multiExposure2x &&
+    final isComposite =
+        mode == CaptureMode.multiExposure2x &&
         pass1Bytes != null &&
         pass1Bytes.isNotEmpty;
     final pendingJobId = await _stageInMemoryCaptureIntoPendingJournal(
       frameNumber: frameNumber,
-      orderedBlobs:
-          isComposite ? <Uint8List>[pass1Bytes, bytes] : <Uint8List>[bytes],
+      orderedBlobs: isComposite
+          ? <Uint8List>[pass1Bytes, bytes]
+          : <Uint8List>[bytes],
       mergeInputs: isComposite,
       mode: mode,
       recordedMode: recordedMode,

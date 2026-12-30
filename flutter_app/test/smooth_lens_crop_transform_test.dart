@@ -259,9 +259,7 @@ void main() {
         await tester.pumpWidget(buildSubject());
 
         // Sample frames during outer-lens zoom-in phase (0ms..140ms of 200ms linear animation: 50mm -> 74.5mm < 77mm):
-        final outerPhaseScales = <double>[
-          _currentRenderedScale(tester, key),
-        ];
+        final outerPhaseScales = <double>[_currentRenderedScale(tester, key)];
         for (var i = 0; i < 4; i++) {
           await tester.pump(const Duration(milliseconds: 30));
           outerPhaseScales.add(_currentRenderedScale(tester, key));
@@ -442,8 +440,10 @@ void main() {
         sensorEquiv = 24.0;
         await tester.pumpWidget(buildSubject());
         await tester.pump();
-        final scaleImmediatelyAfterInterrupt =
-            _currentRenderedScale(tester, key);
+        final scaleImmediatelyAfterInterrupt = _currentRenderedScale(
+          tester,
+          key,
+        );
         expect(
           scaleImmediatelyAfterInterrupt,
           closeTo(scaleAtInterruption, 0.05),
@@ -483,7 +483,9 @@ void main() {
         // SmoothLensCropTransform stays mounted even at 1.0x cropScale!
         expect(find.byKey(textureTweenKey), findsOneWidget);
         expect(
-            _currentRenderedScale(tester, textureTweenKey), closeTo(1.0, 1e-4));
+          _currentRenderedScale(tester, textureTweenKey),
+          closeTo(1.0, 1e-4),
+        );
 
         // Animate from 1.0x (28mm) -> 1.786x (50mm on 28mm sensor):
         await tester.pumpWidget(

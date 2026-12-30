@@ -212,8 +212,8 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
     _isCapturingStill = true;
     final grabCompleter =
         cur.feedSourceMode == CameraFeedSourceMode.webOrDeviceCamera
-            ? Completer<void>()
-            : null;
+        ? Completer<void>()
+        : null;
     if (grabCompleter != null) {
       _activeHardwareGrabCompleter = grabCompleter;
     }
@@ -333,8 +333,9 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
         shutterInstant: shutterInstant,
         autoLoadedRollNumber: autoLoadedRollNumber,
         preallocatedFrameNumber: preallocatedFrameNumber,
-        onHardwareCaptured:
-            _isLatentMultiExposurePass(cur, mode) ? null : releaseShutter,
+        onHardwareCaptured: _isLatentMultiExposurePass(cur, mode)
+            ? null
+            : releaseShutter,
       );
       return;
     }
@@ -357,8 +358,9 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
       shutterInstant: shutterInstant,
       autoLoadedRollNumber: autoLoadedRollNumber,
       preallocatedFrameNumber: preallocatedFrameNumber,
-      onInputSnapshotted:
-          _isLatentMultiExposurePass(cur, mode) ? null : releaseShutter,
+      onInputSnapshotted: _isLatentMultiExposurePass(cur, mode)
+          ? null
+          : releaseShutter,
     );
   }
 
@@ -404,8 +406,9 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
     Object? session,
   }) {
     debugPrint('FilmicStudioController: triggerShutterCapture failed: $err');
-    final activeState =
-        session != null ? _stateForSessionOrNull(session) : _currentStateOrNull;
+    final activeState = session != null
+        ? _stateForSessionOrNull(session)
+        : _currentStateOrNull;
     if (activeState == null) {
       return;
     }
@@ -420,13 +423,15 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
     } else {
       _rollbackReservedExposureForFrame(preallocatedFrameNumber);
     }
-    final postRollback =
-        session != null ? _stateForSessionOrNull(session) : _currentStateOrNull;
+    final postRollback = session != null
+        ? _stateForSessionOrNull(session)
+        : _currentStateOrNull;
     if (postRollback == null) {
       return;
     }
     final sanitized = FilmicErrorSanitizer.sanitize(err);
-    final shouldClearInFlight = expectedInFlightId == null ||
+    final shouldClearInFlight =
+        expectedInFlightId == null ||
         postRollback.inFlightCaptureFrameId == expectedInFlightId;
     _setState(
       postRollback.copyWith(
@@ -461,11 +466,8 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
   }
 
   bool _isLatentMultiExposurePass(FilmicStudioState cur, CaptureMode mode) {
-    final targetMultiExposureFrames =
-        cur.multiExposureSession.targetFrames.clamp(
-      _minMultiExposureTargetFrames,
-      _maxMultiExposureTargetFrames,
-    );
+    final targetMultiExposureFrames = cur.multiExposureSession.targetFrames
+        .clamp(_minMultiExposureTargetFrames, _maxMultiExposureTargetFrames);
     return mode == CaptureMode.multiExposure2x &&
         cur.multiExposureSession.latentFrames.length + 1 <
             targetMultiExposureFrames;
@@ -477,12 +479,12 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
   }) {
     final baseRecipe =
         cur.activeRecipe.typedLogMode == SensorLogMode.linearScene
-            ? cur.activeRecipe
-            : _bridge.sanitize(
-                cur.activeRecipe.copyWith(
-                  logMode: SensorLogMode.linearScene.toRust(),
-                ),
-              );
+        ? cur.activeRecipe
+        : _bridge.sanitize(
+            cur.activeRecipe.copyWith(
+              logMode: SensorLogMode.linearScene.toRust(),
+            ),
+          );
     final session = cur.filmRollSession;
     final recipe = session.phase == FilmRollPhase.active
         ? _bridge.sanitize(
@@ -516,10 +518,12 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
             ? cur.shutterReleaseSeq + 1
             : cur.shutterReleaseSeq,
         inFlightCaptureFrameId: frameId,
-        inFlightCapturedAt:
-            shouldStartShutterAnimation ? shutterInstant.instant.toUtc() : null,
-        inFlightPreviewFrame:
-            shouldStartShutterAnimation ? cur.liveFrame : null,
+        inFlightCapturedAt: shouldStartShutterAnimation
+            ? shutterInstant.instant.toUtc()
+            : null,
+        inFlightPreviewFrame: shouldStartShutterAnimation
+            ? cur.liveFrame
+            : null,
         clearInFlightCaptureFrameId: !shouldStartShutterAnimation,
         selectedRollItemId: shouldSelectNew ? frameId : null,
         clearSelectedVideoClipId: shouldSelectNew,
@@ -586,9 +590,7 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
 
   bool _failCaptureWithMessage(FilmicStudioState cur, String message) {
     _setState(
-      cur.copyWith(
-        captureStatus: CaptureStatusFailed(errorMessage: message),
-      ),
+      cur.copyWith(captureStatus: CaptureStatusFailed(errorMessage: message)),
     );
     return true;
   }
@@ -596,8 +598,9 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
   Future<bool> _handleVideoOrRollPreconditions(FilmicStudioState cur) async {
     final isOfflineWebOrDevice =
         cur.feedSourceMode == CameraFeedSourceMode.webOrDeviceCamera &&
-            cur.liveCameraStatus is! LiveCameraStreaming;
-    final isRecording = cur.recordingState is RecordingActive ||
+        cur.liveCameraStatus is! LiveCameraStreaming;
+    final isRecording =
+        cur.recordingState is RecordingActive ||
         cur.recordingState is RecordingArming;
     if (cur.captureMode == CaptureMode.video ||
         (isRecording &&
@@ -629,10 +632,9 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
   static String _prefixAutoLoadedRollSummary(
     int? autoLoadedRollNumber,
     String baseSummary,
-  ) =>
-      autoLoadedRollNumber != null
-          ? '${StorageConstants.autoLoadedNextRollPrefix}$autoLoadedRollNumber · $baseSummary'
-          : baseSummary;
+  ) => autoLoadedRollNumber != null
+      ? '${StorageConstants.autoLoadedNextRollPrefix}$autoLoadedRollNumber · $baseSummary'
+      : baseSummary;
 
   CaptureFinishing _buildRedevelopFinishing(
     CapturedFrameRecord current,
@@ -658,10 +660,7 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
             effectiveRecipe.typedFramingMask,
           );
     return CaptureFinishing(
-      framing: FramingSpec(
-        cropFactor: cropFactor,
-        aspect: aspect,
-      ),
+      framing: FramingSpec(cropFactor: cropFactor, aspect: aspect),
       orientation: orientation,
       output: _currentState.outputResolution,
       gps: current.gps,
@@ -680,13 +679,15 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
         : current.cropFactor;
     final filePaths = _fileBackedCapturePaths[current.id];
     final cachedInputPath = filePaths?.dngPath ?? filePaths?.originalJpegPath;
-    final hasCachedInputOnDisk = cachedInputPath != null &&
+    final hasCachedInputOnDisk =
+        cachedInputPath != null &&
         _recipeIo.fileByteLength(cachedInputPath) > 0;
 
     final rollNegativePath = !hasCachedInputOnDisk && hasNegative
         ? _rollStore.describeFramePaths(current.id, hasNegative: true).dngPath
         : null;
-    final hasRollNegativeOnDisk = rollNegativePath != null &&
+    final hasRollNegativeOnDisk =
+        rollNegativePath != null &&
         _recipeIo.fileByteLength(rollNegativePath) > 0;
     final scratchOutputPath = hasRollNegativeOnDisk
         ? _recipeIo.scratchFilePath(
@@ -700,8 +701,9 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
     final resolvedInputPath = hasCachedInputOnDisk
         ? cachedInputPath
         : (scratchOutputPath != null ? rollNegativePath : null);
-    final resolvedOutputJpegPath =
-        hasCachedInputOnDisk ? filePaths?.jpegPath : scratchOutputPath;
+    final resolvedOutputJpegPath = hasCachedInputOnDisk
+        ? filePaths?.jpegPath
+        : scratchOutputPath;
 
     if (resolvedInputPath != null && resolvedOutputJpegPath != null) {
       final finishing = _buildRedevelopFinishing(current, effectiveRecipe);
@@ -711,30 +713,33 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
               utcOffsetMinutes: current.utcOffsetMinutes,
             )
           : null;
-      final developed = _developCaptureFileDelivered(
-        inputPath: resolvedInputPath,
-        outputPhotoPath: resolvedOutputJpegPath,
-        recipe: effectiveRecipe,
-        stockId: stockId,
-        finishing: finishing,
-        format: current.photoFormat,
-        quality: _currentState.photoCompressionQuality,
-        captureTimestamp: captureTimestamp,
-      ).then((developedFile) async {
-        final jpegBytes = await _recipeIo
-                .tryReadBinaryFileAsync(developedFile.outputJpegPath) ??
-            developedFile.previewJpegBytes;
-        return DevelopedPhotoResult(
-          width: developedFile.manifest.width,
-          height: developedFile.manifest.height,
-          jpegBytes: jpegBytes,
-          previewBmpBytes: developedFile.previewJpegBytes,
-          ungradedBmpBytes: developedFile.ungradedPreviewJpegBytes,
-          scopes: developedFile.manifest.scopes,
-          executionBackend: developedFile.manifest.executionBackend,
-          processingTimeMs: developedFile.manifest.processingTimeMs,
-        );
-      });
+      final developed =
+          _developCaptureFileDelivered(
+            inputPath: resolvedInputPath,
+            outputPhotoPath: resolvedOutputJpegPath,
+            recipe: effectiveRecipe,
+            stockId: stockId,
+            finishing: finishing,
+            format: current.photoFormat,
+            quality: _currentState.photoCompressionQuality,
+            captureTimestamp: captureTimestamp,
+          ).then((developedFile) async {
+            final jpegBytes =
+                await _recipeIo.tryReadBinaryFileAsync(
+                  developedFile.outputJpegPath,
+                ) ??
+                developedFile.previewJpegBytes;
+            return DevelopedPhotoResult(
+              width: developedFile.manifest.width,
+              height: developedFile.manifest.height,
+              jpegBytes: jpegBytes,
+              previewBmpBytes: developedFile.previewJpegBytes,
+              ungradedBmpBytes: developedFile.ungradedPreviewJpegBytes,
+              scopes: developedFile.manifest.scopes,
+              executionBackend: developedFile.manifest.executionBackend,
+              processingTimeMs: developedFile.manifest.processingTimeMs,
+            );
+          });
       if (scratchOutputPath == null) {
         return developed;
       }
@@ -798,7 +803,9 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
           format: targetFormat,
         );
       }
-      return _rollStore.readUngradedPreview(current.id).then(
+      return _rollStore
+          .readUngradedPreview(current.id)
+          .then(
             (ungradedBytes) => _captureWorker.developEncodedPhotoCropped(
               encodedBytes: ungradedBytes,
               recipe: effectiveRecipe,
@@ -833,15 +840,18 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
     String frameId, {
     bool useActiveRecipe = false,
   }) {
-    final target =
-        _currentState.capturedRoll.where((r) => r.id == frameId).firstOrNull;
+    final target = _currentState.capturedRoll
+        .where((r) => r.id == frameId)
+        .firstOrNull;
     if (target == null) return SynchronousFuture<void>(null);
-    final flushedEditDoc =
-        useActiveRecipe ? _flushedActiveEditDocument() : null;
+    final flushedEditDoc = useActiveRecipe
+        ? _flushedActiveEditDocument()
+        : null;
     return _redevelopCapture(
       captureId: target.id,
-      recipe:
-          useActiveRecipe ? _currentState.activeRecipe : target.recipeSnapshot,
+      recipe: useActiveRecipe
+          ? _currentState.activeRecipe
+          : target.recipeSnapshot,
       stock: useActiveRecipe
           ? _currentState.activeStockPreset
           : target.stockPreset,
@@ -905,34 +915,36 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
             : linearRecipe;
         var pipelineCompletedSync = false;
         Future<void>? trackedPipelineFuture;
-        final fullPipelineFuture = _resolveRedevelopFuture(
-          recordForDevelop,
-          effectiveRecipe,
-          hasNegative,
-          stock.id,
-          ungradedBaselineCropFactor: ungradedBaselineCropFactor,
-        )
-            .then<void>(
-              (redeveloped) => _commitRedevelopedCapture(
-                session: session,
-                captureId: captureId,
-                recipe: linearRecipe,
-                stock: stock,
-                hasNegative: hasNegative,
-                redeveloped: redeveloped,
-                pushPullStop: pushPullStop,
-                cropFactor: cropFactor,
-                lensFocalMm: lensFocalMm,
-                updateCustomLut: updateCustomLut,
-                savedCubeLutId: savedCubeLutId,
-                customLutMixStrength: customLutMixStrength,
-                editDocumentOverride: editDocumentOverride,
-                clearEditDocument: clearEditDocument,
-                trackedFutureOf: () => trackedPipelineFuture,
-              ),
-              onError: (Object err, StackTrace _) => reportRedevelopError(err),
-            )
-            .whenComplete(() => pipelineCompletedSync = true);
+        final fullPipelineFuture =
+            _resolveRedevelopFuture(
+                  recordForDevelop,
+                  effectiveRecipe,
+                  hasNegative,
+                  stock.id,
+                  ungradedBaselineCropFactor: ungradedBaselineCropFactor,
+                )
+                .then<void>(
+                  (redeveloped) => _commitRedevelopedCapture(
+                    session: session,
+                    captureId: captureId,
+                    recipe: linearRecipe,
+                    stock: stock,
+                    hasNegative: hasNegative,
+                    redeveloped: redeveloped,
+                    pushPullStop: pushPullStop,
+                    cropFactor: cropFactor,
+                    lensFocalMm: lensFocalMm,
+                    updateCustomLut: updateCustomLut,
+                    savedCubeLutId: savedCubeLutId,
+                    customLutMixStrength: customLutMixStrength,
+                    editDocumentOverride: editDocumentOverride,
+                    clearEditDocument: clearEditDocument,
+                    trackedFutureOf: () => trackedPipelineFuture,
+                  ),
+                  onError: (Object err, StackTrace _) =>
+                      reportRedevelopError(err),
+                )
+                .whenComplete(() => pipelineCompletedSync = true);
         if (!pipelineCompletedSync) {
           trackedPipelineFuture = fullPipelineFuture;
           _trackInFlightCaptureFlush(captureId, fullPipelineFuture);
@@ -964,8 +976,9 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
   }) {
     final activeState = _stateForSessionOrNull(session);
     if (activeState == null) return SynchronousFuture<void>(null);
-    final idx =
-        activeState.capturedRoll.indexWhere((record) => record.id == captureId);
+    final idx = activeState.capturedRoll.indexWhere(
+      (record) => record.id == captureId,
+    );
     if (idx < 0) return SynchronousFuture<void>(null);
     final latest = activeState.capturedRoll[idx];
     final updatedRecord = latest.copyWith(
@@ -991,7 +1004,8 @@ extension FilmicStudioControllerCaptureX on FilmicStudioController {
     );
     final updatedRoll = List<CapturedFrameRecord>.of(activeState.capturedRoll)
       ..[idx] = updatedRecord;
-    final keepInProgressStatus = _isCapturingStill ||
+    final keepInProgressStatus =
+        _isCapturingStill ||
         activeState.inFlightCaptureFrameId != null ||
         activeState.captureStatus is CaptureStatusInProgress;
     _clearFramedPreviewCache();

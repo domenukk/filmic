@@ -75,9 +75,9 @@ extension FilmicStudioControllerStorageMaintenanceX on FilmicStudioController {
     final protectedPaths = _collectProtectedInFlightPaths(current);
     final clearedBytes =
         await StorageMaintenanceService.clearTemporaryAndExportCaches(
-      locations: locations,
-      protectedPaths: protectedPaths,
-    );
+          locations: locations,
+          protectedPaths: protectedPaths,
+        );
     if (!identical(_session, session)) {
       return clearedBytes;
     }
@@ -96,8 +96,8 @@ extension FilmicStudioControllerStorageMaintenanceX on FilmicStudioController {
       final topUndoLabel = _quickUndoHistory.topLabel;
       final summary = reclaimedBytes > 0
           ? '${StorageConstants.clearedTempCachePrefix}'
-              '${FmcByteFormat.formatBytes(reclaimedBytes)}'
-              '${StorageConstants.clearedTempCacheSuffix}'
+                '${FmcByteFormat.formatBytes(reclaimedBytes)}'
+                '${StorageConstants.clearedTempCacheSuffix}'
           : StorageConstants.clearedTempCacheZeroMessage;
       _runWithImplicitRedevelopSuppressed(() {
         _setState(

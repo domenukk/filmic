@@ -151,109 +151,120 @@ Uint8List _buildVividGradientRgb(int width, int height) {
 }
 
 FrameScopes _stripDensityBins(FrameScopes src) => FrameScopes(
-      lumaHistogram: src.lumaHistogram,
-      redHistogram: src.redHistogram,
-      greenHistogram: src.greenHistogram,
-      blueHistogram: src.blueHistogram,
-      waveformColumns: src.waveformColumns,
-      shadowClippingRatio: src.shadowClippingRatio,
-      highlightClippingRatio: src.highlightClippingRatio,
-      meanLumaIre: src.meanLumaIre,
-      dynamicRangeStops: src.dynamicRangeStops,
-      focusSharpnessScore: src.focusSharpnessScore,
-      estimatedTemperatureK: src.estimatedTemperatureK,
-      estimatedTint: src.estimatedTint,
-      vectorscopeBins: Float32List(0),
-      rgbParadeBins: Float32List(0),
-    );
+  lumaHistogram: src.lumaHistogram,
+  redHistogram: src.redHistogram,
+  greenHistogram: src.greenHistogram,
+  blueHistogram: src.blueHistogram,
+  waveformColumns: src.waveformColumns,
+  shadowClippingRatio: src.shadowClippingRatio,
+  highlightClippingRatio: src.highlightClippingRatio,
+  meanLumaIre: src.meanLumaIre,
+  dynamicRangeStops: src.dynamicRangeStops,
+  focusSharpnessScore: src.focusSharpnessScore,
+  estimatedTemperatureK: src.estimatedTemperatureK,
+  estimatedTint: src.estimatedTint,
+  vectorscopeBins: Float32List(0),
+  rgbParadeBins: Float32List(0),
+);
 
 void _registerLive2dScopesBindingTests() {
-  group('S57.2b Deliverable 1 — Live Rust 2D Vectorscope & RGB Parade Binding',
-      () {
-    testWidgets(
-      '1. ScopesHudPanel binds live Rust FrameScopes.vectorscopeBins (4,096) & rgbParadeBins (12,288) without copying, keeps alpha <= 0.32, and falls back cleanly when empty',
-      (tester) async {
-        const bridge = FilmicBridgeService();
-        final frame = bridge.renderSimulatedViewfinderFrame(
-          scene: SyntheticScenePreset.colorCheckerStudio,
-          recipe: bridge.defaultRecipe(),
-          stockId: FilmStockId.chrome64,
-          iso: 100,
-          shutterSpeedS: 1.0 / 125.0,
-          focusDistanceM: 1.2,
-          timeSec: 0.0,
-          useBayerRawPipeline: true,
-        );
-        final scopes = frame.scopes;
-        expect(scopes.vectorscopeBins.length, equals(_expectedVectorscopeBins));
-        expect(scopes.rgbParadeBins.length, equals(_expectedRgbParadeBins));
-        expect(scopes.vectorscopeBins.any((v) => v > 0.0), isTrue);
-        expect(scopes.rgbParadeBins.any((v) => v > 0.0), isTrue);
+  group(
+    'S57.2b Deliverable 1 — Live Rust 2D Vectorscope & RGB Parade Binding',
+    () {
+      testWidgets(
+        '1. ScopesHudPanel binds live Rust FrameScopes.vectorscopeBins (4,096) & rgbParadeBins (12,288) without copying, keeps alpha <= 0.32, and falls back cleanly when empty',
+        (tester) async {
+          const bridge = FilmicBridgeService();
+          final frame = bridge.renderSimulatedViewfinderFrame(
+            scene: SyntheticScenePreset.colorCheckerStudio,
+            recipe: bridge.defaultRecipe(),
+            stockId: FilmStockId.chrome64,
+            iso: 100,
+            shutterSpeedS: 1.0 / 125.0,
+            focusDistanceM: 1.2,
+            timeSec: 0.0,
+            useBayerRawPipeline: true,
+          );
+          final scopes = frame.scopes;
+          expect(
+            scopes.vectorscopeBins.length,
+            equals(_expectedVectorscopeBins),
+          );
+          expect(scopes.rgbParadeBins.length, equals(_expectedRgbParadeBins));
+          expect(scopes.vectorscopeBins.any((v) => v > 0.0), isTrue);
+          expect(scopes.rgbParadeBins.any((v) => v > 0.0), isTrue);
 
-        for (final viewport in _scopeViewports) {
-          tester.view.physicalSize = viewport;
-          tester.view.devicePixelRatio = _unitPixelRatio;
-          var activeMode = ScopeDisplayMode.rgbParade;
+          for (final viewport in _scopeViewports) {
+            tester.view.physicalSize = viewport;
+            tester.view.devicePixelRatio = _unitPixelRatio;
+            var activeMode = ScopeDisplayMode.rgbParade;
 
-          await tester.pumpWidget(
-            MaterialApp(
-              home: Scaffold(
-                body: StatefulBuilder(
-                  builder: (context, setState) => ScopesHudPanel(
-                    scopes: scopes,
-                    displayMode: activeMode,
-                    onSelectDisplayMode: (m) => setState(() => activeMode = m),
-                    onCalibrateOneShotAwb: () {},
-                    compact: true,
+            await tester.pumpWidget(
+              MaterialApp(
+                home: Scaffold(
+                  body: StatefulBuilder(
+                    builder: (context, setState) => ScopesHudPanel(
+                      scopes: scopes,
+                      displayMode: activeMode,
+                      onSelectDisplayMode: (m) =>
+                          setState(() => activeMode = m),
+                      onCalibrateOneShotAwb: () {},
+                      compact: true,
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-          await tester.pump();
-          expect(tester.takeException(), isNull);
+            );
+            await tester.pump();
+            expect(tester.takeException(), isNull);
 
-          final paradePaint = tester.widget<CustomPaint>(
-            find.byWidgetPredicate(
-              (w) => w is CustomPaint && w.painter is RgbParadePainter,
-            ),
-          );
-          final paradePainter = paradePaint.painter! as RgbParadePainter;
-          expect(identical(paradePainter.densityBins, scopes.rgbParadeBins),
-              isTrue);
-          expect(
+            final paradePaint = tester.widget<CustomPaint>(
+              find.byWidgetPredicate(
+                (w) => w is CustomPaint && w.painter is RgbParadePainter,
+              ),
+            );
+            final paradePainter = paradePaint.painter! as RgbParadePainter;
+            expect(
+              identical(paradePainter.densityBins, scopes.rgbParadeBins),
+              isTrue,
+            );
+            expect(
               RgbParadePainter(
                 columns: scopes.waveformColumns,
                 densityBins: scopes.rgbParadeBins,
               ).densityBins!.length,
-              equals(_expectedRgbParadeBins));
-          _assertScopesHudTranslucency(tester, find.byType(ScopesHudPanel));
+              equals(_expectedRgbParadeBins),
+            );
+            _assertScopesHudTranslucency(tester, find.byType(ScopesHudPanel));
 
-          await tester.tap(
-            find.byKey(
-              Key('scope_mode_pill_${ScopeDisplayMode.vectorscope.name}'),
-            ),
-          );
-          await tester.pump();
-          expect(tester.takeException(), isNull);
+            await tester.tap(
+              find.byKey(
+                Key('scope_mode_pill_${ScopeDisplayMode.vectorscope.name}'),
+              ),
+            );
+            await tester.pump();
+            expect(tester.takeException(), isNull);
 
-          final vectorPaint = tester.widget<CustomPaint>(
-            find.byWidgetPredicate(
-              (w) => w is CustomPaint && w.painter is VectorscopePainter,
-            ),
-          );
-          final vectorPainter = vectorPaint.painter! as VectorscopePainter;
-          expect(identical(vectorPainter.densityBins, scopes.vectorscopeBins),
-              isTrue);
-          _assertScopesHudTranslucency(tester, find.byType(ScopesHudPanel));
-        }
+            final vectorPaint = tester.widget<CustomPaint>(
+              find.byWidgetPredicate(
+                (w) => w is CustomPaint && w.painter is VectorscopePainter,
+              ),
+            );
+            final vectorPainter = vectorPaint.painter! as VectorscopePainter;
+            expect(
+              identical(vectorPainter.densityBins, scopes.vectorscopeBins),
+              isTrue,
+            );
+            _assertScopesHudTranslucency(tester, find.byType(ScopesHudPanel));
+          }
 
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-        await _verifyRasterAndFallback(tester, scopes);
-      },
-    );
-  });
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+          await _verifyRasterAndFallback(tester, scopes);
+        },
+      );
+    },
+  );
 }
 
 Future<void> _verifyRasterAndFallback(
@@ -290,7 +301,8 @@ Future<void> _verifyRasterAndFallback(
   final fallbackParadeRgba = await _rasterizeScopePanel(
     tester,
     CustomPaint(
-        painter: RgbParadePainter(columns: emptyScopes.waveformColumns)),
+      painter: RgbParadePainter(columns: emptyScopes.waveformColumns),
+    ),
   );
   expect(_countLitPixels(liveParadeRgba), greaterThan(_minLitPixels));
   expect(liveParadeRgba, isNot(equals(fallbackParadeRgba)));
@@ -358,8 +370,11 @@ void _registerHsl8BandHueTests() {
           final targetShift = _bandTargetHueShifts[i];
           final dotKey = Key('hsl_band_active_dot_${band.name}');
           expect(find.byKey(dotKey), findsNothing);
-          await tester.tap(find.byKey(
-              Key('${StringConstants.hslBandSwatchKeyPrefix}${band.name}')));
+          await tester.tap(
+            find.byKey(
+              Key('${StringConstants.hslBandSwatchKeyPrefix}${band.name}'),
+            ),
+          );
           await tester.pump();
 
           const hueLabel = HslColorMixerPanel.bandHueLabel;
@@ -369,7 +384,9 @@ void _registerHsl8BandHueTests() {
           expect(hueDial.min, equals(AppConstants.minHslBandHueDeg));
           expect(hueDial.max, equals(AppConstants.maxHslBandHueDeg));
           expect(
-              hueDial.defaultValue, equals(LayoutConstants.hslNeutralHueDeg));
+            hueDial.defaultValue,
+            equals(LayoutConstants.hslNeutralHueDeg),
+          );
 
           hueDial.onChanged(targetShift);
           await tester.pump();
@@ -391,52 +408,60 @@ void _registerHsl8BandHueTests() {
 
 void _registerFilmLabControllerAndFfiIntegrationTests() {
   group(
-      'S57.2b Deliverable 3 & 4 — Chemistry, Format, Keystone & RAW Detail End-to-End',
-      () {
-    testWidgets(
-      '3. Film Lab Tone, Grain & Sensor panels update FilmicStudioController state and grade through Rust renderLiveViewfinderFrame & developRgbImage',
-      (tester) async {
-        tester.view.physicalSize = _phoneViewport;
-        tester.view.devicePixelRatio = _unitPixelRatio;
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-        });
+    'S57.2b Deliverable 3 & 4 — Chemistry, Format, Keystone & RAW Detail End-to-End',
+    () {
+      testWidgets(
+        '3. Film Lab Tone, Grain & Sensor panels update FilmicStudioController state and grade through Rust renderLiveViewfinderFrame & developRgbImage',
+        (tester) async {
+          tester.view.physicalSize = _phoneViewport;
+          tester.view.devicePixelRatio = _unitPixelRatio;
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+          });
 
-        late final ProviderContainer container;
-        await tester.runAsync(() async {
-          container = createTestContainer();
-          await selectCalibrationBench(container);
-        });
-        addTearDown(container.dispose);
+          late final ProviderContainer container;
+          await tester.runAsync(() async {
+            container = createTestContainer();
+            await selectCalibrationBench(container);
+          });
+          addTearDown(container.dispose);
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
-        controller.selectWorkspace(WorkspaceTab.filmLab);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
+          controller.selectWorkspace(WorkspaceTab.filmLab);
 
-        await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: container,
-            child: const MaterialApp(home: Scaffold(body: FilmLabWorkspace())),
-          ),
-        );
-        await tester.pump(_settlePump);
+          await tester.pumpWidget(
+            UncontrolledProviderScope(
+              container: container,
+              child: const MaterialApp(
+                home: Scaffold(body: FilmLabWorkspace()),
+              ),
+            ),
+          );
+          await tester.pump(_settlePump);
 
-        await _verifyToneChemistryControls(tester, container, controller);
-        await _verifyGrainFormatAndKeystoneControls(
-          tester,
-          container,
-          controller,
-        );
-        await _verifyRawCaptureDetailAndRustFfi(tester, container, controller);
-      },
-    );
+          await _verifyToneChemistryControls(tester, container, controller);
+          await _verifyGrainFormatAndKeystoneControls(
+            tester,
+            container,
+            controller,
+          );
+          await _verifyRawCaptureDetailAndRustFfi(
+            tester,
+            container,
+            controller,
+          );
+        },
+      );
 
-    test(
-      '4. FilmFormatGaugeOption.fromCode exhaustive mapping & FilmRecipe 15-field copyWith / JSON / DeepLink / FilmSim round-trip',
-      _verifyEnumAndRecipeRoundTrip,
-    );
-  });
+      test(
+        '4. FilmFormatGaugeOption.fromCode exhaustive mapping & FilmRecipe 15-field copyWith / JSON / DeepLink / FilmSim round-trip',
+        _verifyEnumAndRecipeRoundTrip,
+      );
+    },
+  );
 }
 
 Future<void> _verifyToneChemistryControls(
@@ -450,10 +475,7 @@ Future<void> _verifyToneChemistryControls(
 
   controller.selectFilmLabSection(FilmLabSection.splitToning);
   await tester.pump(_settlePump);
-  expect(
-    find.text('Negative Scan'),
-    findsOneWidget,
-  );
+  expect(find.text('Negative Scan'), findsOneWidget);
 
   final negOn = find.byKey(const Key('negative_scan_on_chip'));
   await tester.ensureVisible(negOn);
@@ -540,8 +562,9 @@ Future<void> _verifyGrainFormatAndKeystoneControls(
   await tester.tap(resetBtn);
   await tester.pump(_settlePump);
 
-  final resetRecipe =
-      container.read(filmicStudioControllerProvider).activeRecipe;
+  final resetRecipe = container
+      .read(filmicStudioControllerProvider)
+      .activeRecipe;
   expect(resetRecipe.horizonRollDeg, closeTo(0.0, _floatEps));
   expect(resetRecipe.keystonePitch, closeTo(0.0, _floatEps));
   expect(resetRecipe.keystoneYaw, closeTo(0.0, _floatEps));
@@ -564,15 +587,17 @@ Future<void> _verifyRawCaptureDetailAndRustFfi(
   _dialByKey(tester, detailKey).onChanged(0.72);
   await tester.pump(_settlePump);
 
-  final s57Recipe =
-      container.read(filmicStudioControllerProvider).activeRecipe.copyWith(
-            hslHueRed: 14.0,
-            hslHueGreen: -18.0,
-            filmFormatGauge: FilmFormatGaugeOption.super8.toRust(),
-            horizonRollDeg: 3.5,
-            keystonePitch: -0.14,
-            keystoneYaw: 0.10,
-          );
+  final s57Recipe = container
+      .read(filmicStudioControllerProvider)
+      .activeRecipe
+      .copyWith(
+        hslHueRed: 14.0,
+        hslHueGreen: -18.0,
+        filmFormatGauge: FilmFormatGaugeOption.super8.toRust(),
+        horizonRollDeg: 3.5,
+        keystonePitch: -0.14,
+        keystoneYaw: 0.10,
+      );
   controller.updateRecipe(s57Recipe);
   await tester.pump(_settlePump);
 
@@ -591,7 +616,9 @@ Future<void> _verifyRawCaptureDetailAndRustFfi(
   );
   expect(liveOut.gradedBmpBytes, isNotEmpty);
   expect(
-      liveOut.scopes.vectorscopeBins.length, equals(_expectedVectorscopeBins));
+    liveOut.scopes.vectorscopeBins.length,
+    equals(_expectedVectorscopeBins),
+  );
   expect(liveOut.scopes.rgbParadeBins.length, equals(_expectedRgbParadeBins));
 
   final rgbInput = _buildVividGradientRgb(_synthRgbWidth, _synthRgbHeight);
@@ -653,8 +680,9 @@ void _verifyEnumAndRecipeRoundTrip() {
   );
 
   final jsonRoundTrip = bridge.fromJson(bridge.toJson(customized));
-  final linkRoundTrip =
-      bridge.decodeDeepLink(bridge.encodeDeepLink(customized));
+  final linkRoundTrip = bridge.decodeDeepLink(
+    bridge.encodeDeepLink(customized),
+  );
   for (final rt in <FilmRecipe>[customized, jsonRoundTrip, linkRoundTrip]) {
     expect(rt.hslHueRed, closeTo(-28.0, _hueEps));
     expect(rt.hslHueOrange, closeTo(-19.0, _hueEps));
@@ -678,10 +706,7 @@ void _verifyEnumAndRecipeRoundTrip() {
 
   final sim = customized.extractFilmSim(defaultNeutral: base);
   expect(sim.hslHueRed, closeTo(-28.0, _floatEps));
-  expect(
-    sim.filmFormatGauge,
-    equals(FilmFormatGaugeOption.medium6x7.toRust()),
-  );
+  expect(sim.filmFormatGauge, equals(FilmFormatGaugeOption.medium6x7.toRust()));
   expect(sim.dirCouplerStrength, closeTo(0.54, _floatEps));
   // Layer 1 (NegativeDevelopState) excludes negativeScanInversion from extracted Film Sims.
   expect(sim.negativeScanInversion, isFalse);

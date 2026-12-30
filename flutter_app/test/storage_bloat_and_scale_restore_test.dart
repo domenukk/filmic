@@ -96,7 +96,9 @@ void _expectWebpMagic(Uint8List bytes) {
   expect(bytes.length, greaterThan(_webpHeaderMinLen));
   expect(bytes.sublist(0, 4), equals(_riffMagic));
   expect(
-      bytes.sublist(_webpMagicOffset, _webpHeaderMinLen), equals(_webpMagic));
+    bytes.sublist(_webpMagicOffset, _webpHeaderMinLen),
+    equals(_webpMagic),
+  );
 }
 
 void main() {
@@ -105,8 +107,7 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group('S42.1 Storage Bloat, Delivery Formats, Timestamps & Scale Restore',
-      () {
+  group('S42.1 Storage Bloat, Delivery Formats, Timestamps & Scale Restore', () {
     test(
       '(a) single-copy roll storage moves staged captures, deletes burst & cancelled multi-exposure temp DNGs, compresses lossless Deflate DNGs, supports WebP, and computes RollStorageBreakdown',
       () async {
@@ -122,8 +123,9 @@ void main() {
         final locations = harness.locations;
         final captureCacheDir = harness.stagingCam.captureCacheDir;
         final container = harness.container;
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await controller.connectLiveCamera();
         await controller.waitForPendingCaptureFlushes();
 
@@ -144,10 +146,13 @@ void main() {
         expect(captureCacheDir.listSync(), isEmpty);
         expect(Directory(locations.exportsDir).listSync(), isEmpty);
 
-        final frame1Dir =
-            Directory(joinStoragePath(locations.rollDir, 'FRM-0001'));
-        final frame1Names =
-            frame1Dir.listSync().map((e) => e.uri.pathSegments.last).toSet();
+        final frame1Dir = Directory(
+          joinStoragePath(locations.rollDir, 'FRM-0001'),
+        );
+        final frame1Names = frame1Dir
+            .listSync()
+            .map((e) => e.uri.pathSegments.last)
+            .toSet();
         expect(
           frame1Names,
           equals(<String>{
@@ -160,7 +165,9 @@ void main() {
         );
         final archivedDng = File(
           joinStoragePath(
-              frame1Dir.path, StorageConstants.rollNegativeFileName),
+            frame1Dir.path,
+            StorageConstants.rollNegativeFileName,
+          ),
         ).readAsBytesSync();
         expect(
           _readLittleEndianTiffCompression(archivedDng),
@@ -178,8 +185,9 @@ void main() {
         expect(previewJpg[1], equals(_jpegSoiSecond));
 
         // On-demand ungraded preview still decodes cleanly from negative.dng without persistent ungraded.bmp!
-        final onDemandUngraded =
-            await controller.loadUngradedPreview('FRM-0001');
+        final onDemandUngraded = await controller.loadUngradedPreview(
+          'FRM-0001',
+        );
         expect(onDemandUngraded, isNotEmpty);
 
         // 2. 4x burst capture: all 4 temporary source DNGs in cache/captures are deleted after merge!
@@ -241,8 +249,10 @@ void main() {
           isTrue,
         );
         await controller.waitForPendingCaptureFlushes();
-        final importedWebpId =
-            container.read(filmicStudioControllerProvider).selectedCapture!.id;
+        final importedWebpId = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!
+            .id;
         final importedWebpFile = File(
           joinStoragePath(
             locations.rollDir,
@@ -256,15 +266,16 @@ void main() {
         _expectWebpMagic(importedWebpFile.readAsBytesSync());
 
         // 5. Storage breakdown & clearTemporaryAndExportCaches:
-        final staleTemp =
-            File(joinStoragePath(captureCacheDir.path, 'stale.dng'))
-              ..writeAsBytesSync(Uint8List(4096));
-        final staleExport =
-            File(joinStoragePath(locations.exportsDir, 'FMC_STALE.jpg'))
-              ..writeAsBytesSync(Uint8List(2048));
+        final staleTemp = File(
+          joinStoragePath(captureCacheDir.path, 'stale.dng'),
+        )..writeAsBytesSync(Uint8List(4096));
+        final staleExport = File(
+          joinStoragePath(locations.exportsDir, 'FMC_STALE.jpg'),
+        )..writeAsBytesSync(Uint8List(2048));
         await controller.refreshStorageBreakdown();
-        final beforeClear =
-            container.read(filmicStudioControllerProvider).storageBreakdown;
+        final beforeClear = container
+            .read(filmicStudioControllerProvider)
+            .storageBreakdown;
         expect(beforeClear.rawNegativesBytes, greaterThan(0));
         expect(beforeClear.developedPhotosBytes, greaterThan(0));
         expect(beforeClear.tempAndCacheBytes, greaterThanOrEqualTo(6144));
@@ -311,8 +322,9 @@ void main() {
         await writer.persistCameraSession(
           PersistedCameraSession(
             activeStockId: FilmStockId.tungsten800T,
-            activeRecipe:
-                bridge.presetForStock(FilmStockId.tungsten800T).recipe,
+            activeRecipe: bridge
+                .presetForStock(FilmStockId.tungsten800T)
+                .recipe,
           ),
         );
 
@@ -344,7 +356,8 @@ void main() {
         final sw = Stopwatch()..start();
         final restored = await reader.load(
           onSettingsRestored: (settings, session, _) {
-            settingsRestoredBeforeIndexRead = !spyBlobs.sawRollIndexRead &&
+            settingsRestoredBeforeIndexRead =
+                !spyBlobs.sawRollIndexRead &&
                 settings?.photoFileFormat == PhotoFileFormat.webp &&
                 session?.activeStockId == FilmStockId.tungsten800T;
           },
@@ -354,7 +367,9 @@ void main() {
         expect(settingsRestoredBeforeIndexRead, isTrue);
         expect(restored.frames, hasLength(_scaleFrameCount));
         expect(
-            restored.frames.first.utcOffsetMinutes, equals(_cestOffsetMinutes));
+          restored.frames.first.utcOffsetMinutes,
+          equals(_cestOffsetMinutes),
+        );
         expect(restored.damaged, isEmpty);
         expect(
           spyBlobs.readKeys.where(
@@ -378,8 +393,9 @@ void main() {
 
         // Verify lazy hydration via ensureCapturePreviewLoaded + bounded LRU eviction.
         final container = createTestContainer(locations: locations);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await controller.waitForPendingCaptureFlushes();
         for (var i = 1; i <= CaptureRollStore.maxResidentPreviews + 6; i++) {
           await controller.ensureCapturePreviewLoaded(formatRollFrameId(i));
@@ -401,8 +417,14 @@ void main() {
       () async {
         // Check both positive (+02:00 CEST) and negative (-07:00 PDT) civil offsets.
         final cestTs = CaptureTimestamp(
-          unixEpochMs:
-              DateTime.utc(2026, 7, 15, 22, 30, 45).millisecondsSinceEpoch,
+          unixEpochMs: DateTime.utc(
+            2026,
+            7,
+            15,
+            22,
+            30,
+            45,
+          ).millisecondsSinceEpoch,
           utcOffsetMinutes: _cestOffsetMinutes,
         );
         expect(
@@ -410,8 +432,14 @@ void main() {
           equals('FMC_20260716_003045'),
         );
         final pdtTs = CaptureTimestamp(
-          unixEpochMs:
-              DateTime.utc(2026, 7, 15, 4, 15, 9).millisecondsSinceEpoch,
+          unixEpochMs: DateTime.utc(
+            2026,
+            7,
+            15,
+            4,
+            15,
+            9,
+          ).millisecondsSinceEpoch,
           utcOffsetMinutes: _pdtOffsetMinutes,
         );
         expect(
@@ -430,19 +458,22 @@ void main() {
         final shutterOffsetMin = fakeClock.timeZoneOffset.inMinutes;
         stagingCam.onAfterHardwareCapture = () {
           // Simulate 3s heavy RAW development crossing into the next minute!
-          fakeClock =
-              fakeClock.add(const Duration(seconds: _developDelaySeconds));
+          fakeClock = fakeClock.add(
+            const Duration(seconds: _developDelaySeconds),
+          );
         };
 
-        final controller = container
-            .read(filmicStudioControllerProvider.notifier)
-          ..debugClockNow = () => fakeClock;
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        )..debugClockNow = () => fakeClock;
         await controller.connectLiveCamera();
         await controller.triggerShutterCapture();
         await controller.waitForPendingCaptureFlushes();
 
-        final record =
-            container.read(filmicStudioControllerProvider).capturedRoll.single;
+        final record = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll
+            .single;
         expect(record.effectiveExportBasename, equals('FMC_20260820_194258'));
         expect(
           spyLibrary.captureCalls.single.capturedAtEpochMs,

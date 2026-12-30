@@ -27,9 +27,9 @@ void main() {
   tearDown(() async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel(HardwareCameraChannelName.methods),
-      null,
-    );
+          const MethodChannel(HardwareCameraChannelName.methods),
+          null,
+        );
     if (tempDir.existsSync()) {
       for (var attempt = 0; attempt < 5; attempt++) {
         try {
@@ -98,8 +98,9 @@ void main() {
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       const channel = MethodChannel(HardwareCameraChannelName.methods);
-      const orientationChannel =
-          MethodChannel(HardwareCameraChannelName.orientation);
+      const orientationChannel = MethodChannel(
+        HardwareCameraChannelName.orientation,
+      );
       installDefaultMockCameraChannel();
       messenger.setMockMethodCallHandler(orientationChannel, (call) async {
         return null;
@@ -118,88 +119,87 @@ void main() {
       final container = createTestContainer(
         installCameraMock: false,
         extraOverrides: <Override>[
-          crossPlatformCameraServiceProvider
-              .overrideWithValue(androidCameraService),
+          crossPlatformCameraServiceProvider.overrideWithValue(
+            androidCameraService,
+          ),
         ],
       );
 
       Map<Object?, Object?>? capturedDevelopArgs;
-      messenger.setMockMethodCallHandler(
-        channel,
-        (call) async {
-          switch (call.method) {
-            case 'probeCapabilities':
-              return <String, Object?>{
-                'hasCameraHardware': true,
-                'supportsRawSensor': true,
-                'deviceMake': 'Google',
-                'deviceModel': 'Pixel 9 Pro',
-                'cfaPattern': 'RGGB',
-                'sensorWidth': 4032,
-                'sensorHeight': 3024,
-                'lensFacing': 'back',
-                'sensorOrientationDegrees': 90,
-                'rawResolutionMode': 'standard',
-                'supportedLogSource': 'hlg10',
-                'supports10BitHdrEncode': true,
-              };
-            case 'startLiveStream':
-              return <String, Object?>{
-                'started': true,
-                'previewTextureId': null,
-                'previewRenderMode': 'engineFrameStream',
-              };
-            case 'startVideoRecording':
-              return true;
-            case 'stopVideoRecording':
-              return <String, Object?>{
-                'videoFilePath': rawClipFile.path,
-                'posterBmpBytes': ungradedPoster,
-                'width': 1920,
-                'height': 1080,
-                'fps': 24,
-                'durationMs': 1500,
-                'droppedFrames': 0,
-                'orientationDegrees': 0,
-                'is10BitLog': false,
-                'logSource': 'none',
-              };
-            case 'developVideoClip':
-              final args = Map<Object?, Object?>.from(call.arguments as Map);
-              capturedDevelopArgs = args;
-              final outPath = args[HardwareCameraArg.outputClipPath] as String;
-              File(outPath).writeAsBytesSync(<int>[1, 2, 3, 4, 5, 6]);
-              return <String, Object?>{
-                HardwareCameraKey.videoFilePath: outPath,
-                HardwareCameraKey.posterBmpBytes: gradedPoster,
-                HardwareCameraKey.developedFrames: 36,
-                HardwareCameraKey.developElapsedMs: 310,
-              };
-            case 'videoDevelopProgress':
-              return <String, Object?>{
-                HardwareCameraKey.developProgress: 0.75,
-              };
-            default:
-              return true;
-          }
-        },
-      );
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        switch (call.method) {
+          case 'probeCapabilities':
+            return <String, Object?>{
+              'hasCameraHardware': true,
+              'supportsRawSensor': true,
+              'deviceMake': 'Google',
+              'deviceModel': 'Pixel 9 Pro',
+              'cfaPattern': 'RGGB',
+              'sensorWidth': 4032,
+              'sensorHeight': 3024,
+              'lensFacing': 'back',
+              'sensorOrientationDegrees': 90,
+              'rawResolutionMode': 'standard',
+              'supportedLogSource': 'hlg10',
+              'supports10BitHdrEncode': true,
+            };
+          case 'startLiveStream':
+            return <String, Object?>{
+              'started': true,
+              'previewTextureId': null,
+              'previewRenderMode': 'engineFrameStream',
+            };
+          case 'startVideoRecording':
+            return true;
+          case 'stopVideoRecording':
+            return <String, Object?>{
+              'videoFilePath': rawClipFile.path,
+              'posterBmpBytes': ungradedPoster,
+              'width': 1920,
+              'height': 1080,
+              'fps': 24,
+              'durationMs': 1500,
+              'droppedFrames': 0,
+              'orientationDegrees': 0,
+              'is10BitLog': false,
+              'logSource': 'none',
+            };
+          case 'developVideoClip':
+            final args = Map<Object?, Object?>.from(call.arguments as Map);
+            capturedDevelopArgs = args;
+            final outPath = args[HardwareCameraArg.outputClipPath] as String;
+            File(outPath).writeAsBytesSync(<int>[1, 2, 3, 4, 5, 6]);
+            return <String, Object?>{
+              HardwareCameraKey.videoFilePath: outPath,
+              HardwareCameraKey.posterBmpBytes: gradedPoster,
+              HardwareCameraKey.developedFrames: 36,
+              HardwareCameraKey.developElapsedMs: 310,
+            };
+          case 'videoDevelopProgress':
+            return <String, Object?>{HardwareCameraKey.developProgress: 0.75};
+          default:
+            return true;
+        }
+      });
 
       final controller = container.read(
         filmicStudioControllerProvider.notifier,
       );
-      await controller
-          .selectFeedSourceMode(CameraFeedSourceMode.webOrDeviceCamera);
-      final activeStock =
-          container.read(filmicStudioControllerProvider).activeStockId;
+      await controller.selectFeedSourceMode(
+        CameraFeedSourceMode.webOrDeviceCamera,
+      );
+      final activeStock = container
+          .read(filmicStudioControllerProvider)
+          .activeStockId;
       controller.setCaptureMode(CaptureMode.video);
 
       await controller.startVideoCapture();
       await controller.stopVideoCapture();
 
       for (var i = 0; i < 40; i++) {
-        final clips =
-            container.read(filmicStudioControllerProvider).capturedVideoClips;
+        final clips = container
+            .read(filmicStudioControllerProvider)
+            .capturedVideoClips;
         if (clips.isNotEmpty &&
             clips.first.developedVideoPath != null &&
             !clips.first.isDeveloping) {
@@ -224,162 +224,156 @@ void main() {
     },
   );
 
-  test(
-    'microphone/arming wait does not advance REC timer before RecordingActive, '
-    'and native clip poster takes priority over viewfinder frame',
-    () async {
-      final rawClipFile = File('${tempDir.path}/armed_clip.mp4')
-        ..writeAsBytesSync(<int>[0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70]);
-      final nativeUprightPoster = encodeSolidPosterBmp(
-        width: 16,
-        height: 9,
-        r: 90,
-        g: 140,
-        b: 200,
-      );
-      final startGate = Completer<bool>();
-      var stopCalls = 0;
+  test('microphone/arming wait does not advance REC timer before RecordingActive, '
+      'and native clip poster takes priority over viewfinder frame', () async {
+    final rawClipFile = File('${tempDir.path}/armed_clip.mp4')
+      ..writeAsBytesSync(<int>[0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70]);
+    final nativeUprightPoster = encodeSolidPosterBmp(
+      width: 16,
+      height: 9,
+      r: 90,
+      g: 140,
+      b: 200,
+    );
+    final startGate = Completer<bool>();
+    var stopCalls = 0;
 
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      const channel = MethodChannel(HardwareCameraChannelName.methods);
-      const orientationChannel =
-          MethodChannel(HardwareCameraChannelName.orientation);
-      messenger.setMockMethodCallHandler(orientationChannel, (call) async {
-        return null;
-      });
-      addTearDown(() {
-        messenger.setMockMethodCallHandler(orientationChannel, null);
-      });
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const channel = MethodChannel(HardwareCameraChannelName.methods);
+    const orientationChannel = MethodChannel(
+      HardwareCameraChannelName.orientation,
+    );
+    messenger.setMockMethodCallHandler(orientationChannel, (call) async {
+      return null;
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(orientationChannel, null);
+    });
 
-      final previewRgb = Uint8List.fromList(List<int>.filled(8 * 6 * 3, 128));
-      final cameraService = CrossPlatformCameraService(
-        controllerOverride: PlatformWebCameraController(
-          platformOverride: HostCameraPlatform.ios,
-          captureCacheDirOverride: tempDir,
-        ),
-      );
-      addTearDown(cameraService.dispose);
-      final container = createTestContainer(
-        installCameraMock: false,
-        extraOverrides: <Override>[
-          crossPlatformCameraServiceProvider.overrideWithValue(cameraService),
-        ],
-      );
+    final previewRgb = Uint8List.fromList(List<int>.filled(8 * 6 * 3, 128));
+    final cameraService = CrossPlatformCameraService(
+      controllerOverride: PlatformWebCameraController(
+        platformOverride: HostCameraPlatform.ios,
+        captureCacheDirOverride: tempDir,
+      ),
+    );
+    addTearDown(cameraService.dispose);
+    final container = createTestContainer(
+      installCameraMock: false,
+      extraOverrides: <Override>[
+        crossPlatformCameraServiceProvider.overrideWithValue(cameraService),
+      ],
+    );
 
-      messenger.setMockMethodCallHandler(channel, (call) async {
-        switch (call.method) {
-          case 'probeCapabilities':
-            return <String, Object?>{
-              'hasCameraHardware': true,
-              'supportsRawSensor': true,
-              'deviceMake': 'Apple',
-              'deviceModel': 'iPhone 16 Pro',
-              'cfaPattern': 'RGGB',
-              'sensorWidth': 4032,
-              'sensorHeight': 3024,
-              'lensFacing': 'back',
-              'sensorOrientationDegrees': 90,
-              'rawResolutionMode': 'standard',
-            };
-          case 'startLiveStream':
-            return <String, Object?>{
-              'started': true,
-              'previewTextureId': null,
-              'previewRenderMode': 'engineFrameStream',
-            };
-          case 'pollPreviewFrame':
-            return <String, Object?>{
-              'available': true,
-              'width': 8,
-              'height': 6,
-              'rgbBytes': previewRgb,
-              'sensorOrientationDegrees': 90,
-              'lensFacing': 'back',
-            };
-          case 'startVideoRecording':
-            return startGate.future;
-          case 'stopVideoRecording':
-            stopCalls += 1;
-            return <String, Object?>{
-              'videoFilePath': rawClipFile.path,
-              'posterBmpBytes': nativeUprightPoster,
-              'width': 1920,
-              'height': 1080,
-              'fps': 30,
-              'durationMs': 1200,
-              'droppedFrames': 0,
-              'orientationDegrees': 0,
-              'is10BitLog': false,
-              'logSource': 'none',
-            };
-          default:
-            return false;
-        }
-      });
-
-      final controller = container.read(
-        filmicStudioControllerProvider.notifier,
-      );
-      await controller
-          .selectFeedSourceMode(CameraFeedSourceMode.webOrDeviceCamera);
-      // Let at least one live viewfinder frame arrive so `liveFrame` is populated.
-      for (var i = 0; i < 20; i++) {
-        if (container.read(filmicStudioControllerProvider).liveFrame != null) {
-          break;
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 25));
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'probeCapabilities':
+          return <String, Object?>{
+            'hasCameraHardware': true,
+            'supportsRawSensor': true,
+            'deviceMake': 'Apple',
+            'deviceModel': 'iPhone 16 Pro',
+            'cfaPattern': 'RGGB',
+            'sensorWidth': 4032,
+            'sensorHeight': 3024,
+            'lensFacing': 'back',
+            'sensorOrientationDegrees': 90,
+            'rawResolutionMode': 'standard',
+          };
+        case 'startLiveStream':
+          return <String, Object?>{
+            'started': true,
+            'previewTextureId': null,
+            'previewRenderMode': 'engineFrameStream',
+          };
+        case 'pollPreviewFrame':
+          return <String, Object?>{
+            'available': true,
+            'width': 8,
+            'height': 6,
+            'rgbBytes': previewRgb,
+            'sensorOrientationDegrees': 90,
+            'lensFacing': 'back',
+          };
+        case 'startVideoRecording':
+          return startGate.future;
+        case 'stopVideoRecording':
+          stopCalls += 1;
+          return <String, Object?>{
+            'videoFilePath': rawClipFile.path,
+            'posterBmpBytes': nativeUprightPoster,
+            'width': 1920,
+            'height': 1080,
+            'fps': 30,
+            'durationMs': 1200,
+            'droppedFrames': 0,
+            'orientationDegrees': 0,
+            'is10BitLog': false,
+            'logSource': 'none',
+          };
+        default:
+          return false;
       }
-      expect(
-          container.read(filmicStudioControllerProvider).liveFrame, isNotNull);
+    });
 
-      // Start recording and hold in RecordingArming for 1100 ms (simulating the
-      // iOS microphone permission prompt).
-      final startFuture = controller.startVideoCapture();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(
-        container.read(filmicStudioControllerProvider).recordingState,
-        isA<RecordingArming>(),
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 1100));
-      expect(
-        container.read(filmicStudioControllerProvider).recordingState,
-        isA<RecordingArming>(),
-      );
+    final controller = container.read(filmicStudioControllerProvider.notifier);
+    await controller.selectFeedSourceMode(
+      CameraFeedSourceMode.webOrDeviceCamera,
+    );
+    // Let at least one live viewfinder frame arrive so `liveFrame` is populated.
+    for (var i = 0; i < 20; i++) {
+      if (container.read(filmicStudioControllerProvider).liveFrame != null) {
+        break;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    }
+    expect(container.read(filmicStudioControllerProvider).liveFrame, isNotNull);
 
-      // Grant microphone permission -> native recorder starts now.
-      startGate.complete(true);
-      await startFuture;
-      final rightAfterGrant =
-          container.read(filmicStudioControllerProvider).recordingState;
-      expect(rightAfterGrant, isA<RecordingActive>());
-      expect(
-        (rightAfterGrant as RecordingActive).elapsed,
-        equals(Duration.zero),
-      );
+    // Start recording and hold in RecordingArming for 1100 ms (simulating the
+    // iOS microphone permission prompt).
+    final startFuture = controller.startVideoCapture();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(
+      container.read(filmicStudioControllerProvider).recordingState,
+      isA<RecordingArming>(),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    expect(
+      container.read(filmicStudioControllerProvider).recordingState,
+      isA<RecordingArming>(),
+    );
 
-      // Let live frames continue arriving briefly: elapsed must reflect only time
-      // since RecordingActive began (< 500 ms), NEVER the 1.15 s spent arming.
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-      final afterFirstFrames = container
-          .read(filmicStudioControllerProvider)
-          .recordingState as RecordingActive;
-      expect(
-        afterFirstFrames.elapsed,
-        lessThan(const Duration(milliseconds: 600)),
-      );
-      expect(afterFirstFrames.formattedElapsed, equals('00:00'));
+    // Grant microphone permission -> native recorder starts now.
+    startGate.complete(true);
+    await startFuture;
+    final rightAfterGrant = container
+        .read(filmicStudioControllerProvider)
+        .recordingState;
+    expect(rightAfterGrant, isA<RecordingActive>());
+    expect((rightAfterGrant as RecordingActive).elapsed, equals(Duration.zero));
 
-      // Stop recording: native upright poster takes priority over liveFrame BMP.
-      await controller.stopVideoCapture();
-      expect(stopCalls, equals(1));
-      final savedClip = container
-          .read(filmicStudioControllerProvider)
-          .capturedVideoClips
-          .first;
-      expect(savedClip.posterBmpBytes, equals(nativeUprightPoster));
-    },
-  );
+    // Let live frames continue arriving briefly: elapsed must reflect only time
+    // since RecordingActive began (< 500 ms), NEVER the 1.15 s spent arming.
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    final afterFirstFrames =
+        container.read(filmicStudioControllerProvider).recordingState
+            as RecordingActive;
+    expect(
+      afterFirstFrames.elapsed,
+      lessThan(const Duration(milliseconds: 600)),
+    );
+    expect(afterFirstFrames.formattedElapsed, equals('00:00'));
+
+    // Stop recording: native upright poster takes priority over liveFrame BMP.
+    await controller.stopVideoCapture();
+    expect(stopCalls, equals(1));
+    final savedClip = container
+        .read(filmicStudioControllerProvider)
+        .capturedVideoClips
+        .first;
+    expect(savedClip.posterBmpBytes, equals(nativeUprightPoster));
+  });
 
   test(
     'stopping while still in RecordingArming cancels cleanly without saving a placeholder clip',
@@ -390,8 +384,9 @@ void main() {
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       const channel = MethodChannel(HardwareCameraChannelName.methods);
-      const orientationChannel =
-          MethodChannel(HardwareCameraChannelName.orientation);
+      const orientationChannel = MethodChannel(
+        HardwareCameraChannelName.orientation,
+      );
       messenger.setMockMethodCallHandler(orientationChannel, (call) async {
         return null;
       });
@@ -458,8 +453,9 @@ void main() {
       final controller = container.read(
         filmicStudioControllerProvider.notifier,
       );
-      await controller
-          .selectFeedSourceMode(CameraFeedSourceMode.webOrDeviceCamera);
+      await controller.selectFeedSourceMode(
+        CameraFeedSourceMode.webOrDeviceCamera,
+      );
 
       final startFuture = controller.startVideoCapture();
       await Future<void>.delayed(const Duration(milliseconds: 25));
@@ -571,8 +567,9 @@ void main() {
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       const channel = MethodChannel(HardwareCameraChannelName.methods);
-      const orientationChannel =
-          MethodChannel(HardwareCameraChannelName.orientation);
+      const orientationChannel = MethodChannel(
+        HardwareCameraChannelName.orientation,
+      );
       messenger.setMockMethodCallHandler(orientationChannel, (call) async {
         return null;
       });
@@ -590,8 +587,9 @@ void main() {
       final container = createTestContainer(
         installCameraMock: false,
         extraOverrides: <Override>[
-          crossPlatformCameraServiceProvider
-              .overrideWithValue(androidCameraService),
+          crossPlatformCameraServiceProvider.overrideWithValue(
+            androidCameraService,
+          ),
         ],
       );
 
@@ -654,8 +652,9 @@ void main() {
       final controller = container.read(
         filmicStudioControllerProvider.notifier,
       );
-      await controller
-          .selectFeedSourceMode(CameraFeedSourceMode.webOrDeviceCamera);
+      await controller.selectFeedSourceMode(
+        CameraFeedSourceMode.webOrDeviceCamera,
+      );
       controller.setCaptureMode(CaptureMode.video);
 
       // Start recording: CaptureQueueService must pause immediately.
@@ -687,8 +686,9 @@ void main() {
 
       await photoTicket.whenCompleted;
       for (var i = 0; i < 40; i++) {
-        final clips =
-            container.read(filmicStudioControllerProvider).capturedVideoClips;
+        final clips = container
+            .read(filmicStudioControllerProvider)
+            .capturedVideoClips;
         if (clips.isNotEmpty &&
             clips.first.developedVideoPath != null &&
             !clips.first.isDeveloping) {

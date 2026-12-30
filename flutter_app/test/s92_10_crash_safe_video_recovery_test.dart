@@ -18,6 +18,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'test_support.dart';
 
+part 's92_10_crash_safe_video_recovery_fakes.dart';
+
 const String _testCameraId = 'cam_video_rec_0';
 const String _testDeviceMake = 'Generic';
 const String _testDeviceModel = 'VideoRecoveryRig';
@@ -70,232 +72,12 @@ const List<int> _testMp4SentinelBytes = <int>[
 
 final DateTime _testFixedCaptureUtc = DateTime.utc(2026, 8, 20, 16, 45, 12);
 
-final class _VideoRecoveryFakeCameraService extends CrossPlatformCameraService {
-  _VideoRecoveryFakeCameraService({
-    required this.videosDir,
-  });
-
-  final String videosDir;
-  bool streaming = true;
-  bool _recording = false;
-  bool returnNullFromInspect = false;
-  Completer<void>? startVideoRecordingGate;
-  StartedVideoRecordingInfo? _lastStarted;
-  final Map<String, RecoveredVideoClipInspection> inspectionsByPath =
-      <String, RecoveredVideoClipInspection>{};
-  final List<String> developCalls = <String>[];
-  final List<String> deletedPaths = <String>[];
-
-  @override
-  HardwareCameraCapabilities get capabilities =>
-      const HardwareCameraCapabilities(
-        hasCameraHardware: true,
-        supportsRawSensor: true,
-        cameraId: _testCameraId,
-        activePhysicalCameraId: _testCameraId,
-        deviceMake: _testDeviceMake,
-        deviceModel: _testDeviceModel,
-        cfaPattern: _testCfaPattern,
-        sensorWidth: _testSensorWidth,
-        sensorHeight: _testSensorHeight,
-        lensFacing: CameraLensFacing.back,
-        sensorOrientation: SensorMountOrientation.deg90,
-        rawResolutionMode: RawResolutionMode.standard,
-        supportedLogSource: HardwareLogSource.hlg10,
-        supports10BitHdrEncode: true,
-      );
-
-  @override
-  bool get isLiveCameraStreaming => streaming;
-
-  @override
-  bool get isRecordingVideo => _recording;
-
-  @override
-  bool get supportsVideoDevelop => true;
-
-  @override
-  StartedVideoRecordingInfo? get lastStartedVideoRecording => _lastStarted;
-
-  @override
-  LiveStreamState get liveStreamState => LiveStreamState(
-        started: streaming,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
-
-  @override
-  Future<HardwareCameraCapabilities> probeCapabilities({
-    CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      capabilities;
-
-  @override
-  Future<bool> enableLiveCamera({
-    required int width,
-    required int height,
-    CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async {
-    streaming = true;
-    return true;
-  }
-
-  @override
-  Future<bool> startVideoRecording(VideoRecordingRequest request) async {
-    final gate = startVideoRecordingGate;
-    if (gate != null) {
-      await gate.future;
-    }
-    final outDir = Directory(request.outputDirectory ?? videosDir);
-    if (!outDir.existsSync()) {
-      outDir.createSync(recursive: true);
-    }
-    final stem =
-        'filmic_video_${_testFixedCaptureUtc.millisecondsSinceEpoch}_${request.record10BitLog ? 'log10' : 'sdr'}';
-    final videoPath = joinStoragePath(outDir.path, '$stem.mp4');
-    final xmpPath = joinStoragePath(outDir.path, '$stem.xmp');
-    File(videoPath).writeAsBytesSync(_testMp4SentinelBytes, flush: true);
-    File(xmpPath).writeAsStringSync('<x:xmpmeta/>', flush: true);
-    _recording = true;
-    _lastStarted = StartedVideoRecordingInfo(
-      videoFilePath: videoPath,
-      xmpSidecarPath: xmpPath,
-      width: request.width,
-      height: request.height,
-      fps: request.fpsValue,
-      orientationDegrees: request.orientationDegrees,
-      is10BitLog: request.record10BitLog,
-      logSource: request.logSource,
-    );
-    return true;
-  }
-
-  @override
-  Future<RecordedVideoClip> stopVideoRecording() async {
-    _recording = false;
-    final info = _lastStarted!;
-    return RecordedVideoClip(
-      videoFilePath: info.videoFilePath,
-      xmpSidecarPath: info.xmpSidecarPath,
-      posterBmpBytes: encodeSolidPosterBmp(),
-      width: info.width,
-      height: info.height,
-      fps: info.fps,
-      durationMs: _testRecoveredDurationMs,
-      droppedFrames: 0,
-      orientationDegrees: info.orientationDegrees,
-      is10BitLog: info.is10BitLog,
-      logSource: info.logSource,
-    );
-  }
-
-  @override
-  Future<RecoveredVideoClipInspection?> inspectVideoClip(String path) async {
-    if (returnNullFromInspect) {
-      return null;
-    }
-    final normalized = path.replaceAll(r'\', '/');
-    for (final entry in inspectionsByPath.entries) {
-      if (entry.key.replaceAll(r'\', '/') == normalized) {
-        return entry.value;
-      }
-    }
-    final file = File(path);
-    if (!file.existsSync() || file.lengthSync() <= 0) {
-      return RecoveredVideoClipInspection.invalid();
-    }
-    return RecoveredVideoClipInspection.invalid();
-  }
-
-  @override
-  Future<bool> hasCompletedVideoFile(String path) async {
-    final file = File(path);
-    return file.existsSync() &&
-        file.lengthSync() > 0 &&
-        !File('$path.part.mp4').existsSync();
-  }
-
-  @override
-  Future<void> deleteVideoFile(String path) async {
-    deletedPaths.add(path);
-    final file = File(path);
-    if (file.existsSync()) {
-      file.deleteSync();
-    }
-  }
-
-  @override
-  Future<DevelopedVideoClip> developVideoClip({
-    required String jobId,
-    required String sourcePath,
-    required String outputPath,
-    required String recipeJson,
-    required String stockName,
-    required HardwareLogSource logSource,
-  }) async {
-    developCalls.add(jobId);
-    final outFile = File(outputPath);
-    outFile.parent.createSync(recursive: true);
-    outFile.writeAsBytesSync(_testMp4SentinelBytes, flush: true);
-    return DevelopedVideoClip(
-      videoFilePath: outputPath,
-      frames: _testDevelopedFrames,
-      elapsed: const Duration(milliseconds: _testDevelopElapsedMs),
-      posterBmpBytes: encodeSolidPosterBmp(),
-    );
-  }
-}
-
-final class _SpyVideoLibraryService extends SystemPhotoLibraryService {
-  _SpyVideoLibraryService({required String exportsDir})
-      : super(picturesDirOverride: exportsDir);
-
-  final List<({String basename, String? videoPath, String? replaceUri})>
-      savedVideos =
-      <({String basename, String? videoPath, String? replaceUri})>[];
-  int _nextId = 100;
-
-  @override
-  Future<SystemLibrarySaveResult> saveVideo({
-    String? basename,
-    String? stem,
-    String? videoPath,
-    Uint8List? videoBytes,
-    String mimeType = 'video/mp4',
-  }) async {
-    final effectiveStem = basename ?? stem ?? 'FMC_VIDEO';
-    savedVideos.add(
-      (
-        basename: effectiveStem,
-        videoPath: videoPath,
-        replaceUri: activeSaveReplaceVideoUri,
-      ),
-    );
-    final uri = activeSaveReplaceVideoUri ??
-        '$_testMediaStoreVideoUriPrefix${_nextId++}';
-    return SystemLibrarySaveResult(
-      saved: true,
-      basename: effectiveStem,
-      destinationFolder: _testMediaStoreFolder,
-      savedVideoLocation: uri,
-    );
-  }
-
-  @override
-  Future<({int deletedCount, bool hadUnresolvedNativeUris})>
-      deleteExportedCaptureDetailed({
-    required String basename,
-    List<String> savedUris = const <String>[],
-    String? protectedDirectoryPrefix,
-  }) async =>
-          (deletedCount: savedUris.length, hadUnresolvedNativeUris: false);
-}
-
 File _pendingVideoWalFile(StorageLocations locations) => File(
-      joinStoragePath(
-        locations.rollDir,
-        StorageConstants.pendingVideoRecordingFileName,
-      ),
-    );
+  joinStoragePath(
+    locations.rollDir,
+    StorageConstants.pendingVideoRecordingFileName,
+  ),
+);
 
 VideoRollItem _buildPersistedVideoClip({
   required FilmicBridgeService bridge,
@@ -306,29 +88,28 @@ VideoRollItem _buildPersistedVideoClip({
   String? savedVideoLibraryUri,
   bool pendingLibraryAutoSave = false,
   FilmStockId stockId = FilmStockId.chrome64,
-}) =>
-    VideoRollItem(
-      id: id,
-      capturedAt: _testFixedCaptureUtc,
-      utcOffsetMinutes: 0,
-      videoFilePath: videoFilePath,
-      fileStatus: VideoClipFileStatus.recorded,
-      posterBmpBytes: encodeSolidPosterBmp(),
-      width: _testClipWidth,
-      height: _testClipHeight,
-      fps: _testClipFps,
-      duration: const Duration(milliseconds: _testRecoveredDurationMs),
-      droppedFrames: 0,
-      is10BitLog: false,
-      logSourceLabel: 'Rec.709',
-      stockId: stockId,
-      recipeSnapshot: bridge.sanitize(bridge.presetForStock(stockId).recipe),
-      developedVideoPath: developedVideoPath,
-      pendingDevelopJobId: pendingDevelopJobId,
-      savedVideoLibraryUri: savedVideoLibraryUri,
-      pendingLibraryAutoSave: pendingLibraryAutoSave,
-      exportBasename: 'FMC_20260820_164512',
-    );
+}) => VideoRollItem(
+  id: id,
+  capturedAt: _testFixedCaptureUtc,
+  utcOffsetMinutes: 0,
+  videoFilePath: videoFilePath,
+  fileStatus: VideoClipFileStatus.recorded,
+  posterBmpBytes: encodeSolidPosterBmp(),
+  width: _testClipWidth,
+  height: _testClipHeight,
+  fps: _testClipFps,
+  duration: const Duration(milliseconds: _testRecoveredDurationMs),
+  droppedFrames: 0,
+  is10BitLog: false,
+  logSourceLabel: 'Rec.709',
+  stockId: stockId,
+  recipeSnapshot: bridge.sanitize(bridge.presetForStock(stockId).recipe),
+  developedVideoPath: developedVideoPath,
+  pendingDevelopJobId: pendingDevelopJobId,
+  savedVideoLibraryUri: savedVideoLibraryUri,
+  pendingLibraryAutoSave: pendingLibraryAutoSave,
+  exportBasename: 'FMC_20260820_164512',
+);
 
 Future<void> _seedVideoRollOnDisk({
   required StorageLocations locations,
@@ -469,17 +250,19 @@ void main() {
           g: 120,
           b: 60,
         );
-        final cam2 = _VideoRecoveryFakeCameraService(
-          videosDir: locations.videoNegativesDir,
-        )..inspectionsByPath[liveVideoPath] = RecoveredVideoClipInspection(
-            valid: true,
-            width: _testClipWidth,
-            height: _testClipHeight,
-            fps: _testClipFps,
-            durationMs: _testRecoveredDurationMs,
-            orientationDegrees: _testClipOrientationDeg,
-            posterBmpBytes: expectedPoster,
-          );
+        final cam2 =
+            _VideoRecoveryFakeCameraService(
+                videosDir: locations.videoNegativesDir,
+              )
+              ..inspectionsByPath[liveVideoPath] = RecoveredVideoClipInspection(
+                valid: true,
+                width: _testClipWidth,
+                height: _testClipHeight,
+                fps: _testClipFps,
+                durationMs: _testRecoveredDurationMs,
+                orientationDegrees: _testClipOrientationDeg,
+                posterBmpBytes: expectedPoster,
+              );
         final lib2 = _SpyVideoLibraryService(exportsDir: locations.exportsDir);
         final container2 = ProviderContainer(
           overrides: <Override>[
@@ -609,10 +392,12 @@ void main() {
           ),
         );
 
-        final cam = _VideoRecoveryFakeCameraService(
-          videosDir: locations.videoNegativesDir,
-        )..inspectionsByPath[partialVideo.path] =
-            RecoveredVideoClipInspection.invalid();
+        final cam =
+            _VideoRecoveryFakeCameraService(
+                videosDir: locations.videoNegativesDir,
+              )
+              ..inspectionsByPath[partialVideo.path] =
+                  RecoveredVideoClipInspection.invalid();
         final lib = _SpyVideoLibraryService(exportsDir: locations.exportsDir);
         final container = ProviderContainer(
           overrides: <Override>[
@@ -643,16 +428,19 @@ void main() {
         final locations = createTestStorageLocations();
         final videosDir = Directory(locations.videoNegativesDir)
           ..createSync(recursive: true);
-        final sourcePath =
-            joinStoragePath(videosDir.path, 'filmic_video_rec3_sdr.mp4');
+        final sourcePath = joinStoragePath(
+          videosDir.path,
+          'filmic_video_rec3_sdr.mp4',
+        );
         File(sourcePath).writeAsBytesSync(_testMp4SentinelBytes, flush: true);
         final developedPath =
             FilmicStudioControllerVideoDevelopX.developedClipPathForPlatform(
-          sourcePath,
-          _testDevelopJobId,
-        );
-        File(developedPath)
-            .writeAsBytesSync(_testMp4SentinelBytes, flush: true);
+              sourcePath,
+              _testDevelopJobId,
+            );
+        File(
+          developedPath,
+        ).writeAsBytesSync(_testMp4SentinelBytes, flush: true);
 
         await _seedVideoRollOnDisk(
           locations: locations,
@@ -704,13 +492,18 @@ void main() {
         final locations = createTestStorageLocations();
         final videosDir = Directory(locations.videoNegativesDir)
           ..createSync(recursive: true);
-        final sourcePath =
-            joinStoragePath(videosDir.path, 'filmic_video_rec4_sdr.mp4');
-        final developedPath =
-            joinStoragePath(videosDir.path, 'filmic_video_rec4_sdr_dev_99.mp4');
+        final sourcePath = joinStoragePath(
+          videosDir.path,
+          'filmic_video_rec4_sdr.mp4',
+        );
+        final developedPath = joinStoragePath(
+          videosDir.path,
+          'filmic_video_rec4_sdr_dev_99.mp4',
+        );
         File(sourcePath).writeAsBytesSync(_testMp4SentinelBytes, flush: true);
-        File(developedPath)
-            .writeAsBytesSync(_testMp4SentinelBytes, flush: true);
+        File(
+          developedPath,
+        ).writeAsBytesSync(_testMp4SentinelBytes, flush: true);
 
         await _seedVideoRollOnDisk(
           locations: locations,
@@ -742,8 +535,9 @@ void main() {
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
         await _settleVideoDevelopAndAutoSave(ctrl);
 
-        final clips =
-            container.read(filmicStudioControllerProvider).capturedVideoClips;
+        final clips = container
+            .read(filmicStudioControllerProvider)
+            .capturedVideoClips;
         expect(clips, hasLength(1));
         expect(clips.single.isSavedToLibrary, isTrue);
         expect(clips.single.pendingLibraryAutoSave, isFalse);
@@ -758,13 +552,18 @@ void main() {
         final locations = createTestStorageLocations();
         final videosDir = Directory(locations.videoNegativesDir)
           ..createSync(recursive: true);
-        final sourcePath =
-            joinStoragePath(videosDir.path, 'filmic_video_rec5_sdr.mp4');
-        final developedPath =
-            joinStoragePath(videosDir.path, 'filmic_video_rec5_sdr_dev_11.mp4');
+        final sourcePath = joinStoragePath(
+          videosDir.path,
+          'filmic_video_rec5_sdr.mp4',
+        );
+        final developedPath = joinStoragePath(
+          videosDir.path,
+          'filmic_video_rec5_sdr_dev_11.mp4',
+        );
         File(sourcePath).writeAsBytesSync(_testMp4SentinelBytes, flush: true);
-        File(developedPath)
-            .writeAsBytesSync(_testMp4SentinelBytes, flush: true);
+        File(
+          developedPath,
+        ).writeAsBytesSync(_testMp4SentinelBytes, flush: true);
 
         await _seedVideoRollOnDisk(
           locations: locations,
@@ -838,8 +637,10 @@ void main() {
         final locations = createTestStorageLocations();
         final videosDir = Directory(locations.videoNegativesDir)
           ..createSync(recursive: true);
-        final sourcePath =
-            joinStoragePath(videosDir.path, 'filmic_video_rec6_sdr.mp4');
+        final sourcePath = joinStoragePath(
+          videosDir.path,
+          'filmic_video_rec6_sdr.mp4',
+        );
         File(sourcePath).writeAsBytesSync(_testMp4SentinelBytes, flush: true);
 
         await _seedVideoRollOnDisk(
@@ -886,7 +687,9 @@ void main() {
         expect(cam.developCalls, isEmpty);
 
         ctrl.finishPhotoEdit(
-            keepChanges: true, returnTo: WorkspaceTab.darkroom);
+          keepChanges: true,
+          returnTo: WorkspaceTab.darkroom,
+        );
         await _settleVideoDevelopAndAutoSave(ctrl);
 
         expect(cam.developCalls, <String>[_testDevelopJobId]);
@@ -948,8 +751,9 @@ void main() {
           createdAtEpochMs: _testFixedCaptureUtc.millisecondsSinceEpoch,
         );
 
-        final validDecoded =
-            PendingPhotoCaptureEntry.tryFromJson(baseEntry.toJson());
+        final validDecoded = PendingPhotoCaptureEntry.tryFromJson(
+          baseEntry.toJson(),
+        );
         expect(validDecoded, isNotNull);
         expect(validDecoded!.committingFrameId, _testUnshiftedFrameId);
 
@@ -1075,15 +879,17 @@ void main() {
           platformOverride: HostCameraPlatform.linux,
         );
         addTearDown(linuxController.dispose);
-        final desktopValid =
-            await linuxController.inspectVideoClip(videoFile.path);
+        final desktopValid = await linuxController.inspectVideoClip(
+          videoFile.path,
+        );
         expect(desktopValid, isNotNull);
         expect(desktopValid!.valid, isTrue);
         expect(desktopValid.durationMs, greaterThan(0));
         final corruptFile = File(joinStoragePath(videosDir.path, 'corrupt.mp4'))
           ..writeAsBytesSync(<int>[0x00, 0x01, 0x02, 0x03]);
-        final desktopCorrupt =
-            await linuxController.inspectVideoClip(corruptFile.path);
+        final desktopCorrupt = await linuxController.inspectVideoClip(
+          corruptFile.path,
+        );
         expect(desktopCorrupt?.valid, isFalse);
 
         // Second reopen: inspection returns desktop-style valid result (width=0 -> uses WAL geometry).
@@ -1102,14 +908,17 @@ void main() {
         final ctrl2 = container2.read(filmicStudioControllerProvider.notifier);
         await _settleVideoDevelopAndAutoSave(ctrl2);
 
-        final recoveredClips =
-            container2.read(filmicStudioControllerProvider).capturedVideoClips;
+        final recoveredClips = container2
+            .read(filmicStudioControllerProvider)
+            .capturedVideoClips;
         expect(recoveredClips, hasLength(1));
         expect(recoveredClips.single.width, _testClipWidth);
         expect(recoveredClips.single.height, _testClipHeight);
         expect(recoveredClips.single.fps, _testClipFps);
         expect(
-            recoveredClips.single.orientationDegrees, _testClipOrientationDeg);
+          recoveredClips.single.orientationDegrees,
+          _testClipOrientationDeg,
+        );
         expect(_pendingVideoWalFile(locations).existsSync(), isFalse);
       },
     );

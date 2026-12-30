@@ -4,19 +4,20 @@ const int _autoSolveMaxSampledVideoFrames = 7;
 const double _modifierCompareEpsilon = 1e-3;
 const String _defaultSavedFilterStackName = 'Filter Stack';
 
-final Expando<bool> _deferredEditDocDirtyByController =
-    Expando<bool>('deferredEditDocDirty');
+final Expando<bool> _deferredEditDocDirtyByController = Expando<bool>(
+  'deferredEditDocDirty',
+);
 final Expando<VoidCallback> _editDocReleaseListenerByController =
     Expando<VoidCallback>('editDocReleaseListener');
 
 String _autoSolveHistoryTitle(AutoSolveKind kind) => switch (kind) {
-      AutoSolveKind.whiteBalance => 'Auto WB',
-      AutoSolveKind.tone => 'Auto Tone',
-      AutoSolveKind.denoise => 'Auto Denoise',
-      AutoSolveKind.level => 'Auto Level',
-      AutoSolveKind.dust => 'Auto Dust',
-      AutoSolveKind.negativeDmin => 'Auto Border',
-    };
+  AutoSolveKind.whiteBalance => 'Auto WB',
+  AutoSolveKind.tone => 'Auto Tone',
+  AutoSolveKind.denoise => 'Auto Denoise',
+  AutoSolveKind.level => 'Auto Level',
+  AutoSolveKind.dust => 'Auto Dust',
+  AutoSolveKind.negativeDmin => 'Auto Border',
+};
 
 bool _modifiersMatchInlineSpec(
   FrbRecipeModifier existing,
@@ -42,35 +43,48 @@ bool _modifiersMatchInlineSpec(
       existing.monoContrastFilter == parsed.monoContrastFilter,
     ModifierKind.crossProcess =>
       existing.crossProcessMode == parsed.crossProcessMode,
-    ModifierKind.paperToner => existing.paperToner == parsed.paperToner &&
-        (existing.strength - parsed.strength).abs() <= _modifierCompareEpsilon,
-    ModifierKind.bleachBypass => existing.bleachBypassMode ==
-            parsed.bleachBypassMode &&
-        (existing.strength - parsed.strength).abs() <= _modifierCompareEpsilon,
-    ModifierKind.infrared => existing.infraredMode == parsed.infraredMode &&
-        (existing.strength - parsed.strength).abs() <= _modifierCompareEpsilon,
-    ModifierKind.solarization => existing.solarizationMode ==
-            parsed.solarizationMode &&
-        (existing.strength - parsed.strength).abs() <= _modifierCompareEpsilon,
-    ModifierKind.opticalMist => existing.mistProfile == parsed.mistProfile &&
-        (existing.strength - parsed.strength).abs() <= _modifierCompareEpsilon,
-    ModifierKind.filmGrain => existing.grainGauge == parsed.grainGauge &&
-        (existing.strength - parsed.strength).abs() <= _modifierCompareEpsilon,
-    ModifierKind.halation => existing.halationBounces ==
-            parsed.halationBounces &&
-        (existing.strength - parsed.strength).abs() <= _modifierCompareEpsilon,
-    ModifierKind.denoise => (existing.denoiseLuma - parsed.denoiseLuma).abs() <=
-            _modifierCompareEpsilon &&
-        (existing.denoiseChroma - parsed.denoiseChroma).abs() <=
-            _modifierCompareEpsilon,
+    ModifierKind.paperToner =>
+      existing.paperToner == parsed.paperToner &&
+          (existing.strength - parsed.strength).abs() <=
+              _modifierCompareEpsilon,
+    ModifierKind.bleachBypass =>
+      existing.bleachBypassMode == parsed.bleachBypassMode &&
+          (existing.strength - parsed.strength).abs() <=
+              _modifierCompareEpsilon,
+    ModifierKind.infrared =>
+      existing.infraredMode == parsed.infraredMode &&
+          (existing.strength - parsed.strength).abs() <=
+              _modifierCompareEpsilon,
+    ModifierKind.solarization =>
+      existing.solarizationMode == parsed.solarizationMode &&
+          (existing.strength - parsed.strength).abs() <=
+              _modifierCompareEpsilon,
+    ModifierKind.opticalMist =>
+      existing.mistProfile == parsed.mistProfile &&
+          (existing.strength - parsed.strength).abs() <=
+              _modifierCompareEpsilon,
+    ModifierKind.filmGrain =>
+      existing.grainGauge == parsed.grainGauge &&
+          (existing.strength - parsed.strength).abs() <=
+              _modifierCompareEpsilon,
+    ModifierKind.halation =>
+      existing.halationBounces == parsed.halationBounces &&
+          (existing.strength - parsed.strength).abs() <=
+              _modifierCompareEpsilon,
+    ModifierKind.denoise =>
+      (existing.denoiseLuma - parsed.denoiseLuma).abs() <=
+              _modifierCompareEpsilon &&
+          (existing.denoiseChroma - parsed.denoiseChroma).abs() <=
+              _modifierCompareEpsilon,
     ModifierKind.lensFlare =>
       (existing.flareAnamorphicStreak - parsed.flareAnamorphicStreak).abs() <=
               _modifierCompareEpsilon &&
           (existing.flareGhostIntensity - parsed.flareGhostIntensity).abs() <=
               _modifierCompareEpsilon,
-    ModifierKind.customCubeLut => existing.customLutPath ==
-            parsed.customLutPath &&
-        (existing.strength - parsed.strength).abs() <= _modifierCompareEpsilon,
+    ModifierKind.customCubeLut =>
+      existing.customLutPath == parsed.customLutPath &&
+          (existing.strength - parsed.strength).abs() <=
+              _modifierCompareEpsilon,
     ModifierKind.glassDiffusion ||
     ModifierKind.lightLeak ||
     ModifierKind.vignette ||
@@ -258,7 +272,8 @@ extension FilmicStudioControllerModifiersX on FilmicStudioController {
       if (decomposedKinds.contains(prior.kind)) {
         continue;
       }
-      final alwaysCarry = !prior.enabled ||
+      final alwaysCarry =
+          !prior.enabled ||
           _currentState.modifiersBypassed ||
           prior.kind == ModifierKind.printFrame ||
           prior.kind == ModifierKind.customCubeLut;
@@ -297,8 +312,9 @@ extension FilmicStudioControllerModifiersX on FilmicStudioController {
       final afterMod = modifier.id + BigInt.one;
       nextId = doc.nextModifierId > afterMod ? doc.nextModifierId : afterMod;
     } else {
-      var allocatedId =
-          doc.nextModifierId > BigInt.zero ? doc.nextModifierId : BigInt.one;
+      var allocatedId = doc.nextModifierId > BigInt.zero
+          ? doc.nextModifierId
+          : BigInt.one;
       while (usedIds.contains(allocatedId)) {
         allocatedId += BigInt.one;
       }
@@ -333,50 +349,47 @@ extension FilmicStudioControllerModifiersX on FilmicStudioController {
     bool replaceCustomLutPath = false,
     PhotoFrameStyle? printFrameStyle,
     FrbPrintFrameVisibility? printFrameVisibility,
-  }) =>
-      FrbRecipeModifier(
-        id: id ?? source.id,
-        enabled: enabled ?? source.enabled,
-        strength: strength ?? source.strength,
-        blendMode: blendMode ?? source.blendMode,
-        kind: source.kind,
-        stageScope: source.stageScope,
-        mediaSupport: source.mediaSupport,
-        supportsStripToZero: source.supportsStripToZero,
-        allowedWhileRollLocked: source.allowedWhileRollLocked,
-        grainGauge: source.grainGauge,
-        grainRoughness: source.grainRoughness,
-        grainColorCorrelation: source.grainColorCorrelation,
-        halationBounces: source.halationBounces,
-        halationResponseMode: source.halationResponseMode,
-        mistProfile: source.mistProfile,
-        mistScale: source.mistScale,
-        mistWarmth: source.mistWarmth,
-        spectralGlassFilter: source.spectralGlassFilter,
-        monoContrastFilter: source.monoContrastFilter,
-        infraredMode: source.infraredMode,
-        flareAnamorphicStreak: source.flareAnamorphicStreak,
-        flareStreakTint: source.flareStreakTint,
-        flareGhostIntensity: source.flareGhostIntensity,
-        flareSpectralDispersion: source.flareSpectralDispersion,
-        flareApertureBlades: source.flareApertureBlades,
-        denoiseLuma: source.denoiseLuma,
-        denoiseChroma: source.denoiseChroma,
-        pushPullStops: source.pushPullStops,
-        crossProcessMode: source.crossProcessMode,
-        bleachBypassMode: source.bleachBypassMode,
-        paperToner: source.paperToner,
-        paperTonerBalance: source.paperTonerBalance,
-        solarizationMode: source.solarizationMode,
-        solarizationThreshold: source.solarizationThreshold,
-        customLutTitle: customLutTitle ?? source.customLutTitle,
-        customLutPath:
-            replaceCustomLutPath ? customLutPath : source.customLutPath,
-        printFrameStyle: printFrameStyle ?? source.printFrameStyle,
-        printFrameVisibility:
-            printFrameVisibility ?? source.printFrameVisibility,
-        printFrameCaptionLabel: source.printFrameCaptionLabel,
-      );
+  }) => FrbRecipeModifier(
+    id: id ?? source.id,
+    enabled: enabled ?? source.enabled,
+    strength: strength ?? source.strength,
+    blendMode: blendMode ?? source.blendMode,
+    kind: source.kind,
+    stageScope: source.stageScope,
+    mediaSupport: source.mediaSupport,
+    supportsStripToZero: source.supportsStripToZero,
+    allowedWhileRollLocked: source.allowedWhileRollLocked,
+    grainGauge: source.grainGauge,
+    grainRoughness: source.grainRoughness,
+    grainColorCorrelation: source.grainColorCorrelation,
+    halationBounces: source.halationBounces,
+    halationResponseMode: source.halationResponseMode,
+    mistProfile: source.mistProfile,
+    mistScale: source.mistScale,
+    mistWarmth: source.mistWarmth,
+    spectralGlassFilter: source.spectralGlassFilter,
+    monoContrastFilter: source.monoContrastFilter,
+    infraredMode: source.infraredMode,
+    flareAnamorphicStreak: source.flareAnamorphicStreak,
+    flareStreakTint: source.flareStreakTint,
+    flareGhostIntensity: source.flareGhostIntensity,
+    flareSpectralDispersion: source.flareSpectralDispersion,
+    flareApertureBlades: source.flareApertureBlades,
+    denoiseLuma: source.denoiseLuma,
+    denoiseChroma: source.denoiseChroma,
+    pushPullStops: source.pushPullStops,
+    crossProcessMode: source.crossProcessMode,
+    bleachBypassMode: source.bleachBypassMode,
+    paperToner: source.paperToner,
+    paperTonerBalance: source.paperTonerBalance,
+    solarizationMode: source.solarizationMode,
+    solarizationThreshold: source.solarizationThreshold,
+    customLutTitle: customLutTitle ?? source.customLutTitle,
+    customLutPath: replaceCustomLutPath ? customLutPath : source.customLutPath,
+    printFrameStyle: printFrameStyle ?? source.printFrameStyle,
+    printFrameVisibility: printFrameVisibility ?? source.printFrameVisibility,
+    printFrameCaptionLabel: source.printFrameCaptionLabel,
+  );
 
   void _recordCurrentVideoKeyframesInHistory(String clipId) {
     final entry = _currentState.editHistory.currentEntry;
@@ -388,9 +401,9 @@ extension FilmicStudioControllerModifiersX on FilmicStudioController {
     }
     _videoStudioCache.reframeByHistoryEntry[entry] =
         _VideoReframeHistorySnapshot(
-      reframe: clip.reframe,
-      keyframes: List<VideoGradeKeyframe>.unmodifiable(clip.gradeKeyframes),
-    );
+          reframe: clip.reframe,
+          keyframes: List<VideoGradeKeyframe>.unmodifiable(clip.gradeKeyframes),
+        );
   }
 
   void _propagateLayerChangeToVideoClipKeyframes(
@@ -417,8 +430,9 @@ extension FilmicStudioControllerModifiersX on FilmicStudioController {
       removedModifierKinds: removedModifierKinds,
     );
     cache.skipNextPinnedKeyframeWriteback = true;
-    final baseline =
-        _videoClipBeforeEdit?.id == clip.id ? _videoClipBeforeEdit! : clip;
+    final baseline = _videoClipBeforeEdit?.id == clip.id
+        ? _videoClipBeforeEdit!
+        : clip;
     _updateVideoClip(clip.id, (c) {
       final drafted = c.copyWith(gradeKeyframes: propagated);
       return drafted.copyWith(
@@ -448,12 +462,13 @@ extension FilmicStudioControllerModifiersX on FilmicStudioController {
       final baselineMods = previousBypass
           ? const <FrbRecipeModifier>[]
           : (previousDoc ??
-                  decomposeRecipeToEditDocument(
-                    recipe: _currentState.activeRecipe,
-                  ))
-              .modifiers;
-      final effectiveNextMods =
-          bypass ? const <FrbRecipeModifier>[] : nextDoc.modifiers;
+                    decomposeRecipeToEditDocument(
+                      recipe: _currentState.activeRecipe,
+                    ))
+                .modifiers;
+      final effectiveNextMods = bypass
+          ? const <FrbRecipeModifier>[]
+          : nextDoc.modifiers;
       final nextKinds = effectiveNextMods.map((m) => m.kind).toSet();
       final removedKinds = <ModifierKind>[
         for (final prev in baselineMods)
@@ -468,14 +483,14 @@ extension FilmicStudioControllerModifiersX on FilmicStudioController {
     final selectedCap = _currentState.selectedCapture;
     final updatedRoll =
         (_currentState.filmLabGradesSelectedPhoto && selectedCap != null)
-            ? _currentState.capturedRoll
-                .map(
-                  (r) => r.id == selectedCap.id
-                      ? r.copyWith(editDocument: nextDoc)
-                      : r,
-                )
-                .toList(growable: false)
-            : null;
+        ? _currentState.capturedRoll
+              .map(
+                (r) => r.id == selectedCap.id
+                    ? r.copyWith(editDocument: nextDoc)
+                    : r,
+              )
+              .toList(growable: false)
+        : null;
     updateRecipe(
       compiled,
       historyLabel: historyLabel,
@@ -609,8 +624,9 @@ extension FilmicStudioControllerModifiersX on FilmicStudioController {
       );
       _commitEditDocument(
         next,
-        historyLabel:
-            isFilmLabActivelyEditingNotifier.value ? null : 'Filter strength',
+        historyLabel: isFilmLabActivelyEditingNotifier.value
+            ? null
+            : 'Filter strength',
         recordHistory: recordHistory,
         modifiersBypassed: false,
       );
@@ -722,8 +738,9 @@ extension FilmicStudioControllerModifiersX on FilmicStudioController {
     );
     final nextList = <SavedFilterStackEntry>[
       entry,
-      ..._currentState.savedFilterStacks
-          .where((e) => e.filePath != entry.filePath),
+      ..._currentState.savedFilterStacks.where(
+        (e) => e.filePath != entry.filePath,
+      ),
     ];
     _setState(_currentState.copyWith(savedFilterStacks: nextList));
     return entry;
@@ -821,7 +838,8 @@ extension FilmicStudioControllerModifiersX on FilmicStudioController {
         if (kind != AutoSolveKind.denoise && photoBytes.isEmpty) {
           return null;
         }
-        final resolvedDng = optionalDngBytes ??
+        final resolvedDng =
+            optionalDngBytes ??
             (kind == AutoSolveKind.denoise &&
                     _currentState.filmLabGradesSelectedPhoto &&
                     _currentState.selectedCapture != null &&

@@ -104,10 +104,12 @@ class FilmicHapticService {
       }
     } on PlatformException catch (e, stackTrace) {
       debugPrint(
-          'FilmicHapticService: PlatformException triggering $pattern: ${e.message}\n$stackTrace');
+        'FilmicHapticService: PlatformException triggering $pattern: ${e.message}\n$stackTrace',
+      );
     } on MissingPluginException catch (e, stackTrace) {
       debugPrint(
-          'FilmicHapticService: MissingPluginException for $pattern: ${e.message}\n$stackTrace');
+        'FilmicHapticService: MissingPluginException for $pattern: ${e.message}\n$stackTrace',
+      );
     }
   }
 }

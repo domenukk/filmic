@@ -25,8 +25,9 @@ double solveTwoPointHorizonRollFallback({
   required double endY,
   required double aspectRatio,
 }) {
-  final aspect =
-      (aspectRatio.isFinite && aspectRatio > 0.05) ? aspectRatio : 1.0;
+  final aspect = (aspectRatio.isFinite && aspectRatio > 0.05)
+      ? aspectRatio
+      : 1.0;
   final dx = (endX - startX) * aspect;
   final dy = endY - startY;
   if (math.sqrt(dx * dx + dy * dy) <= 1.0e-4) {
@@ -63,13 +64,12 @@ extension FilmicBridgeGradingToolsX on FilmicBridgeService {
     required double normX,
     required double normY,
     double sampleRadiusNorm = GradingToolsBounds.defaultSampleRadiusNorm,
-  }) =>
-      rust_grading_tools.samplePhotoColorAndWb(
-        photoBytes: photoBytes,
-        normX: normX,
-        normY: normY,
-        sampleRadiusNorm: sampleRadiusNorm,
-      );
+  }) => rust_grading_tools.samplePhotoColorAndWb(
+    photoBytes: photoBytes,
+    normX: normX,
+    normY: normY,
+    sampleRadiusNorm: sampleRadiusNorm,
+  );
 
   /// Suggests the cleanest nearby source patch offset for a painted capsule.
   SpotHealOffsetSuggestion suggestSpotHealSource({
@@ -79,15 +79,14 @@ extension FilmicBridgeGradingToolsX on FilmicBridgeService {
     required double endX,
     required double endY,
     required double radius,
-  }) =>
-      rust_grading_tools.suggestSpotHealSource(
-        photoBytes: photoBytes,
-        startX: startX,
-        startY: startY,
-        endX: endX,
-        endY: endY,
-        radius: radius,
-      );
+  }) => rust_grading_tools.suggestSpotHealSource(
+    photoBytes: photoBytes,
+    startX: startX,
+    startY: startY,
+    endX: endX,
+    endY: endY,
+    radius: radius,
+  );
 
   /// Solves `horizon_roll_deg` (`[-15°, +15°]`) from a user-drawn 2-point line.
   double solveTwoPointHorizonRoll({
@@ -96,22 +95,21 @@ extension FilmicBridgeGradingToolsX on FilmicBridgeService {
     required double endX,
     required double endY,
     required double aspectRatio,
-  }) =>
-      FilmicBridgeService.isInitialized
-          ? rust_grading_tools.solveTwoPointHorizonRoll(
-              startX: startX,
-              startY: startY,
-              endX: endX,
-              endY: endY,
-              aspectRatio: aspectRatio,
-            )
-          : solveTwoPointHorizonRollFallback(
-              startX: startX,
-              startY: startY,
-              endX: endX,
-              endY: endY,
-              aspectRatio: aspectRatio,
-            );
+  }) => FilmicBridgeService.isInitialized
+      ? rust_grading_tools.solveTwoPointHorizonRoll(
+          startX: startX,
+          startY: startY,
+          endX: endX,
+          endY: endY,
+          aspectRatio: aspectRatio,
+        )
+      : solveTwoPointHorizonRollFallback(
+          startX: startX,
+          startY: startY,
+          endX: endX,
+          endY: endY,
+          aspectRatio: aspectRatio,
+        );
 
   /// Estimates automatic `horizonRollDeg` and architectural `keystonePitch`.
   Future<AutoGeometrySuggestion> estimateAutoHorizonAndKeystone({
@@ -124,12 +122,11 @@ extension FilmicBridgeGradingToolsX on FilmicBridgeService {
     required List<int> photoBytes,
     required List<SpotHealStroke> existingStrokes,
     int maxNewSpots = GradingToolsBounds.defaultMaxAutoDustSpots,
-  }) =>
-      rust_grading_tools.detectSensorDustSpots(
-        photoBytes: photoBytes,
-        existingStrokes: existingStrokes,
-        maxNewSpots: maxNewSpots,
-      );
+  }) => rust_grading_tools.detectSensorDustSpots(
+    photoBytes: photoBytes,
+    existingStrokes: existingStrokes,
+    maxNewSpots: maxNewSpots,
+  );
 
   /// Extracts an editable [FilmRecipe] + `33³` `.cube` 3D LUT + tonal swatches
   /// from any non-Filmic reference photo.
@@ -143,10 +140,9 @@ extension FilmicBridgeGradingToolsX on FilmicBridgeService {
     required List<int> beforeBytes,
     required List<int> afterBytes,
     required String title,
-  }) =>
-      rust_grading_tools.fitCubeLutFromBeforeAfterPhotos(
-        beforeBytes: beforeBytes,
-        afterBytes: afterBytes,
-        title: title,
-      );
+  }) => rust_grading_tools.fitCubeLutFromBeforeAfterPhotos(
+    beforeBytes: beforeBytes,
+    afterBytes: afterBytes,
+    title: title,
+  );
 }

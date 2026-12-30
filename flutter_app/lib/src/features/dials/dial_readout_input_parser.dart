@@ -81,8 +81,8 @@ abstract final class DialReadoutInputParser {
     }
     final scaled =
         isFractionalPercentDial(formatted: formatted, min: min, max: max)
-            ? parsed / LayoutConstants.percentScale
-            : parsed;
+        ? parsed / LayoutConstants.percentScale
+        : parsed;
     final low = min <= max ? min : max;
     final high = min <= max ? max : min;
     return scaled.clamp(low, high);

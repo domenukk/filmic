@@ -23,15 +23,16 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group('Honest Optics, Timer Toast, Scrub-Fade, World Map & Quick RAW Import',
+  group('Honest Optics, Timer Toast, Scrub-Fade, World Map & Quick RAW Import', () {
+    test(
+      'formatRelativeZoomMultiplier formats .7x, 1x, 2x, and 5x cleanly',
       () {
-    test('formatRelativeZoomMultiplier formats .7x, 1x, 2x, and 5x cleanly',
-        () {
-      expect(formatRelativeZoomMultiplier(16.2 / 24.5), equals('.7x'));
-      expect(formatRelativeZoomMultiplier(1.0), equals('1x'));
-      expect(formatRelativeZoomMultiplier(2.0), equals('2x'));
-      expect(formatRelativeZoomMultiplier(5.0), equals('5x'));
-    });
+        expect(formatRelativeZoomMultiplier(16.2 / 24.5), equals('.7x'));
+        expect(formatRelativeZoomMultiplier(1.0), equals('1x'));
+        expect(formatRelativeZoomMultiplier(2.0), equals('2x'));
+        expect(formatRelativeZoomMultiplier(5.0), equals('5x'));
+      },
+    );
 
     test('Self-timer toast formats TIMER · 3S without repeating TIMER', () {
       final container = createTestContainer();
@@ -138,7 +139,9 @@ void main() {
           isFalse,
         );
         expect(
-            find.byKey(FilmicViewfinderKeys.lensPill('.7x')), findsOneWidget);
+          find.byKey(FilmicViewfinderKeys.lensPill('.7x')),
+          findsOneWidget,
+        );
         expect(find.byKey(FilmicViewfinderKeys.lensPill('1x')), findsOneWidget);
         expect(find.byKey(FilmicViewfinderKeys.lensPill('5x')), findsOneWidget);
         expect(find.byKey(FilmicViewfinderKeys.lensPill('24')), findsNothing);
@@ -171,8 +174,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await tester.runAsync(() async {
           await controller.triggerShutterCapture();
           await controller.waitForPendingCaptureFlushes();
@@ -258,14 +262,16 @@ void main() {
         );
 
         // 2. Explicit Open-in-Maps header button also opens Maps.
-        await tester
-            .tap(find.byKey(DarkroomLocationMapCard.openInMapsButtonKey));
+        await tester.tap(
+          find.byKey(DarkroomLocationMapCard.openInMapsButtonKey),
+        );
         await tester.pump();
         expect(openedLocations, hasLength(2));
 
         // 3. Tapping Edit Location enables pin placement on canvas tap.
-        await tester
-            .tap(find.byKey(DarkroomLocationMapCard.editLocationButtonKey));
+        await tester.tap(
+          find.byKey(DarkroomLocationMapCard.editLocationButtonKey),
+        );
         await tester.pump();
         expect(
           find.byKey(FilmicDarkroomKeys.darkroomInfoLocationField),
@@ -289,33 +295,28 @@ final class _LiveStreamingFakeCameraService extends RecordingCameraService {
 
   @override
   LiveStreamState get liveStreamState => const LiveStreamState(
-        started: true,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
+    started: true,
+    previewRenderMode: PreviewRenderMode.engineFrameStream,
+  );
 
   @override
   Future<bool> enableLiveCamera({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   Future<LiveStreamState> startLiveStream({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      const LiveStreamState(
-        started: true,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
+  }) async => const LiveStreamState(
+    started: true,
+    previewRenderMode: PreviewRenderMode.engineFrameStream,
+  );
 
   @override
-  CapturedRgbCameraFrame? pollLiveCameraRgbFrame() => CapturedRgbCameraFrame(
-        width: 64,
-        height: 48,
-        rgbBytes: _sampleRgb,
-      );
+  CapturedRgbCameraFrame? pollLiveCameraRgbFrame() =>
+      CapturedRgbCameraFrame(width: 64, height: 48, rgbBytes: _sampleRgb);
 }

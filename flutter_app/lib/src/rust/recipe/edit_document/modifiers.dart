@@ -16,7 +16,6 @@ enum FilmicDocumentFormat {
 
   /// Standalone reusable Layer-3 filter stack (`"filmic-filter-stack-v1"`).
   filterStackV1,
-  ;
 }
 
 /// How an active Layer-3 [`RecipeModifier`] combines with the underlying Layer-2 stock baseline.
@@ -29,7 +28,6 @@ enum ModifierBlendMode {
 
   /// Explicitly strips the stock's baseline effect down to zero (`⊘`, e.g., remove stock grain).
   stripToZero,
-  ;
 }
 
 /// Discriminant enum mirroring every [`RecipeModifierPayload`] variant for catalog ordering,
@@ -55,7 +53,6 @@ enum ModifierKind {
   solarization,
   customCubeLut,
   printFrame,
-  ;
 }
 
 /// Media types where a modifier is physically supported and visible in the UI.
@@ -65,7 +62,6 @@ enum ModifierMediaSupport {
 
   /// Applies only to still photos (auto-hidden when grading video clips).
   stillPhotoOnly,
-  ;
 }
 
 /// Physical stage scope of a Layer-3 modifier, governing Film Roll lock rules.
@@ -81,5 +77,4 @@ enum ModifierStageScope {
 
   /// Post-grade framing, rebate, or creative `.cube` LUT finish overlay.
   finishOverlay,
-  ;
 }

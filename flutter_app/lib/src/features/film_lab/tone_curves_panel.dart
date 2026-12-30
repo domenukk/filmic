@@ -42,11 +42,7 @@ const double _rgbSwatchDiameter = 18.0;
 const String _channelSemanticsSuffix = ' channel';
 
 /// Marker enum for modified-indicator dots on [ToneRgbCurveChannel] swatches.
-enum ToneRgbCurveModifiedDot {
-  red,
-  green,
-  blue,
-}
+enum ToneRgbCurveModifiedDot { red, green, blue }
 
 /// Strongly-typed per-channel RGB tone curve selector (`R`, `G`, `B`).
 enum ToneRgbCurveChannel {
@@ -88,16 +84,16 @@ enum ToneRgbCurveChannel {
       ValueKey<ToneRgbCurveModifiedDot>(modifiedDot);
 
   double toeOf(FilmRecipe recipe) => switch (this) {
-        ToneRgbCurveChannel.red => recipe.curvesToeR,
-        ToneRgbCurveChannel.green => recipe.curvesToeG,
-        ToneRgbCurveChannel.blue => recipe.curvesToeB,
-      };
+    ToneRgbCurveChannel.red => recipe.curvesToeR,
+    ToneRgbCurveChannel.green => recipe.curvesToeG,
+    ToneRgbCurveChannel.blue => recipe.curvesToeB,
+  };
 
   double shoulderOf(FilmRecipe recipe) => switch (this) {
-        ToneRgbCurveChannel.red => recipe.curvesShoulderR,
-        ToneRgbCurveChannel.green => recipe.curvesShoulderG,
-        ToneRgbCurveChannel.blue => recipe.curvesShoulderB,
-      };
+    ToneRgbCurveChannel.red => recipe.curvesShoulderR,
+    ToneRgbCurveChannel.green => recipe.curvesShoulderG,
+    ToneRgbCurveChannel.blue => recipe.curvesShoulderB,
+  };
 
   double defaultToeOf(FilmRecipe? baseline) =>
       baseline != null ? toeOf(baseline) : 0.0;
@@ -107,40 +103,31 @@ enum ToneRgbCurveChannel {
 
   bool isModified(FilmRecipe recipe, {FilmRecipe? baseline}) {
     final toeDelta = (toeOf(recipe) - defaultToeOf(baseline)).abs();
-    final shoulderDelta =
-        (shoulderOf(recipe) - defaultShoulderOf(baseline)).abs();
+    final shoulderDelta = (shoulderOf(recipe) - defaultShoulderOf(baseline))
+        .abs();
     return toeDelta > LayoutConstants.fineFloatComparisonEpsilon ||
         shoulderDelta > LayoutConstants.fineFloatComparisonEpsilon;
   }
 
   FilmRecipe withToe(FilmRecipe recipe, double value) => switch (this) {
-        ToneRgbCurveChannel.red => recipe.copyWith(curvesToeR: value),
-        ToneRgbCurveChannel.green => recipe.copyWith(curvesToeG: value),
-        ToneRgbCurveChannel.blue => recipe.copyWith(curvesToeB: value),
-      };
+    ToneRgbCurveChannel.red => recipe.copyWith(curvesToeR: value),
+    ToneRgbCurveChannel.green => recipe.copyWith(curvesToeG: value),
+    ToneRgbCurveChannel.blue => recipe.copyWith(curvesToeB: value),
+  };
 
   FilmRecipe withShoulder(FilmRecipe recipe, double value) => switch (this) {
-        ToneRgbCurveChannel.red => recipe.copyWith(curvesShoulderR: value),
-        ToneRgbCurveChannel.green => recipe.copyWith(curvesShoulderG: value),
-        ToneRgbCurveChannel.blue => recipe.copyWith(curvesShoulderB: value),
-      };
+    ToneRgbCurveChannel.red => recipe.copyWith(curvesShoulderR: value),
+    ToneRgbCurveChannel.green => recipe.copyWith(curvesShoulderG: value),
+    ToneRgbCurveChannel.blue => recipe.copyWith(curvesShoulderB: value),
+  };
 }
 
 /// Strongly-typed RGB channel curve parameters (`Toe` and `Shoulder`).
 enum ToneRgbCurveControl {
-  toe(
-    label: 'Toe',
-    iconKind: DialParameterIconKind.shadow,
-  ),
-  shoulder(
-    label: 'Shoulder',
-    iconKind: DialParameterIconKind.scurve,
-  );
+  toe(label: 'Toe', iconKind: DialParameterIconKind.shadow),
+  shoulder(label: 'Shoulder', iconKind: DialParameterIconKind.scurve);
 
-  const ToneRgbCurveControl({
-    required this.label,
-    required this.iconKind,
-  });
+  const ToneRgbCurveControl({required this.label, required this.iconKind});
 
   final String label;
   final DialParameterIconKind iconKind;
@@ -181,19 +168,20 @@ class ToneCurvesPanel extends StatefulWidget {
 }
 
 class _ToneCurvesPanelState extends State<ToneCurvesPanel> {
-  static const Divider _sectionDivider =
-      Divider(height: LayoutConstants.hairlineThickness);
+  static const Divider _sectionDivider = Divider(
+    height: LayoutConstants.hairlineThickness,
+  );
   static const String _masterCurveChipLabel = 'All';
   static const String _masterCurveChipSemantics = 'Master luminance curve';
 
   ToneRgbCurveChannel? _activeRgbChannel;
 
   ToneCurveEditTarget get _editTarget => switch (_activeRgbChannel) {
-        null => ToneCurveEditTarget.master,
-        ToneRgbCurveChannel.red => ToneCurveEditTarget.red,
-        ToneRgbCurveChannel.green => ToneCurveEditTarget.green,
-        ToneRgbCurveChannel.blue => ToneCurveEditTarget.blue,
-      };
+    null => ToneCurveEditTarget.master,
+    ToneRgbCurveChannel.red => ToneCurveEditTarget.red,
+    ToneRgbCurveChannel.green => ToneCurveEditTarget.green,
+    ToneRgbCurveChannel.blue => ToneCurveEditTarget.blue,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -370,8 +358,8 @@ class _MasterToneDials extends StatelessWidget {
     Color activeAccent,
   ) =>
       (value - defaultValue).abs() <= LayoutConstants.fineFloatComparisonEpsilon
-          ? FilmicColors.silverHalidePrimary
-          : activeAccent;
+      ? FilmicColors.silverHalidePrimary
+      : activeAccent;
 
   Widget _buildMasterToneDial({
     required Key dialKey,
@@ -505,7 +493,8 @@ class _RgbToeShoulderDials extends StatelessWidget {
     required double defaultValue,
     required ValueChanged<double> onChanged,
   }) {
-    final effectiveAccent = (value - defaultValue).abs() <=
+    final effectiveAccent =
+        (value - defaultValue).abs() <=
             LayoutConstants.fineFloatComparisonEpsilon
         ? FilmicColors.silverHalidePrimary
         : channel.swatchColor;
@@ -548,8 +537,9 @@ class _RgbToeShoulderDials extends StatelessWidget {
                 child: InkWell(
                   key: FilmicFilmLabKeys.toneCurveMasterTargetButton,
                   canRequestFocus: false,
-                  borderRadius:
-                      BorderRadius.circular(LayoutConstants.radiusPill),
+                  borderRadius: BorderRadius.circular(
+                    LayoutConstants.radiusPill,
+                  ),
                   onTap: () => onSelectChannel(null),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
@@ -579,9 +569,8 @@ class _RgbToeShoulderDials extends StatelessWidget {
                     channel: ch,
                     isSelected: ch == selectedChannel,
                     isModified: ch.isModified(recipe, baseline: baselineRecipe),
-                    onTap: () => onSelectChannel(
-                      selectedChannel == ch ? null : ch,
-                    ),
+                    onTap: () =>
+                        onSelectChannel(selectedChannel == ch ? null : ch),
                   ),
                 ),
             ],
@@ -592,18 +581,15 @@ class _RgbToeShoulderDials extends StatelessWidget {
           channel: dialChannel,
           value: dialChannel.toeOf(recipe),
           defaultValue: dialChannel.defaultToeOf(baselineRecipe),
-          onChanged: (val) => onUpdateRecipe(
-            dialChannel.withToe(recipe, val),
-          ),
+          onChanged: (val) => onUpdateRecipe(dialChannel.withToe(recipe, val)),
         ),
         _buildChannelOffsetDial(
           control: ToneRgbCurveControl.shoulder,
           channel: dialChannel,
           value: dialChannel.shoulderOf(recipe),
           defaultValue: dialChannel.defaultShoulderOf(baselineRecipe),
-          onChanged: (val) => onUpdateRecipe(
-            dialChannel.withShoulder(recipe, val),
-          ),
+          onChanged: (val) =>
+              onUpdateRecipe(dialChannel.withShoulder(recipe, val)),
         ),
       ],
     );
@@ -677,8 +663,9 @@ class _RgbChannelSwatch extends StatelessWidget {
                       softWrap: false,
                       style: FilmicTheme.captionMonoStyle.copyWith(
                         color: textColor,
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
                         fontFeatures: const <FontFeature>[
                           FontFeature.tabularFigures(),
                         ],

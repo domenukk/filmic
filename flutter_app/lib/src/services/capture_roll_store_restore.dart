@@ -10,7 +10,7 @@ extension CaptureRollStoreRestoreX on CaptureRollStore {
     }
     return pending.then<void>(
       (_) => _drainActiveWrites(),
-      onError: (Object _, StackTrace __) => _drainActiveWrites(),
+      onError: (Object _, StackTrace _) => _drainActiveWrites(),
     );
   }
 
@@ -19,7 +19,8 @@ extension CaptureRollStoreRestoreX on CaptureRollStore {
       PersistedStudioSettings? studioSettings,
       PersistedCameraSession? cameraSession,
       FilmRollSession filmRollSession,
-    )? onSettingsRestored,
+    )?
+    onSettingsRestored,
     void Function(CapturedFrameRecord firstFrame)? onInitialFrameRestored,
   }) {
     _entries.clear();
@@ -35,11 +36,7 @@ extension CaptureRollStoreRestoreX on CaptureRollStore {
       final cameraSession = settingsResults[1] as PersistedCameraSession?;
       final filmRollSession = settingsResults[2]! as FilmRollSession;
 
-      onSettingsRestored?.call(
-        studioSettings,
-        cameraSession,
-        filmRollSession,
-      );
+      onSettingsRestored?.call(studioSettings, cameraSession, filmRollSession);
 
       return CaptureRollPayloadIo.parallelSyncAware<Object?>(<Future<Object?>>[
         _blobs.read(StorageConstants.rollIndexFileName),
@@ -54,25 +51,25 @@ extension CaptureRollStoreRestoreX on CaptureRollStore {
         final pendingVideoRecording =
             rollResults[3] as PendingVideoRecordingEntry?;
 
-        Future<RestoredRoll> finish() =>
-            _nextFrameNumber(videoClips, pendingPhotoCaptures)
-                .then((nextFrameNumber) {
-              final ownersWithIntactNegative = <String>{
-                for (final frame in frames)
-                  if (frame.developed.hasNegative) frame.effectiveRawOwnerId,
-              };
-              final nonNegativeOwnerIds = <String>{
-                for (final frame in frames)
-                  if (!ownersWithIntactNegative
-                      .contains(frame.effectiveRawOwnerId))
-                    frame.effectiveRawOwnerId,
-              };
-              if (nonNegativeOwnerIds.isNotEmpty) {
-                unawaited(
-                  _enqueueWrite(
-                    () => _payloadIo
-                        .sweepOrphanedPrunedNegatives(nonNegativeOwnerIds)
-                        .then<void>(
+        Future<RestoredRoll>
+        finish() => _nextFrameNumber(videoClips, pendingPhotoCaptures).then((
+          nextFrameNumber,
+        ) {
+          final ownersWithIntactNegative = <String>{
+            for (final frame in frames)
+              if (frame.developed.hasNegative) frame.effectiveRawOwnerId,
+          };
+          final nonNegativeOwnerIds = <String>{
+            for (final frame in frames)
+              if (!ownersWithIntactNegative.contains(frame.effectiveRawOwnerId))
+                frame.effectiveRawOwnerId,
+          };
+          if (nonNegativeOwnerIds.isNotEmpty) {
+            unawaited(
+              _enqueueWrite(
+                () => _payloadIo
+                    .sweepOrphanedPrunedNegatives(nonNegativeOwnerIds)
+                    .then<void>(
                       (_) {},
                       onError: (Object err, StackTrace st) {
                         debugPrint(
@@ -80,21 +77,21 @@ extension CaptureRollStoreRestoreX on CaptureRollStore {
                         );
                       },
                     ),
-                  ),
-                );
-              }
-              return RestoredRoll(
-                frames: frames,
-                damaged: damaged,
-                nextFrameNumber: nextFrameNumber,
-                filmRollSession: filmRollSession,
-                videoClips: videoClips,
-                pendingPhotoCaptures: pendingPhotoCaptures,
-                pendingVideoRecording: pendingVideoRecording,
-                studioSettings: studioSettings,
-                cameraSession: cameraSession,
-              );
-            });
+              ),
+            );
+          }
+          return RestoredRoll(
+            frames: frames,
+            damaged: damaged,
+            nextFrameNumber: nextFrameNumber,
+            filmRollSession: filmRollSession,
+            videoClips: videoClips,
+            pendingPhotoCaptures: pendingPhotoCaptures,
+            pendingVideoRecording: pendingVideoRecording,
+            studioSettings: studioSettings,
+            cameraSession: cameraSession,
+          );
+        });
 
         if (indexBytes == null) {
           return finish();
@@ -127,8 +124,8 @@ extension CaptureRollStoreRestoreX on CaptureRollStore {
           }
           final end =
               (start + CaptureRollStore._restoreBatchSize) < _entries.length
-                  ? (start + CaptureRollStore._restoreBatchSize)
-                  : _entries.length;
+              ? (start + CaptureRollStore._restoreBatchSize)
+              : _entries.length;
           final batchFutures = <Future<RollFrameRestoreOutcome>>[
             for (var pos = start; pos < end; pos++)
               _payloadIo.restoreFramePayloads(
@@ -138,25 +135,25 @@ extension CaptureRollStoreRestoreX on CaptureRollStore {
               ),
           ];
           return CaptureRollPayloadIo.parallelSyncAware<
-              RollFrameRestoreOutcome>(
-            batchFutures,
-          ).then((outcomes) {
-            for (final outcome in outcomes) {
-              recordOutcome(outcome);
-            }
-            return restoreBatchesFrom(end);
-          });
+                RollFrameRestoreOutcome
+              >(batchFutures)
+              .then((outcomes) {
+                for (final outcome in outcomes) {
+                  recordOutcome(outcome);
+                }
+                return restoreBatchesFrom(end);
+              });
         }
 
         return _payloadIo
             .restoreFramePayloads(_entries[0], 0, eagerPreview: true)
             .then((firstOutcome) {
-          recordOutcome(firstOutcome);
-          if (firstOutcome case RollFrameRestored(:final record)) {
-            onInitialFrameRestored?.call(record);
-          }
-          return restoreBatchesFrom(1);
-        });
+              recordOutcome(firstOutcome);
+              if (firstOutcome case RollFrameRestored(:final record)) {
+                onInitialFrameRestored?.call(record);
+              }
+              return restoreBatchesFrom(1);
+            });
       });
     });
   }
@@ -165,23 +162,22 @@ extension CaptureRollStoreRestoreX on CaptureRollStore {
     List<VideoRollItem> videoClips = const <VideoRollItem>[],
     List<PendingPhotoCaptureEntry> pendingPhotoCaptures =
         const <PendingPhotoCaptureEntry>[],
-  ]) =>
-      _blobs.topLevelNames().then((topLevel) {
-        var highest = 0;
-        for (final name in <String?>{
-          ...topLevel,
-          ..._entries.map(rawRollEntryId),
-          ...videoClips.map((clip) => clip.id),
-          ...pendingPhotoCaptures.map((entry) => entry.frameId),
-          ...pendingPhotoCaptures.map((entry) => entry.committingFrameId),
-        }.nonNulls) {
-          final number = parseRollFrameNumber(name);
-          if (number != null && number > highest) {
-            highest = number;
-          }
-        }
-        return highest + 1;
-      });
+  ]) => _blobs.topLevelNames().then((topLevel) {
+    var highest = 0;
+    for (final name in <String?>{
+      ...topLevel,
+      ..._entries.map(rawRollEntryId),
+      ...videoClips.map((clip) => clip.id),
+      ...pendingPhotoCaptures.map((entry) => entry.frameId),
+      ...pendingPhotoCaptures.map((entry) => entry.committingFrameId),
+    }.nonNulls) {
+      final number = parseRollFrameNumber(name);
+      if (number != null && number > highest) {
+        highest = number;
+      }
+    }
+    return highest + 1;
+  });
 
   /// Writes [record]'s files from [developed] and adds (or, for a re-developed
   /// frame, replaces) its index entry. Throws on any storage or encoding failure.
@@ -193,22 +189,21 @@ extension CaptureRollStoreRestoreX on CaptureRollStore {
     bool writeOriginalJpegFile = true,
     bool hasExternalOriginalJpeg = false,
     Uint8List? originalJpegBytes,
-  }) =>
-      _enqueueWrite(() {
-        final existingIdx =
-            _entries.indexWhere((raw) => rawRollEntryId(raw) == record.id);
-        final hadOriginalJpeg = existingIdx >= 0 &&
-            rawRollEntryHasOriginalJpeg(_entries[existingIdx]);
-        final previousDevelopedKey = existingIdx >= 0
-            ? rawRollEntryDevelopedKey(_entries[existingIdx])
-            : null;
-        final ownerNegSizeBytes =
-            CaptureRollStackIoX.lookupOwnerNegativeSizeBytes(
-          _entries,
-          record.effectiveRawOwnerId,
-        );
-        return _payloadIo
-            .writeFramePayloads(
+  }) => _enqueueWrite(() {
+    final existingIdx = _entries.indexWhere(
+      (raw) => rawRollEntryId(raw) == record.id,
+    );
+    final hadOriginalJpeg =
+        existingIdx >= 0 && rawRollEntryHasOriginalJpeg(_entries[existingIdx]);
+    final previousDevelopedKey = existingIdx >= 0
+        ? rawRollEntryDevelopedKey(_entries[existingIdx])
+        : null;
+    final ownerNegSizeBytes = CaptureRollStackIoX.lookupOwnerNegativeSizeBytes(
+      _entries,
+      record.effectiveRawOwnerId,
+    );
+    return _payloadIo
+        .writeFramePayloads(
           record: record,
           developed: developed,
           writeNegativeFile: writeNegativeFile,
@@ -220,9 +215,10 @@ extension CaptureRollStoreRestoreX on CaptureRollStore {
           previousDevelopedKey: previousDevelopedKey,
           sharedOwnerNegativeSizeBytes: ownerNegSizeBytes,
         )
-            .then((entry) {
-          final existing =
-              _entries.indexWhere((raw) => rawRollEntryId(raw) == record.id);
+        .then((entry) {
+          final existing = _entries.indexWhere(
+            (raw) => rawRollEntryId(raw) == record.id,
+          );
           if (existing >= 0) {
             _entries[existing] = entry;
           } else {
@@ -247,5 +243,5 @@ extension CaptureRollStoreRestoreX on CaptureRollStore {
           }
           return _payloadIo.writeRollIndex(_entries);
         });
-      });
+  });
 }

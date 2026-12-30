@@ -37,7 +37,8 @@ import '../rust/api/lut_export.dart' show FrbLutExportFormat;
 import '../rust/api/ssot_camera.dart' show ImuOrientationState, ImuSampleInput;
 import '../rust/color_science/aces_cct.dart'
     show LutHeaderProfile, LutInputSpace;
-import '../rust/color_science/working_space.dart' as rust_ws
+import '../rust/color_science/working_space.dart'
+    as rust_ws
     show OutputColorSpace;
 import '../rust/capture/exif_xmp/timestamp.dart';
 import '../rust/capture/orientation.dart' as rust_orientation show LensFacing;
@@ -137,8 +138,9 @@ final captureQueueServiceProvider = Provider<CaptureQueueService>((ref) {
 });
 
 /// Provider for the underlying Rust FFI bridge service.
-final filmicBridgeServiceProvider =
-    Provider<FilmicBridgeService>((ref) => const FilmicBridgeService());
+final filmicBridgeServiceProvider = Provider<FilmicBridgeService>(
+  (ref) => const FilmicBridgeService(),
+);
 
 /// Provider for the off-thread background capture & development worker (`Isolate` on IO).
 final filmicCaptureWorkerProvider = Provider<FilmicCaptureWorker>(
@@ -147,9 +149,8 @@ final filmicCaptureWorkerProvider = Provider<FilmicCaptureWorker>(
 
 /// Provider for the cross-platform `.filmic` recipe & capture bundle I/O service.
 final filmicRecipeIoServiceProvider = Provider<FilmicRecipeIoService>(
-  (ref) => FilmicRecipeIoService(
-    locations: ref.watch(storageLocationsProvider),
-  ),
+  (ref) =>
+      FilmicRecipeIoService(locations: ref.watch(storageLocationsProvider)),
 );
 
 /// Provider for the cross-platform camera / Web `getUserMedia` service.
@@ -162,21 +163,21 @@ final crossPlatformCameraServiceProvider = Provider<CrossPlatformCameraService>(
 );
 
 /// Provider for the system photo library service (`S6`).
-final systemPhotoLibraryServiceProvider = Provider<SystemPhotoLibraryService>(
-  (ref) {
-    final service = SystemPhotoLibraryService.forStorageLocations(
-      ref.watch(storageLocationsProvider).exportsDir,
-    );
-    ref.onDispose(service.dispose);
-    return service;
-  },
-);
+final systemPhotoLibraryServiceProvider = Provider<SystemPhotoLibraryService>((
+  ref,
+) {
+  final service = SystemPhotoLibraryService.forStorageLocations(
+    ref.watch(storageLocationsProvider).exportsDir,
+  );
+  ref.onDispose(service.dispose);
+  return service;
+});
 
 /// Global Riverpod provider for the Filmic Camera & Darkroom Studio state.
 final filmicStudioControllerProvider =
     NotifierProvider<FilmicStudioController, FilmicStudioState>(
-  FilmicStudioController.new,
-);
+      FilmicStudioController.new,
+    );
 
 /// Central state controller for the Filmic Rangefinder & RAW Darkroom UI.
 ///
@@ -214,10 +215,12 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
     if (frame == null || frame.width <= 0 || frame.height <= 0) {
       return null;
     }
-    final primary =
-        preferUngraded ? frame.ungradedBmpBytes : frame.gradedBmpBytes;
-    final secondary =
-        preferUngraded ? frame.gradedBmpBytes : frame.ungradedBmpBytes;
+    final primary = preferUngraded
+        ? frame.ungradedBmpBytes
+        : frame.gradedBmpBytes;
+    final secondary = preferUngraded
+        ? frame.gradedBmpBytes
+        : frame.ungradedBmpBytes;
     return BmpRgbDecoder.extractRgb8Frame(
           primary,
           width: frame.width,
@@ -276,10 +279,15 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
 
   /// Known disk paths for hardware/file-backed captures, serving as a zero-copy
   /// or recovery fallback if the roll store has not indexed the frame yet.
-  final Map<String,
-          ({String jpegPath, String? dngPath, String? originalJpegPath})>
-      _fileBackedCapturePaths = <String,
-          ({String jpegPath, String? dngPath, String? originalJpegPath})>{};
+  final Map<
+    String,
+    ({String jpegPath, String? dngPath, String? originalJpegPath})
+  >
+  _fileBackedCapturePaths =
+      <
+        String,
+        ({String jpegPath, String? dngPath, String? originalJpegPath})
+      >{};
 
   /// Secondary PhotoKit (`ph://`) asset URIs recorded in the current session
   /// when macOS saves to both `~/Pictures/Filmic` and `PHPhotoLibrary` (`S38.3`).
@@ -387,7 +395,7 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
 
   /// Serializes/deduplicates per-clip system-library video auto-saves.
   final Map<String, ({String targetPath, Future<String?> future})>
-      _inFlightVideoLibraryAutoSavesByClipId =
+  _inFlightVideoLibraryAutoSavesByClipId =
       <String, ({String targetPath, Future<String?> future})>{};
 
   /// True while a simulated Calibration Bench viewfinder frame is being rendered on the worker.
@@ -430,14 +438,14 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
   ImuOrientationState _imuOrientationState = _uninitializedImuOrientationState;
   static const ImuOrientationState _uninitializedImuOrientationState =
       ImuOrientationState(
-    initialized: false,
-    rollDeg: 0.0,
-    pitchDeg: 0.0,
-    gyroMotionMagnitudeRadS: 0.0,
-    filteredGravityX: 0.0,
-    filteredGravityY: -1.0,
-    filteredGravityZ: 0.0,
-  );
+        initialized: false,
+        rollDeg: 0.0,
+        pitchDeg: 0.0,
+        gyroMotionMagnitudeRadS: 0.0,
+        filteredGravityX: 0.0,
+        filteredGravityY: -1.0,
+        filteredGravityZ: 0.0,
+      );
 
   /// Single-slot memoized framed BMP preview cache for Darkroom display.
   int? _cachedFramedPreviewKey;
@@ -746,7 +754,7 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
 
   /// Video clip development jobs queued while foreground capture/recording is active.
   final Map<String, ({String? resumeJobId, Completer<bool> completer})>
-      _queuedVideoDevelopJobs =
+  _queuedVideoDevelopJobs =
       <String, ({String? resumeJobId, Completer<bool> completer})>{};
 
   bool _isSyncingBackgroundPauseState = false;
@@ -863,23 +871,22 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
   /// When grading a selected Darkroom photo/video, returns the photo's active
   /// stock preset baseline (or an explicitly applied photo-edit custom preset)
   /// instead of the stashed live-camera stock.
-  FilmRecipe get activeFilmSimBaselineRecipe => _currentState
-          .filmLabGradesSelectedPhoto
+  FilmRecipe get activeFilmSimBaselineRecipe =>
+      _currentState.filmLabGradesSelectedPhoto
       ? (_photoEditFilmSimBaselineRecipe ??
-          _currentState.activeStockPreset.recipe)
+            _currentState.activeStockPreset.recipe)
       : (_activeFilmSimBaselineRecipe ??
-          _currentState.activeStockPreset.recipe);
+            _currentState.activeStockPreset.recipe);
 
   static MonoContrastGlassFilter _glassFilterFromRust(
     MonoContrastFilter filter,
-  ) =>
-      switch (filter) {
-        MonoContrastFilter.none => MonoContrastGlassFilter.none,
-        MonoContrastFilter.yellow => MonoContrastGlassFilter.yellow,
-        MonoContrastFilter.orange => MonoContrastGlassFilter.orange,
-        MonoContrastFilter.red => MonoContrastGlassFilter.red,
-        MonoContrastFilter.green => MonoContrastGlassFilter.green,
-      };
+  ) => switch (filter) {
+    MonoContrastFilter.none => MonoContrastGlassFilter.none,
+    MonoContrastFilter.yellow => MonoContrastGlassFilter.yellow,
+    MonoContrastFilter.orange => MonoContrastGlassFilter.orange,
+    MonoContrastFilter.red => MonoContrastGlassFilter.red,
+    MonoContrastFilter.green => MonoContrastGlassFilter.green,
+  };
 
   static bool _computeHasManualEvOverride(
     FilmRecipe recipe,
@@ -928,25 +935,28 @@ class FilmicStudioController extends Notifier<FilmicStudioState> {
 
   FilmicStudioState? _stateForSessionOrNull(Object? session) =>
       session != null && identical(_session, session) && ref.mounted
-          ? _currentStateOrNull
-          : null;
+      ? _currentStateOrNull
+      : null;
 
   FilmicStudioState get _currentState => state;
 
   double get _activeHistoryCropFactor =>
       _currentState.filmLabGradesSelectedPhoto
-          ? (_currentState.selectedCapture?.cropFactor ??
-              LayoutConstants.unscaledCropFactor)
-          : _currentState.effectiveViewfinderCropFactor;
+      ? (_currentState.selectedCapture?.cropFactor ??
+            LayoutConstants.unscaledCropFactor)
+      : _currentState.effectiveViewfinderCropFactor;
 
   @override
   set state(FilmicStudioState next) {
     final prev = _currentStateOrNull;
     final lutSyncedNext = _syncCustomLutFromHistoryJump(prev, next);
-    var effectiveNext =
-        _interceptStateForImplicitPhotoQuickUndo(prev, lutSyncedNext);
-    if (effectiveNext.captureStatus
-        case CaptureStatusFailed(:final errorMessage)) {
+    var effectiveNext = _interceptStateForImplicitPhotoQuickUndo(
+      prev,
+      lutSyncedNext,
+    );
+    if (effectiveNext.captureStatus case CaptureStatusFailed(
+      :final errorMessage,
+    )) {
       if (effectiveNext.lastCaptureFailureMessage != errorMessage) {
         effectiveNext = effectiveNext.copyWith(
           lastCaptureFailureMessage: errorMessage,

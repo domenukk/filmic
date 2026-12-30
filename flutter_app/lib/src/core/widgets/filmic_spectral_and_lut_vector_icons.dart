@@ -12,10 +12,12 @@ import 'filmic_svg_path_specs.dart';
 /// [FilmicSvgPathSpecs.parseToScaledPath] caches every glyph with zero per-frame allocations.
 abstract final class FilmicSpectralAndLutSvgPaths {
   // Spectral emulsion mode glyphs
-  static const String modeStandardPath = 'M 4.40 4.80 H 19.60 V 19.20 H 4.40 Z '
+  static const String modeStandardPath =
+      'M 4.40 4.80 H 19.60 V 19.20 H 4.40 Z '
       'M 6.20 16.80 C 9.40 16.60 11.00 12.00 12.00 12.00 '
       'C 13.00 12.00 14.60 7.40 17.80 7.20';
-  static const String modeEnlargerPath = 'M 8.40 3.80 H 15.60 V 7.60 H 8.40 Z '
+  static const String modeEnlargerPath =
+      'M 8.40 3.80 H 15.60 V 7.60 H 8.40 Z '
       'M 9.60 7.60 L 5.20 17.60 M 14.40 7.60 L 18.80 17.60 '
       'M 3.60 19.60 H 20.40';
   static const String modeSpectral41Path =
@@ -26,7 +28,8 @@ abstract final class FilmicSpectralAndLutSvgPaths {
       'M 15.80 14.80 L 21.60 18.40';
 
   // Negative emulsion stock glyphs
-  static const String negBalancedPath = 'M 3.60 5.40 H 20.40 V 18.60 H 3.60 Z '
+  static const String negBalancedPath =
+      'M 3.60 5.40 H 20.40 V 18.60 H 3.60 Z '
       'M 6.80 5.40 V 18.60 M 17.20 5.40 V 18.60 '
       'M 4.70 8.20 H 5.70 M 4.70 12.00 H 5.70 M 4.70 15.80 H 5.70 '
       'M 18.30 8.20 H 19.30 M 18.30 12.00 H 19.30 M 18.30 15.80 H 19.30 '
@@ -35,7 +38,8 @@ abstract final class FilmicSpectralAndLutSvgPaths {
       'M 4.20 18.40 C 7.60 15.40 10.20 11.60 13.40 9.40 '
       'C 15.80 7.70 18.00 7.10 20.00 6.90 '
       'M 4.20 5.20 V 18.80 H 20.00';
-  static const String negVividPath = 'M 4.20 5.20 V 18.80 H 20.00 '
+  static const String negVividPath =
+      'M 4.20 5.20 V 18.80 H 20.00 '
       'M 5.60 18.20 C 9.40 18.10 10.40 14.60 12.10 11.40 '
       'C 13.80 8.20 14.80 5.80 19.40 5.60';
   static const String negTungstenCinePath =
@@ -55,7 +59,8 @@ abstract final class FilmicSpectralAndLutSvgPaths {
       'M 5.60 4.20 H 18.40 V 19.80 H 5.60 Z '
       'M 8.20 10.80 L 13.20 6.20 M 10.20 14.40 L 15.80 9.20 '
       'M 8.20 17.20 H 15.80';
-  static const String paperWarmFiberPath = 'M 5.60 4.40 H 18.40 V 18.00 '
+  static const String paperWarmFiberPath =
+      'M 5.60 4.40 H 18.40 V 18.00 '
       'Q 16.20 19.80 14.00 18.20 Q 11.80 16.80 9.80 18.60 '
       'Q 7.80 20.00 5.60 18.20 Z '
       'M 8.60 9.20 H 15.40 M 8.60 12.80 H 13.80';
@@ -71,7 +76,8 @@ abstract final class FilmicSpectralAndLutSvgPaths {
   static const String formatCubePath =
       'M 12.00 3.60 L 19.40 7.80 V 16.20 L 12.00 20.40 L 4.60 16.20 V 7.80 Z '
       'M 4.60 7.80 L 12.00 12.00 L 19.40 7.80 M 12.00 12.00 V 20.40';
-  static const String format3dlPath = 'M 4.40 4.40 H 19.60 V 19.60 H 4.40 Z '
+  static const String format3dlPath =
+      'M 4.40 4.40 H 19.60 V 19.60 H 4.40 Z '
       'M 6.80 16.80 H 10.00 V 13.60 H 13.20 V 10.40 H 16.40 V 7.20';
   static const String formatHaldPngPath =
       'M 4.20 4.20 H 19.80 V 19.80 H 4.20 Z '
@@ -94,7 +100,8 @@ abstract final class FilmicSpectralAndLutSvgPaths {
 
   // Inline QA glyphs
   static const String qaPassPath = 'M 5.40 12.40 L 9.80 16.80 L 18.80 7.40';
-  static const String qaWarnPath = 'M 12.00 4.40 L 20.20 18.80 H 3.80 Z '
+  static const String qaWarnPath =
+      'M 12.00 4.40 L 20.20 18.80 H 3.80 Z '
       'M 12.00 9.80 V 13.80 M 12.00 16.20 V 16.90';
 
   // DIR Coupler glyphs
@@ -105,7 +112,8 @@ abstract final class FilmicSpectralAndLutSvgPaths {
       'C 13.80 9.40 16.00 16.00 20.00 16.60 M 4.00 12.00 H 20.00';
   static const String dirHighlightPath =
       'M 4.00 17.60 H 11.20 C 13.60 17.60 15.40 10.40 18.40 5.60 L 20.20 5.60';
-  static const String dirSlidePath = 'M 4.20 5.60 H 19.80 V 18.40 H 4.20 Z '
+  static const String dirSlidePath =
+      'M 4.20 5.60 H 19.80 V 18.40 H 4.20 Z '
       'M 7.60 8.40 H 16.40 V 15.60 H 7.60 Z';
 
   // UI simplification, inline checkmark toggles, local disclosures & (?) guide glyphs
@@ -125,10 +133,12 @@ abstract final class FilmicSpectralAndLutSvgPaths {
       'M 4.70 8.40 H 5.70 M 4.70 15.60 H 5.70 '
       'M 18.30 8.40 H 19.30 M 18.30 15.60 H 19.30 '
       'M 9.20 15.20 L 14.80 8.80 M 9.40 9.20 H 11.20 M 12.80 14.80 H 14.60';
-  static const String colorPipelineCurvePath = 'M 4.00 4.40 V 19.60 H 20.00 '
+  static const String colorPipelineCurvePath =
+      'M 4.00 4.40 V 19.60 H 20.00 '
       'M 4.80 18.80 C 8.40 18.40 10.20 12.60 12.60 9.40 '
       'C 15.00 6.20 17.40 5.40 19.80 5.20';
-  static const String sensorGridPath = 'M 4.40 4.40 H 19.60 V 19.60 H 4.40 Z '
+  static const String sensorGridPath =
+      'M 4.40 4.40 H 19.60 V 19.60 H 4.40 Z '
       'M 9.50 4.40 V 19.60 M 14.50 4.40 V 19.60 '
       'M 4.40 9.50 H 19.60 M 4.40 14.50 H 19.60';
   static const String diagnosticsEyePath =

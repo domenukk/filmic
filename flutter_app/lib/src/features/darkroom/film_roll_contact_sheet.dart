@@ -104,14 +104,12 @@ class _FilmRollContactSheetState extends State<FilmRollContactSheet> {
 
   late final ScrollController _scrollController;
   final ValueNotifier<_ContactStripEdgeState> _edgeStateNotifier =
-      ValueNotifier<_ContactStripEdgeState>(
-    (
-      atStartBorder: true,
-      atEndBorder: true,
-      leftOverscrollGlow: 0.0,
-      rightOverscrollGlow: 0.0,
-    ),
-  );
+      ValueNotifier<_ContactStripEdgeState>((
+        atStartBorder: true,
+        atEndBorder: true,
+        leftOverscrollGlow: 0.0,
+        rightOverscrollGlow: 0.0,
+      ));
   String? _lastSelectedId;
   bool _overscrollHapticArmed = true;
 
@@ -173,12 +171,16 @@ class _FilmRollContactSheetState extends State<FilmRollContactSheet> {
     final nextAtEnd =
         pos.pixels >= pos.maxScrollExtent - _scrollBoundaryTolerancePx;
     final leftOver = pos.pixels < pos.minScrollExtent
-        ? ((pos.minScrollExtent - pos.pixels) / _overscrollExtentRangePx)
-            .clamp(0.0, 1.0)
+        ? ((pos.minScrollExtent - pos.pixels) / _overscrollExtentRangePx).clamp(
+            0.0,
+            1.0,
+          )
         : 0.0;
     final rightOver = pos.pixels > pos.maxScrollExtent
-        ? ((pos.pixels - pos.maxScrollExtent) / _overscrollExtentRangePx)
-            .clamp(0.0, 1.0)
+        ? ((pos.pixels - pos.maxScrollExtent) / _overscrollExtentRangePx).clamp(
+            0.0,
+            1.0,
+          )
         : 0.0;
 
     final maxOver = math.max(leftOver, rightOver);
@@ -227,11 +229,14 @@ class _FilmRollContactSheetState extends State<FilmRollContactSheet> {
     }
     final pitch = _isVertical ? _verticalCardPitch : _horizontalCardPitch;
     final cardSpan = _isVertical ? _verticalCardHeight : _cardWidth;
-    final leadPad =
-        _isVertical ? LayoutConstants.space8 : LayoutConstants.space16;
+    final leadPad = _isVertical
+        ? LayoutConstants.space8
+        : LayoutConstants.space16;
     final itemCenter = leadPad + index * pitch + cardSpan * 0.5;
-    final targetOffset = (itemCenter - pos.viewportDimension * 0.5)
-        .clamp(pos.minScrollExtent, pos.maxScrollExtent);
+    final targetOffset = (itemCenter - pos.viewportDimension * 0.5).clamp(
+      pos.minScrollExtent,
+      pos.maxScrollExtent,
+    );
     if ((targetOffset - pos.pixels).abs() < _scrollBoundaryTolerancePx) {
       return;
     }
@@ -253,8 +258,9 @@ class _FilmRollContactSheetState extends State<FilmRollContactSheet> {
     required double overscrollMagnitude,
   }) {
     final prev = _edgeStateNotifier.value;
-    final currentGlow =
-        isStart ? prev.leftOverscrollGlow : prev.rightOverscrollGlow;
+    final currentGlow = isStart
+        ? prev.leftOverscrollGlow
+        : prev.rightOverscrollGlow;
     final next =
         (currentGlow + overscrollMagnitude / _overscrollNotificationScalePx)
             .clamp(_minActiveOverscrollGlow, 1.0);
@@ -322,8 +328,9 @@ class _FilmRollContactSheetState extends State<FilmRollContactSheet> {
               begin: isStart ? Alignment.topCenter : Alignment.bottomCenter,
               end: isStart ? Alignment.bottomCenter : Alignment.topCenter,
               colors: <Color>[
-                FilmicColors.brassDialAccent
-                    .withValues(alpha: _railMaxAlpha * intensity),
+                FilmicColors.brassDialAccent.withValues(
+                  alpha: _railMaxAlpha * intensity,
+                ),
                 FilmicColors.brassDialAccent.withValues(alpha: 0.0),
               ],
             ),
@@ -348,8 +355,9 @@ class _FilmRollContactSheetState extends State<FilmRollContactSheet> {
             begin: isStart ? Alignment.centerLeft : Alignment.centerRight,
             end: isStart ? Alignment.centerRight : Alignment.centerLeft,
             colors: <Color>[
-              FilmicColors.brassDialAccent
-                  .withValues(alpha: _railMaxAlpha * intensity),
+              FilmicColors.brassDialAccent.withValues(
+                alpha: _railMaxAlpha * intensity,
+              ),
               FilmicColors.brassDialAccent.withValues(alpha: 0.0),
             ],
           ),
@@ -366,18 +374,16 @@ class _FilmRollContactSheetState extends State<FilmRollContactSheet> {
     );
   }
 
-  Widget _buildEdgeBorderRail({
-    required Key railKey,
-    required bool isStart,
-  }) {
+  Widget _buildEdgeBorderRail({required Key railKey, required bool isStart}) {
     final listenable = ValueListenableBuilder<_ContactStripEdgeState>(
       valueListenable: _edgeStateNotifier,
       builder: (context, edge, _) => _buildEdgeBorderRailContent(
         railKey: railKey,
         isStart: isStart,
         isAtBorder: isStart ? edge.atStartBorder : edge.atEndBorder,
-        overscrollGlow:
-            isStart ? edge.leftOverscrollGlow : edge.rightOverscrollGlow,
+        overscrollGlow: isStart
+            ? edge.leftOverscrollGlow
+            : edge.rightOverscrollGlow,
       ),
     );
     if (_isVertical) {
@@ -418,7 +424,8 @@ class _FilmRollContactSheetState extends State<FilmRollContactSheet> {
       cardKey: FilmicDarkroomKeys.contactSheetItem(stackItem.id),
       frameId: stackItem.id,
       caption: item.dxFrameLabel,
-      isSelected: selectedItem is PhotoRollItem &&
+      isSelected:
+          selectedItem is PhotoRollItem &&
           selectedItem.stackId == stackItem.stackId,
       isCompositeSelected:
           widget.selectedCompositeIds?.contains(item.id) ?? false,
@@ -472,7 +479,8 @@ class _FilmRollContactSheetState extends State<FilmRollContactSheet> {
       cardKey: FilmicDarkroomKeys.contactSheetVideo(clip.id),
       frameId: clip.id,
       caption: _formatCompactVideoCardCaption(clip),
-      isSelected: selectedVideo != null &&
+      isSelected:
+          selectedVideo != null &&
           selectedVideo.effectiveStackId == clip.effectiveStackId,
       isCompositeSelected: false,
       isVideoClip: true,
@@ -504,13 +512,13 @@ class _FilmRollContactSheetState extends State<FilmRollContactSheet> {
     return RepaintBoundary(
       child: switch (rollItems[index]) {
         final PhotoRollItem stackItem => _buildPhotoItem(
-            stackItem: stackItem,
-            session: session,
-          ),
+          stackItem: stackItem,
+          session: session,
+        ),
         final VideoRollItem clip => _buildVideoItem(
-            clip: clip,
-            session: session,
-          ),
+          clip: clip,
+          session: session,
+        ),
       },
     );
   }
@@ -523,7 +531,7 @@ class _FilmRollContactSheetState extends State<FilmRollContactSheet> {
   }) {
     final prefetchExtent =
         (_isVertical ? _verticalCardPitch : _horizontalCardPitch) *
-            LayoutConstants.contactSheetPrefetchCardCount;
+        LayoutConstants.contactSheetPrefetchCardCount;
     final listView = RepaintBoundary(
       child: NotificationListener<ScrollNotification>(
         onNotification: _handleScrollNotification,
@@ -558,9 +566,7 @@ class _FilmRollContactSheetState extends State<FilmRollContactSheet> {
       ),
     );
     if (_isVertical) {
-      return ClipRect(
-        child: VerticalEdgeFadeMask(child: listView),
-      );
+      return ClipRect(child: VerticalEdgeFadeMask(child: listView));
     }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: LayoutConstants.space6),
@@ -571,30 +577,27 @@ class _FilmRollContactSheetState extends State<FilmRollContactSheet> {
               event.scrollDelta.dy != 0.0 &&
               event.scrollDelta.dx == 0.0 &&
               _scrollController.hasClients) {
-            GestureBinding.instance.pointerSignalResolver.register(
-              event,
-              (resolved) {
-                if (!mounted ||
-                    resolved is! PointerScrollEvent ||
-                    !_scrollController.hasClients) {
-                  return;
-                }
-                final pos = _scrollController.position;
-                final target = (pos.pixels + resolved.scrollDelta.dy).clamp(
-                  pos.minScrollExtent,
-                  pos.maxScrollExtent,
-                );
-                if ((target - pos.pixels).abs() >
-                    LayoutConstants.fineFloatComparisonEpsilon) {
-                  _scrollController.jumpTo(target);
-                }
-              },
-            );
+            GestureBinding.instance.pointerSignalResolver.register(event, (
+              resolved,
+            ) {
+              if (!mounted ||
+                  resolved is! PointerScrollEvent ||
+                  !_scrollController.hasClients) {
+                return;
+              }
+              final pos = _scrollController.position;
+              final target = (pos.pixels + resolved.scrollDelta.dy).clamp(
+                pos.minScrollExtent,
+                pos.maxScrollExtent,
+              );
+              if ((target - pos.pixels).abs() >
+                  LayoutConstants.fineFloatComparisonEpsilon) {
+                _scrollController.jumpTo(target);
+              }
+            });
           }
         },
-        child: ClipRect(
-          child: HorizontalEdgeFadeMask(child: listView),
-        ),
+        child: ClipRect(child: HorizontalEdgeFadeMask(child: listView)),
       ),
     );
   }
@@ -611,9 +614,8 @@ class _FilmRollContactSheetState extends State<FilmRollContactSheet> {
           type: MaterialType.transparency,
           child: InkWell(
             key: FilmRollContactSheet.importButtonKey,
-            onTap: () => unawaited(
-              widget.controller.pickAndImportExternalPhoto(),
-            ),
+            onTap: () =>
+                unawaited(widget.controller.pickAndImportExternalPhoto()),
             child: SizedBox(
               width: _isVertical
                   ? double.infinity
@@ -668,7 +670,7 @@ class _FilmRollContactSheetState extends State<FilmRollContactSheet> {
     return Container(
       width: _isVertical
           ? (widget.explicitExtent ??
-              AppConstants.contactSheetVerticalRailWidth)
+                AppConstants.contactSheetVerticalRailWidth)
           : widget.explicitCrossAxisExtent,
       height: _isVertical
           ? widget.explicitCrossAxisExtent
@@ -681,20 +683,20 @@ class _FilmRollContactSheetState extends State<FilmRollContactSheet> {
       child: !showQuickImport
           ? stripStack
           : (_isVertical
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    _buildPinnedImportButton(),
-                    Expanded(child: stripStack),
-                  ],
-                )
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    _buildPinnedImportButton(),
-                    Expanded(child: stripStack),
-                  ],
-                )),
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      _buildPinnedImportButton(),
+                      Expanded(child: stripStack),
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      _buildPinnedImportButton(),
+                      Expanded(child: stripStack),
+                    ],
+                  )),
     );
   }
 }

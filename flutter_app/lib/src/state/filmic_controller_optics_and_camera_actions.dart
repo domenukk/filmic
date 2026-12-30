@@ -238,7 +238,8 @@ extension FilmicStudioControllerOpticsActionsX on FilmicStudioController {
       if (_currentState.canTapToFocus) {
         final hud = _currentState.focusExposureHud;
         final tracked = hud.trackedSubject;
-        final target = hud.focusReticleNormalized ??
+        final target =
+            hud.focusReticleNormalized ??
             ((tracked != null && tracked.trackingLocked)
                 ? Offset(tracked.centerXNorm, tracked.centerYNorm)
                 : const Offset(
@@ -251,7 +252,8 @@ extension FilmicStudioControllerOpticsActionsX on FilmicStudioController {
       }
     }
     unawaited(FilmicHapticService.instance.trigger(HapticPattern.afLock));
-    final knownM = _currentState.focusExposureHud.halFocusDistanceM ??
+    final knownM =
+        _currentState.focusExposureHud.halFocusDistanceM ??
         (_currentState.feedSourceMode ==
                     CameraFeedSourceMode.calibrationBench ||
                 !_currentState.isAutoFocus
@@ -286,12 +288,12 @@ extension FilmicStudioControllerOpticsActionsX on FilmicStudioController {
               Offset(tracked.centerXNorm, tracked.centerYNorm),
             )
           : (hud.lastMappedSensorRegion ??
-              _mapNormalizedPointToSensorRegion(
-                const Offset(
-                  LayoutConstants.verticalCenterRatio,
-                  LayoutConstants.verticalCenterRatio,
-                ),
-              ));
+                _mapNormalizedPointToSensorRegion(
+                  const Offset(
+                    LayoutConstants.verticalCenterRatio,
+                    LayoutConstants.verticalCenterRatio,
+                  ),
+                ));
       _setState(
         _currentState.copyWith(
           focusExposureHud: hud.copyWith(lastMappedSensorRegion: region),
@@ -393,7 +395,7 @@ extension FilmicStudioControllerOpticsActionsX on FilmicStudioController {
       ],
       zoomValue:
           s.effectiveLensFocalMm.clamp(bounds.minFocalMm, bounds.maxFocalMm) /
-              mainEquivMm,
+          mainEquivMm,
       evMin: minHudExposureBiasEv,
       evMax: maxHudExposureBiasEv,
       evValue: s.activeRecipe.exposureCompensation.clamp(
@@ -452,7 +454,7 @@ extension FilmicStudioControllerOpticsActionsX on FilmicStudioController {
     final baseEquivMm = _currentState.streamingCameraEquivalentFocalMm > 0.0
         ? _currentState.streamingCameraEquivalentFocalMm
         : (_currentState.defaultFocalStop?.equivalentFocalMm ??
-            _currentState.effectiveLensFocalMm);
+              _currentState.effectiveLensFocalMm);
     final nextRoute = _currentState.continuousRouteFor(
       baseEquivMm * clampedZoom,
       preferredCameraId: _currentState.focusExposureHud.activePhysicalCameraId,
@@ -470,8 +472,10 @@ extension FilmicStudioControllerOpticsActionsX on FilmicStudioController {
     unawaited(FilmicHapticService.instance.trigger(HapticPattern.dialDetent));
     _setState(
       _currentState.copyWith(
-        selfTimer:
-            _nextEnumValue(SelfTimerDuration.values, _currentState.selfTimer),
+        selfTimer: _nextEnumValue(
+          SelfTimerDuration.values,
+          _currentState.selfTimer,
+        ),
       ),
     );
   }
@@ -484,7 +488,8 @@ extension FilmicStudioControllerOpticsActionsX on FilmicStudioController {
       isCalibrationBench:
           _currentState.feedSourceMode == CameraFeedSourceMode.calibrationBench,
     );
-    final normalizedCurrent = _currentState.captureMode == CaptureMode.photo &&
+    final normalizedCurrent =
+        _currentState.captureMode == CaptureMode.photo &&
             driveModes.contains(CaptureMode.singleRawDng)
         ? CaptureMode.singleRawDng
         : _currentState.captureMode;
@@ -571,8 +576,9 @@ extension FilmicStudioControllerOpticsActionsX on FilmicStudioController {
     try {
       switched = await _cameraService.switchCamera();
       if (!switched && alternateSpec != null) {
-        switched =
-            await _cameraService.selectPhysicalCamera(alternateSpec.cameraId);
+        switched = await _cameraService.selectPhysicalCamera(
+          alternateSpec.cameraId,
+        );
       }
     } finally {
       if (identical(_activeCameraSwitchFuture, switchCompleter.future)) {
@@ -608,7 +614,8 @@ extension FilmicStudioControllerOpticsActionsX on FilmicStudioController {
 
     final serviceCaps = _cameraService.capabilities;
     final baseCaps = serviceCaps.hasCameraHardware ? serviceCaps : currentCaps;
-    final resolvedCameraId = serviceCaps.activePhysicalCameraId ??
+    final resolvedCameraId =
+        serviceCaps.activePhysicalCameraId ??
         serviceCaps.cameraId ??
         alternateSpec?.cameraId ??
         baseCaps.cameraId;
@@ -616,13 +623,11 @@ extension FilmicStudioControllerOpticsActionsX on FilmicStudioController {
     _hardwareActivePhysicalCameraId = resolvedCameraId;
     final updatedCaps = baseCaps.lensFacing == nextFacing
         ? baseCaps
-        : baseCaps.copyWith(
-            lensFacing: nextFacing,
-            cameraId: resolvedCameraId,
-          );
+        : baseCaps.copyWith(lensFacing: nextFacing, cameraId: resolvedCameraId);
     final probedPhysicalCameras = _probePhysicalCameras(updatedCaps);
     final probedApertures = _probeCameraApertures(updatedCaps);
-    final flipAperture = updatedCaps.apertureFNumber ??
+    final flipAperture =
+        updatedCaps.apertureFNumber ??
         (resolvedCameraId != null ? probedApertures[resolvedCameraId] : null);
     _setState(
       _withCurrentLivePreviewSurface(
@@ -639,24 +644,25 @@ extension FilmicStudioControllerOpticsActionsX on FilmicStudioController {
       ),
     );
     final nextStop = _focalStopForFlip(nextFacing, _currentState);
-    final stopMatchesHardwareInventory = nextStop != null &&
+    final stopMatchesHardwareInventory =
+        nextStop != null &&
         (updatedCaps.physicalCameras.isEmpty
             ? nextStop.physicalCameraId == resolvedCameraId
             : updatedCaps.physicalCameras.any(
                 (spec) => spec.cameraId == nextStop.physicalCameraId,
               ));
-    final willSwitchInRouting = stopMatchesHardwareInventory &&
+    final willSwitchInRouting =
+        stopMatchesHardwareInventory &&
         nextStop.physicalCameraId != resolvedCameraId;
     if (stopMatchesHardwareInventory) {
       await routeLensLatestWins(nextStop);
     } else if (nextStop != null) {
-      _setState(
-        _currentState.copyWith(lensFocalMm: nextStop.framedFocalMm),
-      );
+      _setState(_currentState.copyWith(lensFocalMm: nextStop.framedFocalMm));
     }
     if (_currentState.activeLensRoute == null) {
       unawaited(
-          _cameraService.setZoomFactor(LayoutConstants.unscaledCropFactor));
+        _cameraService.setZoomFactor(LayoutConstants.unscaledCropFactor),
+      );
     }
     if (!willSwitchInRouting ||
         _currentState.focusExposureHud.activePhysicalCameraId !=
@@ -667,23 +673,23 @@ extension FilmicStudioControllerOpticsActionsX on FilmicStudioController {
 
   FocusExposureHudState _resetHudForCameraFlip({
     String? activePhysicalCameraId,
-  }) =>
-      _currentState.focusExposureHud.copyWith(
-        activePhysicalCameraId: activePhysicalCameraId ??
-            _currentState.focusExposureHud.activePhysicalCameraId,
-        clearFocusReticle: true,
-        loupeCenterNormalized: const Offset(
-          LayoutConstants.verticalCenterRatio,
-          LayoutConstants.verticalCenterRatio,
-        ),
-        afLocked: false,
-        afFailed: false,
-        aeAfLocked: false,
-        hardwareAfState: HardwareAfState.inactive,
-        clearTrackedSubject: true,
-        clearTrackingAnchor: true,
-        clearLastMappedSensorRegion: true,
-      );
+  }) => _currentState.focusExposureHud.copyWith(
+    activePhysicalCameraId:
+        activePhysicalCameraId ??
+        _currentState.focusExposureHud.activePhysicalCameraId,
+    clearFocusReticle: true,
+    loupeCenterNormalized: const Offset(
+      LayoutConstants.verticalCenterRatio,
+      LayoutConstants.verticalCenterRatio,
+    ),
+    afLocked: false,
+    afFailed: false,
+    aeAfLocked: false,
+    hardwareAfState: HardwareAfState.inactive,
+    clearTrackedSubject: true,
+    clearTrackingAnchor: true,
+    clearLastMappedSensorRegion: true,
+  );
 
   /// Focal stop to show after flipping to [nextFacing] (resolved against [flipped], the state
   /// already holding the new camera inventory): the front camera opens on its widest stop;

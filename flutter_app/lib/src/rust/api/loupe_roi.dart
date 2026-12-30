@@ -39,18 +39,19 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// # Errors
 ///
 /// Returns an error string if `encoded_bytes` is empty/corrupt or `out_width`/`out_height` is zero.
-LoupeRoiCropResult renderEncodedPhotoRoiCropBmp(
-        {required List<int> encodedBytes,
-        required double normX,
-        required double normY,
-        required int outWidth,
-        required int outHeight}) =>
-    RustLib.instance.api.crateApiLoupeRoiRenderEncodedPhotoRoiCropBmp(
-        encodedBytes: encodedBytes,
-        normX: normX,
-        normY: normY,
-        outWidth: outWidth,
-        outHeight: outHeight);
+LoupeRoiCropResult renderEncodedPhotoRoiCropBmp({
+  required List<int> encodedBytes,
+  required double normX,
+  required double normY,
+  required int outWidth,
+  required int outHeight,
+}) => RustLib.instance.api.crateApiLoupeRoiRenderEncodedPhotoRoiCropBmp(
+  encodedBytes: encodedBytes,
+  normX: normX,
+  normY: normY,
+  outWidth: outWidth,
+  outHeight: outHeight,
+);
 
 /// Extracts and develops the exact 1:1 native-pixel ROI of a DNG negative centered at
 /// `(norm_x, norm_y)` with `recipe` and optional `stock_id`, leveraging a halo-padded sensor crop
@@ -60,22 +61,23 @@ LoupeRoiCropResult renderEncodedPhotoRoiCropBmp(
 ///
 /// Returns an error string if `dng_bytes` is empty/malformed, `out_width`/`out_height` is zero,
 /// or RAW development fails.
-LoupeRoiCropResult renderDngFullResRoiCropBmp(
-        {required List<int> dngBytes,
-        required FilmRecipe recipe,
-        FilmStockId? stockId,
-        required double normX,
-        required double normY,
-        required int outWidth,
-        required int outHeight}) =>
-    RustLib.instance.api.crateApiLoupeRoiRenderDngFullResRoiCropBmp(
-        dngBytes: dngBytes,
-        recipe: recipe,
-        stockId: stockId,
-        normX: normX,
-        normY: normY,
-        outWidth: outWidth,
-        outHeight: outHeight);
+LoupeRoiCropResult renderDngFullResRoiCropBmp({
+  required List<int> dngBytes,
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  required double normX,
+  required double normY,
+  required int outWidth,
+  required int outHeight,
+}) => RustLib.instance.api.crateApiLoupeRoiRenderDngFullResRoiCropBmp(
+  dngBytes: dngBytes,
+  recipe: recipe,
+  stockId: stockId,
+  normX: normX,
+  normY: normY,
+  outWidth: outWidth,
+  outHeight: outHeight,
+);
 
 /// 1:1 native-resolution ROI loupe crop result encoded as a 24-bit BMP.
 class LoupeRoiCropResult {

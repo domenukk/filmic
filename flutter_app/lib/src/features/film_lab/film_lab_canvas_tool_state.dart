@@ -19,18 +19,15 @@ enum FilmLabCanvasToolMode {
 
   /// Canonical Film Lab tab that owns this direct-on-canvas modal tool.
   FilmLabSection? get owningSection => switch (this) {
-        FilmLabCanvasToolMode.none => null,
-        FilmLabCanvasToolMode.wbEyedropper ||
-        FilmLabCanvasToolMode.colorSlicePicker =>
-          FilmLabSection.hslColorMixer,
-        FilmLabCanvasToolMode.magicMaskSeed ||
-        FilmLabCanvasToolMode.linearGradient ||
-        FilmLabCanvasToolMode.radialGradient =>
-          FilmLabSection.toneCurves,
-        FilmLabCanvasToolMode.spotHeal ||
-        FilmLabCanvasToolMode.horizonLine =>
-          FilmLabSection.grainAndOptics,
-      };
+    FilmLabCanvasToolMode.none => null,
+    FilmLabCanvasToolMode.wbEyedropper ||
+    FilmLabCanvasToolMode.colorSlicePicker => FilmLabSection.hslColorMixer,
+    FilmLabCanvasToolMode.magicMaskSeed ||
+    FilmLabCanvasToolMode.linearGradient ||
+    FilmLabCanvasToolMode.radialGradient => FilmLabSection.toneCurves,
+    FilmLabCanvasToolMode.spotHeal ||
+    FilmLabCanvasToolMode.horizonLine => FilmLabSection.grainAndOptics,
+  };
 }
 
 /// Shared ephemeral UI state for direct-on-canvas Film Lab tools.
@@ -76,24 +73,24 @@ class FilmLabCanvasToolState {
     bool clearHorizonPreview = false,
     String? errorMessage,
     bool clearErrorMessage = false,
-  }) =>
-      FilmLabCanvasToolState(
-        mode: mode ?? this.mode,
-        spotMode: spotMode ?? this.spotMode,
-        spotRadius: spotRadius ?? this.spotRadius,
-        spotFeather: spotFeather ?? this.spotFeather,
-        selectedSpotIndex: clearSelectedSpotIndex
-            ? null
-            : (selectedSpotIndex ?? this.selectedSpotIndex),
-        selectedSliceIndex: selectedSliceIndex ?? this.selectedSliceIndex,
-        selectedMaskIndex: selectedMaskIndex ?? this.selectedMaskIndex,
-        magicSeedPositive: magicSeedPositive ?? this.magicSeedPositive,
-        horizonPreviewDeltaDeg: clearHorizonPreview
-            ? null
-            : (horizonPreviewDeltaDeg ?? this.horizonPreviewDeltaDeg),
-        errorMessage:
-            clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
-      );
+  }) => FilmLabCanvasToolState(
+    mode: mode ?? this.mode,
+    spotMode: spotMode ?? this.spotMode,
+    spotRadius: spotRadius ?? this.spotRadius,
+    spotFeather: spotFeather ?? this.spotFeather,
+    selectedSpotIndex: clearSelectedSpotIndex
+        ? null
+        : (selectedSpotIndex ?? this.selectedSpotIndex),
+    selectedSliceIndex: selectedSliceIndex ?? this.selectedSliceIndex,
+    selectedMaskIndex: selectedMaskIndex ?? this.selectedMaskIndex,
+    magicSeedPositive: magicSeedPositive ?? this.magicSeedPositive,
+    horizonPreviewDeltaDeg: clearHorizonPreview
+        ? null
+        : (horizonPreviewDeltaDeg ?? this.horizonPreviewDeltaDeg),
+    errorMessage: clearErrorMessage
+        ? null
+        : (errorMessage ?? this.errorMessage),
+  );
 }
 
 /// Process-wide lightweight notifier driving the interactive Film Lab canvas
@@ -138,18 +135,20 @@ void toggleFilmLabCanvasToolMode(FilmLabCanvasToolMode targetMode) {
 }
 
 /// Optional callback hook for testing color/WB sampling without native FFI.
-typedef CanvasColorSampler = SampledPhotoColor? Function(
-  Uint8List photoBytes,
-  double normX,
-  double normY,
-);
+typedef CanvasColorSampler =
+    SampledPhotoColor? Function(
+      Uint8List photoBytes,
+      double normX,
+      double normY,
+    );
 
 /// Optional callback hook for testing spot-heal auto-source without native FFI.
-typedef CanvasSpotSourceSuggester = SpotHealOffsetSuggestion? Function(
-  Uint8List photoBytes,
-  double startX,
-  double startY,
-  double endX,
-  double endY,
-  double radius,
-);
+typedef CanvasSpotSourceSuggester =
+    SpotHealOffsetSuggestion? Function(
+      Uint8List photoBytes,
+      double startX,
+      double startY,
+      double endX,
+      double endY,
+      double radius,
+    );

@@ -311,11 +311,7 @@ class _DrawHorizonLinePainter extends CustomPainter {
     const rightAnchor = Offset(18.8, 7.6);
     canvas.drawCircle(leftAnchor, _anchorRadius, stroke);
     canvas.drawCircle(rightAnchor, _anchorRadius, stroke);
-    canvas.drawLine(
-      const Offset(7.3, 15.0),
-      const Offset(16.7, 9.0),
-      stroke,
-    );
+    canvas.drawLine(const Offset(7.3, 15.0), const Offset(16.7, 9.0), stroke);
     final refPaint = Paint()
       ..color = color.withValues(alpha: 0.45)
       ..style = PaintingStyle.stroke
@@ -381,10 +377,7 @@ class PolarityMinusVectorIcon extends MaskPolarityVectorIcon {
 }
 
 class _MaskPolarityPainter extends CustomPainter {
-  const _MaskPolarityPainter({
-    required this.isSubtract,
-    required this.color,
-  });
+  const _MaskPolarityPainter({required this.isSubtract, required this.color});
 
   static const double _armFraction = 0.30;
 
@@ -442,7 +435,8 @@ class ArchiveLosslessDngVectorIcon extends StatelessWidget {
 class _ArchiveLosslessDngPainter extends CustomPainter {
   const _ArchiveLosslessDngPainter({required this.color});
 
-  static const String _boxAndLidPath = 'M 3.40 5.00 H 20.60 V 8.80 H 3.40 Z '
+  static const String _boxAndLidPath =
+      'M 3.40 5.00 H 20.60 V 8.80 H 3.40 Z '
       'M 5.00 8.80 V 18.40 Q 5.00 19.60 6.20 19.60 '
       'H 17.80 Q 19.00 19.60 19.00 18.40 V 8.80';
   static const String _compressArrowsPath =
@@ -542,8 +536,12 @@ class SplitCompareVectorPainter extends CustomPainter {
     final clampedProgress = curtainProgress.clamp(0.0, 1.0);
     final splitX = w * (0.50 + 0.05 * math.sin(clampedProgress * math.pi));
     if (clampedProgress > 0.01) {
-      final leftHalf =
-          Rect.fromLTWH(w * 0.15, h * 0.21, splitX - w * 0.15, h * 0.58);
+      final leftHalf = Rect.fromLTWH(
+        w * 0.15,
+        h * 0.21,
+        splitX - w * 0.15,
+        h * 0.58,
+      );
       canvas.save();
       canvas.clipRRect(frameRect);
       canvas.drawRect(
@@ -671,10 +669,10 @@ class BackChevronVectorIcon extends StatelessWidget {
 /// Painter for [BackChevronVectorIcon] using [FilmicSvgPathSpecs.backChevronPath].
 class BackChevronVectorPainter extends FilmicStaticSvgStrokePainter {
   const BackChevronVectorPainter({required super.color})
-      : super(
-          svgPaths: const <String>[FilmicSvgPathSpecs.backChevronPath],
-          strokeWidth: LayoutConstants.vectorIconStrokeWidth,
-        );
+    : super(
+        svgPaths: const <String>[FilmicSvgPathSpecs.backChevronPath],
+        strokeWidth: LayoutConstants.vectorIconStrokeWidth,
+      );
 }
 
 /// Custom animated SVG vector icon for the 35mm Film Roll canister controls.
@@ -863,11 +861,7 @@ class ExifInfoVectorPainter extends CustomPainter {
 /// Custom SVG vector icon for importing an external photo/RAW/DNG/JPEG to grade
 /// (minimal photo frame rectangle with mountain/horizon line + corner `+` badge).
 class ImportPhotoVectorIcon extends StatelessWidget {
-  const ImportPhotoVectorIcon({
-    super.key,
-    this.size = 18.0,
-    this.color,
-  });
+  const ImportPhotoVectorIcon({super.key, this.size = 18.0, this.color});
 
   final double size;
   final Color? color;
@@ -888,11 +882,11 @@ class ImportPhotoVectorIcon extends StatelessWidget {
 /// mountain horizon and a corner `+` badge using [FilmicSvgPathSpecs].
 class ImportPhotoVectorPainter extends FilmicStaticSvgStrokePainter {
   const ImportPhotoVectorPainter({required super.color})
-      : super(
-          svgPaths: const <String>[
-            FilmicSvgPathSpecs.importPhotoFramePath,
-            FilmicSvgPathSpecs.importPhotoPlusBadgePath,
-          ],
-          strokeWidth: LayoutConstants.vectorIconStrokeWidth,
-        );
+    : super(
+        svgPaths: const <String>[
+          FilmicSvgPathSpecs.importPhotoFramePath,
+          FilmicSvgPathSpecs.importPhotoPlusBadgePath,
+        ],
+        strokeWidth: LayoutConstants.vectorIconStrokeWidth,
+      );
 }

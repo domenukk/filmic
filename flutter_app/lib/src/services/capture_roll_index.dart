@@ -38,8 +38,9 @@ String stripRollRenderVariantSuffix(String id) {
   if (idx <= 0) {
     return id;
   }
-  final parsed =
-      int.tryParse(id.substring(idx + rollRenderVariantInfix.length));
+  final parsed = int.tryParse(
+    id.substring(idx + rollRenderVariantInfix.length),
+  );
   if (parsed == null || parsed < defaultRollRenderOrdinal) {
     return id;
   }
@@ -166,8 +167,9 @@ final class RollFrameFiles {
     String? rawOwnerId,
     bool isRawOnly = false,
   }) {
-    final effectiveOwner =
-        (rawOwnerId != null && rawOwnerId.isNotEmpty) ? rawOwnerId : frameId;
+    final effectiveOwner = (rawOwnerId != null && rawOwnerId.isNotEmpty)
+        ? rawOwnerId
+        : frameId;
     String ownKey(String name) =>
         '$frameId${StorageConstants.rollKeySeparator}$name';
     String ownerKey(String name) =>
@@ -178,8 +180,9 @@ final class RollFrameFiles {
       PhotoFileFormat.jxl => StorageConstants.rollDevelopedJxlFileName,
     };
     return RollFrameFiles(
-      negative:
-          hasNegative ? ownerKey(StorageConstants.rollNegativeFileName) : null,
+      negative: hasNegative
+          ? ownerKey(StorageConstants.rollNegativeFileName)
+          : null,
       originalJpeg: hasOriginalJpeg
           ? ownerKey(StorageConstants.rollOriginalJpegFileName)
           : null,
@@ -209,14 +212,14 @@ final class RollFrameFiles {
   final String manifest;
 
   Map<String, Object?> toJson() => <String, Object?>{
-        _Field.negative: negative,
-        if (originalJpeg != null) _Field.originalJpeg: originalJpeg,
-        _Field.developed: developed,
-        _Field.preview: preview,
-        if (ungraded != null) _Field.ungraded: ungraded,
-        _Field.recipe: recipe,
-        _Field.manifest: manifest,
-      };
+    _Field.negative: negative,
+    if (originalJpeg != null) _Field.originalJpeg: originalJpeg,
+    _Field.developed: developed,
+    _Field.preview: preview,
+    if (ungraded != null) _Field.ungraded: ungraded,
+    _Field.recipe: recipe,
+    _Field.manifest: manifest,
+  };
 }
 
 /// One frame of `roll_index.json`: capture settings, lightweight summary
@@ -289,8 +292,9 @@ final class RollIndexEntry {
     }
     final stackId = _optionalSafeSegment(json, _Field.stackId);
     final rawOwnerId = _optionalSafeSegment(json, _Field.rawOwnerId);
-    final effectiveRawOwnerId =
-        (rawOwnerId != null && rawOwnerId.isNotEmpty) ? rawOwnerId : id;
+    final effectiveRawOwnerId = (rawOwnerId != null && rawOwnerId.isNotEmpty)
+        ? rawOwnerId
+        : id;
     final renderOrdinal = _renderOrdinal(json, id);
     final isRawOnly = _optionalBool(json, _Field.isRawOnly);
 
@@ -348,7 +352,8 @@ final class RollIndexEntry {
     }
     final parsedCrop = _optionalPositiveNumber(json, _Field.cropFactor);
     final parsedEpochMs = _optionalInt(json, _Field.capturedAtEpochMs);
-    final parsedCapturedAt = _optionalUtcTimestamp(json, _Field.capturedAt) ??
+    final parsedCapturedAt =
+        _optionalUtcTimestamp(json, _Field.capturedAt) ??
         (parsedEpochMs != null
             ? DateTime.fromMillisecondsSinceEpoch(parsedEpochMs, isUtc: true)
             : null);
@@ -372,8 +377,9 @@ final class RollIndexEntry {
       fallbackReason: _optionalString(json, _Field.fallbackReason),
       files: RollFrameFiles(
         negative: negative == null ? null : sharedFileKey(_Field.negative),
-        originalJpeg:
-            originalJpeg == null ? null : sharedFileKey(_Field.originalJpeg),
+        originalJpeg: originalJpeg == null
+            ? null
+            : sharedFileKey(_Field.originalJpeg),
         developed: isRawOnly
             ? (developedRaw == null ? null : ownFileKey(_Field.developed))
             : ownFileKey(_Field.developed),
@@ -383,14 +389,16 @@ final class RollIndexEntry {
         manifest: ownFileKey(_Field.manifest),
       ),
       developedSizeBytes: _size(json, _Field.developedSizeBytes),
-      negativeSizeBytes:
-          negativeSize == null ? null : _size(json, _Field.negativeSizeBytes),
+      negativeSizeBytes: negativeSize == null
+          ? null
+          : _size(json, _Field.negativeSizeBytes),
       capturedAt: parsedCapturedAt,
       capturedAtEpochMs:
           parsedEpochMs ?? parsedCapturedAt?.millisecondsSinceEpoch,
       utcOffsetMinutes: _optionalInt(json, _Field.utcOffsetMinutes),
-      userCaption:
-          (rawCaption != null && rawCaption.isNotEmpty) ? rawCaption : null,
+      userCaption: (rawCaption != null && rawCaption.isNotEmpty)
+          ? rawCaption
+          : null,
       width: _optionalPositiveInt(json, _Field.width),
       height: _optionalPositiveInt(json, _Field.height),
       executionBackend: _optionalString(json, _Field.executionBackend),
@@ -399,11 +407,14 @@ final class RollIndexEntry {
         _Field.processingTimeMs,
       ),
       exportBasename: _optionalString(json, _Field.exportBasename),
-      savedLibraryUri: _optionalString(json, _Field.savedLibraryUri) ??
+      savedLibraryUri:
+          _optionalString(json, _Field.savedLibraryUri) ??
           _optionalString(json, _Field.savedJpegLibraryUri),
       savedDngLibraryUri: _optionalString(json, _Field.savedDngLibraryUri),
-      savedPhotosLibraryUri:
-          _optionalString(json, _Field.savedPhotosLibraryUri),
+      savedPhotosLibraryUri: _optionalString(
+        json,
+        _Field.savedPhotosLibraryUri,
+      ),
       savedRecipeHash: _optionalInt(json, _Field.savedRecipeHash),
       hasUnsavedEdits: json[_Field.hasUnsavedEdits] == true,
       isImported: json[_Field.isImported] == true,
@@ -434,11 +445,14 @@ final class RollIndexEntry {
       gpsTimeUtcS: _optionalInt(json, _Field.gpsTimeUtcS),
       recipeJson: _optionalString(json, _Field.recipeJson),
       savedCubeLutId: _optionalNonEmptyString(json, _Field.savedCubeLutId),
-      customLutMixStrength:
-          _optionalClampedLutMix(json, _Field.customLutMixStrength),
+      customLutMixStrength: _optionalClampedLutMix(
+        json,
+        _Field.customLutMixStrength,
+      ),
       frameConfigOverride: switch (json[_Field.frameConfigOverride]) {
-        final Map<String, Object?> frameMap =>
-          PhotoFrameConfig.fromJson(frameMap),
+        final Map<String, Object?> frameMap => PhotoFrameConfig.fromJson(
+          frameMap,
+        ),
         _ => null,
       },
     );
@@ -521,87 +535,85 @@ final class RollIndexEntry {
       iso! > 0;
 
   Map<String, Object?> toJson() => <String, Object?>{
-        _Field.id: id,
-        _Field.label: label,
-        _Field.captureMode: captureMode,
-        _Field.stockId: stockId,
-        _Field.shutterSpeedS: shutterSpeedS,
-        _Field.focusDistanceM: focusDistanceM,
-        _Field.lensFocalMm: lensFocalMm,
-        if (!hasCalibratedFocalLength) _Field.hasCalibratedFocalLength: false,
-        if (lensApertureF != null) _Field.lensApertureF: lensApertureF,
-        if (cropFactor > 1.0001) _Field.cropFactor: cropFactor,
-        if (captureOrientation != null)
-          _Field.captureOrientation: captureOrientation,
-        if (iso != null && iso! > 0) _Field.iso: iso,
-        _Field.captureTier: captureTier,
-        _Field.fallbackReason: fallbackReason,
-        _Field.files: files.toJson(),
-        _Field.developedSizeBytes: developedSizeBytes,
-        _Field.negativeSizeBytes: negativeSizeBytes,
-        _Field.hasNegative: hasNegative,
-        if (capturedAt != null)
-          _Field.capturedAt: capturedAt!.toUtc().toIso8601String(),
-        if (capturedAtEpochMs != null)
-          _Field.capturedAtEpochMs: capturedAtEpochMs,
-        if (utcOffsetMinutes != null) _Field.utcOffsetMinutes: utcOffsetMinutes,
-        if (userCaption != null && userCaption!.trim().isNotEmpty)
-          _Field.userCaption: userCaption!.trim(),
-        if (width != null && width! > 0) _Field.width: width,
-        if (height != null && height! > 0) _Field.height: height,
-        if (executionBackend != null && executionBackend!.isNotEmpty)
-          _Field.executionBackend: executionBackend,
-        if (processingTimeMs != null) _Field.processingTimeMs: processingTimeMs,
-        if (exportBasename != null && exportBasename!.isNotEmpty)
-          _Field.exportBasename: exportBasename,
-        if (savedLibraryUri != null && savedLibraryUri!.isNotEmpty)
-          _Field.savedLibraryUri: savedLibraryUri,
-        if (savedDngLibraryUri != null && savedDngLibraryUri!.isNotEmpty)
-          _Field.savedDngLibraryUri: savedDngLibraryUri,
-        if (savedPhotosLibraryUri != null && savedPhotosLibraryUri!.isNotEmpty)
-          _Field.savedPhotosLibraryUri: savedPhotosLibraryUri,
-        if (savedRecipeHash != null) _Field.savedRecipeHash: savedRecipeHash,
-        if (hasUnsavedEdits) _Field.hasUnsavedEdits: true,
-        if (isImported) _Field.isImported: true,
-        if (photoFormat != null && photoFormat!.isNotEmpty)
-          _Field.photoFormat: photoFormat,
-        if (trashedAt != null)
-          _Field.trashedAt: trashedAt!.toUtc().toIso8601String(),
-        if (stackId != null && stackId!.isNotEmpty) _Field.stackId: stackId,
-        if (rawOwnerId != null && rawOwnerId!.isNotEmpty)
-          _Field.rawOwnerId: rawOwnerId,
-        if (renderOrdinal > defaultRollRenderOrdinal)
-          _Field.renderOrdinal: renderOrdinal,
-        if (isRawOnly) _Field.isRawOnly: true,
-        if (focusSharpnessScore != null)
-          _Field.focusSharpnessScore: focusSharpnessScore,
-        if (dynamicRangeStops != null)
-          _Field.dynamicRangeStops: dynamicRangeStops,
-        if (meanLumaIre != null) _Field.meanLumaIre: meanLumaIre,
-        if (awbTempK != null) _Field.awbTempK: awbTempK,
-        if (awbTint != null) _Field.awbTint: awbTint,
-        if (rawMake != null && rawMake!.isNotEmpty) _Field.rawMake: rawMake,
-        if (rawModel != null && rawModel!.isNotEmpty) _Field.rawModel: rawModel,
-        if (rawWidth != null && rawWidth! > 0) _Field.rawWidth: rawWidth,
-        if (rawHeight != null && rawHeight! > 0) _Field.rawHeight: rawHeight,
-        if (cfaPattern != null && cfaPattern!.isNotEmpty)
-          _Field.cfaPattern: cfaPattern,
-        if (gpsLat != null) _Field.gpsLat: gpsLat,
-        if (gpsLon != null) _Field.gpsLon: gpsLon,
-        if (gpsAlt != null) _Field.gpsAlt: gpsAlt,
-        if (gpsTimeUtcS != null) _Field.gpsTimeUtcS: gpsTimeUtcS,
-        if (recipeJson != null && recipeJson!.isNotEmpty)
-          _Field.recipeJson: recipeJson,
-        if (savedCubeLutId != null && savedCubeLutId!.trim().isNotEmpty)
-          _Field.savedCubeLutId: savedCubeLutId!.trim(),
-        if (customLutMixStrength != null && customLutMixStrength!.isFinite)
-          _Field.customLutMixStrength: customLutMixStrength!.clamp(
-            ProStudioPreferences.minCustomLutMixStrength,
-            ProStudioPreferences.maxCustomLutMixStrength,
-          ),
-        if (frameConfigOverride != null)
-          _Field.frameConfigOverride: frameConfigOverride!.toJson(),
-      };
+    _Field.id: id,
+    _Field.label: label,
+    _Field.captureMode: captureMode,
+    _Field.stockId: stockId,
+    _Field.shutterSpeedS: shutterSpeedS,
+    _Field.focusDistanceM: focusDistanceM,
+    _Field.lensFocalMm: lensFocalMm,
+    if (!hasCalibratedFocalLength) _Field.hasCalibratedFocalLength: false,
+    if (lensApertureF != null) _Field.lensApertureF: lensApertureF,
+    if (cropFactor > 1.0001) _Field.cropFactor: cropFactor,
+    if (captureOrientation != null)
+      _Field.captureOrientation: captureOrientation,
+    if (iso != null && iso! > 0) _Field.iso: iso,
+    _Field.captureTier: captureTier,
+    _Field.fallbackReason: fallbackReason,
+    _Field.files: files.toJson(),
+    _Field.developedSizeBytes: developedSizeBytes,
+    _Field.negativeSizeBytes: negativeSizeBytes,
+    _Field.hasNegative: hasNegative,
+    if (capturedAt != null)
+      _Field.capturedAt: capturedAt!.toUtc().toIso8601String(),
+    if (capturedAtEpochMs != null) _Field.capturedAtEpochMs: capturedAtEpochMs,
+    if (utcOffsetMinutes != null) _Field.utcOffsetMinutes: utcOffsetMinutes,
+    if (userCaption != null && userCaption!.trim().isNotEmpty)
+      _Field.userCaption: userCaption!.trim(),
+    if (width != null && width! > 0) _Field.width: width,
+    if (height != null && height! > 0) _Field.height: height,
+    if (executionBackend != null && executionBackend!.isNotEmpty)
+      _Field.executionBackend: executionBackend,
+    if (processingTimeMs != null) _Field.processingTimeMs: processingTimeMs,
+    if (exportBasename != null && exportBasename!.isNotEmpty)
+      _Field.exportBasename: exportBasename,
+    if (savedLibraryUri != null && savedLibraryUri!.isNotEmpty)
+      _Field.savedLibraryUri: savedLibraryUri,
+    if (savedDngLibraryUri != null && savedDngLibraryUri!.isNotEmpty)
+      _Field.savedDngLibraryUri: savedDngLibraryUri,
+    if (savedPhotosLibraryUri != null && savedPhotosLibraryUri!.isNotEmpty)
+      _Field.savedPhotosLibraryUri: savedPhotosLibraryUri,
+    if (savedRecipeHash != null) _Field.savedRecipeHash: savedRecipeHash,
+    if (hasUnsavedEdits) _Field.hasUnsavedEdits: true,
+    if (isImported) _Field.isImported: true,
+    if (photoFormat != null && photoFormat!.isNotEmpty)
+      _Field.photoFormat: photoFormat,
+    if (trashedAt != null)
+      _Field.trashedAt: trashedAt!.toUtc().toIso8601String(),
+    if (stackId != null && stackId!.isNotEmpty) _Field.stackId: stackId,
+    if (rawOwnerId != null && rawOwnerId!.isNotEmpty)
+      _Field.rawOwnerId: rawOwnerId,
+    if (renderOrdinal > defaultRollRenderOrdinal)
+      _Field.renderOrdinal: renderOrdinal,
+    if (isRawOnly) _Field.isRawOnly: true,
+    if (focusSharpnessScore != null)
+      _Field.focusSharpnessScore: focusSharpnessScore,
+    if (dynamicRangeStops != null) _Field.dynamicRangeStops: dynamicRangeStops,
+    if (meanLumaIre != null) _Field.meanLumaIre: meanLumaIre,
+    if (awbTempK != null) _Field.awbTempK: awbTempK,
+    if (awbTint != null) _Field.awbTint: awbTint,
+    if (rawMake != null && rawMake!.isNotEmpty) _Field.rawMake: rawMake,
+    if (rawModel != null && rawModel!.isNotEmpty) _Field.rawModel: rawModel,
+    if (rawWidth != null && rawWidth! > 0) _Field.rawWidth: rawWidth,
+    if (rawHeight != null && rawHeight! > 0) _Field.rawHeight: rawHeight,
+    if (cfaPattern != null && cfaPattern!.isNotEmpty)
+      _Field.cfaPattern: cfaPattern,
+    if (gpsLat != null) _Field.gpsLat: gpsLat,
+    if (gpsLon != null) _Field.gpsLon: gpsLon,
+    if (gpsAlt != null) _Field.gpsAlt: gpsAlt,
+    if (gpsTimeUtcS != null) _Field.gpsTimeUtcS: gpsTimeUtcS,
+    if (recipeJson != null && recipeJson!.isNotEmpty)
+      _Field.recipeJson: recipeJson,
+    if (savedCubeLutId != null && savedCubeLutId!.trim().isNotEmpty)
+      _Field.savedCubeLutId: savedCubeLutId!.trim(),
+    if (customLutMixStrength != null && customLutMixStrength!.isFinite)
+      _Field.customLutMixStrength: customLutMixStrength!.clamp(
+        ProStudioPreferences.minCustomLutMixStrength,
+        ProStudioPreferences.maxCustomLutMixStrength,
+      ),
+    if (frameConfigOverride != null)
+      _Field.frameConfigOverride: frameConfigOverride!.toJson(),
+  };
 }
 
 /// Builds the index document from raw frame entries (newest first).
@@ -667,8 +679,9 @@ String? rawRollEntryNegativeKey(Map<String, Object?> entry) {
 /// Original camera JPEG file key recorded in a raw index entry, if any.
 String? rawRollEntryOriginalJpegKey(Map<String, Object?> entry) {
   final files = entry[_Field.files];
-  final orig =
-      files is Map<String, Object?> ? files[_Field.originalJpeg] : null;
+  final orig = files is Map<String, Object?>
+      ? files[_Field.originalJpeg]
+      : null;
   return orig is String && orig.isNotEmpty ? orig : null;
 }
 
@@ -761,7 +774,9 @@ double _lensFocalMm(Map<String, Object?> json) {
     final focal = _number(json, _Field.lensFocalMm);
     if (!focal.isFinite || focal < 0.0) {
       throw FormatException(
-          '"${_Field.lensFocalMm}" must be non-negative', focal);
+        '"${_Field.lensFocalMm}" must be non-negative',
+        focal,
+      );
     }
     return focal;
   }

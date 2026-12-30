@@ -4,7 +4,8 @@ import 'package:flutter/services.dart';
 import '../core/constants/app_constants.dart';
 import 'filmic_recipe_io_service.dart';
 import 'native_share_platform_io.dart'
-    if (dart.library.js_interop) 'native_share_platform_web.dart' as platform;
+    if (dart.library.js_interop) 'native_share_platform_web.dart'
+    as platform;
 
 /// Cross-platform share and system photo library export service across all 6
 /// targets (`iOS`, `Android`, `Web / WebGPU`, `Linux`, `macOS`, `Windows`).
@@ -17,15 +18,16 @@ import 'native_share_platform_io.dart'
 class NativeShareService {
   const NativeShareService();
 
-  static const MethodChannel _channel =
-      MethodChannel(AppConstants.cameraMethodChannel);
+  static const MethodChannel _channel = MethodChannel(
+    AppConstants.cameraMethodChannel,
+  );
 
   /// Allows unit tests on any host to exercise the platform channel path directly.
   static bool debugForceEnableChannel = false;
 
   static bool get _isSupportedPlatform => platform.isShareSupportedPlatform(
-        debugForceEnableChannel: debugForceEnableChannel,
-      );
+    debugForceEnableChannel: debugForceEnableChannel,
+  );
 
   /// Presents the platform share sheet (or desktop reveal / Web Share API) for one or more files.
   Future<bool> shareFiles({
@@ -33,8 +35,9 @@ class NativeShareService {
     List<String>? displayNames,
     String? text,
   }) async {
-    final validPaths =
-        paths.where((path) => path.trim().isNotEmpty).toList(growable: false);
+    final validPaths = paths
+        .where((path) => path.trim().isNotEmpty)
+        .toList(growable: false);
     if (!_isSupportedPlatform || validPaths.isEmpty) {
       return false;
     }
@@ -49,10 +52,7 @@ class NativeShareService {
 
   /// Shares a string or URL (e.g. `filmic://` deep-links) via the platform share sheet,
   /// W3C `navigator.share` on Web, or system clipboard on desktop.
-  Future<bool> shareText({
-    required String text,
-    String? subject,
-  }) async {
+  Future<bool> shareText({required String text, String? subject}) async {
     if (!_isSupportedPlatform || text.trim().isEmpty) {
       return false;
     }

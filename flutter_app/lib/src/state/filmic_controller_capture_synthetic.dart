@@ -20,10 +20,12 @@ extension FilmicStudioControllerCaptureSyntheticX on FilmicStudioController {
     final live = _currentState.liveFrame;
     final effectiveIsLandscape =
         _currentState.isLandscape || (live != null && live.width > live.height);
-    final effectiveWidth =
-        effectiveIsLandscape && width < height ? height : width;
-    final effectiveHeight =
-        effectiveIsLandscape && width < height ? width : height;
+    final effectiveWidth = effectiveIsLandscape && width < height
+        ? height
+        : width;
+    final effectiveHeight = effectiveIsLandscape && width < height
+        ? width
+        : height;
     switch (mode) {
       case CaptureMode.singleRawDng:
       case CaptureMode.photo:
@@ -380,8 +382,8 @@ extension FilmicStudioControllerCaptureSyntheticX on FilmicStudioController {
           : AppConstants.hdrDefaultIntensity,
       localTonemapStrength:
           recipe.localTonemapStrength > AppConstants.hdrMinThreshold
-              ? recipe.localTonemapStrength
-              : AppConstants.hdrDefaultLocalTonemapStrength,
+          ? recipe.localTonemapStrength
+          : AppConstants.hdrDefaultLocalTonemapStrength,
     );
     final frameNumber =
         preallocatedFrameNumber ?? _allocateProvisionalFrameNumber();

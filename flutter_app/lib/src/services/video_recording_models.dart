@@ -299,14 +299,13 @@ Uint8List encodeSolidPosterBmp({
   int r = 36,
   int g = 32,
   int b = 28,
-}) =>
-    rust_video.encodeSolidPosterBmpBytes(
-      width: _atLeastOne(width),
-      height: _atLeastOne(height),
-      r: r & 0xFF,
-      g: g & 0xFF,
-      b: b & 0xFF,
-    );
+}) => rust_video.encodeSolidPosterBmpBytes(
+  width: _atLeastOne(width),
+  height: _atLeastOne(height),
+  r: r & 0xFF,
+  g: g & 0xFF,
+  b: b & 0xFF,
+);
 
 /// Decodes a 24-bit uncompressed BMP poster thumbnail into a 10-bit `ACEScct`
 /// AP1 Log RGB frame in Rust (`S13.3`).
@@ -331,12 +330,11 @@ Uint8List encodeRgb8ToBmp({
   required Uint8List rgbBytes,
   required int width,
   required int height,
-}) =>
-    rust_video.encodeRgbToBmpBytes(
-      rgbBytes: rgbBytes,
-      width: _atLeastOne(width),
-      height: _atLeastOne(height),
-    );
+}) => rust_video.encodeRgbToBmpBytes(
+  rgbBytes: rgbBytes,
+  width: _atLeastOne(width),
+  height: _atLeastOne(height),
+);
 
 /// Graded clip written by `developVideoClip` from a recorded negative (`S7` & `S7b`).
 final class DevelopedVideoClip {

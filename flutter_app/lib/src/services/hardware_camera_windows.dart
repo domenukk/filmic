@@ -12,11 +12,12 @@ import 'io_camera/desktop_ffmpeg_preview_stream.dart';
 import 'storage_locations_io.dart' show joinStoragePath;
 
 /// Signature for running an external process (injectable for deterministic unit testing).
-typedef WindowsProcessRunner = Future<ProcessResult> Function(
-  String executable,
-  List<String> arguments, {
-  required Duration timeout,
-});
+typedef WindowsProcessRunner =
+    Future<ProcessResult> Function(
+      String executable,
+      List<String> arguments, {
+      required Duration timeout,
+    });
 
 const FilmicBridgeService _windowsCameraBridge = FilmicBridgeService();
 
@@ -101,11 +102,10 @@ final class WindowsCameraDevice {
     this.alternativeName,
     CameraLensFacing? lensFacing,
     WindowsProcessRunner? processRunner,
-    Directory? captureCacheDirOverride,
-  })  : lensFacing = lensFacing ?? classifyWindowsCameraLensFacing(deviceName),
-        _injectedRunner = processRunner,
-        _processRunner = processRunner ?? _defaultProcessRunner,
-        _captureCacheDirOverride = captureCacheDirOverride;
+    this._captureCacheDirOverride,
+  }) : lensFacing = lensFacing ?? classifyWindowsCameraLensFacing(deviceName),
+       _injectedRunner = processRunner,
+       _processRunner = processRunner ?? _defaultProcessRunner;
 
   final String deviceName;
   final String? alternativeName;
@@ -192,14 +192,13 @@ final class WindowsCameraDevice {
     String executable,
     List<String> arguments, {
     required Duration timeout,
-  }) =>
-      DesktopProcessRunner.runWithTermination(
-        executable,
-        arguments,
-        timeout: timeout,
-        binaryStdout: arguments.contains('pipe:1'),
-        logLabel: _logLabel,
-      );
+  }) => DesktopProcessRunner.runWithTermination(
+    executable,
+    arguments,
+    timeout: timeout,
+    binaryStdout: arguments.contains('pipe:1'),
+    logLabel: _logLabel,
+  );
 
   /// Discovers all connected Windows Media Foundation / DirectShow video capture cameras.
   static Future<List<WindowsCameraDevice>> enumerateDevices({
@@ -228,29 +227,24 @@ final class WindowsCameraDevice {
   static Future<List<WindowsCameraDevice>> findAll({
     WindowsProcessRunner? processRunner,
     bool forcePlatformCheck = true,
-  }) =>
-      enumerateDevices(
-        processRunner: processRunner,
-        forcePlatformCheck: forcePlatformCheck,
-      );
+  }) => enumerateDevices(
+    processRunner: processRunner,
+    forcePlatformCheck: forcePlatformCheck,
+  );
 
   static Future<List<WindowsCameraDevice>> _discoverViaMediaFoundationProbe(
     WindowsProcessRunner runner,
   ) async {
     try {
-      final result = await runner(
-        _ffmpegExecutable,
-        const <String>[
-          _ffmpegHideBannerFlag,
-          '-list_devices',
-          'true',
-          '-f',
-          _dshowDemuxer,
-          '-i',
-          'dummy',
-        ],
-        timeout: _probeTimeout,
-      );
+      final result = await runner(_ffmpegExecutable, const <String>[
+        _ffmpegHideBannerFlag,
+        '-list_devices',
+        'true',
+        '-f',
+        _dshowDemuxer,
+        '-i',
+        'dummy',
+      ], timeout: _probeTimeout);
       final parsed = parseWindowsDshowDeviceList(_combineProcessOutput(result));
       if (parsed.isEmpty) {
         return const <WindowsCameraDevice>[];
@@ -260,7 +254,8 @@ final class WindowsCameraDevice {
           (info) => WindowsCameraDevice(
             info.friendlyName,
             alternativeName: info.alternativeName,
-            lensFacing: info.lensFacing ??
+            lensFacing:
+                info.lensFacing ??
                 classifyWindowsCameraLensFacing(info.friendlyName),
             processRunner: runner,
           ),
@@ -278,15 +273,11 @@ final class WindowsCameraDevice {
     WindowsProcessRunner runner,
   ) async {
     try {
-      final result = await runner(
-        _powershellExecutable,
-        const <String>[
-          '-NoProfile',
-          '-Command',
-          r'(Get-CimInstance Win32_PnPEntity | Where-Object { $_.PNPClass -in "Camera", "Image", "System" -and $_.Name -like "*Camera*" }).Name',
-        ],
-        timeout: _probeTimeout,
-      );
+      final result = await runner(_powershellExecutable, const <String>[
+        '-NoProfile',
+        '-Command',
+        r'(Get-CimInstance Win32_PnPEntity | Where-Object { $_.PNPClass -in "Camera", "Image", "System" -and $_.Name -like "*Camera*" }).Name',
+      ], timeout: _probeTimeout);
       final stdoutStr = _decodeStdout(result.stdout);
       final parsed = _windowsCameraBridge.parseWindowsPnpCameraList(stdoutStr);
       return List<WindowsCameraDevice>.unmodifiable(
@@ -326,19 +317,15 @@ final class WindowsCameraDevice {
       return const <WindowsDshowFormatOption>[];
     }
     try {
-      final result = await _processRunner(
-        _ffmpegExecutable,
-        <String>[
-          _ffmpegHideBannerFlag,
-          '-list_options',
-          'true',
-          '-f',
-          _dshowDemuxer,
-          '-i',
-          'video=$deviceName',
-        ],
-        timeout: _probeTimeout,
-      );
+      final result = await _processRunner(_ffmpegExecutable, <String>[
+        _ffmpegHideBannerFlag,
+        '-list_options',
+        'true',
+        '-f',
+        _dshowDemuxer,
+        '-i',
+        'video=$deviceName',
+      ], timeout: _probeTimeout);
       return parseWindowsDshowOptions(_combineProcessOutput(result));
     } on Object catch (err, st) {
       debugPrint(
@@ -351,17 +338,16 @@ final class WindowsCameraDevice {
   WindowsDshowFormatOption _selectBestOption(
     List<WindowsDshowFormatOption> options,
   ) {
-    final best = _windowsCameraBridge.selectBestWindowsCameraFormat(
-      <rust_api.FrbWindowsCameraFormat>[
-        for (final opt in options)
-          rust_api.FrbWindowsCameraFormat(
-            codecOrPixelFormat: opt.codecOrPixelFormat,
-            width: opt.width,
-            height: opt.height,
-            maxFps: opt.maxFps,
-          ),
-      ],
-    );
+    final best = _windowsCameraBridge
+        .selectBestWindowsCameraFormat(<rust_api.FrbWindowsCameraFormat>[
+          for (final opt in options)
+            rust_api.FrbWindowsCameraFormat(
+              codecOrPixelFormat: opt.codecOrPixelFormat,
+              width: opt.width,
+              height: opt.height,
+              maxFps: opt.maxFps,
+            ),
+        ]);
     return WindowsDshowFormatOption(
       codecOrPixelFormat: best.codecOrPixelFormat,
       width: best.width,
@@ -435,8 +421,7 @@ final class WindowsCameraDevice {
     required double normX,
     required double normY,
     bool continuousTracking = false,
-  }) async =>
-      false;
+  }) async => false;
 
   /// DirectShow `ffmpeg` capture exposes no hardware EV bias transport.
   Future<bool> setExposureBias(double evStops) async => false;
@@ -460,8 +445,7 @@ final class WindowsCameraDevice {
   Future<bool> setManualExposure({
     required int exposureTimeNs,
     required int iso,
-  }) async =>
-      false;
+  }) async => false;
 
   Future<String> _resolveCaptureOutputPath() async {
     try {
@@ -512,25 +496,21 @@ final class WindowsCameraDevice {
       final options = await queryOptions();
       final best = _selectBestOption(options);
       final outPath = await _resolveCaptureOutputPath();
-      final result = await _processRunner(
-        _ffmpegExecutable,
-        <String>[
-          _ffmpegNoStdinFlag,
-          _ffmpegLogLevelFlag,
-          _ffmpegLogLevelError,
-          _ffmpegOverwriteFlag,
-          '-f',
-          _dshowDemuxer,
-          '-video_size',
-          '${best.width}x${best.height}',
-          '-i',
-          'video=$deviceName',
-          '-frames:v',
-          '1',
-          outPath,
-        ],
-        timeout: _captureTimeout,
-      );
+      final result = await _processRunner(_ffmpegExecutable, <String>[
+        _ffmpegNoStdinFlag,
+        _ffmpegLogLevelFlag,
+        _ffmpegLogLevelError,
+        _ffmpegOverwriteFlag,
+        '-f',
+        _dshowDemuxer,
+        '-video_size',
+        '${best.width}x${best.height}',
+        '-i',
+        'video=$deviceName',
+        '-frames:v',
+        '1',
+        outPath,
+      ], timeout: _captureTimeout);
       if (result.exitCode != _exitCodeSuccess ||
           !File(outPath).existsSync() ||
           File(outPath).lengthSync() == 0) {
@@ -557,7 +537,9 @@ final class WindowsCameraDevice {
     } finally {
       await restorePostCaptureAeAfIfNeeded();
       if (identical(
-          _activeStillCaptureByDevice[deviceName], stillDone.future)) {
+        _activeStillCaptureByDevice[deviceName],
+        stillDone.future,
+      )) {
         _activeStillCaptureByDevice.remove(deviceName);
       }
       if (!stillDone.isCompleted) {
@@ -571,24 +553,23 @@ final class WindowsCameraDevice {
     required int width,
     required int height,
     required bool singleFrame,
-  }) =>
-      <String>[
-        _ffmpegNoStdinFlag,
-        _ffmpegLogLevelFlag,
-        _ffmpegLogLevelError,
-        '-f',
-        _dshowDemuxer,
-        '-i',
-        'video=$deviceName',
-        if (singleFrame) ...<String>['-frames:v', '1'],
-        '-vf',
-        'scale=$width:$height:force_original_aspect_ratio=increase,crop=$width:$height',
-        '-f',
-        _rawVideoFormat,
-        '-pix_fmt',
-        _rgb24PixFmt,
-        'pipe:1',
-      ];
+  }) => <String>[
+    _ffmpegNoStdinFlag,
+    _ffmpegLogLevelFlag,
+    _ffmpegLogLevelError,
+    '-f',
+    _dshowDemuxer,
+    '-i',
+    'video=$deviceName',
+    if (singleFrame) ...<String>['-frames:v', '1'],
+    '-vf',
+    'scale=$width:$height:force_original_aspect_ratio=increase,crop=$width:$height',
+    '-f',
+    _rawVideoFormat,
+    '-pix_fmt',
+    _rgb24PixFmt,
+    'pipe:1',
+  ];
 
   /// Delivers a live RGB preview frame (`rgb24`) from a persistent `ffmpeg -f dshow`
   /// stream (using the injected test runner in unit tests), releasing the device

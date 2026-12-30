@@ -81,9 +81,8 @@ extension FilmicCaptureWorkerOffloadX on FilmicCaptureWorker {
     required double prevSharpness,
     required double dialDeltaM,
     AfTrackingRequest? afTrackingRequest,
-  }) =>
-      (this as PlatformExtendedCaptureWorker)
-          .renderSimulatedViewfinderFrameAndPatch(
+  }) => (this as PlatformExtendedCaptureWorker)
+      .renderSimulatedViewfinderFrameAndPatch(
         scene: scene,
         width: width,
         height: height,
@@ -111,17 +110,16 @@ extension FilmicCaptureWorkerOffloadX on FilmicCaptureWorker {
     double cropFactor = LayoutConstants.unscaledCropFactor,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
     int quality = AppConstants.defaultJpegQuality,
-  }) =>
-      (this as PlatformExtendedCaptureWorker).mergeAndDevelopBurstFrames(
-        frames: frames,
-        width: width,
-        height: height,
-        recipe: recipe,
-        stockId: stockId,
-        cropFactor: cropFactor,
-        format: format,
-        quality: quality,
-      );
+  }) => (this as PlatformExtendedCaptureWorker).mergeAndDevelopBurstFrames(
+    frames: frames,
+    width: width,
+    height: height,
+    recipe: recipe,
+    stockId: stockId,
+    cropFactor: cropFactor,
+    format: format,
+    quality: quality,
+  );
 
   /// Synthesizes and develops a 16-bit Bayer DNG with [cropFactor] and [format].
   Future<SyntheticRawCaptureOutput> captureSyntheticRawDngCropped({
@@ -305,7 +303,7 @@ extension FilmicCaptureWorkerOffloadX on FilmicCaptureWorker {
 
   /// Synthesizes and merges a 2-pass multi-exposure composite with [cropFactor].
   Future<SyntheticBurstCaptureOutput>
-      captureSyntheticMultiExposurePass2Cropped({
+  captureSyntheticMultiExposurePass2Cropped({
     required SyntheticScenePreset scene,
     required int width,
     required int height,

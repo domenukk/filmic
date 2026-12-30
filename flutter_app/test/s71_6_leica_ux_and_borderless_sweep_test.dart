@@ -258,9 +258,7 @@ void main() {
             );
             expect(
               tester
-                  .getSize(
-                    find.byKey(FilmicViewfinderKeys.quickFilmStockStrip),
-                  )
+                  .getSize(find.byKey(FilmicViewfinderKeys.quickFilmStockStrip))
                   .height,
               closeTo(LayoutConstants.filmStockStripHeight, _opacityEpsilon),
             );
@@ -271,7 +269,8 @@ void main() {
             expect(
               tester
                   .getSize(
-                      find.byKey(FilmicViewfinderKeys.shutterReleaseButton))
+                    find.byKey(FilmicViewfinderKeys.shutterReleaseButton),
+                  )
                   .height,
               closeTo(
                 LayoutConstants.shutterButtonOuterDiameter,
@@ -354,9 +353,9 @@ void main() {
       'TopTelemetryPlate hides intrinsic stock default EV at rest and shows EV only when hasManualEvOverride is true',
       (tester) async {
         final container = await _pumpFullApp(tester, _proMaxPhoneViewport);
-        final controller = container
-            .read(filmicStudioControllerProvider.notifier)
-          ..selectFilmStock(FilmStockId.chrome64);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        )..selectFilmStock(FilmStockId.chrome64);
         await tester.pump(_settlePump);
 
         expect(
@@ -425,12 +424,13 @@ void main() {
                   peakLinear: _sampleAudioPeakLinear,
                 ),
               );
-        final activeState =
-            container.read(filmicStudioControllerProvider).copyWith(
-                  recordingState: const RecordingActive(
-                    elapsed: _recordingSampleElapsed,
-                  ),
-                );
+        final activeState = container
+            .read(filmicStudioControllerProvider)
+            .copyWith(
+              recordingState: const RecordingActive(
+                elapsed: _recordingSampleElapsed,
+              ),
+            );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -501,7 +501,7 @@ void main() {
                 child: FocusExposureHudOverlay(
                   hudState: hud,
                   previewBmpBytes: previewBmp,
-                  onTapFocusAndMeter: (_, __) {},
+                  onTapFocusAndMeter: (_, _) {},
                   onDragEvThirdStops: (_) {},
                   onLongPressAeAfLock: (_) {},
                   onPinchScale: (_) {},
@@ -642,8 +642,9 @@ void main() {
       'Retired Film Recipe Studio is replaced by inline Save Recipe · Share · Import · .cube LUT shelves in Stocks plus 1-tap Save as Recipe in Darkroom More',
       (tester) async {
         final container = await _pumpFullApp(tester, _proMaxPhoneViewport);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await tester.runAsync(() async {
           await controller.triggerShutterCapture();
@@ -680,18 +681,9 @@ void main() {
               .copyWith(contrast: _modifiedContrastSample),
         );
         await tester.pump(_settlePump);
-        expect(
-          find.byKey(FilmicFilmLabKeys.filmLabUndoButton),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(FilmicFilmLabKeys.filmLabRedoButton),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(FilmicFilmLabKeys.resetRecipeButton),
-          findsOneWidget,
-        );
+        expect(find.byKey(FilmicFilmLabKeys.filmLabUndoButton), findsOneWidget);
+        expect(find.byKey(FilmicFilmLabKeys.filmLabRedoButton), findsOneWidget);
+        expect(find.byKey(FilmicFilmLabKeys.resetRecipeButton), findsOneWidget);
 
         // 1. Save Preset inline shelf saves custom preset with 1-line name input and lists it below built-in stocks.
         await tester.tap(
@@ -731,10 +723,7 @@ void main() {
         expect(savedTileFinder, findsOneWidget);
         expect(find.text(_savedCustomRecipeName), findsOneWidget);
         // Built-in stocks and saved presets share one equal 2-column grid with no separate header.
-        expect(
-          find.text('SAVED PRESETS'),
-          findsNothing,
-        );
+        expect(find.text('SAVED PRESETS'), findsNothing);
         final standardStockRect = tester.getRect(
           find.byKey(FilmicFilmLabKeys.filmStockCard('standard')),
         );
@@ -808,10 +797,7 @@ void main() {
           find.byKey(FilmicDarkroomKeys.darkroomMoreSaveAsRecipeButton),
         );
         await tester.pumpAndSettle();
-        expect(
-          find.byKey(FilmicFilmLabKeys.saveRecipeDialog),
-          findsOneWidget,
-        );
+        expect(find.byKey(FilmicFilmLabKeys.saveRecipeDialog), findsOneWidget);
         await tester.enterText(
           find.descendant(
             of: find.byKey(FilmicFilmLabKeys.saveRecipeDialog),
@@ -828,9 +814,10 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(
-          container.read(filmicStudioControllerProvider).savedFilmicRecipes.any(
-                (entry) => entry.recipe.name == _darkroomSavedRecipeName,
-              ),
+          container
+              .read(filmicStudioControllerProvider)
+              .savedFilmicRecipes
+              .any((entry) => entry.recipe.name == _darkroomSavedRecipeName),
           isTrue,
         );
       },
@@ -840,8 +827,9 @@ void main() {
       'Permanent floating [⛶] circle is removed while canvas single-tap and desktop F key toggle immersive full-screen in Darkroom and Film Lab',
       (tester) async {
         final container = await _pumpFullApp(tester, _desktopStudioViewport);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await tester.runAsync(() async {
           await controller.triggerShutterCapture();
@@ -896,8 +884,9 @@ void main() {
       'DarkroomMoreMenu, DarkroomFrameStyleBar, DarkroomCompositeBar, DarkroomStackSwitcherPill, DarkroomTrashSheet, DarkroomWorkspacePanels, and FilmLabWorkspacePreview have zero Border.all and zero menu subtitles',
       (tester) async {
         final container = await _pumpFullApp(tester, _proMaxPhoneViewport);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await tester.runAsync(() async {
           await controller.triggerShutterCapture();

@@ -69,9 +69,11 @@ class FilmFormatGaugeSelectorRow extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    for (var i = 0;
-                        i < FilmFormatGaugeOption.values.length;
-                        i++) ...<Widget>[
+                    for (
+                      var i = 0;
+                      i < FilmFormatGaugeOption.values.length;
+                      i++
+                    ) ...<Widget>[
                       if (i > 0) const SizedBox(width: LayoutConstants.space4),
                       _buildGaugePill(
                         FilmFormatGaugeOption.values[i],
@@ -126,14 +128,13 @@ final ValueNotifier<bool> videoReframeAlignmentGridNotifier =
     ValueNotifier<bool>(false);
 
 /// Optional callback hook for testing 1-tap `Auto Level` without native FFI.
-typedef AutoGeometrySolver = Future<AutoGeometrySuggestion> Function(
-  Uint8List photoBytes,
-);
+typedef AutoGeometrySolver =
+    Future<AutoGeometrySuggestion> Function(Uint8List photoBytes);
 
 /// Optional Layer-1 Undo-integrated Auto Level solver returning the applied
 /// `(horizonRollDeg, keystonePitch, confidence)` tuple, or `null` on failure.
-typedef Layer1AutoLevelSolver = Future<
-        ({double horizonRollDeg, double keystonePitch, double confidence})?>
+typedef Layer1AutoLevelSolver =
+    Future<({double horizonRollDeg, double keystonePitch, double confidence})?>
     Function();
 
 const double _minRollChangeDeg = 0.08;
@@ -242,8 +243,8 @@ class _HorizonAndKeystoneSubSectionState
 
   static Color _perspectiveAccent(double value) =>
       value.abs() > LayoutConstants.fineFloatComparisonEpsilon
-          ? FilmicColors.brassDialAccent
-          : FilmicColors.silverHalidePrimary;
+      ? FilmicColors.brassDialAccent
+      : FilmicColors.silverHalidePrimary;
 
   Future<void> _runAutoLevel() async {
     if (_isSolvingAutoLevel) {
@@ -266,7 +267,8 @@ class _HorizonAndKeystoneSubSectionState
         if (!mounted || solved == null) {
           return;
         }
-        final changed = solved.confidence > 0.0 &&
+        final changed =
+            solved.confidence > 0.0 &&
             ((solved.horizonRollDeg - prevRoll).abs() >= _minRollChangeDeg ||
                 (solved.keystonePitch - prevPitch).abs() >=
                     _minPitchChangeNorm);
@@ -284,10 +286,8 @@ class _HorizonAndKeystoneSubSectionState
       if (widget.autoGeometrySolver != null) {
         suggestion = await widget.autoGeometrySolver!(bytes);
       } else if (FilmicBridgeService.isInitialized) {
-        suggestion =
-            await const FilmicBridgeService().estimateAutoHorizonAndKeystone(
-          photoBytes: bytes,
-        );
+        suggestion = await const FilmicBridgeService()
+            .estimateAutoHorizonAndKeystone(photoBytes: bytes);
       }
       if (!mounted) {
         return;
@@ -308,7 +308,8 @@ class _HorizonAndKeystoneSubSectionState
         AppConstants.minKeystoneTilt,
         AppConstants.maxKeystoneTilt,
       );
-      final changed = (nextRoll - prevRoll).abs() >= _minRollChangeDeg ||
+      final changed =
+          (nextRoll - prevRoll).abs() >= _minRollChangeDeg ||
           (nextPitch - prevPitch).abs() >= _minPitchChangeNorm;
       if (!changed) {
         setState(
@@ -388,7 +389,7 @@ class _HorizonAndKeystoneSubSectionState
   Widget _buildQuickActionsRow() {
     final canAutoLevel =
         (widget.photoBytes != null && widget.photoBytes!.isNotEmpty) ||
-            widget.onAutoSolveLevel != null;
+        widget.onAutoSolveLevel != null;
     return ValueListenableBuilder<FilmLabCanvasToolState>(
       valueListenable: _notifier,
       builder: (context, toolState, _) {
@@ -410,8 +411,9 @@ class _HorizonAndKeystoneSubSectionState
                 child: InkWell(
                   key: GradingToolsKeys.autoLevelButton,
                   canRequestFocus: false,
-                  borderRadius:
-                      BorderRadius.circular(LayoutConstants.radiusPill),
+                  borderRadius: BorderRadius.circular(
+                    LayoutConstants.radiusPill,
+                  ),
                   onTap: canAutoLevel && !_isSolvingAutoLevel
                       ? () => unawaited(_runAutoLevel())
                       : null,
@@ -466,8 +468,9 @@ class _HorizonAndKeystoneSubSectionState
                 child: InkWell(
                   key: GradingToolsKeys.drawHorizonLineButton,
                   canRequestFocus: false,
-                  borderRadius:
-                      BorderRadius.circular(LayoutConstants.radiusPill),
+                  borderRadius: BorderRadius.circular(
+                    LayoutConstants.radiusPill,
+                  ),
                   onTap: () => _notifier.value = toolState.copyWith(
                     mode: isDrawingLine
                         ? FilmLabCanvasToolMode.none
@@ -637,8 +640,9 @@ class _PerspectiveAlignmentGridPainter extends CustomPainter {
     ..style = PaintingStyle.stroke;
 
   static final Paint _minorPaint = Paint()
-    ..color =
-        FilmicColors.silverHalidePrimary.withValues(alpha: _minorLineAlpha)
+    ..color = FilmicColors.silverHalidePrimary.withValues(
+      alpha: _minorLineAlpha,
+    )
     ..strokeWidth = _minorStrokeWidth
     ..style = PaintingStyle.stroke;
 

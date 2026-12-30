@@ -23,9 +23,9 @@ abstract final class FmcExposureFormat {
       return '$whole.${hundredths ~/ _tenthsDivisor}';
     }
     final padded = hundredths.toString().padLeft(
-          _hundredthsPadWidth,
-          _zeroPadChar,
-        );
+      _hundredthsPadWidth,
+      _zeroPadChar,
+    );
     return '$whole.$padded';
   }
 

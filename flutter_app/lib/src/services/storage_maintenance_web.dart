@@ -9,14 +9,12 @@ Future<RollStorageBreakdown> computePlatformStorageBreakdown({
   required List<VideoRollItem> activeVideos,
   required List<VideoRollItem> trashedVideos,
 }) async {
-  final allPhotos = <CapturedFrameRecord>[
-    ...activePhotos,
-    ...trashedPhotos,
-  ];
+  final allPhotos = <CapturedFrameRecord>[...activePhotos, ...trashedPhotos];
   final rawNegativesBytes = computeDeduplicatedRawNegativeBytes(allPhotos);
   var developedPhotosBytes = 0;
   for (final frame in allPhotos) {
-    developedPhotosBytes += frame.developed.developedSizeBytes +
+    developedPhotosBytes +=
+        frame.developed.developedSizeBytes +
         frame.developed.previewBmpBytes.length;
   }
   final allClips = <VideoRollItem>[...activeVideos, ...trashedVideos];
@@ -37,14 +35,12 @@ Future<RollStorageBreakdown> computePlatformStorageBreakdown({
 Future<int> reclaimPlatformRollPrunedNegatives({
   required String rollDirPath,
   Set<String> protectedPaths = const <String>{},
-}) async =>
-    0;
+}) async => 0;
 
 Future<int> clearPlatformTemporaryAndExportCaches({
   required StorageLocations locations,
   Set<String> protectedPaths = const <String>{},
-}) async =>
-    clearCachedWebExportBlobs();
+}) async => clearCachedWebExportBlobs();
 
 Future<void> cleanupPlatformShareStaging() async {
   clearCachedWebExportBlobs();

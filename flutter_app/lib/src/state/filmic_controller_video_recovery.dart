@@ -77,7 +77,8 @@ extension FilmicStudioControllerVideoRecoveryX on FilmicStudioController {
         trimmedPath,
         rollDir,
       ),
-      xmpSidecarPath: startedInfo.xmpSidecarPath != null &&
+      xmpSidecarPath:
+          startedInfo.xmpSidecarPath != null &&
               startedInfo.xmpSidecarPath!.trim().isNotEmpty
           ? PendingVideoRecordingEntry.relativizeUnderRollDir(
               startedInfo.xmpSidecarPath!,
@@ -209,8 +210,9 @@ extension FilmicStudioControllerVideoRecoveryX on FilmicStudioController {
           )
         : null;
     final normPrimary = _normalizeVideoComparisonPath(resolvedVideoPath);
-    final primaryBaseName =
-        normPrimary.split(StorageConstants.rollKeySeparator).last;
+    final primaryBaseName = normPrimary
+        .split(StorageConstants.rollKeySeparator)
+        .last;
     final fallbackVideoPath = primaryBaseName.isNotEmpty
         ? joinPlatformStoragePath(rollVideosDir, primaryBaseName)
         : null;
@@ -231,8 +233,9 @@ extension FilmicStudioControllerVideoRecoveryX on FilmicStudioController {
             inspection.durationMs <= 0) &&
         fallbackVideoPath != null &&
         normFallback != normPrimary) {
-      final fallbackInspection =
-          await _cameraService.inspectVideoClip(fallbackVideoPath);
+      final fallbackInspection = await _cameraService.inspectVideoClip(
+        fallbackVideoPath,
+      );
       if (fallbackInspection == null) {
         inspection = null;
       } else if (fallbackInspection.valid &&
@@ -272,10 +275,10 @@ extension FilmicStudioControllerVideoRecoveryX on FilmicStudioController {
 
     final adoptedVideoPath =
         await _adoptPurgeableFile(activeVideoPath, rollVideosDir) ??
-            activeVideoPath;
+        activeVideoPath;
     final adoptedXmpPath = resolvedXmpPath != null
         ? (await _adoptPurgeableFile(resolvedXmpPath, rollVideosDir) ??
-            resolvedXmpPath)
+              resolvedXmpPath)
         : null;
     if (!identical(_session, session)) {
       return false;
@@ -307,10 +310,12 @@ extension FilmicStudioControllerVideoRecoveryX on FilmicStudioController {
     );
     final poster = inspection.posterBmpBytes;
     final hasInspectedGeometry = inspection.width > 0 && inspection.height > 0;
-    final recoveredWidth =
-        hasInspectedGeometry ? inspection.width : entry.width;
-    final recoveredHeight =
-        hasInspectedGeometry ? inspection.height : entry.height;
+    final recoveredWidth = hasInspectedGeometry
+        ? inspection.width
+        : entry.width;
+    final recoveredHeight = hasInspectedGeometry
+        ? inspection.height
+        : entry.height;
     final recoveredFps = inspection.fps > 0 ? inspection.fps : entry.fps;
     final recoveredOrientation = hasInspectedGeometry
         ? inspection.orientationDegrees
@@ -325,8 +330,9 @@ extension FilmicStudioControllerVideoRecoveryX on FilmicStudioController {
       fileStatus: VideoClipFileStatus.recorded,
       xmpSidecarPath: adoptedXmpPath,
       posterBmpBytes: poster,
-      rawLogPosterBmpBytes:
-          entry.is10BitLog && poster.isNotEmpty ? poster : null,
+      rawLogPosterBmpBytes: entry.is10BitLog && poster.isNotEmpty
+          ? poster
+          : null,
       width: recoveredWidth,
       height: recoveredHeight,
       fps: recoveredFps,
@@ -339,8 +345,9 @@ extension FilmicStudioControllerVideoRecoveryX on FilmicStudioController {
       stockId: entry.stockId,
       pushPullStop: entry.pushPullStop,
       recipeSnapshot: sanitizedRecipe,
-      recordedFrameBmps:
-          poster.isNotEmpty ? <Uint8List>[poster] : const <Uint8List>[],
+      recordedFrameBmps: poster.isNotEmpty
+          ? <Uint8List>[poster]
+          : const <Uint8List>[],
       pendingDevelopJobId: _cameraService.supportsVideoDevelop
           ? '$clipId-${entry.capturedAtEpochMs}'
           : null,
@@ -354,7 +361,8 @@ extension FilmicStudioControllerVideoRecoveryX on FilmicStudioController {
 
     final cur = _currentState;
     final newestExistingTime = cur.unifiedRollItems.firstOrNull?.capturedAt;
-    final shouldSelectRecovered = cur.selectedRollItemId == null ||
+    final shouldSelectRecovered =
+        cur.selectedRollItemId == null ||
         newestExistingTime == null ||
         !capturedAt.isBefore(newestExistingTime);
     final mergedClips = FilmicStudioControllerTrashX._insertSortedNewestFirst(
@@ -370,10 +378,12 @@ extension FilmicStudioControllerVideoRecoveryX on FilmicStudioController {
     _setState(
       cur.copyWith(
         capturedVideoClips: updatedClips,
-        selectedRollItemId:
-            shouldSelectRecovered ? clipId : cur.selectedRollItemId,
-        selectedVideoClipId:
-            shouldSelectRecovered ? clipId : cur.selectedVideoClipId,
+        selectedRollItemId: shouldSelectRecovered
+            ? clipId
+            : cur.selectedRollItemId,
+        selectedVideoClipId: shouldSelectRecovered
+            ? clipId
+            : cur.selectedVideoClipId,
         clearInspectedDngMetadata: shouldSelectRecovered,
       ),
     );
@@ -438,8 +448,10 @@ extension FilmicStudioControllerVideoRecoveryX on FilmicStudioController {
     final directory = _ref.read(storageLocationsProvider).videoNegativesDir;
     for (final clip in _currentState.capturedVideoClips) {
       final video = await _adoptPurgeableFile(clip.videoFilePath, directory);
-      final developed =
-          await _adoptPurgeableFile(clip.developedVideoPath, directory);
+      final developed = await _adoptPurgeableFile(
+        clip.developedVideoPath,
+        directory,
+      );
       final xmp = await _adoptPurgeableFile(clip.xmpSidecarPath, directory);
       if (video == null && developed == null && xmp == null) {
         continue;

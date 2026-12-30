@@ -19,7 +19,6 @@ enum AnamorphicCoating {
 
   /// Uncoated neutral silver-white streak (`[0.90, 0.92, 0.95]`).
   neutralWhite,
-  ;
 }
 
 /// Anamorphic optical horizontal squeeze/desqueeze factors.
@@ -44,7 +43,6 @@ enum AnamorphicDesqueeze {
 
   /// 2.00× Squeeze (Classic 4:3 Academy to 2.66:1 / 2.39:1 Panavision C-Series).
   desqueeze200X,
-  ;
 }
 
 /// Physical aperture diaphragm blade configuration for diffraction starburst simulation.
@@ -66,7 +64,6 @@ enum ApertureBladeCount {
 
   /// 9-blade polygonal aperture — 18 diffraction starburst rays.
   nine,
-  ;
 }
 
 /// Cinematic aspect ratio framing mask profiles.
@@ -109,7 +106,6 @@ enum FramingAspectRatio {
 
   /// 4:3 Medium format / classic broadcast (`1.333...`).
   ratio4X3,
-  ;
 }
 
 /// Shading opacity mode for viewfinder and finishing framing masks.
@@ -125,5 +121,4 @@ enum FramingMaskOpacity {
 
   /// 0% Shading (guide boundary lines only, full frame visible).
   linesOnly,
-  ;
 }

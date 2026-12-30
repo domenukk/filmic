@@ -127,10 +127,13 @@ class _TactileDialRowState extends State<TactileDialRow> {
   }
 
   double get _effectiveValue =>
-      (_isDragging ? (_dragValue ?? widget.value) : widget.value)
-          .clamp(widget.min, widget.max);
+      (_isDragging ? (_dragValue ?? widget.value) : widget.value).clamp(
+        widget.min,
+        widget.max,
+      );
 
-  double get _span => (widget.max - widget.min).abs() <
+  double get _span =>
+      (widget.max - widget.min).abs() <
           LayoutConstants.microFloatComparisonEpsilon
       ? 1.0
       : (widget.max - widget.min);
@@ -154,9 +157,11 @@ class _TactileDialRowState extends State<TactileDialRow> {
     }
     final sample = widget.formatted.trim();
     if (sample.endsWith('%')) {
-      final isSigned = sample.startsWith('+') ||
+      final isSigned =
+          sample.startsWith('+') ||
           (widget.min < 0.0 && widget.max > 0.0 && !sample.startsWith('0'));
-      final pct = (val.abs() <= _fractionalPercentRangeMax &&
+      final pct =
+          (val.abs() <= _fractionalPercentRangeMax &&
               widget.max <= _fractionalPercentRangeMax)
           ? (val * LayoutConstants.percentScale).round()
           : val.round();
@@ -166,8 +171,9 @@ class _TactileDialRowState extends State<TactileDialRow> {
       return '$pct%';
     }
     if (sample.endsWith('EV')) {
-      final sign =
-          val > _evZeroThreshold ? '+' : (val < -_evZeroThreshold ? '-' : '±');
+      final sign = val > _evZeroThreshold
+          ? '+'
+          : (val < -_evZeroThreshold ? '-' : '±');
       return '$sign${val.abs().toStringAsFixed(1)} EV';
     }
     if (sample.endsWith('K')) {
@@ -194,9 +200,7 @@ class _TactileDialRowState extends State<TactileDialRow> {
       return '$rounded';
     }
     if (widget.step != null && widget.step! < _fineStepThreshold) {
-      return val.toStringAsFixed(
-        AppConstants.tactileDialFineStepDecimalPlaces,
-      );
+      return val.toStringAsFixed(AppConstants.tactileDialFineStepDecimalPlaces);
     }
     return val.toStringAsFixed(AppConstants.dialReadoutDecimalPlaces);
   }
@@ -358,8 +362,8 @@ class _TactileDialRowState extends State<TactileDialRow> {
       text: seedText,
       selection: TextSelection(baseOffset: 0, extentOffset: seedText.length),
     );
-    final focusNode = _readoutFocusNode ??=
-        (FocusNode()..addListener(_handleReadoutFocusChanged));
+    final focusNode = _readoutFocusNode ??= (FocusNode()
+      ..addListener(_handleReadoutFocusChanged));
     _isCancellingEdit = false;
     setState(() {
       _isEditingValue = true;
@@ -408,17 +412,21 @@ class _TactileDialRowState extends State<TactileDialRow> {
 
   void _stepEditingReadout(int direction, {required bool fine}) {
     final currentText = _readoutController?.text ?? '';
-    final baseValue = DialReadoutInputParser.parseUserInput(
+    final baseValue =
+        DialReadoutInputParser.parseUserInput(
           currentText,
           formatted: widget.formatted,
           min: widget.min,
           max: widget.max,
         ) ??
         _effectiveValue;
-    final stepDelta = _effectiveStep *
+    final stepDelta =
+        _effectiveStep *
         (fine ? LayoutConstants.tactileDialMouseWheelFineStepScale : 1.0);
-    final nextVal =
-        (baseValue + direction * stepDelta).clamp(widget.min, widget.max);
+    final nextVal = (baseValue + direction * stepDelta).clamp(
+      widget.min,
+      widget.max,
+    );
     activeDialScrubSessionId += 1;
     unawaited(FilmicHapticService.instance.trigger(widget.hapticPattern));
     _emitClamped(nextVal);
@@ -442,7 +450,8 @@ class _TactileDialRowState extends State<TactileDialRow> {
     final nowStamp = _latestReadoutUpTimeStamp;
     final prevStamp = _prevReadoutTapTimeStamp;
     final prevPos = _prevReadoutTapLocalPos;
-    final isDoubleTap = nowStamp != null &&
+    final isDoubleTap =
+        nowStamp != null &&
         prevStamp != null &&
         prevPos != null &&
         (nowStamp - prevStamp) >= Duration.zero &&
@@ -518,7 +527,8 @@ class _TactileDialRowState extends State<TactileDialRow> {
   }
 
   void _stepBy(int direction, {bool fine = false}) {
-    final stepDelta = _effectiveStep *
+    final stepDelta =
+        _effectiveStep *
         (fine ? LayoutConstants.tactileDialMouseWheelFineStepScale : 1.0);
     unawaited(FilmicHapticService.instance.trigger(widget.hapticPattern));
     _emitClamped(_effectiveValue + direction * stepDelta);
@@ -531,7 +541,8 @@ class _TactileDialRowState extends State<TactileDialRow> {
 
   void _resetIfPossible() {
     _endWheelScrubSession();
-    final target = widget.defaultValue ??
+    final target =
+        widget.defaultValue ??
         (widget.min < 0.0 && widget.max > 0.0 ? 0.0 : null);
     if (target != null &&
         (_effectiveValue - target).abs() >
@@ -559,8 +570,10 @@ class _TactileDialRowState extends State<TactileDialRow> {
       }
       targetNorm = detent.nextNorm;
     }
-    final nextVal =
-        (widget.min + targetNorm * _span).clamp(widget.min, widget.max);
+    final nextVal = (widget.min + targetNorm * _span).clamp(
+      widget.min,
+      widget.max,
+    );
     final nextNorm = _normalizeValue(nextVal);
     final currentStep = (currentNorm * _defaultStepDivisor).round();
     final nextStep = (nextNorm * _defaultStepDivisor).round();
@@ -576,26 +589,28 @@ class _TactileDialRowState extends State<TactileDialRow> {
       builder: (context, constraints) {
         final availableWidth =
             constraints.maxWidth.isFinite && constraints.maxWidth > 0.0
-                ? constraints.maxWidth
-                : MediaQuery.sizeOf(context).width;
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
         final double effectiveLabelWidth;
         if (availableWidth < AppConstants.compactDialRowBreakpoint320) {
           effectiveLabelWidth =
               widget.labelWidth < AppConstants.compactDialLabelWidth320
-                  ? widget.labelWidth
-                  : AppConstants.compactDialLabelWidth320;
+              ? widget.labelWidth
+              : AppConstants.compactDialLabelWidth320;
         } else if (availableWidth < _regularLabelRowWidthThreshold) {
           final minCompactWidth =
               widget.labelWidth < AppConstants.compactDialLabelWidth360
-                  ? widget.labelWidth
-                  : AppConstants.compactDialLabelWidth360;
-          effectiveLabelWidth = (widget.labelWidth * _compactLabelScale)
-              .clamp(minCompactWidth, widget.labelWidth);
+              ? widget.labelWidth
+              : AppConstants.compactDialLabelWidth360;
+          effectiveLabelWidth = (widget.labelWidth * _compactLabelScale).clamp(
+            minCompactWidth,
+            widget.labelWidth,
+          );
         } else {
           effectiveLabelWidth =
               widget.labelWidth >= LayoutConstants.tactileDialLabelWidth
-                  ? widget.labelWidth + _regularLabelWidthBoost
-                  : widget.labelWidth;
+              ? widget.labelWidth + _regularLabelWidthBoost
+              : widget.labelWidth;
         }
 
         final scrubDimEnabled = FilmLabScrubDimScope.isEnabled(context);
@@ -612,17 +627,16 @@ class _TactileDialRowState extends State<TactileDialRow> {
                       color: FilmicColors.obsidianChassis.withValues(
                         alpha: LayoutConstants.filmLabActiveScrubRowScrimAlpha,
                       ),
-                      borderRadius:
-                          BorderRadius.circular(LayoutConstants.radiusSmall),
+                      borderRadius: BorderRadius.circular(
+                        LayoutConstants.radiusSmall,
+                      ),
                     )
                   : const BoxDecoration(),
               child: Row(
                 children: <Widget>[
                   _buildLabel(effectiveLabelWidth),
                   const SizedBox(width: LayoutConstants.space8),
-                  Expanded(
-                    child: _buildVernierTrack(),
-                  ),
+                  Expanded(child: _buildVernierTrack()),
                   const SizedBox(width: LayoutConstants.space8),
                   _buildReadout(),
                 ],
@@ -644,10 +658,7 @@ class _TactileDialRowState extends State<TactileDialRow> {
             if (targetOpacity >= 0.999) {
               return child!;
             }
-            return Opacity(
-              opacity: targetOpacity,
-              child: child,
-            );
+            return Opacity(opacity: targetOpacity, child: child);
           },
           child: rowContent,
         );
@@ -719,8 +730,9 @@ class _TactileDialRowState extends State<TactileDialRow> {
                         color: _isDragging
                             ? FilmicColors.silverHalidePrimary
                             : FilmicColors.seleniumSecondary,
-                        fontWeight:
-                            _isDragging ? FontWeight.w600 : FontWeight.w400,
+                        fontWeight: _isDragging
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                       ),
                     ),
                   ),
@@ -747,9 +759,7 @@ class _TactileDialRowState extends State<TactileDialRow> {
         final currentStep = (_normalized * _defaultStepDivisor).round();
         final nextStep = (norm * _defaultStepDivisor).round();
         if (nextStep != currentStep) {
-          unawaited(
-            FilmicHapticService.instance.trigger(widget.hapticPattern),
-          );
+          unawaited(FilmicHapticService.instance.trigger(widget.hapticPattern));
         }
         _emitClamped(widget.min + norm.clamp(0.0, 1.0) * _span);
       },
@@ -863,20 +873,19 @@ class _TactileDialRowState extends State<TactileDialRow> {
         },
         onPointerSignal: (event) {
           if (event is PointerScrollEvent && event.scrollDelta.dy != 0.0) {
-            GestureBinding.instance.pointerSignalResolver.register(
-              event,
-              (resolved) {
-                if (!mounted || resolved is! PointerScrollEvent) {
-                  return;
-                }
-                final fine = HardwareKeyboard.instance.isShiftPressed;
-                if (resolved.scrollDelta.dy < 0.0) {
-                  _stepByWheel(1, fine: fine);
-                } else if (resolved.scrollDelta.dy > 0.0) {
-                  _stepByWheel(-1, fine: fine);
-                }
-              },
-            );
+            GestureBinding.instance.pointerSignalResolver.register(event, (
+              resolved,
+            ) {
+              if (!mounted || resolved is! PointerScrollEvent) {
+                return;
+              }
+              final fine = HardwareKeyboard.instance.isShiftPressed;
+              if (resolved.scrollDelta.dy < 0.0) {
+                _stepByWheel(1, fine: fine);
+              } else if (resolved.scrollDelta.dy > 0.0) {
+                _stepByWheel(-1, fine: fine);
+              }
+            });
           }
         },
         child: GestureDetector(

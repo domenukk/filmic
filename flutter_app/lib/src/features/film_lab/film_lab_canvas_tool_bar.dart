@@ -76,46 +76,46 @@ class FilmLabCanvasToolBar extends StatelessWidget {
         GradingToolsStrings.bannerLinearMaskPrompt,
       FilmLabCanvasToolMode.radialGradient =>
         GradingToolsStrings.bannerRadialMaskPrompt,
-      FilmLabCanvasToolMode.horizonLine => previewDelta != null
-          ? '${previewDelta >= 0.0 ? _positiveSign : _emptyPrompt}'
-              '${previewDelta.toStringAsFixed(_horizonPreviewDecimals)}'
-              '$_degreeSuffix'
-          : GradingToolsStrings.bannerHorizonLinePrompt,
+      FilmLabCanvasToolMode.horizonLine =>
+        previewDelta != null
+            ? '${previewDelta >= 0.0 ? _positiveSign : _emptyPrompt}'
+                  '${previewDelta.toStringAsFixed(_horizonPreviewDecimals)}'
+                  '$_degreeSuffix'
+            : GradingToolsStrings.bannerHorizonLinePrompt,
     };
   }
 
   Widget _buildLeadingToolIcon(FilmLabCanvasToolMode mode) {
     return switch (mode) {
       FilmLabCanvasToolMode.spotHeal => const SpotHealVectorIcon(
-          size: _toolIconSize,
-          color: FilmicColors.brassDialAccent,
-        ),
+        size: _toolIconSize,
+        color: FilmicColors.brassDialAccent,
+      ),
       FilmLabCanvasToolMode.magicMaskSeed => const LocalMaskKindVectorIcon(
-          kind: LocalMaskKind.magicSelect,
-          size: _toolIconSize,
-          color: FilmicColors.brassDialAccent,
-        ),
+        kind: LocalMaskKind.magicSelect,
+        size: _toolIconSize,
+        color: FilmicColors.brassDialAccent,
+      ),
       FilmLabCanvasToolMode.linearGradient => const LocalMaskKindVectorIcon(
-          kind: LocalMaskKind.linearGradient,
-          size: _toolIconSize,
-          color: FilmicColors.brassDialAccent,
-        ),
+        kind: LocalMaskKind.linearGradient,
+        size: _toolIconSize,
+        color: FilmicColors.brassDialAccent,
+      ),
       FilmLabCanvasToolMode.radialGradient => const LocalMaskKindVectorIcon(
-          kind: LocalMaskKind.radialGradient,
-          size: _toolIconSize,
-          color: FilmicColors.brassDialAccent,
-        ),
+        kind: LocalMaskKind.radialGradient,
+        size: _toolIconSize,
+        color: FilmicColors.brassDialAccent,
+      ),
       FilmLabCanvasToolMode.horizonLine => const HorizonDrawLineVectorIcon(
-          size: _toolIconSize,
-          color: FilmicColors.brassDialAccent,
-        ),
+        size: _toolIconSize,
+        color: FilmicColors.brassDialAccent,
+      ),
       FilmLabCanvasToolMode.none ||
       FilmLabCanvasToolMode.wbEyedropper ||
-      FilmLabCanvasToolMode.colorSlicePicker =>
-        const EyedropperVectorIcon(
-          size: _toolIconSize,
-          color: FilmicColors.brassDialAccent,
-        ),
+      FilmLabCanvasToolMode.colorSlicePicker => const EyedropperVectorIcon(
+        size: _toolIconSize,
+        color: FilmicColors.brassDialAccent,
+      ),
     };
   }
 
@@ -191,7 +191,8 @@ class FilmLabCanvasToolBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final errorMessage = toolState.errorMessage;
     final prompt = errorMessage ?? _resolvePrompt();
-    final hasSelectedSpot = toolState.mode == FilmLabCanvasToolMode.spotHeal &&
+    final hasSelectedSpot =
+        toolState.mode == FilmLabCanvasToolMode.spotHeal &&
         toolState.selectedSpotIndex != null &&
         toolState.selectedSpotIndex! < recipe.spotHeals.length;
 
@@ -218,9 +219,7 @@ class FilmLabCanvasToolBar extends StatelessWidget {
                 color: errorMessage == null
                     ? FilmicColors.silverHalidePrimary
                     : FilmicColors.safelightRedAccent,
-                fontFeatures: const <FontFeature>[
-                  FontFeature.tabularFigures(),
-                ],
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
               ),
             ),
           ),
@@ -402,8 +401,8 @@ class FilmLabCanvasSamplerLoupe extends StatelessWidget {
     final caption = sampled == null
         ? _emptyCaption
         : (mode == FilmLabCanvasToolMode.wbEyedropper
-            ? '${sampled.suggestedTemperatureK.round()}$_kelvinSuffix'
-            : '${sampled.oklchHDeg.round()}$_degreeSuffix');
+              ? '${sampled.suggestedTemperatureK.round()}$_kelvinSuffix'
+              : '${sampled.oklchHDeg.round()}$_degreeSuffix');
     return IgnorePointer(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -420,8 +419,9 @@ class FilmLabCanvasSamplerLoupe extends StatelessWidget {
               ),
               boxShadow: <BoxShadow>[
                 BoxShadow(
-                  color: FilmicColors.obsidianChassis
-                      .withValues(alpha: _shadowAlpha),
+                  color: FilmicColors.obsidianChassis.withValues(
+                    alpha: _shadowAlpha,
+                  ),
                   blurRadius: _shadowBlurRadiusDp,
                 ),
               ],

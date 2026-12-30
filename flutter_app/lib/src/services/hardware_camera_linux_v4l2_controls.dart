@@ -40,16 +40,18 @@ extension LinuxV4l2CameraControlsX on LinuxV4l2Camera {
       return _setControls('$_v4l2CtrlAutoFocus=$_v4l2AutoFocusContinuous');
     }
     LinuxV4l2Camera._manualFocusDevices.add(devicePath);
-    final normalized = (focusDioptersOrNorm <= _v4l2NormalizedMax
-            ? focusDioptersOrNorm
-            : (focusDioptersOrNorm / LinuxV4l2Camera._v4l2MaxDiopters))
-        .clamp(_v4l2NormalizedMin, _v4l2NormalizedMax);
+    final normalized =
+        (focusDioptersOrNorm <= _v4l2NormalizedMax
+                ? focusDioptersOrNorm
+                : (focusDioptersOrNorm / LinuxV4l2Camera._v4l2MaxDiopters))
+            .clamp(_v4l2NormalizedMin, _v4l2NormalizedMax);
     final focusRange =
         LinuxV4l2Camera._probedControlsByDevice[devicePath]?.focusAbsoluteRange;
     final minAbs = focusRange?.min ?? 0;
     final maxAbs = focusRange?.max ?? _v4l2FocusAbsoluteMax.round();
-    final focusAbsolute =
-        (minAbs + normalized * (maxAbs - minAbs)).round().clamp(minAbs, maxAbs);
+    final focusAbsolute = (minAbs + normalized * (maxAbs - minAbs))
+        .round()
+        .clamp(minAbs, maxAbs);
     return _setManualFocusAbsolute(focusAbsolute);
   }
 
@@ -67,8 +69,10 @@ extension LinuxV4l2CameraControlsX on LinuxV4l2Camera {
     LinuxV4l2Camera._explicitAeAfLockedDevices.remove(devicePath);
     LinuxV4l2Camera._halfPressLockedDevices.remove(devicePath);
     if (!continuousTracking) {
-      LinuxV4l2Camera._pinnedTapPointsByDevice[devicePath] =
-          (clampedX, clampedY);
+      LinuxV4l2Camera._pinnedTapPointsByDevice[devicePath] = (
+        clampedX,
+        clampedY,
+      );
       // Nudge V4L2 autofocus off and back to continuous so UVC webcams re-acquire AF.
       await _setControls('$_v4l2CtrlAutoFocus=$_v4l2AutoFocusOff');
     } else {
@@ -78,8 +82,8 @@ extension LinuxV4l2CameraControlsX on LinuxV4l2Camera {
   }
 
   Future<bool> _setManualFocusAbsolute(int focusAbsolute) => _setControls(
-        '$_v4l2CtrlAutoFocus=$_v4l2AutoFocusOff,$_v4l2CtrlFocusAbsolute=$focusAbsolute',
-      );
+    '$_v4l2CtrlAutoFocus=$_v4l2AutoFocusOff,$_v4l2CtrlFocusAbsolute=$focusAbsolute',
+  );
 
   /// Sets V4L2 exposure bias (`auto_exposure_bias`) (`S5`).
   Future<bool> setExposureBias(double evStops) async {
@@ -124,7 +128,7 @@ extension LinuxV4l2CameraControlsX on LinuxV4l2Camera {
     }
     final lockAe =
         !LinuxV4l2Camera._manualExposureDevices.contains(devicePath) &&
-            !LinuxV4l2Camera._clampedDevices.contains(devicePath);
+        !LinuxV4l2Camera._clampedDevices.contains(devicePath);
     final lockAf = !LinuxV4l2Camera._manualFocusDevices.contains(devicePath);
     if (!lockAe && !lockAf) {
       return true;
@@ -140,17 +144,18 @@ extension LinuxV4l2CameraControlsX on LinuxV4l2Camera {
   /// Restores continuous V4L2 autofocus and auto-exposure after a still capture
   /// unless the user explicitly locked AE/AF, pinned a tap focus point, or is in manual mode.
   Future<void> restorePostCaptureAeAfIfNeeded() async {
-    final wasHalfPress =
-        LinuxV4l2Camera._halfPressLockedDevices.remove(devicePath);
+    final wasHalfPress = LinuxV4l2Camera._halfPressLockedDevices.remove(
+      devicePath,
+    );
     if (LinuxV4l2Camera._explicitAeAfLockedDevices.contains(devicePath)) {
       return;
     }
     final restoreAe =
         !LinuxV4l2Camera._manualExposureDevices.contains(devicePath) &&
-            !LinuxV4l2Camera._clampedDevices.contains(devicePath);
+        !LinuxV4l2Camera._clampedDevices.contains(devicePath);
     final restoreAf =
         !LinuxV4l2Camera._manualFocusDevices.contains(devicePath) &&
-            !LinuxV4l2Camera._pinnedTapPointsByDevice.containsKey(devicePath);
+        !LinuxV4l2Camera._pinnedTapPointsByDevice.containsKey(devicePath);
     if (!wasHalfPress && !restoreAe && !restoreAf) {
       return;
     }
@@ -178,9 +183,9 @@ extension LinuxV4l2CameraControlsX on LinuxV4l2Camera {
     final bounds = activeAutoExposureBounds;
     final exposure100Us =
         (exposureTimeNs ~/ LinuxV4l2Camera._nanosPerHundredMicros).clamp(
-      bounds.effectiveMinExposure100Us,
-      bounds.effectiveMaxExposure100Us,
-    );
+          bounds.effectiveMinExposure100Us,
+          bounds.effectiveMaxExposure100Us,
+        );
     final clampedIso = iso.clamp(
       bounds.effectiveMinIso,
       bounds.effectiveMaxIso,
@@ -202,22 +207,21 @@ extension LinuxV4l2CameraControlsX on LinuxV4l2Camera {
     bool enforceReciprocalShutter = false,
     double reciprocalSafetyFactor = 1.0,
     double effectiveFocalLengthMm = 0.0,
-  }) =>
-      setAutoExposureBounds(
-        V4l2AutoExposureBounds.fromChannelArguments(
-          encodeAutoExposureLimits(
-            minExposureTimeNs: minExposureTimeNs,
-            maxExposureTimeNs: maxExposureTimeNs,
-            minIso: minIso,
-            maxIso: maxIso,
-            slowestShutterSeconds: slowestShutterSeconds,
-            fastestShutterSeconds: fastestShutterSeconds,
-            enforceReciprocalShutter: enforceReciprocalShutter,
-            reciprocalSafetyFactor: reciprocalSafetyFactor,
-            effectiveFocalLengthMm: effectiveFocalLengthMm,
-          ),
-        ),
-      );
+  }) => setAutoExposureBounds(
+    V4l2AutoExposureBounds.fromChannelArguments(
+      encodeAutoExposureLimits(
+        minExposureTimeNs: minExposureTimeNs,
+        maxExposureTimeNs: maxExposureTimeNs,
+        minIso: minIso,
+        maxIso: maxIso,
+        slowestShutterSeconds: slowestShutterSeconds,
+        fastestShutterSeconds: fastestShutterSeconds,
+        enforceReciprocalShutter: enforceReciprocalShutter,
+        reciprocalSafetyFactor: reciprocalSafetyFactor,
+        effectiveFocalLengthMm: effectiveFocalLengthMm,
+      ),
+    ),
+  );
 
   /// Applies [bounds] for [devicePath], enforcing or releasing V4L2 exposure clamping (`S31.2`).
   Future<bool> setAutoExposureBounds(V4l2AutoExposureBounds bounds) async {
@@ -271,8 +275,9 @@ extension LinuxV4l2CameraControlsX on LinuxV4l2Camera {
       }
       int? exp100Us;
       int? isoVal;
-      for (final match
-          in _v4l2CtrlValuePattern.allMatches(result.stdout.toString())) {
+      for (final match in _v4l2CtrlValuePattern.allMatches(
+        result.stdout.toString(),
+      )) {
         final name = match.group(1);
         final parsed = int.tryParse(match.group(2) ?? '');
         if (parsed == null) {
@@ -298,9 +303,7 @@ extension LinuxV4l2CameraControlsX on LinuxV4l2Camera {
         isoVal ?? _v4l2DefaultMeteredIso,
       );
     } on Object catch (err, st) {
-      debugPrint(
-        'LinuxV4l2Camera: _queryRawExposureControls error: $err\n$st',
-      );
+      debugPrint('LinuxV4l2Camera: _queryRawExposureControls error: $err\n$st');
       return null;
     }
   }
@@ -316,7 +319,8 @@ extension LinuxV4l2CameraControlsX on LinuxV4l2Camera {
       return result.exitCode == LinuxV4l2Camera._exitCodeSuccess;
     } on Object catch (err, st) {
       debugPrint(
-          'LinuxV4l2Camera: _setControls "$controlSpec" error: $err\n$st');
+        'LinuxV4l2Camera: _setControls "$controlSpec" error: $err\n$st',
+      );
       return false;
     }
   }

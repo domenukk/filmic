@@ -33,7 +33,8 @@ class ViewfinderSideShutterSurfaceScope extends InheritedWidget {
   static bool overlapsOf(BuildContext context) =>
       context
           .dependOnInheritedWidgetOfExactType<
-              ViewfinderSideShutterSurfaceScope>()
+            ViewfinderSideShutterSurfaceScope
+          >()
           ?.overlapsLiveImage ??
       true;
 
@@ -116,13 +117,15 @@ class ShutterControlDeck extends StatelessWidget {
   static const String rollThumbnailSemanticsLabel = 'Open Darkroom Roll';
   static const double sideDockWidth =
       LayoutConstants.tabletSideShutterDockWidth +
-          LayoutConstants.space12 +
-          LayoutConstants.tabletSideShutterDockLeverClearance;
+      LayoutConstants.space12 +
+      LayoutConstants.tabletSideShutterDockLeverClearance;
   static const double _rollCounterWingGap = 1.0;
 
   static FilmicStudioController _controllerOf(BuildContext context) =>
-      ProviderScope.containerOf(context, listen: false)
-          .read(filmicStudioControllerProvider.notifier);
+      ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(filmicStudioControllerProvider.notifier);
 
   static bool _hasProviderScope(BuildContext context) =>
       context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
@@ -133,17 +136,19 @@ class ShutterControlDeck extends StatelessWidget {
   Widget build(BuildContext context) {
     final inFlight =
         inFlightSnappedRecord ?? studioState.inFlightDevelopingCapture;
-    final isShutterFlightActive = studioState.inFlightCaptureFrameId != null ||
+    final isShutterFlightActive =
+        studioState.inFlightCaptureFrameId != null ||
         (shutterAnimation?.isAnimating ?? false);
-    final isInFlightPendingRoll = isShutterFlightActive &&
+    final isInFlightPendingRoll =
+        isShutterFlightActive &&
         inFlight != null &&
         (studioState.capturedRoll.isEmpty ||
             studioState.capturedRoll.first.id != inFlight.id);
     final latestCapture = isInFlightPendingRoll
         ? inFlight
         : (studioState.capturedRoll.isNotEmpty
-            ? studioState.capturedRoll.first
-            : null);
+              ? studioState.capturedRoll.first
+              : null);
     final effectiveRollCount = isInFlightPendingRoll
         ? (previousRollCountBeforeSnap ?? studioState.capturedRoll.length) + 1
         : studioState.capturedRoll.length;
@@ -152,8 +157,8 @@ class ShutterControlDeck extends StatelessWidget {
 
     VoidCallback? toggleVideoCallback;
     if (studioState.canReleaseShutter || isRecordingVideo) {
-      toggleVideoCallback =
-          () => unawaited(_controllerOf(context).toggleVideoCapture());
+      toggleVideoCallback = () =>
+          unawaited(_controllerOf(context).toggleVideoCapture());
     }
 
     // In video mode the main shutter starts/stops recording. In photo mode it
@@ -165,26 +170,29 @@ class ShutterControlDeck extends StatelessWidget {
         isRecordingVideo && (isVideoMode || !canShootStillWhileRecording);
     final VoidCallback? mainShutterCallback =
         isVideoMode || mainShutterStopsVideo
-            ? toggleVideoCallback
-            : onTriggerShutter;
+        ? toggleVideoCallback
+        : onTriggerShutter;
     final VoidCallback? stillSnapshotCallback = canShootStillWhileRecording
         ? (onTriggerStillSnapshot ??
-            (onTriggerShutter == null
-                ? null
-                : (hasProviderScope
-                    ? () =>
-                        unawaited(_controllerOf(context).triggerStillCapture())
-                    : onTriggerShutter)))
+              (onTriggerShutter == null
+                  ? null
+                  : (hasProviderScope
+                        ? () => unawaited(
+                            _controllerOf(context).triggerStillCapture(),
+                          )
+                        : onTriggerShutter)))
         : null;
     final VoidCallback? blockedShutterCallback = mainShutterCallback == null
         ? (onBlockedShutterTap ??
-            (hasProviderScope
-                ? () =>
-                    unawaited(_controllerOf(context).notifyBlockedShutterTap())
-                : null))
+              (hasProviderScope
+                  ? () => unawaited(
+                      _controllerOf(context).notifyBlockedShutterTap(),
+                    )
+                  : null))
         : null;
-    final VoidCallback? halfPressCallback =
-        isVideoMode || isRecordingVideo ? null : onHalfPressShutter;
+    final VoidCallback? halfPressCallback = isVideoMode || isRecordingVideo
+        ? null
+        : onHalfPressShutter;
     final VoidCallback? halfPressCancelCallback =
         isVideoMode || isRecordingVideo ? null : onHalfPressCancelShutter;
 
@@ -205,7 +213,8 @@ class ShutterControlDeck extends StatelessWidget {
       );
     }
 
-    final isNarrow = MediaQuery.sizeOf(context).width <=
+    final isNarrow =
+        MediaQuery.sizeOf(context).width <=
         LayoutConstants.phoneMaxViewportWidth;
     final horizontalPad = isNarrow
         ? LayoutConstants.shutterDeckPhoneHorizontalPadding
@@ -213,16 +222,15 @@ class ShutterControlDeck extends StatelessWidget {
     // Lift the shutter release slightly above the bottom edge so thumbs clear
     // the OS home indicator bar comfortably without overflowing tighter heights
     // or squeezing the 72 dp bezel inside the top hairline border.
-    final totalVerticalSlack = math.max(
-      0.0,
-      deckHeight - shutterOuterDiameter,
-    );
+    final totalVerticalSlack = math.max(0.0, deckHeight - shutterOuterDiameter);
     final topPad = math.min(
       LayoutConstants.space4,
       totalVerticalSlack * LayoutConstants.verticalCenterRatio,
     );
-    final bottomPad = (totalVerticalSlack - topPad)
-        .clamp(0.0, LayoutConstants.shutterDeckBottomPadding);
+    final bottomPad = (totalVerticalSlack - topPad).clamp(
+      0.0,
+      LayoutConstants.shutterDeckBottomPadding,
+    );
     return Container(
       height: deckHeight,
       clipBehavior: Clip.none,
@@ -271,9 +279,9 @@ class ShutterControlDeck extends StatelessWidget {
     }
     final isNoCameraPlate =
         studioState.feedSourceMode != CameraFeedSourceMode.calibrationBench &&
-            studioState.liveFrame == null &&
-            studioState.missingFramePlate == ViewfinderPlateKind.noCamera &&
-            !studioState.hardwareCapabilities.hasCameraHardware;
+        studioState.liveFrame == null &&
+        studioState.missingFramePlate == ViewfinderPlateKind.noCamera &&
+        !studioState.hardwareCapabilities.hasCameraHardware;
     return !isNoCameraPlate;
   }
 
@@ -289,7 +297,8 @@ class ShutterControlDeck extends StatelessWidget {
     }
     final isFrontFacing =
         studioState.hardwareCapabilities.lensFacing == CameraLensFacing.front;
-    final flipCallback = onFlipCamera ??
+    final flipCallback =
+        onFlipCamera ??
         () => unawaited(_controllerOf(context).flipCameraLensFacing());
     final canFlip =
         !isRecordingVideo || studioState.canSwitchCameraWhileRecording;
@@ -302,7 +311,7 @@ class ShutterControlDeck extends StatelessWidget {
         counterRotationTurns: _uiCounterRotationTurns(context),
         disabledTooltip: isRecordingVideo
             ? FilmicViewfinderStrings
-                .shutterCameraSwitchUnavailableWhileRecordingTooltip
+                  .shutterCameraSwitchUnavailableWhileRecordingTooltip
             : null,
         onTap: canFlip ? flipCallback : null,
       ),
@@ -330,7 +339,8 @@ class ShutterControlDeck extends StatelessWidget {
         thumbnailBoxKey: rollThumbnailKey,
         axis: axis,
         onTap: onOpenDarkroom,
-        onRewindRoll: onRewindRoll ??
+        onRewindRoll:
+            onRewindRoll ??
             () => unawaited(_controllerOf(context).rewindFilmRoll()),
       ),
     );
@@ -365,9 +375,7 @@ class ShutterControlDeck extends StatelessWidget {
         else
           // Preserve the absent flip-camera slot so `f` mirrors the outer roll
           // thumbnail distance and the shutter release stays dead-center.
-          const SizedBox.square(
-            dimension: LayoutConstants.minTouchTargetSize,
-          ),
+          const SizedBox.square(dimension: LayoutConstants.minTouchTargetSize),
       ],
     );
   }
@@ -441,8 +449,9 @@ class ShutterControlDeck extends StatelessWidget {
     required VoidCallback? toggleVideoCallback,
     required VoidCallback? stillSnapshotCallback,
   }) {
-    final overlapsLiveImage =
-        ViewfinderSideShutterSurfaceScope.overlapsOf(context);
+    final overlapsLiveImage = ViewfinderSideShutterSurfaceScope.overlapsOf(
+      context,
+    );
     const dockPadding = EdgeInsets.fromLTRB(
       LayoutConstants.space6,
       LayoutConstants.space10,
@@ -459,7 +468,8 @@ class ShutterControlDeck extends StatelessWidget {
         ),
         const SizedBox(height: LayoutConstants.space10),
         SizedBox(
-          width: LayoutConstants.shutterButtonOuterDiameter +
+          width:
+              LayoutConstants.shutterButtonOuterDiameter +
               LayoutConstants.space24,
           child: ShutterReleaseAssembly(
             isVideoMode: isVideoMode,
@@ -587,7 +597,7 @@ class ShutterControlDeck extends StatelessWidget {
         : const SizedBox.square(dimension: LayoutConstants.minTouchTargetSize);
     final minContentWidth =
         (_canShowFlipCamera ? LayoutConstants.minTouchTargetSize : 0.0) +
-            LayoutConstants.minTouchTargetSize;
+        LayoutConstants.minTouchTargetSize;
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth = constraints.maxWidth;

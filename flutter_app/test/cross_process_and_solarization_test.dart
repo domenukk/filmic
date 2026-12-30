@@ -30,24 +30,40 @@ void main() {
       expect(CrossProcessMode.fromCode(1), equals(CrossProcessMode.e6InC41));
       expect(CrossProcessMode.fromCode(2), equals(CrossProcessMode.c41InE6));
       expect(
-          CrossProcessMode.fromCode(3), equals(CrossProcessMode.colorChrome));
-      expect(CrossProcessMode.fromCode(4),
-          equals(CrossProcessMode.colorChromeBlue));
+        CrossProcessMode.fromCode(3),
+        equals(CrossProcessMode.colorChrome),
+      );
       expect(
-          CrossProcessMode.fromCode(5), equals(CrossProcessMode.lumaSkinPro));
+        CrossProcessMode.fromCode(4),
+        equals(CrossProcessMode.colorChromeBlue),
+      );
+      expect(
+        CrossProcessMode.fromCode(5),
+        equals(CrossProcessMode.lumaSkinPro),
+      );
       expect(CrossProcessMode.fromCode(99), equals(CrossProcessMode.none));
 
       expect(CrossProcessMode.none.label, equals('Standard Processing'));
-      expect(CrossProcessMode.e6InC41.label,
-          equals('E-6 in C-41 (Slide in Color Neg)'));
-      expect(CrossProcessMode.c41InE6.label,
-          equals('C-41 in E-6 (Color Neg in Slide)'));
-      expect(CrossProcessMode.colorChrome.label,
-          equals('Color Chrome (Sub-Surface Dye)'));
-      expect(CrossProcessMode.colorChromeBlue.label,
-          equals('Color Chrome FX Blue (Sky Depth)'));
-      expect(CrossProcessMode.lumaSkinPro.label,
-          equals('Portrait Luma & Skin Uniformity'));
+      expect(
+        CrossProcessMode.e6InC41.label,
+        equals('E-6 in C-41 (Slide in Color Neg)'),
+      );
+      expect(
+        CrossProcessMode.c41InE6.label,
+        equals('C-41 in E-6 (Color Neg in Slide)'),
+      );
+      expect(
+        CrossProcessMode.colorChrome.label,
+        equals('Color Chrome (Sub-Surface Dye)'),
+      );
+      expect(
+        CrossProcessMode.colorChromeBlue.label,
+        equals('Color Chrome FX Blue (Sky Depth)'),
+      );
+      expect(
+        CrossProcessMode.lumaSkinPro.label,
+        equals('Portrait Luma & Skin Uniformity'),
+      );
     });
 
     test('SolarizationMode enum codes and conversions', () {
@@ -69,20 +85,27 @@ void main() {
       final defaultRecipe = bridge.defaultRecipe();
 
       expect(
-          defaultRecipe.typedCrossProcessMode, equals(CrossProcessMode.none));
+        defaultRecipe.typedCrossProcessMode,
+        equals(CrossProcessMode.none),
+      );
       expect(
-          defaultRecipe.typedSolarizationMode, equals(SolarizationMode.none));
+        defaultRecipe.typedSolarizationMode,
+        equals(SolarizationMode.none),
+      );
       expect(defaultRecipe.solarizationIntensity, closeTo(0.0, 1e-4));
       expect(defaultRecipe.solarizationThreshold, closeTo(0.5, 1e-4));
 
-      final crossProcessed =
-          defaultRecipe.withCrossProcessMode(CrossProcessMode.e6InC41);
+      final crossProcessed = defaultRecipe.withCrossProcessMode(
+        CrossProcessMode.e6InC41,
+      );
       expect(
         crossProcessed.crossProcessMode,
         equals(CrossProcessMode.e6InC41.toRust()),
       );
-      expect(crossProcessed.typedCrossProcessMode,
-          equals(CrossProcessMode.e6InC41));
+      expect(
+        crossProcessed.typedCrossProcessMode,
+        equals(CrossProcessMode.e6InC41),
+      );
 
       final solarized = crossProcessed
           .withSolarizationMode(SolarizationMode.dramatic)
@@ -94,44 +117,48 @@ void main() {
         equals(SolarizationMode.dramatic.toRust()),
       );
       expect(
-          solarized.typedSolarizationMode, equals(SolarizationMode.dramatic));
+        solarized.typedSolarizationMode,
+        equals(SolarizationMode.dramatic),
+      );
       expect(solarized.solarizationIntensity, closeTo(0.85, 1e-4));
       expect(solarized.solarizationThreshold, closeTo(0.40, 1e-4));
     });
   });
 
   group('Pure-Dart Rangefinder Patch Computation', () {
-    test('computeRangefinderPatch detects edge sharpness and returns state',
-        () {
-      const bridge = FilmicBridgeService();
-      const width = 32;
-      const height = 32;
-      final rgbBytes = Uint8List(width * height * 3);
+    test(
+      'computeRangefinderPatch detects edge sharpness and returns state',
+      () {
+        const bridge = FilmicBridgeService();
+        const width = 32;
+        const height = 32;
+        final rgbBytes = Uint8List(width * height * 3);
 
-      // Fill with a horizontal step gradient in the center
-      for (var y = 0; y < height; y++) {
-        for (var x = 0; x < width; x++) {
-          final idx = (y * width + x) * 3;
-          final val = x < 16 ? 50 : 200;
-          rgbBytes[idx] = val;
-          rgbBytes[idx + 1] = val;
-          rgbBytes[idx + 2] = val;
+        // Fill with a horizontal step gradient in the center
+        for (var y = 0; y < height; y++) {
+          for (var x = 0; x < width; x++) {
+            final idx = (y * width + x) * 3;
+            final val = x < 16 ? 50 : 200;
+            rgbBytes[idx] = val;
+            rgbBytes[idx + 1] = val;
+            rgbBytes[idx + 2] = val;
+          }
         }
-      }
 
-      final patchState = bridge.computeRangefinderPatch(
-        rgbBytes: rgbBytes,
-        width: width,
-        height: height,
-        prevPeakSharpness: 0.1,
-        prevSharpness: 0.05,
-        dialDeltaM: 0.02,
-      );
+        final patchState = bridge.computeRangefinderPatch(
+          rgbBytes: rgbBytes,
+          width: width,
+          height: height,
+          prevPeakSharpness: 0.1,
+          prevSharpness: 0.05,
+          dialDeltaM: 0.02,
+        );
 
-      expect(patchState.currentSharpness, greaterThan(0.0));
-      expect(patchState.peakSharpness, greaterThan(0.0));
-      expect(patchState.offsetNorm.abs(), lessThanOrEqualTo(1.0));
-    });
+        expect(patchState.currentSharpness, greaterThan(0.0));
+        expect(patchState.peakSharpness, greaterThan(0.0));
+        expect(patchState.offsetNorm.abs(), lessThanOrEqualTo(1.0));
+      },
+    );
   });
 
   group('Active Aspect Frame Resolution (S3.6)', () {
@@ -150,8 +177,9 @@ void main() {
 
       final element = tester.element(find.byType(FilmicCameraApp));
       final container = ProviderScope.containerOf(element);
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
 
       // Default is openGate -> native
       expect(
@@ -201,9 +229,9 @@ void main() {
   });
 
   group('ToneCurvesPanel UI & Cross-Processing Controls', () {
-    testWidgets(
-        'renders Cross-Process chips and Solarization dials in Film Lab',
-        (tester) async {
+    testWidgets('renders Cross-Process chips and Solarization dials in Film Lab', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(430, 932));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -218,8 +246,9 @@ void main() {
 
       final element = tester.element(find.byType(FilmicCameraApp));
       final container = ProviderScope.containerOf(element);
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
 
       // Switch to Film Lab workspace
       controller.selectWorkspace(WorkspaceTab.filmLab);
@@ -230,10 +259,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Cross-Process chips exist
-      final e6Pill = find
-          .byKey(Key('cross_process_chip_${CrossProcessMode.e6InC41.label}'));
-      final c41Pill = find
-          .byKey(Key('cross_process_chip_${CrossProcessMode.c41InE6.label}'));
+      final e6Pill = find.byKey(
+        Key('cross_process_chip_${CrossProcessMode.e6InC41.label}'),
+      );
+      final c41Pill = find.byKey(
+        Key('cross_process_chip_${CrossProcessMode.c41InE6.label}'),
+      );
       expect(e6Pill, findsOneWidget);
       expect(c41Pill, findsOneWidget);
 
@@ -251,13 +282,15 @@ void main() {
       );
 
       // Verify Solarization mode chips (inside local Special Effects disclosure)
-      final specialFx =
-          find.byKey(S92UiPolishKeys.chemistrySpecialEffectsDisclosure);
+      final specialFx = find.byKey(
+        S92UiPolishKeys.chemistrySpecialEffectsDisclosure,
+      );
       await tester.ensureVisible(specialFx);
       await tester.tap(specialFx);
       await tester.pumpAndSettle();
       final subtleSolar = find.byKey(
-          Key('solarization_mode_chip_${SolarizationMode.subtle.label}'));
+        Key('solarization_mode_chip_${SolarizationMode.subtle.label}'),
+      );
       expect(subtleSolar, findsOneWidget);
       await tester.ensureVisible(subtleSolar);
       await tester.tap(subtleSolar);
@@ -308,8 +341,9 @@ void main() {
   });
 
   group('FilmRecipeImportShelf & Photo XMP Import', () {
-    testWidgets('renders Stocks Import shelf and Photo XMP button',
-        (tester) async {
+    testWidgets('renders Stocks Import shelf and Photo XMP button', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(430, 932));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -324,21 +358,25 @@ void main() {
 
       final element = tester.element(find.byType(FilmicCameraApp));
       final container = ProviderScope.containerOf(element);
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
 
       controller.selectWorkspace(WorkspaceTab.filmLab);
       await tester.pumpAndSettle();
 
-      final toggleImport =
-          find.byKey(FilmicFilmLabKeys.stocksQuickImportButton);
+      final toggleImport = find.byKey(
+        FilmicFilmLabKeys.stocksQuickImportButton,
+      );
       expect(toggleImport, findsOneWidget);
       await tester.tap(toggleImport);
       await tester.pumpAndSettle();
 
       expect(find.byType(FilmRecipeImportShelf), findsOneWidget);
       expect(
-          find.byKey(FilmicFilmLabKeys.importPhotoXmpButton), findsOneWidget);
+        find.byKey(FilmicFilmLabKeys.importPhotoXmpButton),
+        findsOneWidget,
+      );
     });
   });
 }

@@ -310,9 +310,9 @@ void main() {
 
         final negFile = File('${videosDir.path}/$_firstVideoId.mp4')
           ..writeAsBytesSync(_stubMp4HeaderBytes);
-        final devFile =
-            File('${externalTempDir.path}/${_firstVideoId}_graded.mp4')
-              ..writeAsBytesSync(_stubGradedMp4HeaderBytes);
+        final devFile = File(
+          '${externalTempDir.path}/${_firstVideoId}_graded.mp4',
+        )..writeAsBytesSync(_stubGradedMp4HeaderBytes);
         final xmpFile = File('${videosDir.path}/$_firstVideoId.xmp')
           ..writeAsStringSync('<x:xmpmeta/>');
         final keepNegFile = File('${videosDir.path}/$_secondVideoId.mp4')
@@ -363,10 +363,9 @@ void main() {
         expect(xmpFile.existsSync(), isTrue);
         expect(await trackingBlobs.exists(purgedPosterKey), isTrue);
 
-        await store.deleteVideoClipPermanently(
-          clipToPurge,
-          <VideoRollItem>[clipToKeep],
-        );
+        await store.deleteVideoClipPermanently(clipToPurge, <VideoRollItem>[
+          clipToKeep,
+        ]);
 
         expect(negFile.existsSync(), isFalse);
         expect(devFile.existsSync(), isFalse);
@@ -431,13 +430,15 @@ void main() {
           orderedEquals(<String>[_thirdFrameId, _secondFrameId, _firstFrameId]),
         );
 
-        final controller =
-            gatedContainer.read(filmicStudioControllerProvider.notifier);
+        final controller = gatedContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final dngBytes = await controller.loadNegative(_firstFrameId);
         expect(dngBytes, isNotNull);
         expect(dngBytes, isNotEmpty);
-        final ungradedBytes =
-            await controller.loadUngradedPreview(_secondFrameId);
+        final ungradedBytes = await controller.loadUngradedPreview(
+          _secondFrameId,
+        );
         expect(ungradedBytes, isNotEmpty);
         await controller.ensureCapturePreviewLoaded(_firstFrameId);
         expect(

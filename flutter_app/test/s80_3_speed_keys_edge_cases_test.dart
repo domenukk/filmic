@@ -84,19 +84,36 @@ Future<void> _tapShifted(
   bool releaseShiftFirst = false,
   VoidCallback? whileHeld,
 }) async {
-  await _key(tester, ui.KeyEventType.down, LogicalKeyboardKey.shiftLeft,
-      PhysicalKeyboardKey.shiftLeft);
-  await _key(tester, ui.KeyEventType.down, logical, physical,
-      character: character);
+  await _key(
+    tester,
+    ui.KeyEventType.down,
+    LogicalKeyboardKey.shiftLeft,
+    PhysicalKeyboardKey.shiftLeft,
+  );
+  await _key(
+    tester,
+    ui.KeyEventType.down,
+    logical,
+    physical,
+    character: character,
+  );
   whileHeld?.call();
   if (releaseShiftFirst) {
-    await _key(tester, ui.KeyEventType.up, LogicalKeyboardKey.shiftLeft,
-        PhysicalKeyboardKey.shiftLeft);
+    await _key(
+      tester,
+      ui.KeyEventType.up,
+      LogicalKeyboardKey.shiftLeft,
+      PhysicalKeyboardKey.shiftLeft,
+    );
     await _key(tester, ui.KeyEventType.up, logical, physical);
   } else {
     await _key(tester, ui.KeyEventType.up, logical, physical);
-    await _key(tester, ui.KeyEventType.up, LogicalKeyboardKey.shiftLeft,
-        PhysicalKeyboardKey.shiftLeft);
+    await _key(
+      tester,
+      ui.KeyEventType.up,
+      LogicalKeyboardKey.shiftLeft,
+      PhysicalKeyboardKey.shiftLeft,
+    );
   }
   await tester.pumpAndSettle();
 }
@@ -272,8 +289,9 @@ void main() {
           pointer: 203,
           dx: _secondaryDragDeltaPx,
         );
-        final after2 =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final after2 = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(after2.contrast, greaterThan(contrastMid + 0.1));
         expect(after2.exposureCompensation, closeTo(evAfter1, _floatEps));
         await drag2b.up();
@@ -313,11 +331,19 @@ void main() {
         for (final releaseShiftFirst in <bool>[false, true]) {
           ctrl.setExposureCompensation(0.0);
           await tester.pump();
-          await _key(tester, ui.KeyEventType.down, LogicalKeyboardKey.shiftLeft,
-              PhysicalKeyboardKey.shiftLeft);
-          await _key(tester, ui.KeyEventType.down,
-              LogicalKeyboardKey.exclamation, PhysicalKeyboardKey.digit1,
-              character: '!');
+          await _key(
+            tester,
+            ui.KeyEventType.down,
+            LogicalKeyboardKey.shiftLeft,
+            PhysicalKeyboardKey.shiftLeft,
+          );
+          await _key(
+            tester,
+            ui.KeyEventType.down,
+            LogicalKeyboardKey.exclamation,
+            PhysicalKeyboardKey.digit1,
+            character: '!',
+          );
           expect(
             find.byKey(FilmicViewfinderKeys.speedKeyHudFineBadge),
             findsOneWidget,
@@ -329,15 +355,31 @@ void main() {
               .exposureCompensation;
           await fineDrag.up();
           if (releaseShiftFirst) {
-            await _key(tester, ui.KeyEventType.up, LogicalKeyboardKey.shiftLeft,
-                PhysicalKeyboardKey.shiftLeft);
-            await _key(tester, ui.KeyEventType.up, LogicalKeyboardKey.digit1,
-                PhysicalKeyboardKey.digit1);
+            await _key(
+              tester,
+              ui.KeyEventType.up,
+              LogicalKeyboardKey.shiftLeft,
+              PhysicalKeyboardKey.shiftLeft,
+            );
+            await _key(
+              tester,
+              ui.KeyEventType.up,
+              LogicalKeyboardKey.digit1,
+              PhysicalKeyboardKey.digit1,
+            );
           } else {
-            await _key(tester, ui.KeyEventType.up,
-                LogicalKeyboardKey.exclamation, PhysicalKeyboardKey.digit1);
-            await _key(tester, ui.KeyEventType.up, LogicalKeyboardKey.shiftLeft,
-                PhysicalKeyboardKey.shiftLeft);
+            await _key(
+              tester,
+              ui.KeyEventType.up,
+              LogicalKeyboardKey.exclamation,
+              PhysicalKeyboardKey.digit1,
+            );
+            await _key(
+              tester,
+              ui.KeyEventType.up,
+              LogicalKeyboardKey.shiftLeft,
+              PhysicalKeyboardKey.shiftLeft,
+            );
           }
           await tester.pumpAndSettle();
           expect(
@@ -363,8 +405,9 @@ void main() {
         final container = await _mountFullApp(
           tester,
           extraOverrides: <Override>[
-            crossPlatformCameraServiceProvider
-                .overrideWithValue(RecordingCameraService()),
+            crossPlatformCameraServiceProvider.overrideWithValue(
+              RecordingCameraService(),
+            ),
           ],
         );
         final ctrl = container.read(filmicStudioControllerProvider.notifier)
@@ -452,7 +495,8 @@ void main() {
         final container = await _mountFullApp(tester);
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
         final baseline = ctrl.activeFilmSimBaselineRecipe;
-        final expectedEv = baseline.defaultExposureEv +
+        final expectedEv =
+            baseline.defaultExposureEv +
             container
                 .read(filmicStudioControllerProvider)
                 .activePushPullStop
@@ -462,41 +506,90 @@ void main() {
           ..setContrast(_nonBaselineContrast);
         await tester.pumpAndSettle();
 
-        await _key(tester, ui.KeyEventType.down, LogicalKeyboardKey.shiftLeft,
-            PhysicalKeyboardKey.shiftLeft);
-        await _key(tester, ui.KeyEventType.down, LogicalKeyboardKey.exclamation,
-            PhysicalKeyboardKey.digit1,
-            character: '!');
-        await _key(tester, ui.KeyEventType.down,
-            LogicalKeyboardKey.parenthesisRight, PhysicalKeyboardKey.digit0,
-            character: ')');
-        await _key(tester, ui.KeyEventType.up,
-            LogicalKeyboardKey.parenthesisRight, PhysicalKeyboardKey.digit0);
-        await _key(tester, ui.KeyEventType.up, LogicalKeyboardKey.exclamation,
-            PhysicalKeyboardKey.digit1);
-        await _key(tester, ui.KeyEventType.up, LogicalKeyboardKey.shiftLeft,
-            PhysicalKeyboardKey.shiftLeft);
+        await _key(
+          tester,
+          ui.KeyEventType.down,
+          LogicalKeyboardKey.shiftLeft,
+          PhysicalKeyboardKey.shiftLeft,
+        );
+        await _key(
+          tester,
+          ui.KeyEventType.down,
+          LogicalKeyboardKey.exclamation,
+          PhysicalKeyboardKey.digit1,
+          character: '!',
+        );
+        await _key(
+          tester,
+          ui.KeyEventType.down,
+          LogicalKeyboardKey.parenthesisRight,
+          PhysicalKeyboardKey.digit0,
+          character: ')',
+        );
+        await _key(
+          tester,
+          ui.KeyEventType.up,
+          LogicalKeyboardKey.parenthesisRight,
+          PhysicalKeyboardKey.digit0,
+        );
+        await _key(
+          tester,
+          ui.KeyEventType.up,
+          LogicalKeyboardKey.exclamation,
+          PhysicalKeyboardKey.digit1,
+        );
+        await _key(
+          tester,
+          ui.KeyEventType.up,
+          LogicalKeyboardKey.shiftLeft,
+          PhysicalKeyboardKey.shiftLeft,
+        );
         await tester.pumpAndSettle();
 
-        final afterEv =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final afterEv = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(afterEv.exposureCompensation, closeTo(expectedEv, _floatEps));
         expect(afterEv.contrast, closeTo(_nonBaselineContrast, _floatEps));
 
         // Hold 2 + Shift + 0 () / digit0) resets Contrast cleanly too.
-        await _key(tester, ui.KeyEventType.down, LogicalKeyboardKey.digit2,
-            PhysicalKeyboardKey.digit2);
-        await _key(tester, ui.KeyEventType.down, LogicalKeyboardKey.shiftLeft,
-            PhysicalKeyboardKey.shiftLeft);
-        await _key(tester, ui.KeyEventType.down,
-            LogicalKeyboardKey.parenthesisRight, PhysicalKeyboardKey.digit0,
-            character: ')');
-        await _key(tester, ui.KeyEventType.up,
-            LogicalKeyboardKey.parenthesisRight, PhysicalKeyboardKey.digit0);
-        await _key(tester, ui.KeyEventType.up, LogicalKeyboardKey.shiftLeft,
-            PhysicalKeyboardKey.shiftLeft);
-        await _key(tester, ui.KeyEventType.up, LogicalKeyboardKey.digit2,
-            PhysicalKeyboardKey.digit2);
+        await _key(
+          tester,
+          ui.KeyEventType.down,
+          LogicalKeyboardKey.digit2,
+          PhysicalKeyboardKey.digit2,
+        );
+        await _key(
+          tester,
+          ui.KeyEventType.down,
+          LogicalKeyboardKey.shiftLeft,
+          PhysicalKeyboardKey.shiftLeft,
+        );
+        await _key(
+          tester,
+          ui.KeyEventType.down,
+          LogicalKeyboardKey.parenthesisRight,
+          PhysicalKeyboardKey.digit0,
+          character: ')',
+        );
+        await _key(
+          tester,
+          ui.KeyEventType.up,
+          LogicalKeyboardKey.parenthesisRight,
+          PhysicalKeyboardKey.digit0,
+        );
+        await _key(
+          tester,
+          ui.KeyEventType.up,
+          LogicalKeyboardKey.shiftLeft,
+          PhysicalKeyboardKey.shiftLeft,
+        );
+        await _key(
+          tester,
+          ui.KeyEventType.up,
+          LogicalKeyboardKey.digit2,
+          PhysicalKeyboardKey.digit2,
+        );
         await tester.pumpAndSettle();
         expect(
           container.read(filmicStudioControllerProvider).activeRecipe.contrast,
@@ -577,15 +670,21 @@ void main() {
         }
 
         // 6c & 6d. F1 and ? (Shift+/) during active scrub cancel cleanly.
-        for (final (useQuestion, holdKey, pointer, nextSection) in <(
-          bool,
-          LogicalKeyboardKey,
-          int,
-          FilmLabSection,
-        )>[
-          (false, LogicalKeyboardKey.digit1, 602, FilmLabSection.hslColorMixer),
-          (true, LogicalKeyboardKey.digit2, 603, FilmLabSection.grainAndOptics),
-        ]) {
+        for (final (useQuestion, holdKey, pointer, nextSection)
+            in <(bool, LogicalKeyboardKey, int, FilmLabSection)>[
+              (
+                false,
+                LogicalKeyboardKey.digit1,
+                602,
+                FilmLabSection.hslColorMixer,
+              ),
+              (
+                true,
+                LogicalKeyboardKey.digit2,
+                603,
+                FilmLabSection.grainAndOptics,
+              ),
+            ]) {
           await tester.sendKeyDownEvent(holdKey);
           await tester.pump();
           final drag = await _dragHorizontally(tester, pointer: pointer);
@@ -674,20 +773,26 @@ void main() {
             .activeRecipe
             .effectiveTemperatureK;
         await _resetSpeedKeyWithZero(tester, LogicalKeyboardKey.digit4);
-        final awbTint =
-            container.read(filmicStudioControllerProvider).activeRecipe;
-        expect(SpeedKeyTarget.tint.readValue(awbTint),
-            closeTo(baseTint, _floatEps));
+        final awbTint = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
+        expect(
+          SpeedKeyTarget.tint.readValue(awbTint),
+          closeTo(baseTint, _floatEps),
+        );
         expect(awbTint.smartAwb, equals(base.smartAwb));
         expect(awbTint.awbShiftKelvin, closeTo(_customAwbShiftK, _floatEps));
         expect(
-            awbTint.effectiveTemperatureK, closeTo(customAwbTempK, _floatEps));
+          awbTint.effectiveTemperatureK,
+          closeTo(customAwbTempK, _floatEps),
+        );
 
         ctrl.updateRecipe(customAwb);
         await tester.pump();
         await _resetSpeedKeyWithZero(tester, LogicalKeyboardKey.digit3);
-        final awbTemp =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final awbTemp = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(awbTemp.effectiveTemperatureK, closeTo(baseTempK, _floatEps));
         expect(awbTemp.smartAwb, equals(base.smartAwb));
         expect(awbTemp.awbShiftTint, closeTo(_customAwbShiftTint, _floatEps));
@@ -707,18 +812,22 @@ void main() {
         ctrl.updateRecipe(customManual);
         await tester.pump();
         await _resetSpeedKeyWithZero(tester, LogicalKeyboardKey.digit4);
-        final manTint =
-            container.read(filmicStudioControllerProvider).activeRecipe;
-        expect(SpeedKeyTarget.tint.readValue(manTint),
-            closeTo(baseTint, _floatEps));
+        final manTint = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
+        expect(
+          SpeedKeyTarget.tint.readValue(manTint),
+          closeTo(baseTint, _floatEps),
+        );
         expect(manTint.temperature, closeTo(_customManualTempK, _floatEps));
         expect(manTint.awbShiftKelvin, closeTo(_customAwbShiftK, _floatEps));
 
         ctrl.updateRecipe(customManual);
         await tester.pump();
         await _resetSpeedKeyWithZero(tester, LogicalKeyboardKey.digit3);
-        final manTemp =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final manTemp = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(manTemp.effectiveTemperatureK, closeTo(baseTempK, _floatEps));
         expect(manTemp.tint, closeTo(_customManualTint, _floatEps));
         expect(manTemp.awbShiftTint, closeTo(_customAwbShiftTint, _floatEps));
@@ -734,8 +843,9 @@ void main() {
         );
         await tester.pump();
         await _resetSpeedKeyWithZero(tester, LogicalKeyboardKey.digit4);
-        final staleTemp =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final staleTemp = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(
           SpeedKeyTarget.tint.readValue(staleTemp),
           closeTo(baseTint, _floatEps),
@@ -752,8 +862,9 @@ void main() {
         );
         await tester.pump();
         await _resetSpeedKeyWithZero(tester, LogicalKeyboardKey.digit3);
-        final staleTint =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final staleTint = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(staleTint.effectiveTemperatureK, closeTo(baseTempK, _floatEps));
         expect(
           SpeedKeyTarget.tint.readValue(staleTint),

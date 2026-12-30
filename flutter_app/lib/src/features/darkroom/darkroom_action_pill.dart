@@ -58,7 +58,8 @@ class DarkroomActionPill extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         const SizedBox(
-          height: LayoutConstants.proToolsTallyGap +
+          height:
+              LayoutConstants.proToolsTallyGap +
               LayoutConstants.proToolsTallyThickness,
         ),
         iconWidget!,
@@ -118,21 +119,23 @@ class DarkroomActionPill extends StatelessWidget {
     final isIconOnly = iconWidget != null && label.isEmpty;
     final semanticsLabel = isIconOnly
         ? ((tooltip != null && tooltip!.isNotEmpty)
-            ? tooltip!
-            : (adaptiveLabel ?? ''))
+              ? tooltip!
+              : (adaptiveLabel ?? ''))
         : label;
     Widget button = InkWell(
       key: buttonKey,
       canRequestFocus: false,
       customBorder: isIconOnly ? const CircleBorder() : null,
-      borderRadius:
-          isIconOnly ? null : BorderRadius.circular(LayoutConstants.radiusPill),
+      borderRadius: isIconOnly
+          ? null
+          : BorderRadius.circular(LayoutConstants.radiusPill),
       onTap: onTap,
       child: ConstrainedBox(
         constraints: BoxConstraints(
           minHeight: LayoutConstants.minTouchTargetSize,
-          minWidth:
-              isIconOnly ? minTouchWidth : LayoutConstants.minTouchTargetSize,
+          minWidth: isIconOnly
+              ? minTouchWidth
+              : LayoutConstants.minTouchTargetSize,
         ),
         child: Align(
           widthFactor: LayoutConstants.unscaledCropFactor,
@@ -231,7 +234,8 @@ class DarkroomExifAndActionsBar extends StatelessWidget {
         : FilmicDarkroomStrings.darkroomWorkspaceTitle;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isCompactPhoneBar = constraints.maxWidth <
+        final isCompactPhoneBar =
+            constraints.maxWidth <
             AppConstants.regularDarkroomBarWidthThreshold;
         final activeActionCount = switch (selection) {
           final PhotoRollItem photoItem => _countPhotoActions(photoItem),
@@ -244,78 +248,81 @@ class DarkroomExifAndActionsBar extends StatelessWidget {
         );
         const pillGap = LayoutConstants.space2;
         final totalGapWidth = math.max(0, activeActionCount - 1) * pillGap;
-        final netCompactActionsWidth =
-            math.max(0.0, availCompactActionsWidth - totalGapWidth);
+        final netCompactActionsWidth = math.max(
+          0.0,
+          availCompactActionsWidth - totalGapWidth,
+        );
         final minTouchWidth = isCompactPhoneBar
             ? (activeActionCount > 0 &&
-                    activeActionCount *
-                            AppConstants.compactDarkroomActionWidth >
-                        netCompactActionsWidth
-                ? (netCompactActionsWidth / activeActionCount).clamp(
-                    LayoutConstants.toolsButtonSize,
-                    AppConstants.compactDarkroomActionWidth,
-                  )
-                : AppConstants.compactDarkroomActionWidth)
+                      activeActionCount *
+                              AppConstants.compactDarkroomActionWidth >
+                          netCompactActionsWidth
+                  ? (netCompactActionsWidth / activeActionCount).clamp(
+                      LayoutConstants.toolsButtonSize,
+                      AppConstants.compactDarkroomActionWidth,
+                    )
+                  : AppConstants.compactDarkroomActionWidth)
             : LayoutConstants.minTouchTargetSize;
 
         return switch (selection) {
           null => _buildExifBar(
-              constraints: constraints,
-              isCompactPhoneBar: isCompactPhoneBar,
-              selectionTitle: selectionTitle,
-              exifSummary: studioState.capturedRoll.isEmpty &&
-                      studioState.capturedVideoClips.isEmpty
-                  ? (studioState.isRollRestoring
+            constraints: constraints,
+            isCompactPhoneBar: isCompactPhoneBar,
+            selectionTitle: selectionTitle,
+            exifSummary:
+                studioState.capturedRoll.isEmpty &&
+                    studioState.capturedVideoClips.isEmpty
+                ? (studioState.isRollRestoring
                       ? StringConstants.plateRestoringRollTitle
                       : '')
-                  : FilmicDarkroomStrings.darkroomSelectPhotoPrompt,
-              actions: _buildEmptyRollActionsRow(
-                minTouchWidth: minTouchWidth,
-                pillGap: pillGap,
-              ),
-              actionCount: activeActionCount,
+                : FilmicDarkroomStrings.darkroomSelectPhotoPrompt,
+            actions: _buildEmptyRollActionsRow(
               minTouchWidth: minTouchWidth,
+              pillGap: pillGap,
             ),
+            actionCount: activeActionCount,
+            minTouchWidth: minTouchWidth,
+          ),
           final PhotoRollItem photoItem => _buildExifBar(
-              constraints: constraints,
-              isCompactPhoneBar: isCompactPhoneBar,
-              selectionTitle: selectionTitle,
-              exifSummary: <String>[
-                AppConstants.formatShutterSpeed(photoItem.photo.shutterSpeedS),
-                if (FmcExposureFormat.tryFormatAperture(
-                  photoItem.photo.lensApertureF,
-                )
-                    case final String apertureText)
-                  apertureText,
-                '${StringConstants.isoPrefix}${photoItem.photo.recipeSnapshot.iso}',
-                if (photoItem.photo.hasKnownLensFocalMm)
-                  photoItem.photo.lensLabel,
-              ].join(StringConstants.readoutSeparator),
-              actions: _buildPhotoActionRows(
-                photoItem,
-                minTouchWidth: minTouchWidth,
-                pillGap: pillGap,
-              ),
-              actionCount: activeActionCount,
+            constraints: constraints,
+            isCompactPhoneBar: isCompactPhoneBar,
+            selectionTitle: selectionTitle,
+            exifSummary: <String>[
+              AppConstants.formatShutterSpeed(photoItem.photo.shutterSpeedS),
+              if (FmcExposureFormat.tryFormatAperture(
+                    photoItem.photo.lensApertureF,
+                  )
+                  case final String apertureText)
+                apertureText,
+              '${StringConstants.isoPrefix}${photoItem.photo.recipeSnapshot.iso}',
+              if (photoItem.photo.hasKnownLensFocalMm)
+                photoItem.photo.lensLabel,
+            ].join(StringConstants.readoutSeparator),
+            actions: _buildPhotoActionRows(
+              photoItem,
               minTouchWidth: minTouchWidth,
+              pillGap: pillGap,
             ),
+            actionCount: activeActionCount,
+            minTouchWidth: minTouchWidth,
+          ),
           final VideoRollItem clip => _buildExifBar(
-              constraints: constraints,
-              isCompactPhoneBar: isCompactPhoneBar,
-              selectionTitle: selectionTitle,
-              exifSummary: <String>[
-                clip.durationLabel,
-                clip.resolutionLabel,
-                clip.fpsLabel,
-              ].join(StringConstants.readoutSeparator),
-              actions: _buildVideoActionRows(
-                clip,
-                minTouchWidth: minTouchWidth,
-                pillGap: pillGap,
-              ),
-              actionCount: activeActionCount,
+            constraints: constraints,
+            isCompactPhoneBar: isCompactPhoneBar,
+            selectionTitle: selectionTitle,
+            exifSummary: <String>[
+              clip.durationLabel,
+              clip.resolutionLabel,
+              clip.fpsLabel,
+            ].join(StringConstants.readoutSeparator),
+            actions: _buildVideoActionRows(
+              clip,
               minTouchWidth: minTouchWidth,
+              pillGap: pillGap,
             ),
+            actionCount: activeActionCount,
+            minTouchWidth: minTouchWidth,
+          ),
         };
       },
     );
@@ -420,8 +427,9 @@ class DarkroomExifAndActionsBar extends StatelessWidget {
   }) {
     final isCompactBar =
         constraints.maxWidth < LayoutConstants.tabletViewportBreakpoint;
-    final horizontalPad =
-        isCompactPhoneBar ? LayoutConstants.space4 : LayoutConstants.space6;
+    final horizontalPad = isCompactPhoneBar
+        ? LayoutConstants.space4
+        : LayoutConstants.space6;
     final maxActionsWidth = isCompactPhoneBar
         ? math.max(
             0.0,
@@ -429,7 +437,8 @@ class DarkroomExifAndActionsBar extends StatelessWidget {
           )
         : constraints.maxWidth * _regularMaxActionsWidthFraction;
     final estimatedActionsWidth = actionCount * minTouchWidth;
-    final needsFade = isCompactBar &&
+    final needsFade =
+        isCompactBar &&
         selection != null &&
         estimatedActionsWidth > maxActionsWidth;
     final scrollableActions = SingleChildScrollView(

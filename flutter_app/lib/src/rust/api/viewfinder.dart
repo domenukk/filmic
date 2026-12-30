@@ -38,12 +38,15 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 /// Computes auto white balance (`estimated_temperature_k`, `estimated_tint`, and RGB channel gains)
 /// from an 8-bit RGB buffer.
-AwbTelemetry calculateFrameAwb(
-        {required List<int> rgbBytes,
-        required int width,
-        required AwbAlgorithm algorithm}) =>
-    RustLib.instance.api.crateApiViewfinderCalculateFrameAwb(
-        rgbBytes: rgbBytes, width: width, algorithm: algorithm);
+AwbTelemetry calculateFrameAwb({
+  required List<int> rgbBytes,
+  required int width,
+  required AwbAlgorithm algorithm,
+}) => RustLib.instance.api.crateApiViewfinderCalculateFrameAwb(
+  rgbBytes: rgbBytes,
+  width: width,
+  algorithm: algorithm,
+);
 
 /// Decodes a 24-bit uncompressed Windows BMP buffer (top-down or bottom-up, `BGR -> RGB`,
 /// 4-byte padded row stride) via `img_codecs::decode_bmp_to_rgb8` and computes [`AwbTelemetry`].
@@ -51,10 +54,13 @@ AwbTelemetry calculateFrameAwb(
 /// # Errors
 ///
 /// Returns an error string if `bmp_bytes` is truncated, compressed, or not a valid 24-bit BMP.
-AwbTelemetry calculateBmpAwb(
-        {required List<int> bmpBytes, required AwbAlgorithm algorithm}) =>
-    RustLib.instance.api.crateApiViewfinderCalculateBmpAwb(
-        bmpBytes: bmpBytes, algorithm: algorithm);
+AwbTelemetry calculateBmpAwb({
+  required List<int> bmpBytes,
+  required AwbAlgorithm algorithm,
+}) => RustLib.instance.api.crateApiViewfinderCalculateBmpAwb(
+  bmpBytes: bmpBytes,
+  algorithm: algorithm,
+);
 
 /// Decodes a 24-bit uncompressed Windows BMP buffer (top-down or bottom-up, `BGR -> RGB`,
 /// 4-byte padded row stride) via `img_codecs::decode_bmp_to_rgb8` and computes full [`FrameScopes`].
@@ -62,10 +68,13 @@ AwbTelemetry calculateBmpAwb(
 /// # Errors
 ///
 /// Returns an error string if `bmp_bytes` is malformed or scope evaluation fails.
-FrameScopes computeBmpScopes(
-        {required List<int> bmpBytes, required AwbAlgorithm algorithm}) =>
-    RustLib.instance.api.crateApiViewfinderComputeBmpScopes(
-        bmpBytes: bmpBytes, algorithm: algorithm);
+FrameScopes computeBmpScopes({
+  required List<int> bmpBytes,
+  required AwbAlgorithm algorithm,
+}) => RustLib.instance.api.crateApiViewfinderComputeBmpScopes(
+  bmpBytes: bmpBytes,
+  algorithm: algorithm,
+);
 
 /// Decodes a 24-bit uncompressed Windows BMP buffer (top-down or bottom-up, `BGR -> RGB`,
 /// 4-byte padded row stride) via `img_codecs::decode_bmp_to_rgb8` and computes the optical
@@ -74,16 +83,17 @@ FrameScopes computeBmpScopes(
 /// # Errors
 ///
 /// Returns an error string if `bmp_bytes` is truncated, compressed, or not a valid 24-bit BMP.
-RangefinderPatchState computeBmpRangefinderPatch(
-        {required List<int> bmpBytes,
-        required double prevPeakSharpness,
-        required double prevSharpness,
-        required double dialDeltaM}) =>
-    RustLib.instance.api.crateApiViewfinderComputeBmpRangefinderPatch(
-        bmpBytes: bmpBytes,
-        prevPeakSharpness: prevPeakSharpness,
-        prevSharpness: prevSharpness,
-        dialDeltaM: dialDeltaM);
+RangefinderPatchState computeBmpRangefinderPatch({
+  required List<int> bmpBytes,
+  required double prevPeakSharpness,
+  required double prevSharpness,
+  required double dialDeltaM,
+}) => RustLib.instance.api.crateApiViewfinderComputeBmpRangefinderPatch(
+  bmpBytes: bmpBytes,
+  prevPeakSharpness: prevPeakSharpness,
+  prevSharpness: prevSharpness,
+  dialDeltaM: dialDeltaM,
+);
 
 /// Computes full [`FrameScopes`] (256-bin RGB/Luma histograms, 64-column IRE waveform,
 /// clipping ratios, focus sharpness, and AWB telemetry) for an 8-bit RGB buffer.
@@ -91,32 +101,35 @@ RangefinderPatchState computeBmpRangefinderPatch(
 /// # Errors
 ///
 /// Returns an error string if dimensions are zero or the buffer is smaller than `width * height * 3`.
-FrameScopes computeLiveScopes(
-        {required List<int> rgbBytes,
-        required int width,
-        required int height,
-        required AwbAlgorithm awbAlgorithm}) =>
-    RustLib.instance.api.crateApiViewfinderComputeLiveScopes(
-        rgbBytes: rgbBytes,
-        width: width,
-        height: height,
-        awbAlgorithm: awbAlgorithm);
+FrameScopes computeLiveScopes({
+  required List<int> rgbBytes,
+  required int width,
+  required int height,
+  required AwbAlgorithm awbAlgorithm,
+}) => RustLib.instance.api.crateApiViewfinderComputeLiveScopes(
+  rgbBytes: rgbBytes,
+  width: width,
+  height: height,
+  awbAlgorithm: awbAlgorithm,
+);
 
 /// Computes the Rec. 709 luminance standard deviation (IRE, `0.0..=50.0`) from a 256-bin
 /// [`FrameScopes::luma_histogram`] for preview-matched RAW contrast solving.
 double? computeHistogramLumaStdIre({required List<int> lumaHistogram}) =>
     RustLib.instance.api.crateApiViewfinderComputeHistogramLumaStdIre(
-        lumaHistogram: lumaHistogram);
+      lumaHistogram: lumaHistogram,
+    );
 
 /// Renders a live viewfinder frame from a strongly-typed [`LiveViewfinderFrameRequest`].
 ///
 /// # Errors
 ///
 /// Returns an error when `width` or `height` is zero or frame resolution fails.
-LiveViewfinderFrame renderLiveViewfinderFrame(
-        {required LiveViewfinderFrameRequest request}) =>
-    RustLib.instance.api
-        .crateApiViewfinderRenderLiveViewfinderFrame(request: request);
+LiveViewfinderFrame renderLiveViewfinderFrame({
+  required LiveViewfinderFrameRequest request,
+}) => RustLib.instance.api.crateApiViewfinderRenderLiveViewfinderFrame(
+  request: request,
+);
 
 /// Computes physical thin-lens depth of field and hyperfocal distance for a physical sensor
 /// (`coc_mm = sqrt(sensor_width_mm² + sensor_height_mm²) / 1500.0`) (`B8`).
@@ -125,88 +138,102 @@ LiveViewfinderFrame renderLiveViewfinderFrame(
 ///
 /// Returns [`CaptureError`] (`InvalidInput`) if `focal_length_mm`, `aperture_f_number`, or
 /// `focus_distance_m` is non-finite or non-positive.
-DepthOfFieldZone calculateDepthOfFieldZoneForSensor(
-        {required double focusDistanceM,
-        required double apertureFNumber,
-        required double focalLengthMm,
-        required double sensorWidthMm,
-        required double sensorHeightMm}) =>
-    RustLib.instance.api.crateApiViewfinderCalculateDepthOfFieldZoneForSensor(
-        focusDistanceM: focusDistanceM,
-        apertureFNumber: apertureFNumber,
-        focalLengthMm: focalLengthMm,
-        sensorWidthMm: sensorWidthMm,
-        sensorHeightMm: sensorHeightMm);
+DepthOfFieldZone calculateDepthOfFieldZoneForSensor({
+  required double focusDistanceM,
+  required double apertureFNumber,
+  required double focalLengthMm,
+  required double sensorWidthMm,
+  required double sensorHeightMm,
+}) => RustLib.instance.api.crateApiViewfinderCalculateDepthOfFieldZoneForSensor(
+  focusDistanceM: focusDistanceM,
+  apertureFNumber: apertureFNumber,
+  focalLengthMm: focalLengthMm,
+  sensorWidthMm: sensorWidthMm,
+  sensorHeightMm: sensorHeightMm,
+);
 
 /// Latches a tracked autofocus subject template in the live viewfinder [`crate::capture::af_tracking::AfSubjectTracker`] (`AF-09`).
-AfTrackingUpdate lockAfSubjectTracker(
-        {required List<int> rgbBytes, required AfSubjectLockRequest request}) =>
-    RustLib.instance.api.crateApiViewfinderLockAfSubjectTracker(
-        rgbBytes: rgbBytes, request: request);
+AfTrackingUpdate lockAfSubjectTracker({
+  required List<int> rgbBytes,
+  required AfSubjectLockRequest request,
+}) => RustLib.instance.api.crateApiViewfinderLockAfSubjectTracker(
+  rgbBytes: rgbBytes,
+  request: request,
+);
 
 /// Advances the latched live-viewfinder [`crate::capture::af_tracking::AfSubjectTracker`] onto the current frame (`AF-09`).
-AfTrackingUpdate updateAfSubjectTracker(
-        {required List<int> rgbBytes,
-        required int width,
-        required int height}) =>
-    RustLib.instance.api.crateApiViewfinderUpdateAfSubjectTracker(
-        rgbBytes: rgbBytes, width: width, height: height);
+AfTrackingUpdate updateAfSubjectTracker({
+  required List<int> rgbBytes,
+  required int width,
+  required int height,
+}) => RustLib.instance.api.crateApiViewfinderUpdateAfSubjectTracker(
+  rgbBytes: rgbBytes,
+  width: width,
+  height: height,
+);
 
 /// Resets the live-viewfinder [`crate::capture::af_tracking::AfSubjectTracker`] (`AF-09`).
 void resetAfSubjectTracker() =>
     RustLib.instance.api.crateApiViewfinderResetAfSubjectTracker();
 
 /// Computes the optical rangefinder split-image patch state (`S5`, `AF-10`, `AF-11`) from the live viewfinder frame.
-RangefinderPatchState computeRangefinderPatch(
-        {required List<int> rgb,
-        required int width,
-        required int height,
-        required double prevPeakSharpness,
-        required double prevSharpness,
-        required double dialDeltaM}) =>
-    RustLib.instance.api.crateApiViewfinderComputeRangefinderPatch(
-        rgb: rgb,
-        width: width,
-        height: height,
-        prevPeakSharpness: prevPeakSharpness,
-        prevSharpness: prevSharpness,
-        dialDeltaM: dialDeltaM);
+RangefinderPatchState computeRangefinderPatch({
+  required List<int> rgb,
+  required int width,
+  required int height,
+  required double prevPeakSharpness,
+  required double prevSharpness,
+  required double dialDeltaM,
+}) => RustLib.instance.api.crateApiViewfinderComputeRangefinderPatch(
+  rgb: rgb,
+  width: width,
+  height: height,
+  prevPeakSharpness: prevPeakSharpness,
+  prevSharpness: prevSharpness,
+  dialDeltaM: dialDeltaM,
+);
 
 /// Evaluates Zone V (`18%` linear middle-grey) spot-exposure metering EV (`1/3`-stop quantized)
 /// at normalized coordinates `(norm_x, norm_y)` with patch radius `radius_norm` on an ungraded
 /// RGB8 or 24-bit BMP viewfinder frame.
-double computeSpotMeterExposureEv(
-        {required List<int> rgbBytes,
-        required int width,
-        required int height,
-        required double normX,
-        required double normY,
-        required double radiusNorm}) =>
-    RustLib.instance.api.crateApiViewfinderComputeSpotMeterExposureEv(
-        rgbBytes: rgbBytes,
-        width: width,
-        height: height,
-        normX: normX,
-        normY: normY,
-        radiusNorm: radiusNorm);
+double computeSpotMeterExposureEv({
+  required List<int> rgbBytes,
+  required int width,
+  required int height,
+  required double normX,
+  required double normY,
+  required double radiusNorm,
+}) => RustLib.instance.api.crateApiViewfinderComputeSpotMeterExposureEv(
+  rgbBytes: rgbBytes,
+  width: width,
+  height: height,
+  normX: normX,
+  normY: normY,
+  radiusNorm: radiusNorm,
+);
 
 /// Decodes any encoded preview/photo buffer (24-bit BMP, JPEG, WebP, JPEG XL, PNG, TIFF) in Rust
 /// and computes full SIMD [`FrameScopes`] (`256`-bin histograms, `64`-col IRE waveform, vectorscope,
 /// sharpness, and AWB telemetry) without pixel unpacking in Dart.
-FrameScopes? computeScopesFromEncodedBytes(
-        {required List<int> encodedBytes,
-        required AwbAlgorithm awbAlgorithm}) =>
-    RustLib.instance.api.crateApiViewfinderComputeScopesFromEncodedBytes(
-        encodedBytes: encodedBytes, awbAlgorithm: awbAlgorithm);
+FrameScopes? computeScopesFromEncodedBytes({
+  required List<int> encodedBytes,
+  required AwbAlgorithm awbAlgorithm,
+}) => RustLib.instance.api.crateApiViewfinderComputeScopesFromEncodedBytes(
+  encodedBytes: encodedBytes,
+  awbAlgorithm: awbAlgorithm,
+);
 
 /// Evaluates Calibration Bench synthetic scene depth in meters (`1.2 m` foreground, `2.5 m`
 /// midground, `4.5 m` background) at `(u_norm, v_norm)` in Rust (`synthetic_scenes`).
-double sampleSyntheticSceneDepthM(
-        {required SyntheticScenePreset scene,
-        required double uNorm,
-        required double vNorm}) =>
-    RustLib.instance.api.crateApiViewfinderSampleSyntheticSceneDepthM(
-        scene: scene, uNorm: uNorm, vNorm: vNorm);
+double sampleSyntheticSceneDepthM({
+  required SyntheticScenePreset scene,
+  required double uNorm,
+  required double vNorm,
+}) => RustLib.instance.api.crateApiViewfinderSampleSyntheticSceneDepthM(
+  scene: scene,
+  uNorm: uNorm,
+  vNorm: vNorm,
+);
 
 /// Request parameters for latching a tracked autofocus subject in [`lock_af_subject_tracker`] (`AF-09`).
 class AfSubjectLockRequest {

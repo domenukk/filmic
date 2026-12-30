@@ -148,8 +148,10 @@ final class _FileCaptureRollBlobs implements CaptureRollBlobs {
     _pruneEmptyParentsSync(file.parent);
   }
 
-  Future<void> _deleteAsync(String path,
-      {required bool isInsideRollDir}) async {
+  Future<void> _deleteAsync(
+    String path, {
+    required bool isInsideRollDir,
+  }) async {
     final entityType = await FileSystemEntity.type(path, followLinks: false);
     if (entityType == FileSystemEntityType.notFound) {
       return;

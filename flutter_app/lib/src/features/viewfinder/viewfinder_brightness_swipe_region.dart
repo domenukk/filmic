@@ -111,15 +111,19 @@ class _ViewfinderBrightnessSwipeRegionState
         _gestureHadMultiTouch = _activePointerCount >= 2;
       },
       onPointerUp: (_) {
-        _activePointerCount =
-            (_activePointerCount - 1).clamp(0, _maxTrackedPointers);
+        _activePointerCount = (_activePointerCount - 1).clamp(
+          0,
+          _maxTrackedPointers,
+        );
         if (_activePointerCount == 0) {
           _gestureHadMultiTouch = false;
         }
       },
       onPointerCancel: (_) {
-        _activePointerCount =
-            (_activePointerCount - 1).clamp(0, _maxTrackedPointers);
+        _activePointerCount = (_activePointerCount - 1).clamp(
+          0,
+          _maxTrackedPointers,
+        );
         if (_activePointerCount == 0) {
           _gestureHadMultiTouch = false;
         }

@@ -43,14 +43,13 @@ extension FilmicStudioControllerTrashHelpersX on FilmicStudioController {
 
   Future<void> _updatePhotosMetadataSequentially(
     List<CapturedFrameRecord> photos,
-  ) =>
-      _runSequentially<CapturedFrameRecord>(
-        photos,
-        (target) => _afterInFlightCaptureFlush(
-          target.id,
-          () => _rollStore.updateFrameSaveMetadata(target),
-        ),
-      );
+  ) => _runSequentially<CapturedFrameRecord>(
+    photos,
+    (target) => _afterInFlightCaptureFlush(
+      target.id,
+      () => _rollStore.updateFrameSaveMetadata(target),
+    ),
+  );
 
   Future<void> _purgeVideoClipStorage(
     VideoRollItem clip,
@@ -60,14 +59,16 @@ extension FilmicStudioControllerTrashHelpersX on FilmicStudioController {
         _activeVideoDevelopClipIds.contains(clip.id)) {
       await cancelVideoDevelop(clip.id);
     }
-    final sharesSourceVideo = clip.videoFilePath.isNotEmpty &&
+    final sharesSourceVideo =
+        clip.videoFilePath.isNotEmpty &&
         remainingAllClips.any(
           (other) =>
               other.id != clip.id &&
               (other.videoFilePath == clip.videoFilePath ||
                   other.developedVideoPath == clip.videoFilePath),
         );
-    final sharesSidecar = clip.xmpSidecarPath != null &&
+    final sharesSidecar =
+        clip.xmpSidecarPath != null &&
         clip.xmpSidecarPath!.isNotEmpty &&
         remainingAllClips.any(
           (other) =>
@@ -75,7 +76,8 @@ extension FilmicStudioControllerTrashHelpersX on FilmicStudioController {
               other.xmpSidecarPath == clip.xmpSidecarPath,
         );
     final devPath = clip.developedVideoPath;
-    final canDeleteDevPath = devPath != null &&
+    final canDeleteDevPath =
+        devPath != null &&
         devPath.isNotEmpty &&
         (!sharesSourceVideo || devPath != clip.videoFilePath) &&
         !remainingAllClips.any(
@@ -223,8 +225,9 @@ extension FilmicStudioControllerTrashHelpersX on FilmicStudioController {
       selectedCaptureIndex: 0,
       selectedVideoClipId: null,
       selectedRollItemId: fallbackPhotoIfInFlight?.effectiveStackId,
-      activeRenderIdByStackId:
-          Map<String, String>.unmodifiable(activeRenderMap),
+      activeRenderIdByStackId: Map<String, String>.unmodifiable(
+        activeRenderMap,
+      ),
       inspectedDngMetadata: fallbackPhotoIfInFlight?.rawMetadata,
       newlySelectedPhoto: fallbackPhotoIfInFlight,
     );
@@ -235,19 +238,16 @@ extension FilmicStudioControllerTrashHelpersX on FilmicStudioController {
     List<CapturedFrameRecord> nextCapturedRoll,
     String videoId, {
     required Map<String, String> activeRenderMap,
-  }) =>
-      (
-        selectedCaptureIndex: nextCapturedRoll.isEmpty
-            ? 0
-            : current.selectedCaptureIndex
-                .clamp(0, nextCapturedRoll.length - 1),
-        selectedVideoClipId: videoId,
-        selectedRollItemId: videoId,
-        activeRenderIdByStackId:
-            Map<String, String>.unmodifiable(activeRenderMap),
-        inspectedDngMetadata: null,
-        newlySelectedPhoto: null,
-      );
+  }) => (
+    selectedCaptureIndex: nextCapturedRoll.isEmpty
+        ? 0
+        : current.selectedCaptureIndex.clamp(0, nextCapturedRoll.length - 1),
+    selectedVideoClipId: videoId,
+    selectedRollItemId: videoId,
+    activeRenderIdByStackId: Map<String, String>.unmodifiable(activeRenderMap),
+    inspectedDngMetadata: null,
+    newlySelectedPhoto: null,
+  );
 
   Map<String, String> _resolveNextActiveRenderMap({
     required FilmicStudioState current,
@@ -278,8 +278,10 @@ extension FilmicStudioControllerTrashHelpersX on FilmicStudioController {
       final removedPos = priorStack.stackRenders.indexWhere(
         (r) => r.id == preferredId || removedIds.contains(r.id),
       );
-      final clampedPos = (removedPos < 0 ? 0 : removedPos)
-          .clamp(0, surviving.stackRenders.length - 1);
+      final clampedPos = (removedPos < 0 ? 0 : removedPos).clamp(
+        0,
+        surviving.stackRenders.length - 1,
+      );
       updated[stackId] = surviving.stackRenders[clampedPos].id;
     }
     return updated;
@@ -345,8 +347,10 @@ extension FilmicStudioControllerTrashHelpersX on FilmicStudioController {
                 a == b,
               (PhotoRollItem(), VideoRollItem()) ||
               (VideoRollItem(), PhotoRollItem()) ||
-              (VideoRollItem(), VideoRollItem()) =>
-                item.id == currentSelected.id,
+              (
+                VideoRollItem(),
+                VideoRollItem(),
+              ) => item.id == currentSelected.id,
             },
           );
 
@@ -358,9 +362,9 @@ extension FilmicStudioControllerTrashHelpersX on FilmicStudioController {
             survivingStacksById.containsKey(stackId)
                 ? survivingStacksById[stackId]
                 : ((current.inFlightCaptureFrameId == photo.id &&
-                        !removedIds.contains(photo.id))
-                    ? item
-                    : null),
+                          !removedIds.contains(photo.id))
+                      ? item
+                      : null),
           VideoRollItem(:final id) => survivingVideosById[id],
         },
     ].nonNulls.toList(growable: false);
@@ -370,28 +374,31 @@ extension FilmicStudioControllerTrashHelpersX on FilmicStudioController {
         selectedCaptureIndex: 0,
         selectedVideoClipId: null,
         selectedRollItemId: null,
-        activeRenderIdByStackId:
-            Map<String, String>.unmodifiable(nextActiveMap),
+        activeRenderIdByStackId: Map<String, String>.unmodifiable(
+          nextActiveMap,
+        ),
         inspectedDngMetadata: null,
         newlySelectedPhoto: null,
       );
     }
 
-    final nextUnifiedIdx = (priorUnifiedIdx < 0 ? 0 : priorUnifiedIdx)
-        .clamp(0, remainingUnified.length - 1);
+    final nextUnifiedIdx = (priorUnifiedIdx < 0 ? 0 : priorUnifiedIdx).clamp(
+      0,
+      remainingUnified.length - 1,
+    );
     return switch (remainingUnified[nextUnifiedIdx]) {
       PhotoRollItem(:final photo) => _selectionForPhotoId(
-          nextCapturedRoll,
-          photo.id,
-          activeRenderMap: nextActiveMap,
-          fallbackPhotoIfInFlight: photo,
-        ),
+        nextCapturedRoll,
+        photo.id,
+        activeRenderMap: nextActiveMap,
+        fallbackPhotoIfInFlight: photo,
+      ),
       VideoRollItem(:final id) => _selectionForVideoId(
-          current,
-          nextCapturedRoll,
-          id,
-          activeRenderMap: nextActiveMap,
-        ),
+        current,
+        nextCapturedRoll,
+        id,
+        activeRenderMap: nextActiveMap,
+      ),
     };
   }
 }

@@ -163,9 +163,8 @@ class SpectralGlassFilterSection extends StatelessWidget {
                             ),
                             title: shape.shortLabel,
                             isSelected: custom.shape == shape,
-                            onTap: () => updateCustom(
-                              custom.copyWith(shape: shape),
-                            ),
+                            onTap: () =>
+                                updateCustom(custom.copyWith(shape: shape)),
                           ),
                         ],
                         const SizedBox(width: LayoutConstants.space6),
@@ -299,8 +298,8 @@ class SpectralEmulsionPrintEnlargerSection extends StatelessWidget {
 
   static String _formatPreflash(double ev) =>
       ev <= S79GradingBounds.enlargerPreflashActiveMinEv
-          ? S79GradingStrings.enlargerPreflashOffReadout
-          : AppConstants.formatSignedEv(ev);
+      ? S79GradingStrings.enlargerPreflashOffReadout
+      : AppConstants.formatSignedEv(ev);
 
   static String _formatPaperGrade(double contrast) =>
       '${contrast.toStringAsFixed(2)}${StringConstants.hslMultiplierSuffix}';
@@ -309,13 +308,13 @@ class SpectralEmulsionPrintEnlargerSection extends StatelessWidget {
       '${(glare * LayoutConstants.percentScale).toStringAsFixed(1)}${StringConstants.percentSuffix}';
 
   static String _modeSvgPath(SpectralEmulsionMode mode) => switch (mode) {
-        SpectralEmulsionMode.standard =>
-          FilmicSpectralAndLutSvgPaths.modeStandardPath,
-        SpectralEmulsionMode.analyticalPrintCascade =>
-          FilmicSpectralAndLutSvgPaths.modeEnlargerPath,
-        SpectralEmulsionMode.spectral41BandCascade =>
-          FilmicSpectralAndLutSvgPaths.modeSpectral41Path,
-      };
+    SpectralEmulsionMode.standard =>
+      FilmicSpectralAndLutSvgPaths.modeStandardPath,
+    SpectralEmulsionMode.analyticalPrintCascade =>
+      FilmicSpectralAndLutSvgPaths.modeEnlargerPath,
+    SpectralEmulsionMode.spectral41BandCascade =>
+      FilmicSpectralAndLutSvgPaths.modeSpectral41Path,
+  };
 
   static String _negativeLabel(NegativeEmulsionProfile profile) =>
       switch (profile) {
@@ -342,33 +341,33 @@ class SpectralEmulsionPrintEnlargerSection extends StatelessWidget {
       };
 
   static String _paperLabel(PrintPaperProfile paper) => switch (paper) {
-        PrintPaperProfile.standardPrint =>
-          S91LutAndSpectralStrings.paperRa4Label,
-        PrintPaperProfile.portraitSoftPrint =>
-          S91LutAndSpectralStrings.paperPortraitLabel,
-        PrintPaperProfile.displayGlossPrint =>
-          S91LutAndSpectralStrings.paperGlossLabel,
-        PrintPaperProfile.warmFiberPrint =>
-          S91LutAndSpectralStrings.paperWarmFiberLabel,
-        PrintPaperProfile.directNegativeScan =>
-          S91LutAndSpectralStrings.paperDirectScanLabel,
-      };
+    PrintPaperProfile.standardPrint => S91LutAndSpectralStrings.paperRa4Label,
+    PrintPaperProfile.portraitSoftPrint =>
+      S91LutAndSpectralStrings.paperPortraitLabel,
+    PrintPaperProfile.displayGlossPrint =>
+      S91LutAndSpectralStrings.paperGlossLabel,
+    PrintPaperProfile.warmFiberPrint =>
+      S91LutAndSpectralStrings.paperWarmFiberLabel,
+    PrintPaperProfile.directNegativeScan =>
+      S91LutAndSpectralStrings.paperDirectScanLabel,
+  };
 
   static String _paperSvgPath(PrintPaperProfile paper) => switch (paper) {
-        PrintPaperProfile.standardPrint =>
-          FilmicSpectralAndLutSvgPaths.paperStandardRa4Path,
-        PrintPaperProfile.portraitSoftPrint =>
-          FilmicSpectralAndLutSvgPaths.paperPortraitSoftPath,
-        PrintPaperProfile.displayGlossPrint =>
-          FilmicSpectralAndLutSvgPaths.paperDisplayGlossPath,
-        PrintPaperProfile.warmFiberPrint =>
-          FilmicSpectralAndLutSvgPaths.paperWarmFiberPath,
-        PrintPaperProfile.directNegativeScan =>
-          FilmicSpectralAndLutSvgPaths.paperDirectScanPath,
-      };
+    PrintPaperProfile.standardPrint =>
+      FilmicSpectralAndLutSvgPaths.paperStandardRa4Path,
+    PrintPaperProfile.portraitSoftPrint =>
+      FilmicSpectralAndLutSvgPaths.paperPortraitSoftPath,
+    PrintPaperProfile.displayGlossPrint =>
+      FilmicSpectralAndLutSvgPaths.paperDisplayGlossPath,
+    PrintPaperProfile.warmFiberPrint =>
+      FilmicSpectralAndLutSvgPaths.paperWarmFiberPath,
+    PrintPaperProfile.directNegativeScan =>
+      FilmicSpectralAndLutSvgPaths.paperDirectScanPath,
+  };
 
   void _updateEnlarger(SpectralEnlargerConfig next) {
-    final targetMode = recipe.spectralEmulsionMode ==
+    final targetMode =
+        recipe.spectralEmulsionMode ==
             SpectralEmulsionMode.spectral41BandCascade
         ? SpectralEmulsionMode.spectral41BandCascade
         : SpectralEmulsionMode.analyticalPrintCascade;
@@ -492,8 +491,8 @@ class SpectralEmulsionPrintEnlargerSection extends StatelessWidget {
                       size: _enlargerPillGlyphSize,
                       color: recipe.spectralEmulsionMode == mode
                           ? (mode == SpectralEmulsionMode.standard
-                              ? FilmicColors.silverHalidePrimary
-                              : FilmicColors.brassDialAccent)
+                                ? FilmicColors.silverHalidePrimary
+                                : FilmicColors.brassDialAccent)
                           : FilmicColors.seleniumSecondary,
                     ),
                     onTap: () => _selectMode(mode),
@@ -563,10 +562,10 @@ class SpectralEmulsionPrintEnlargerSection extends StatelessWidget {
               defaultValue: S91LutAndSpectralBounds.defaultPaperContrast,
               accentColor:
                   (paperContrast - S91LutAndSpectralBounds.defaultPaperContrast)
-                              .abs() >
-                          LayoutConstants.fineFloatComparisonEpsilon
-                      ? FilmicColors.brassDialAccent
-                      : FilmicColors.silverHalidePrimary,
+                          .abs() >
+                      LayoutConstants.fineFloatComparisonEpsilon
+                  ? FilmicColors.brassDialAccent
+                  : FilmicColors.silverHalidePrimary,
               formatted: _formatPaperGrade(paperContrast),
               formatValue: _formatPaperGrade,
               onChanged: (v) => _updateEnlarger(cfg.copyWith(paperContrast: v)),
@@ -585,8 +584,8 @@ class SpectralEmulsionPrintEnlargerSection extends StatelessWidget {
                 defaultValue: S91LutAndSpectralBounds.defaultPrintGlare,
                 accentColor:
                     printGlare > LayoutConstants.fineFloatComparisonEpsilon
-                        ? FilmicColors.brassDialAccent
-                        : FilmicColors.silverHalidePrimary,
+                    ? FilmicColors.brassDialAccent
+                    : FilmicColors.silverHalidePrimary,
                 formatted: _formatPaperGlare(printGlare),
                 formatValue: _formatPaperGlare,
                 onChanged: (v) => _updateEnlarger(cfg.copyWith(printGlare: v)),
@@ -766,10 +765,7 @@ class _EnlargerLabeledOptionRow extends StatelessWidget {
               right: LayoutConstants.space16,
               bottom: LayoutConstants.space2,
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: children,
-            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: children),
           ),
         ),
       ],

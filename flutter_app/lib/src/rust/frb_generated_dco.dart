@@ -195,8 +195,9 @@ abstract class RustLibApiImplDco extends RustLibApiImplPlatform
       horizonRollDeg: dco_decode_f_32(arr[8]),
       keystonePitch: dco_decode_f_32(arr[9]),
       addedDustSpots: dco_decode_u_32(arr[10]),
-      negativeScanConfig:
-          dco_decode_opt_box_autoadd_negative_scan_config(arr[11]),
+      negativeScanConfig: dco_decode_opt_box_autoadd_negative_scan_config(
+        arr[11],
+      ),
       confidence: dco_decode_f_32(arr[12]),
       sampledFrameCount: dco_decode_u_32(arr[13]),
       summary: dco_decode_String(arr[14]),
@@ -272,7 +273,8 @@ abstract class RustLibApiImplDco extends RustLibApiImplPlatform
 
   @protected
   AfSubjectLockRequest dco_decode_box_autoadd_af_subject_lock_request(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_af_subject_lock_request(raw);
   }
@@ -297,21 +299,24 @@ abstract class RustLibApiImplDco extends RustLibApiImplPlatform
 
   @protected
   AutoExposureReadoutInput dco_decode_box_autoadd_auto_exposure_readout_input(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_auto_exposure_readout_input(raw);
   }
 
   @protected
   BayerRawDevelopInput dco_decode_box_autoadd_bayer_raw_develop_input(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_bayer_raw_develop_input(raw);
   }
 
   @protected
   CaptureDeliveryOptions dco_decode_box_autoadd_capture_delivery_options(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_capture_delivery_options(raw);
   }
@@ -330,14 +335,16 @@ abstract class RustLibApiImplDco extends RustLibApiImplPlatform
 
   @protected
   CloseFocusHandoffRequest dco_decode_box_autoadd_close_focus_handoff_request(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_close_focus_handoff_request(raw);
   }
 
   @protected
   CloseFocusHandoffResult dco_decode_box_autoadd_close_focus_handoff_result(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_close_focus_handoff_result(raw);
   }
@@ -350,14 +357,16 @@ abstract class RustLibApiImplDco extends RustLibApiImplPlatform
 
   @protected
   CompositeFramesRequest dco_decode_box_autoadd_composite_frames_request(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_composite_frames_request(raw);
   }
 
   @protected
   DevelopedFrameManifest dco_decode_box_autoadd_developed_frame_manifest(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_developed_frame_manifest(raw);
   }
@@ -394,28 +403,32 @@ abstract class RustLibApiImplDco extends RustLibApiImplPlatform
 
   @protected
   FrbInteractiveLodMode dco_decode_box_autoadd_frb_interactive_lod_mode(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_frb_interactive_lod_mode(raw);
   }
 
   @protected
   FrbLutExportQaSummary dco_decode_box_autoadd_frb_lut_export_qa_summary(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_frb_lut_export_qa_summary(raw);
   }
 
   @protected
   FrbLutExportRequest dco_decode_box_autoadd_frb_lut_export_request(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_frb_lut_export_request(raw);
   }
 
   @protected
   FrbPhotoEditDocument dco_decode_box_autoadd_frb_photo_edit_document(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_frb_photo_edit_document(raw);
   }
@@ -427,8 +440,16 @@ abstract class RustLibApiImplDco extends RustLibApiImplPlatform
   }
 
   @protected
+  FrbSavedFilterStackDocument
+  dco_decode_box_autoadd_frb_saved_filter_stack_document(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_frb_saved_filter_stack_document(raw);
+  }
+
+  @protected
   FreeformSplineCurve dco_decode_box_autoadd_freeform_spline_curve(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_freeform_spline_curve(raw);
   }
@@ -459,7 +480,8 @@ abstract class RustLibApiImplDco extends RustLibApiImplPlatform
 
   @protected
   ImuOrientationState dco_decode_box_autoadd_imu_orientation_state(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_imu_orientation_state(raw);
   }
@@ -477,15 +499,24 @@ abstract class RustLibApiImplDco extends RustLibApiImplPlatform
   }
 
   @protected
+  LiveViewfinderFrameRequest
+  dco_decode_box_autoadd_live_viewfinder_frame_request(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_live_viewfinder_frame_request(raw);
+  }
+
+  @protected
   LocalLaplacianConfig dco_decode_box_autoadd_local_laplacian_config(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_local_laplacian_config(raw);
   }
 
   @protected
   MeteredExposureInput dco_decode_box_autoadd_metered_exposure_input(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_metered_exposure_input(raw);
   }
@@ -503,8 +534,16 @@ abstract class RustLibApiImplDco extends RustLibApiImplPlatform
   }
 
   @protected
+  PhotoMetadataRestampRequest
+  dco_decode_box_autoadd_photo_metadata_restamp_request(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_photo_metadata_restamp_request(raw);
+  }
+
+  @protected
   PreviewExposureMatch dco_decode_box_autoadd_preview_exposure_match(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_preview_exposure_match(raw);
   }
@@ -528,15 +567,24 @@ abstract class RustLibApiImplDco extends RustLibApiImplPlatform
   }
 
   @protected
+  SensorExposureCapabilities
+  dco_decode_box_autoadd_sensor_exposure_capabilities(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_sensor_exposure_capabilities(raw);
+  }
+
+  @protected
   SpectralCustomFilter dco_decode_box_autoadd_spectral_custom_filter(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_spectral_custom_filter(raw);
   }
 
   @protected
   SpectralEnlargerConfig dco_decode_box_autoadd_spectral_enlarger_config(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_spectral_enlarger_config(raw);
   }
@@ -567,14 +615,16 @@ abstract class RustLibApiImplDco extends RustLibApiImplPlatform
 
   @protected
   WebAutoExposureInput dco_decode_box_autoadd_web_auto_exposure_input(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_web_auto_exposure_input(raw);
   }
 
   @protected
   CameraLensRoutingCandidate dco_decode_camera_lens_routing_candidate(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 4)
@@ -629,8 +679,9 @@ abstract class RustLibApiImplDco extends RustLibApiImplPlatform
       orientation: dco_decode_tiff_orientation(arr[1]),
       output: dco_decode_output_resolution(arr[2]),
       gps: dco_decode_opt_box_autoadd_gps_coordinates(arr[3]),
-      previewExposureMatch:
-          dco_decode_opt_box_autoadd_preview_exposure_match(arr[4]),
+      previewExposureMatch: dco_decode_opt_box_autoadd_preview_exposure_match(
+        arr[4],
+      ),
     );
   }
 
@@ -957,47 +1008,5 @@ abstract class RustLibApiImplDco extends RustLibApiImplPlatform
       estimatedSaturation: dco_decode_f_32(arr[8]),
       estimatedGrain: dco_decode_f_32(arr[9]),
     );
-  }
-
-  @protected
-  double dco_decode_f_32(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as double;
-  }
-
-  @protected
-  F32Array3 dco_decode_f_32_array_3(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return F32Array3(dco_decode_list_prim_f_32_strict(raw));
-  }
-
-  @protected
-  F32Array4 dco_decode_f_32_array_4(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return F32Array4(dco_decode_list_prim_f_32_strict(raw));
-  }
-
-  @protected
-  F32Array8 dco_decode_f_32_array_8(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return F32Array8(dco_decode_list_prim_f_32_strict(raw));
-  }
-
-  @protected
-  double dco_decode_f_64(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as double;
-  }
-
-  @protected
-  FilmExpiry dco_decode_film_expiry(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return FilmExpiry.values[raw as int];
-  }
-
-  @protected
-  FilmFormatGauge dco_decode_film_format_gauge(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return FilmFormatGauge.values[raw as int];
   }
 }

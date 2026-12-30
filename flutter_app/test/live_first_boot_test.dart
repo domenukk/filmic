@@ -52,23 +52,20 @@ final class _PluggableCameraDriver implements HardwareCameraDriver {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      plugged
-          ? HardwareCameraCapabilities(
-              hasCameraHardware: true,
-              supportsRawSensor: false,
-              deviceMake: 'Test',
-              deviceModel: 'Pluggable USB',
-              cfaPattern: HardwareCameraCapabilities.noCfaPattern,
-              sensorWidth: _frameWidth,
-              sensorHeight: _frameHeight,
-              lensFacing: lensFacing,
-              sensorOrientation: SensorMountOrientation.deg0,
-              rawResolutionMode: RawResolutionMode.none,
-            )
-          : const HardwareCameraCapabilities.noHardware(
-              reason: _unpluggedReason,
-            );
+  }) async => plugged
+      ? HardwareCameraCapabilities(
+          hasCameraHardware: true,
+          supportsRawSensor: false,
+          deviceMake: 'Test',
+          deviceModel: 'Pluggable USB',
+          cfaPattern: HardwareCameraCapabilities.noCfaPattern,
+          sensorWidth: _frameWidth,
+          sensorHeight: _frameHeight,
+          lensFacing: lensFacing,
+          sensorOrientation: SensorMountOrientation.deg0,
+          rawResolutionMode: RawResolutionMode.none,
+        )
+      : const HardwareCameraCapabilities.noHardware(reason: _unpluggedReason);
 
   @override
   Future<bool> startLiveStream({
@@ -95,8 +92,7 @@ final class _PluggableCameraDriver implements HardwareCameraDriver {
   @override
   Future<HardwareCameraPhotoPayload?> captureStillPhoto(
     HardwareCaptureRequest request,
-  ) async =>
-      null;
+  ) async => null;
 
   @override
   void stopLiveStream() {}
@@ -189,11 +185,15 @@ void main() {
         expect(driver.startCalls, 1);
 
         expect(
-            find.byKey(const Key('viewfinder_plate_noCamera')), findsOneWidget);
+          find.byKey(const Key('viewfinder_plate_noCamera')),
+          findsOneWidget,
+        );
         expect(find.text(StringConstants.plateNoCameraTitle), findsOneWidget);
         expect(find.text(_unpluggedReason), findsOneWidget);
         expect(
-            find.byKey(const Key('live_camera_retry_button')), findsOneWidget);
+          find.byKey(const Key('live_camera_retry_button')),
+          findsOneWidget,
+        );
         expect(find.byType(ViewfinderCanvas), findsNothing);
 
         await tester.tap(find.byKey(const Key('shutter_release_button')));
@@ -208,46 +208,44 @@ void main() {
     );
 
     for (final window in _offlineWindows) {
-      testWidgets(
-        'No camera plate actions are not covered by docked panels at '
-        '${window.width.toInt()}x${window.height.toInt()}',
-        (tester) async {
-          final driver = _PluggableCameraDriver(plugged: false);
-          final container = _containerWith(driver);
-          await _pumpApp(tester, container, window: window);
+      testWidgets('No camera plate actions are not covered by docked panels at '
+          '${window.width.toInt()}x${window.height.toInt()}', (tester) async {
+        final driver = _PluggableCameraDriver(plugged: false);
+        final container = _containerWith(driver);
+        await _pumpApp(tester, container, window: window);
 
-          for (final key in const <Key>[
-            Key('live_camera_retry_button'),
-            Key('live_camera_open_settings_hint'),
+        for (final key in const <Key>[
+          Key('live_camera_retry_button'),
+          Key('live_camera_open_settings_hint'),
+        ]) {
+          final target = find.byKey(key);
+          expect(target, findsOneWidget);
+          final rect = tester.getRect(target);
+          final targetBox = tester.renderObject(target);
+          for (final probe in <Offset>[
+            rect.center,
+            rect.centerLeft + const Offset(_edgeProbeInset, 0),
+            rect.centerRight - const Offset(_edgeProbeInset, 0),
           ]) {
-            final target = find.byKey(key);
-            expect(target, findsOneWidget);
-            final rect = tester.getRect(target);
-            final targetBox = tester.renderObject(target);
-            for (final probe in <Offset>[
-              rect.center,
-              rect.centerLeft + const Offset(_edgeProbeInset, 0),
-              rect.centerRight - const Offset(_edgeProbeInset, 0),
-            ]) {
-              final hit = tester.hitTestOnBinding(probe);
-              expect(
-                hit.path.any(
-                  (entry) =>
-                      entry.target == targetBox ||
-                      (entry.target is RenderObject &&
-                          _isDescendantOf(
-                            entry.target as RenderObject,
-                            targetBox,
-                          )),
-                ),
-                isTrue,
-                reason: '$key must be fully visible and tappable at $probe '
-                    '(not hidden under a panel)',
-              );
-            }
+            final hit = tester.hitTestOnBinding(probe);
+            expect(
+              hit.path.any(
+                (entry) =>
+                    entry.target == targetBox ||
+                    (entry.target is RenderObject &&
+                        _isDescendantOf(
+                          entry.target as RenderObject,
+                          targetBox,
+                        )),
+              ),
+              isTrue,
+              reason:
+                  '$key must be fully visible and tappable at $probe '
+                  '(not hidden under a panel)',
+            );
           }
-        },
-      );
+        }
+      });
     }
 
     testWidgets(
@@ -260,8 +258,9 @@ void main() {
         driver.pushFrame();
         await tester.pumpAndSettle();
         expect(_state(container).liveCameraStatus, isA<LiveCameraStreaming>());
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final startsAfterBoot = driver.startCalls;
 
         controller
@@ -324,7 +323,9 @@ void main() {
           ),
         );
         expect(
-            find.byKey(const Key('viewfinder_plate_noCamera')), findsOneWidget);
+          find.byKey(const Key('viewfinder_plate_noCamera')),
+          findsOneWidget,
+        );
       },
     );
 
@@ -366,8 +367,10 @@ void main() {
             tester.view.physicalSize.width / tester.view.devicePixelRatio;
         for (final preset in SyntheticScenePreset.values) {
           final pill = find.byKey(Key('bench_scene_${preset.name}'));
-          expect(find.descendant(of: pill, matching: find.text(preset.title)),
-              findsOneWidget);
+          expect(
+            find.descendant(of: pill, matching: find.text(preset.title)),
+            findsOneWidget,
+          );
           final rect = tester.getRect(pill);
           expect(rect.left, greaterThanOrEqualTo(0.0));
           expect(rect.right, lessThanOrEqualTo(screenWidth));
@@ -378,10 +381,7 @@ void main() {
           _state(container).scenePreset,
           SyntheticScenePreset.neonNightStreet,
         );
-        expect(
-          _state(container).focusDistanceM,
-          closeTo(1.2, 1e-4),
-        );
+        expect(_state(container).focusDistanceM, closeTo(1.2, 1e-4));
       },
     );
   });

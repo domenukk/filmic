@@ -258,10 +258,7 @@ void main() {
   testWidgets('ViewfinderCanvas shows the GPU surface instead of BMP frames', (
     tester,
   ) async {
-    final placeholderBmp = Uint8List.fromList(<int>[
-      _bmpSigB,
-      _bmpSigM,
-    ]);
+    final placeholderBmp = Uint8List.fromList(<int>[_bmpSigB, _bmpSigM]);
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -301,130 +298,126 @@ void main() {
   });
 
   testWidgets(
-      'livePreviewSurfaceWidget renders zero-copy Texture for flutterTexture', (
-    tester,
-  ) async {
-    const int testTextureId = 7;
-    const Key flutterTextureKey = Key('viewfinder_flutter_texture');
-    final placeholderBmp = Uint8List.fromList(<int>[
-      _bmpSigB,
-      _bmpSigM,
-    ]);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SizedBox(
-            width: _canvasWidth,
-            height: _canvasHeight,
-            child: ViewfinderCanvas(
-              gradedBmpBytes: placeholderBmp,
-              ungradedBmpBytes: placeholderBmp,
-              gridMode: ViewfinderGridMode.ruleOfThirds,
-              lensFacing: CameraLensFacing.back,
-              frameWidth: _frameWidth,
-              frameHeight: _frameHeight,
-              splitCompareEnabled: false,
-              splitCompareRatio: _splitRatio,
-              falseColorEnabled: false,
-              focusDistanceM: _focusDistanceM,
-              focusSharpnessScore: _focusSharpnessScore,
-              stockCode: _stockCode,
-              onUpdateSplitRatio: (_) {},
-              liveSurface: livePreviewSurfaceWidget(
-                LivePreviewSurface.flutterTexture,
-                previewTextureId: testTextureId,
-                renderMode: PreviewRenderMode.flutterTexture,
+    'livePreviewSurfaceWidget renders zero-copy Texture for flutterTexture',
+    (tester) async {
+      const int testTextureId = 7;
+      const Key flutterTextureKey = Key('viewfinder_flutter_texture');
+      final placeholderBmp = Uint8List.fromList(<int>[_bmpSigB, _bmpSigM]);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: _canvasWidth,
+              height: _canvasHeight,
+              child: ViewfinderCanvas(
+                gradedBmpBytes: placeholderBmp,
+                ungradedBmpBytes: placeholderBmp,
+                gridMode: ViewfinderGridMode.ruleOfThirds,
+                lensFacing: CameraLensFacing.back,
+                frameWidth: _frameWidth,
+                frameHeight: _frameHeight,
+                splitCompareEnabled: false,
+                splitCompareRatio: _splitRatio,
+                falseColorEnabled: false,
+                focusDistanceM: _focusDistanceM,
+                focusSharpnessScore: _focusSharpnessScore,
+                stockCode: _stockCode,
+                onUpdateSplitRatio: (_) {},
+                liveSurface: livePreviewSurfaceWidget(
+                  LivePreviewSurface.flutterTexture,
+                  previewTextureId: testTextureId,
+                  renderMode: PreviewRenderMode.flutterTexture,
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
+      );
 
-    expect(find.byKey(flutterTextureKey), findsOneWidget);
-    final textureWidget = tester.widget<Texture>(find.byKey(flutterTextureKey));
-    expect(textureWidget.textureId, testTextureId);
-    expect(
-      livePreviewSurfaceWidget(
-        LivePreviewSurface.bitmapFrames,
-        previewTextureId: null,
-        renderMode: PreviewRenderMode.engineFrameStream,
-      ),
-      isNull,
-    );
-    final gpuCanvas = livePreviewSurfaceWidget(
-      LivePreviewSurface.gpuCanvas,
-      renderMode: PreviewRenderMode.htmlElementCanvas,
-    );
-    expect(gpuCanvas, isA<HtmlElementView>());
-    expect(
-      (gpuCanvas! as HtmlElementView).viewType,
-      filmicWebgpuPreviewCanvasElementId,
-    );
-    final service = CrossPlatformCameraService();
-    expect(await service.gpuViewfinderReadbacks.isEmpty, isTrue);
+      expect(find.byKey(flutterTextureKey), findsOneWidget);
+      final textureWidget = tester.widget<Texture>(
+        find.byKey(flutterTextureKey),
+      );
+      expect(textureWidget.textureId, testTextureId);
+      expect(
+        livePreviewSurfaceWidget(
+          LivePreviewSurface.bitmapFrames,
+          previewTextureId: null,
+          renderMode: PreviewRenderMode.engineFrameStream,
+        ),
+        isNull,
+      );
+      final gpuCanvas = livePreviewSurfaceWidget(
+        LivePreviewSurface.gpuCanvas,
+        renderMode: PreviewRenderMode.htmlElementCanvas,
+      );
+      expect(gpuCanvas, isA<HtmlElementView>());
+      expect(
+        (gpuCanvas! as HtmlElementView).viewType,
+        filmicWebgpuPreviewCanvasElementId,
+      );
+      final service = CrossPlatformCameraService();
+      expect(await service.gpuViewfinderReadbacks.isEmpty, isTrue);
 
-    final gridPainters = tester
-        .widgetList<CustomPaint>(find.byType(CustomPaint))
-        .map((paint) => paint.painter)
-        .whereType<ViewfinderGridPainter>()
-        .toList();
-    expect(gridPainters, isNotEmpty);
-    expect(gridPainters.single.showBottomCenterTick, isTrue);
+      final gridPainters = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.painter)
+          .whereType<ViewfinderGridPainter>()
+          .toList();
+      expect(gridPainters, isNotEmpty);
+      expect(gridPainters.single.showBottomCenterTick, isTrue);
 
-    final darkTheme = FilmicTheme.buildDarkTheme();
-    final tooltipDecoration =
-        darkTheme.tooltipTheme.decoration as BoxDecoration?;
-    expect(tooltipDecoration?.color, FilmicColors.matteElevatedSurface);
-  });
+      final darkTheme = FilmicTheme.buildDarkTheme();
+      final tooltipDecoration =
+          darkTheme.tooltipTheme.decoration as BoxDecoration?;
+      expect(tooltipDecoration?.color, FilmicColors.matteElevatedSurface);
+    },
+  );
 
   testWidgets(
-      'ViewfinderCanvas suppresses bottom-center brightline tick when lens pills overlay the frame',
-      (tester) async {
-    final placeholderBmp = Uint8List.fromList(<int>[
-      _bmpSigB,
-      _bmpSigM,
-    ]);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SizedBox(
-            width: _canvasWidth,
-            height: 320.0,
-            child: ViewfinderCanvas(
-              gradedBmpBytes: placeholderBmp,
-              ungradedBmpBytes: placeholderBmp,
-              gridMode: ViewfinderGridMode.none,
-              lensFacing: CameraLensFacing.back,
-              frameWidth: _frameWidth,
-              frameHeight: _frameHeight,
-              splitCompareEnabled: false,
-              splitCompareRatio: _splitRatio,
-              falseColorEnabled: false,
-              focusDistanceM: _focusDistanceM,
-              focusSharpnessScore: _focusSharpnessScore,
-              stockCode: _stockCode,
-              onUpdateSplitRatio: (_) {},
-              onSelectStop: (_) {},
-              liveSurface: const SizedBox.expand(key: _liveSurfaceKey),
+    'ViewfinderCanvas suppresses bottom-center brightline tick when lens pills overlay the frame',
+    (tester) async {
+      final placeholderBmp = Uint8List.fromList(<int>[_bmpSigB, _bmpSigM]);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: _canvasWidth,
+              height: 320.0,
+              child: ViewfinderCanvas(
+                gradedBmpBytes: placeholderBmp,
+                ungradedBmpBytes: placeholderBmp,
+                gridMode: ViewfinderGridMode.none,
+                lensFacing: CameraLensFacing.back,
+                frameWidth: _frameWidth,
+                frameHeight: _frameHeight,
+                splitCompareEnabled: false,
+                splitCompareRatio: _splitRatio,
+                falseColorEnabled: false,
+                focusDistanceM: _focusDistanceM,
+                focusSharpnessScore: _focusSharpnessScore,
+                stockCode: _stockCode,
+                onUpdateSplitRatio: (_) {},
+                onSelectStop: (_) {},
+                liveSurface: const SizedBox.expand(key: _liveSurfaceKey),
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
 
-    final gridPainter = tester
-        .widgetList<CustomPaint>(find.byType(CustomPaint))
-        .map((paint) => paint.painter)
-        .whereType<ViewfinderGridPainter>()
-        .single;
-    expect(gridPainter.showBottomCenterTick, isFalse);
-  });
+      final gridPainter = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.painter)
+          .whereType<ViewfinderGridPainter>()
+          .single;
+      expect(gridPainter.showBottomCenterTick, isFalse);
+    },
+  );
 }
 
 final class _RecordingGpuCameraService extends CrossPlatformCameraService {
-  _RecordingGpuCameraService({required HardwareCameraCapabilities capabilities})
-      : _capabilities = capabilities;
+  _RecordingGpuCameraService({required this._capabilities});
 
   final HardwareCameraCapabilities _capabilities;
   final StreamController<GpuViewfinderReadback> _readbacks =
@@ -448,31 +441,28 @@ final class _RecordingGpuCameraService extends CrossPlatformCameraService {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      _capabilities;
+  }) async => _capabilities;
 
   @override
   LiveStreamState get liveStreamState => const LiveStreamState(
-        started: true,
-        previewRenderMode: PreviewRenderMode.htmlElementCanvas,
-        htmlViewElementId: filmicWebgpuPreviewCanvasElementId,
-      );
+    started: true,
+    previewRenderMode: PreviewRenderMode.htmlElementCanvas,
+    htmlViewElementId: filmicWebgpuPreviewCanvasElementId,
+  );
 
   @override
   Future<bool> enableLiveCamera({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   Future<LiveStreamState> startLiveStream({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      liveStreamState;
+  }) async => liveStreamState;
 
   @override
   void applyGpuViewfinderRecipe(GpuViewfinderRecipe recipe) {

@@ -16,14 +16,13 @@ extension FilmicStudioControllerLutSessionX on FilmicStudioController {
   FilmRecipe _sanitizeStillPhotoRecipe(
     FilmRecipe recipe, {
     bool alreadySanitized = true,
-  }) =>
-      recipe.typedLogMode == SensorLogMode.linearScene
-          ? recipe
-          : (alreadySanitized
-              ? recipe.copyWith(logMode: SensorLogMode.linearScene.toRust())
-              : _bridge.sanitize(
-                  recipe.copyWith(logMode: SensorLogMode.linearScene.toRust()),
-                ));
+  }) => recipe.typedLogMode == SensorLogMode.linearScene
+      ? recipe
+      : (alreadySanitized
+            ? recipe.copyWith(logMode: SensorLogMode.linearScene.toRust())
+            : _bridge.sanitize(
+                recipe.copyWith(logMode: SensorLogMode.linearScene.toRust()),
+              ));
 
   /// Captures an immutable [CustomLutSessionSnapshot] of the currently active LUT.
   CustomLutSessionSnapshot _snapshotActiveCustomLut({
@@ -33,11 +32,13 @@ extension FilmicStudioControllerLutSessionX on FilmicStudioController {
     final raw = _activeCustomCubeLutRawText;
     final hasRaw = raw != null && raw.trim().isNotEmpty;
     final summary = s.customLutSummary;
-    final validSummary =
-        (summary != null && summary.latticePoints > 0) ? summary : null;
+    final validSummary = (summary != null && summary.latticePoints > 0)
+        ? summary
+        : null;
     final savedId = s.activeSavedCubeLutId;
-    final validSavedId =
-        (savedId != null && savedId.trim().isNotEmpty) ? savedId.trim() : null;
+    final validSavedId = (savedId != null && savedId.trim().isNotEmpty)
+        ? savedId.trim()
+        : null;
     return CustomLutSessionSnapshot(
       rawText: hasRaw ? raw : null,
       summary: validSummary,
@@ -169,10 +170,7 @@ extension FilmicStudioControllerLutSessionX on FilmicStudioController {
       ).rawText;
     }
     if (rawText == null || rawText.trim().isEmpty) {
-      _clearEngineCustomLut(
-        context: context,
-        invalidatePendingRestore: false,
-      );
+      _clearEngineCustomLut(context: context, invalidatePendingRestore: false);
       return null;
     }
     if (!RustLib.instance.initialized) {
@@ -296,8 +294,9 @@ extension FilmicStudioControllerLutSessionX on FilmicStudioController {
       targetLut,
       context: 'editHistoryJump',
     );
-    final nextSavedId =
-        appliedSummary != null ? targetLut.activeSavedCubeLutId : null;
+    final nextSavedId = appliedSummary != null
+        ? targetLut.activeSavedCubeLutId
+        : null;
     return next.copyWith(
       customLutSummary: appliedSummary,
       clearCustomLutSummary: appliedSummary == null,
@@ -328,8 +327,9 @@ extension FilmicStudioControllerLutSessionX on FilmicStudioController {
     final activeSnapshot = CustomLutSessionSnapshot(
       rawText: appliedSummary != null ? resolved.rawText : null,
       summary: appliedSummary,
-      activeSavedCubeLutId:
-          appliedSummary != null ? resolved.activeSavedCubeLutId : null,
+      activeSavedCubeLutId: appliedSummary != null
+          ? resolved.activeSavedCubeLutId
+          : null,
       mixStrength: resolved.mixStrength,
     );
     _itemCustomLutBeforeEdit = activeSnapshot;
@@ -367,8 +367,9 @@ extension FilmicStudioControllerLutSessionX on FilmicStudioController {
       } else if (returnTo == WorkspaceTab.darkroom) {
         _registerPendingPreEditPhotoSnapshot(originalPhoto);
       }
-      final savedLutId =
-          editedLut.hasActiveLut ? editedLut.activeSavedCubeLutId : null;
+      final savedLutId = editedLut.hasActiveLut
+          ? editedLut.activeSavedCubeLutId
+          : null;
       final savedMix = editedLut.hasActiveLut ? editedLut.mixStrength : null;
       final redevFuture = _redevelopCapture(
         captureId: originalPhoto.id,
@@ -399,12 +400,13 @@ extension FilmicStudioControllerLutSessionX on FilmicStudioController {
               previousVideo: originalClip,
               needsArchiveRedevelop:
                   originalClip.fileStatus == VideoClipFileStatus.recorded &&
-                      originalClip.developedVideoPath == null &&
-                      !originalClip.isLogOnly,
+                  originalClip.developedVideoPath == null &&
+                  !originalClip.isLogOnly,
             )
           : null;
-      final savedLutId =
-          editedLut.hasActiveLut ? editedLut.activeSavedCubeLutId : null;
+      final savedLutId = editedLut.hasActiveLut
+          ? editedLut.activeSavedCubeLutId
+          : null;
       final savedMix = editedLut.hasActiveLut ? editedLut.mixStrength : null;
       _runWithImplicitRedevelopSuppressed(() {
         _updateVideoClip(
@@ -435,9 +437,9 @@ extension FilmicStudioControllerLutSessionX on FilmicStudioController {
         if (returnTo == WorkspaceTab.viewfinder) {
           setShutterAnimationActive(false);
         }
-        final devFuture = cancelVideoDevelop(originalClip.id).then(
-          (_) => developVideoClip(originalClip.id),
-        );
+        final devFuture = cancelVideoDevelop(
+          originalClip.id,
+        ).then((_) => developVideoClip(originalClip.id));
         _restoreCameraLutAfterAsyncJob(
           devFuture,
           cameraLut,
@@ -486,8 +488,9 @@ extension FilmicStudioControllerLutSessionX on FilmicStudioController {
                 frameConfigForCapture(selected) == nextConfig))) {
       return;
     }
-    final rollIndex =
-        _currentState.capturedRoll.indexWhere((r) => r.id == selected.id);
+    final rollIndex = _currentState.capturedRoll.indexWhere(
+      (r) => r.id == selected.id,
+    );
     if (rollIndex < 0) {
       return;
     }
@@ -503,7 +506,8 @@ extension FilmicStudioControllerLutSessionX on FilmicStudioController {
       );
       frameUndoStackLabel = frameUndoBanner.label;
     }
-    final markDirty = nextConfig == null ||
+    final markDirty =
+        nextConfig == null ||
         !requireActiveFrameForDirty ||
         nextConfig.isEnabled;
     final updatedRecord = nextConfig == null

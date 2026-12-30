@@ -28,8 +28,9 @@ F32Array3 makeF32Array3(double r, double g, double b) =>
 F32Array8 makeF32Array8(List<double> values) {
   final out = Float32List(S79GradingBounds.chromaCurveBandCount);
   for (var i = 0; i < S79GradingBounds.chromaCurveBandCount; i++) {
-    out[i] =
-        i < values.length ? values[i] : S79GradingBounds.chromaCurveNeutralMult;
+    out[i] = i < values.length
+        ? values[i]
+        : S79GradingBounds.chromaCurveNeutralMult;
   }
   return F32Array8(out);
 }
@@ -222,142 +223,137 @@ enum ChromaCurveMode {
 
 extension DehazeModePresentationX on DehazeMode {
   String get shortLabel => switch (this) {
-        DehazeMode.localContrast => S79GradingStrings.dehazeModeStandardLabel,
-        DehazeMode.darkChannelGuided => S79GradingStrings.dehazeModeGuidedLabel,
-      };
+    DehazeMode.localContrast => S79GradingStrings.dehazeModeStandardLabel,
+    DehazeMode.darkChannelGuided => S79GradingStrings.dehazeModeGuidedLabel,
+  };
 }
 
 extension LocalContrastModePresentationX on LocalContrastMode {
   String get shortLabel => switch (this) {
-        LocalContrastMode.edgeAwarePyramid =>
-          S79GradingStrings.localContrastBalancedLabel,
-        LocalContrastMode.fastLocalLaplacian =>
-          S79GradingStrings.localContrastLocalDetailLabel,
-      };
+    LocalContrastMode.edgeAwarePyramid =>
+      S79GradingStrings.localContrastBalancedLabel,
+    LocalContrastMode.fastLocalLaplacian =>
+      S79GradingStrings.localContrastLocalDetailLabel,
+  };
 }
 
 extension DirCouplerModePresentationX on DirCouplerMode {
   String get shortLabel => switch (this) {
-        DirCouplerMode.edgeOnly => S79GradingStrings.dirCouplerEdgeOnlyLabel,
-        DirCouplerMode.fullDensityNeutralPreserving =>
-          S79GradingStrings.dirCouplerFullDensityLabel,
-        DirCouplerMode.asymmetricHighExposure =>
-          S79GradingStrings.dirCouplerHighlightLabel,
-        DirCouplerMode.positiveSlideComplement =>
-          S79GradingStrings.dirCouplerSlideLabel,
-      };
+    DirCouplerMode.edgeOnly => S79GradingStrings.dirCouplerEdgeOnlyLabel,
+    DirCouplerMode.fullDensityNeutralPreserving =>
+      S79GradingStrings.dirCouplerFullDensityLabel,
+    DirCouplerMode.asymmetricHighExposure =>
+      S79GradingStrings.dirCouplerHighlightLabel,
+    DirCouplerMode.positiveSlideComplement =>
+      S79GradingStrings.dirCouplerSlideLabel,
+  };
 }
 
 extension HalationResponseModePresentationX on HalationResponseMode {
   String get shortLabel => switch (this) {
-        HalationResponseMode.additive =>
-          S79GradingStrings.halationAdditiveLabel,
-        HalationResponseMode.energyConserving =>
-          S79GradingStrings.halationBalancedLabel,
-      };
+    HalationResponseMode.additive => S79GradingStrings.halationAdditiveLabel,
+    HalationResponseMode.energyConserving =>
+      S79GradingStrings.halationBalancedLabel,
+  };
 }
 
 extension SpectralEmulsionModePresentationX on SpectralEmulsionMode {
   String get shortLabel => switch (this) {
-        SpectralEmulsionMode.standard =>
-          S79GradingStrings.emulsionStandardLabel,
-        SpectralEmulsionMode.analyticalPrintCascade =>
-          S79GradingStrings.emulsionPrintEnlargerLabel,
-        SpectralEmulsionMode.spectral41BandCascade =>
-          S79GradingStrings.emulsionSpectralPrintLabel,
-      };
+    SpectralEmulsionMode.standard => S79GradingStrings.emulsionStandardLabel,
+    SpectralEmulsionMode.analyticalPrintCascade =>
+      S79GradingStrings.emulsionPrintEnlargerLabel,
+    SpectralEmulsionMode.spectral41BandCascade =>
+      S79GradingStrings.emulsionSpectralPrintLabel,
+  };
 }
 
 extension SpectralGlassFilterPresentationX on SpectralGlassFilter {
   String get shortLabel => switch (this) {
-        SpectralGlassFilter.none => S79GradingStrings.glassFilterOffLabel,
-        SpectralGlassFilter.wratten8Yellow =>
-          S79GradingStrings.glassFilterYellowLabel,
-        SpectralGlassFilter.wratten21Orange =>
-          S79GradingStrings.glassFilterOrangeLabel,
-        SpectralGlassFilter.wratten25Red =>
-          S79GradingStrings.glassFilterRedLabel,
-        SpectralGlassFilter.wratten11Green =>
-          S79GradingStrings.glassFilterGreenLabel,
-        SpectralGlassFilter.orthochromatic580 =>
-          S79GradingStrings.glassFilterOrtho580Label,
-        SpectralGlassFilter.wratten47Blue =>
-          S79GradingStrings.glassFilterDeepBlueLabel,
-        SpectralGlassFilter.didymiumSodiumNotch =>
-          S79GradingStrings.glassFilterSodium589Label,
-        SpectralGlassFilter.orthochromatic550 =>
-          S79GradingStrings.glassFilterOrtho550Label,
-        SpectralGlassFilter.yellowGreenFoliage =>
-          S79GradingStrings.glassFilterYellowGreenLabel,
-      };
+    SpectralGlassFilter.none => S79GradingStrings.glassFilterOffLabel,
+    SpectralGlassFilter.wratten8Yellow =>
+      S79GradingStrings.glassFilterYellowLabel,
+    SpectralGlassFilter.wratten21Orange =>
+      S79GradingStrings.glassFilterOrangeLabel,
+    SpectralGlassFilter.wratten25Red => S79GradingStrings.glassFilterRedLabel,
+    SpectralGlassFilter.wratten11Green =>
+      S79GradingStrings.glassFilterGreenLabel,
+    SpectralGlassFilter.orthochromatic580 =>
+      S79GradingStrings.glassFilterOrtho580Label,
+    SpectralGlassFilter.wratten47Blue =>
+      S79GradingStrings.glassFilterDeepBlueLabel,
+    SpectralGlassFilter.didymiumSodiumNotch =>
+      S79GradingStrings.glassFilterSodium589Label,
+    SpectralGlassFilter.orthochromatic550 =>
+      S79GradingStrings.glassFilterOrtho550Label,
+    SpectralGlassFilter.yellowGreenFoliage =>
+      S79GradingStrings.glassFilterYellowGreenLabel,
+  };
 
   Color? get activeDotColor => switch (this) {
-        SpectralGlassFilter.none => null,
-        SpectralGlassFilter.wratten8Yellow => const Color(0xFFE7C94A),
-        SpectralGlassFilter.wratten21Orange => const Color(0xFFE88635),
-        SpectralGlassFilter.wratten25Red => const Color(0xFFD94A4A),
-        SpectralGlassFilter.wratten11Green => const Color(0xFF56B86D),
-        SpectralGlassFilter.orthochromatic580 => const Color(0xFF4CAEC8),
-        SpectralGlassFilter.wratten47Blue => const Color(0xFF487AD9),
-        SpectralGlassFilter.didymiumSodiumNotch => const Color(0xFFA77BD8),
-        SpectralGlassFilter.orthochromatic550 => const Color(0xFF4FB8A0),
-        SpectralGlassFilter.yellowGreenFoliage => const Color(0xFF9AC94B),
-      };
+    SpectralGlassFilter.none => null,
+    SpectralGlassFilter.wratten8Yellow => const Color(0xFFE7C94A),
+    SpectralGlassFilter.wratten21Orange => const Color(0xFFE88635),
+    SpectralGlassFilter.wratten25Red => const Color(0xFFD94A4A),
+    SpectralGlassFilter.wratten11Green => const Color(0xFF56B86D),
+    SpectralGlassFilter.orthochromatic580 => const Color(0xFF4CAEC8),
+    SpectralGlassFilter.wratten47Blue => const Color(0xFF487AD9),
+    SpectralGlassFilter.didymiumSodiumNotch => const Color(0xFFA77BD8),
+    SpectralGlassFilter.orthochromatic550 => const Color(0xFF4FB8A0),
+    SpectralGlassFilter.yellowGreenFoliage => const Color(0xFF9AC94B),
+  };
 }
 
 extension SpectralFilterShapePresentationX on SpectralFilterShape {
   String get shortLabel => switch (this) {
-        SpectralFilterShape.bandpass =>
-          S79GradingStrings.customFilterBandpassLabel,
-        SpectralFilterShape.shortpass =>
-          S79GradingStrings.customFilterShortpassLabel,
-        SpectralFilterShape.longpass =>
-          S79GradingStrings.customFilterLongpassLabel,
-        SpectralFilterShape.notch => S79GradingStrings.customFilterNotchLabel,
-      };
+    SpectralFilterShape.bandpass => S79GradingStrings.customFilterBandpassLabel,
+    SpectralFilterShape.shortpass =>
+      S79GradingStrings.customFilterShortpassLabel,
+    SpectralFilterShape.longpass => S79GradingStrings.customFilterLongpassLabel,
+    SpectralFilterShape.notch => S79GradingStrings.customFilterNotchLabel,
+  };
 }
 
 extension GamutWarningSpacePresentationX on GamutWarningSpace {
   String get shortLabel => switch (this) {
-        GamutWarningSpace.off => S79GradingStrings.monitoringOffLabel,
-        GamutWarningSpace.rec709 => S79GradingStrings.gamutSrgbLabel,
-        GamutWarningSpace.displayP3 => S79GradingStrings.gamutDisplayP3Label,
-        GamutWarningSpace.rec2020 => S79GradingStrings.gamutRec2020Label,
-        GamutWarningSpace.spectralLocus => S79GradingStrings.gamutSpectralLabel,
-      };
+    GamutWarningSpace.off => S79GradingStrings.monitoringOffLabel,
+    GamutWarningSpace.rec709 => S79GradingStrings.gamutSrgbLabel,
+    GamutWarningSpace.displayP3 => S79GradingStrings.gamutDisplayP3Label,
+    GamutWarningSpace.rec2020 => S79GradingStrings.gamutRec2020Label,
+    GamutWarningSpace.spectralLocus => S79GradingStrings.gamutSpectralLabel,
+  };
 
   bool get isActive => this != GamutWarningSpace.off;
 }
 
 extension ChannelIsolationModePresentationX on ChannelIsolationMode {
   String get shortLabel => switch (this) {
-        ChannelIsolationMode.off => S79GradingStrings.monitoringOffLabel,
-        ChannelIsolationMode.red => S79GradingStrings.channelRedLabel,
-        ChannelIsolationMode.green => S79GradingStrings.channelGreenLabel,
-        ChannelIsolationMode.blue => S79GradingStrings.channelBlueLabel,
-        ChannelIsolationMode.luminance => S79GradingStrings.channelLumaLabel,
-      };
+    ChannelIsolationMode.off => S79GradingStrings.monitoringOffLabel,
+    ChannelIsolationMode.red => S79GradingStrings.channelRedLabel,
+    ChannelIsolationMode.green => S79GradingStrings.channelGreenLabel,
+    ChannelIsolationMode.blue => S79GradingStrings.channelBlueLabel,
+    ChannelIsolationMode.luminance => S79GradingStrings.channelLumaLabel,
+  };
 
   bool get isActive => this != ChannelIsolationMode.off;
 }
 
 extension KeyframeEasingPresentationX on KeyframeEasing {
   String get shortLabel => switch (this) {
-        KeyframeEasing.linear => S79GradingStrings.easingLinearLabel,
-        KeyframeEasing.step => S79GradingStrings.easingStepLabel,
-        KeyframeEasing.easeIn => S79GradingStrings.easingEaseInLabel,
-        KeyframeEasing.easeOut => S79GradingStrings.easingEaseOutLabel,
-        KeyframeEasing.smoothstep => S79GradingStrings.easingSmoothLabel,
-      };
+    KeyframeEasing.linear => S79GradingStrings.easingLinearLabel,
+    KeyframeEasing.step => S79GradingStrings.easingStepLabel,
+    KeyframeEasing.easeIn => S79GradingStrings.easingEaseInLabel,
+    KeyframeEasing.easeOut => S79GradingStrings.easingEaseOutLabel,
+    KeyframeEasing.smoothstep => S79GradingStrings.easingSmoothLabel,
+  };
 
   /// Exact PascalCase wire name matching Rust `serde` serialization of `KeyframeEasing`.
   String get rustWireName => switch (this) {
-        KeyframeEasing.linear => 'Linear',
-        KeyframeEasing.step => 'Step',
-        KeyframeEasing.easeIn => 'EaseIn',
-        KeyframeEasing.easeOut => 'EaseOut',
-        KeyframeEasing.smoothstep => 'Smoothstep',
-      };
+    KeyframeEasing.linear => 'Linear',
+    KeyframeEasing.step => 'Step',
+    KeyframeEasing.easeIn => 'EaseIn',
+    KeyframeEasing.easeOut => 'EaseOut',
+    KeyframeEasing.smoothstep => 'Smoothstep',
+  };
 
   static KeyframeEasing tryFromWireName(
     Object? raw, {
@@ -379,13 +375,13 @@ extension KeyframeEasingPresentationX on KeyframeEasing {
 
 extension GraduatedNdRecipeCopyX on GraduatedNdRecipe {
   static GraduatedNdRecipe neutralDefault() => GraduatedNdRecipe(
-        densityStops: 0.0,
-        anchorX: S79GradingBounds.defaultGradNdAnchor,
-        anchorY: S79GradingBounds.defaultGradNdAnchor,
-        angleDeg: 0.0,
-        softness: S79GradingBounds.defaultGradNdSoftness,
-        tintRgb: GraduatedNdTintPreset.neutral.toTintRgb(),
-      );
+    densityStops: 0.0,
+    anchorX: S79GradingBounds.defaultGradNdAnchor,
+    anchorY: S79GradingBounds.defaultGradNdAnchor,
+    angleDeg: 0.0,
+    softness: S79GradingBounds.defaultGradNdSoftness,
+    tintRgb: GraduatedNdTintPreset.neutral.toTintRgb(),
+  );
 
   bool get isActive =>
       densityStops.isFinite &&
@@ -398,15 +394,14 @@ extension GraduatedNdRecipeCopyX on GraduatedNdRecipe {
     double? angleDeg,
     double? softness,
     F32Array3? tintRgb,
-  }) =>
-      GraduatedNdRecipe(
-        densityStops: densityStops ?? this.densityStops,
-        anchorX: anchorX ?? this.anchorX,
-        anchorY: anchorY ?? this.anchorY,
-        angleDeg: angleDeg ?? this.angleDeg,
-        softness: softness ?? this.softness,
-        tintRgb: tintRgb ?? this.tintRgb,
-      );
+  }) => GraduatedNdRecipe(
+    densityStops: densityStops ?? this.densityStops,
+    anchorX: anchorX ?? this.anchorX,
+    anchorY: anchorY ?? this.anchorY,
+    angleDeg: angleDeg ?? this.angleDeg,
+    softness: softness ?? this.softness,
+    tintRgb: tintRgb ?? this.tintRgb,
+  );
 }
 
 extension LocalLaplacianConfigCopyX on LocalLaplacianConfig {
@@ -426,15 +421,14 @@ extension LocalLaplacianConfigCopyX on LocalLaplacianConfig {
     double? edgeSigma,
     double? shadowLift,
     double? highlightPull,
-  }) =>
-      LocalLaplacianConfig(
-        detailFine: detailFine ?? this.detailFine,
-        detailMedium: detailMedium ?? this.detailMedium,
-        detailCoarse: detailCoarse ?? this.detailCoarse,
-        edgeSigma: edgeSigma ?? this.edgeSigma,
-        shadowLift: shadowLift ?? this.shadowLift,
-        highlightPull: highlightPull ?? this.highlightPull,
-      );
+  }) => LocalLaplacianConfig(
+    detailFine: detailFine ?? this.detailFine,
+    detailMedium: detailMedium ?? this.detailMedium,
+    detailCoarse: detailCoarse ?? this.detailCoarse,
+    edgeSigma: edgeSigma ?? this.edgeSigma,
+    shadowLift: shadowLift ?? this.shadowLift,
+    highlightPull: highlightPull ?? this.highlightPull,
+  );
 }
 
 extension SpectralCustomFilterCopyX on SpectralCustomFilter {
@@ -458,17 +452,16 @@ extension SpectralCustomFilterCopyX on SpectralCustomFilter {
     double? floor,
     double? strength,
     bool? compensateExposure,
-  }) =>
-      SpectralCustomFilter(
-        shape: shape ?? this.shape,
-        loNm: loNm ?? this.loNm,
-        hiNm: hiNm ?? this.hiNm,
-        loRollNm: loRollNm ?? this.loRollNm,
-        hiRollNm: hiRollNm ?? this.hiRollNm,
-        floor: floor ?? this.floor,
-        strength: strength ?? this.strength,
-        compensateExposure: compensateExposure ?? this.compensateExposure,
-      );
+  }) => SpectralCustomFilter(
+    shape: shape ?? this.shape,
+    loNm: loNm ?? this.loNm,
+    hiNm: hiNm ?? this.hiNm,
+    loRollNm: loRollNm ?? this.loRollNm,
+    hiRollNm: hiRollNm ?? this.hiRollNm,
+    floor: floor ?? this.floor,
+    strength: strength ?? this.strength,
+    compensateExposure: compensateExposure ?? this.compensateExposure,
+  );
 }
 
 extension SpectralEnlargerConfigCopyX on SpectralEnlargerConfig {
@@ -496,19 +489,18 @@ extension SpectralEnlargerConfigCopyX on SpectralEnlargerConfig {
     PrintPaperProfile? printPaper,
     double? paperContrast,
     double? printGlare,
-  }) =>
-      SpectralEnlargerConfig(
-        filterC: filterC ?? this.filterC,
-        filterM: filterM ?? this.filterM,
-        filterY: filterY ?? this.filterY,
-        preflashEv: preflashEv ?? this.preflashEv,
-        printExposureEv: printExposureEv ?? this.printExposureEv,
-        developerExhaustion: developerExhaustion ?? this.developerExhaustion,
-        negativeProfile: negativeProfile ?? this.negativeProfile,
-        printPaper: printPaper ?? this.printPaper,
-        paperContrast: paperContrast ?? this.paperContrast,
-        printGlare: printGlare ?? this.printGlare,
-      );
+  }) => SpectralEnlargerConfig(
+    filterC: filterC ?? this.filterC,
+    filterM: filterM ?? this.filterM,
+    filterY: filterY ?? this.filterY,
+    preflashEv: preflashEv ?? this.preflashEv,
+    printExposureEv: printExposureEv ?? this.printExposureEv,
+    developerExhaustion: developerExhaustion ?? this.developerExhaustion,
+    negativeProfile: negativeProfile ?? this.negativeProfile,
+    printPaper: printPaper ?? this.printPaper,
+    paperContrast: paperContrast ?? this.paperContrast,
+    printGlare: printGlare ?? this.printGlare,
+  );
 }
 
 extension NegativeScanConfigCopyX on NegativeScanConfig {
@@ -540,16 +532,16 @@ extension NegativeScanConfigCopyX on NegativeScanConfig {
   }
 
   NegativeScanConfig withPrintEv(double ev) => copyWith(
-        printExposure: math
-            .pow(
-              2.0,
-              ev.clamp(
-                S79GradingBounds.negMinPrintEv,
-                S79GradingBounds.negMaxPrintEv,
-              ),
-            )
-            .toDouble(),
-      );
+    printExposure: math
+        .pow(
+          2.0,
+          ev.clamp(
+            S79GradingBounds.negMinPrintEv,
+            S79GradingBounds.negMaxPrintEv,
+          ),
+        )
+        .toDouble(),
+  );
 
   NegativeScanConfig copyWith({
     bool? enabled,
@@ -560,17 +552,16 @@ extension NegativeScanConfigCopyX on NegativeScanConfig {
     double? printExposure,
     double? paperToe,
     double? paperShoulder,
-  }) =>
-      NegativeScanConfig(
-        enabled: enabled ?? this.enabled,
-        dminRgb: dminRgb ?? this.dminRgb,
-        densityOffset: densityOffset ?? this.densityOffset,
-        dMax: dMax ?? this.dMax,
-        paperGamma: paperGamma ?? this.paperGamma,
-        printExposure: printExposure ?? this.printExposure,
-        paperToe: paperToe ?? this.paperToe,
-        paperShoulder: paperShoulder ?? this.paperShoulder,
-      );
+  }) => NegativeScanConfig(
+    enabled: enabled ?? this.enabled,
+    dminRgb: dminRgb ?? this.dminRgb,
+    densityOffset: densityOffset ?? this.densityOffset,
+    dMax: dMax ?? this.dMax,
+    paperGamma: paperGamma ?? this.paperGamma,
+    printExposure: printExposure ?? this.printExposure,
+    paperToe: paperToe ?? this.paperToe,
+    paperShoulder: paperShoulder ?? this.paperShoulder,
+  );
 }
 
 extension ColorCurvesConfigCopyX on ColorCurvesConfig {
@@ -586,9 +577,9 @@ extension ColorCurvesConfigCopyX on ColorCurvesConfig {
   );
 
   static List<double> neutralChromaBands() => List<double>.filled(
-        S79GradingBounds.chromaCurveBandCount,
-        S79GradingBounds.chromaCurveNeutralMult,
-      );
+    S79GradingBounds.chromaCurveBandCount,
+    S79GradingBounds.chromaCurveNeutralMult,
+  );
 
   FreeformSplineCurve effectiveSplineFor(FreeformCurveChannel channel) {
     final raw = switch (channel) {
@@ -606,25 +597,21 @@ extension ColorCurvesConfigCopyX on ColorCurvesConfig {
   ColorCurvesConfig withSplineFor(
     FreeformCurveChannel channel,
     FreeformSplineCurve? spline,
-  ) =>
-      switch (channel) {
-        FreeformCurveChannel.master => copyWith(
-            masterLuma: spline,
-            clearMasterLuma: spline == null,
-          ),
-        FreeformCurveChannel.red => copyWith(
-            red: spline,
-            clearRed: spline == null,
-          ),
-        FreeformCurveChannel.green => copyWith(
-            green: spline,
-            clearGreen: spline == null,
-          ),
-        FreeformCurveChannel.blue => copyWith(
-            blue: spline,
-            clearBlue: spline == null,
-          ),
-      };
+  ) => switch (channel) {
+    FreeformCurveChannel.master => copyWith(
+      masterLuma: spline,
+      clearMasterLuma: spline == null,
+    ),
+    FreeformCurveChannel.red => copyWith(red: spline, clearRed: spline == null),
+    FreeformCurveChannel.green => copyWith(
+      green: spline,
+      clearGreen: spline == null,
+    ),
+    FreeformCurveChannel.blue => copyWith(
+      blue: spline,
+      clearBlue: spline == null,
+    ),
+  };
 
   List<double> effectiveChromaBands(ChromaCurveMode mode) {
     final arr = switch (mode) {
@@ -646,8 +633,10 @@ extension ColorCurvesConfigCopyX on ColorCurvesConfig {
     double multiplier,
   ) {
     final bands = effectiveChromaBands(mode);
-    final clampedIdx =
-        bandIndex.clamp(0, S79GradingBounds.chromaCurveBandCount - 1);
+    final clampedIdx = bandIndex.clamp(
+      0,
+      S79GradingBounds.chromaCurveBandCount - 1,
+    );
     bands[clampedIdx] = multiplier.clamp(
       S79GradingBounds.chromaCurveMinMult,
       S79GradingBounds.chromaCurveMaxMult,
@@ -673,20 +662,20 @@ extension ColorCurvesConfigCopyX on ColorCurvesConfig {
     F32Array8? chromaByChroma,
     bool clearChromaByChroma = false,
     double? guidedOklabChromaSmooth,
-  }) =>
-      ColorCurvesConfig(
-        masterLuma: clearMasterLuma ? null : (masterLuma ?? this.masterLuma),
-        red: clearRed ? null : (red ?? this.red),
-        green: clearGreen ? null : (green ?? this.green),
-        blue: clearBlue ? null : (blue ?? this.blue),
-        chromaByLuma:
-            clearChromaByLuma ? null : (chromaByLuma ?? this.chromaByLuma),
-        chromaByChroma: clearChromaByChroma
-            ? null
-            : (chromaByChroma ?? this.chromaByChroma),
-        guidedOklabChromaSmooth:
-            guidedOklabChromaSmooth ?? this.guidedOklabChromaSmooth,
-      );
+  }) => ColorCurvesConfig(
+    masterLuma: clearMasterLuma ? null : (masterLuma ?? this.masterLuma),
+    red: clearRed ? null : (red ?? this.red),
+    green: clearGreen ? null : (green ?? this.green),
+    blue: clearBlue ? null : (blue ?? this.blue),
+    chromaByLuma: clearChromaByLuma
+        ? null
+        : (chromaByLuma ?? this.chromaByLuma),
+    chromaByChroma: clearChromaByChroma
+        ? null
+        : (chromaByChroma ?? this.chromaByChroma),
+    guidedOklabChromaSmooth:
+        guidedOklabChromaSmooth ?? this.guidedOklabChromaSmooth,
+  );
 }
 
 /// Convenience Wave S79 state accessors and mutators on [FilmRecipe].
@@ -720,8 +709,8 @@ extension FilmRecipeS79ControlsX on FilmRecipe {
     }
     final nextStrength =
         opticalMistStrength > S79GradingBounds.opticalMistActiveEpsilon
-            ? opticalMistStrength
-            : S79GradingBounds.defaultOpticalMistActiveStrength;
+        ? opticalMistStrength
+        : S79GradingBounds.defaultOpticalMistActiveStrength;
     return copyWith(
       opticalMistProfile: profile,
       opticalMistStrength: nextStrength,
@@ -740,37 +729,36 @@ extension FilmRecipeS79ControlsX on FilmRecipe {
 /// Concise user-facing labels for [HighlightReconstructMode] selector pills.
 extension HighlightReconstructModeLabelX on HighlightReconstructMode {
   String get shortLabel => switch (this) {
-        HighlightReconstructMode.off =>
-          FilmicFilmLabStrings.rawHighlightReconstructModeOff,
-        HighlightReconstructMode.opposedOnly =>
-          FilmicFilmLabStrings.rawHighlightReconstructModeLocal,
-        HighlightReconstructMode.autoPyramid =>
-          FilmicFilmLabStrings.rawHighlightReconstructModeAuto,
-        HighlightReconstructMode.forcePyramid =>
-          FilmicFilmLabStrings.rawHighlightReconstructModePyramid,
-      };
+    HighlightReconstructMode.off =>
+      FilmicFilmLabStrings.rawHighlightReconstructModeOff,
+    HighlightReconstructMode.opposedOnly =>
+      FilmicFilmLabStrings.rawHighlightReconstructModeLocal,
+    HighlightReconstructMode.autoPyramid =>
+      FilmicFilmLabStrings.rawHighlightReconstructModeAuto,
+    HighlightReconstructMode.forcePyramid =>
+      FilmicFilmLabStrings.rawHighlightReconstructModePyramid,
+  };
 }
 
 /// Canonical default & copy helper for [HighlightReconstructConfig].
 extension HighlightReconstructConfigCopyX on HighlightReconstructConfig {
   static const HighlightReconstructConfig defaultConfig =
       HighlightReconstructConfig(
-    mode: HighlightReconstructMode.autoPyramid,
-    whiteLevelScale: S79GradingBounds.hlreconDefaultUnit,
-    desatStrength: S79GradingBounds.hlreconDefaultUnit,
-    softness: S79GradingBounds.hlreconDefaultUnit,
-  );
+        mode: HighlightReconstructMode.autoPyramid,
+        whiteLevelScale: S79GradingBounds.hlreconDefaultUnit,
+        desatStrength: S79GradingBounds.hlreconDefaultUnit,
+        softness: S79GradingBounds.hlreconDefaultUnit,
+      );
 
   HighlightReconstructConfig copyWith({
     HighlightReconstructMode? mode,
     double? whiteLevelScale,
     double? desatStrength,
     double? softness,
-  }) =>
-      HighlightReconstructConfig(
-        mode: mode ?? this.mode,
-        whiteLevelScale: whiteLevelScale ?? this.whiteLevelScale,
-        desatStrength: desatStrength ?? this.desatStrength,
-        softness: softness ?? this.softness,
-      );
+  }) => HighlightReconstructConfig(
+    mode: mode ?? this.mode,
+    whiteLevelScale: whiteLevelScale ?? this.whiteLevelScale,
+    desatStrength: desatStrength ?? this.desatStrength,
+    softness: softness ?? this.softness,
+  );
 }

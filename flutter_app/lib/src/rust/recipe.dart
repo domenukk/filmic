@@ -656,7 +656,6 @@ enum LensCorrectionMode {
 
   /// Preserves raw native optical character (barrel/vignette/lateral CA) for vintage Film Sims.
   off,
-  ;
 }
 
 /// Real-time viewfinder and scope overlay toggles attached to a [`FilmRecipe`].
@@ -707,5 +706,4 @@ enum MonoContrastFilter {
 
   /// Wratten `#11` Green filter (41-band D65 Rec.709 `[0.0693607, 0.8698495, 0.0607898]`): lightens foliage and separates greens.
   green,
-  ;
 }

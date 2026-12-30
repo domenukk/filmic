@@ -13,8 +13,92 @@ abstract class RustLibApiImplDco4 extends RustLibApiImplDco3
   });
 
   @protected
+  SpectralEnlargerConfig dco_decode_spectral_enlarger_config(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    return SpectralEnlargerConfig(
+      filterC: dco_decode_f_32(arr[0]),
+      filterM: dco_decode_f_32(arr[1]),
+      filterY: dco_decode_f_32(arr[2]),
+      preflashEv: dco_decode_f_32(arr[3]),
+      printExposureEv: dco_decode_f_32(arr[4]),
+      developerExhaustion: dco_decode_f_32(arr[5]),
+      negativeProfile: dco_decode_negative_emulsion_profile(arr[6]),
+      printPaper: dco_decode_print_paper_profile(arr[7]),
+      paperContrast: dco_decode_f_32(arr[8]),
+      printGlare: dco_decode_f_32(arr[9]),
+    );
+  }
+
+  @protected
+  SpectralFilterShape dco_decode_spectral_filter_shape(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SpectralFilterShape.values[raw as int];
+  }
+
+  @protected
+  SpectralGlassFilter dco_decode_spectral_glass_filter(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SpectralGlassFilter.values[raw as int];
+  }
+
+  @protected
+  SplineControlPoint dco_decode_spline_control_point(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return SplineControlPoint(
+      x: dco_decode_f_32(arr[0]),
+      y: dco_decode_f_32(arr[1]),
+    );
+  }
+
+  @protected
+  SpotHealMode dco_decode_spot_heal_mode(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SpotHealMode.values[raw as int];
+  }
+
+  @protected
+  SpotHealOffsetSuggestion dco_decode_spot_heal_offset_suggestion(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return SpotHealOffsetSuggestion(
+      sourceDx: dco_decode_f_32(arr[0]),
+      sourceDy: dco_decode_f_32(arr[1]),
+      matchError: dco_decode_f_32(arr[2]),
+    );
+  }
+
+  @protected
+  SpotHealStroke dco_decode_spot_heal_stroke(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    return SpotHealStroke(
+      startX: dco_decode_f_32(arr[0]),
+      startY: dco_decode_f_32(arr[1]),
+      endX: dco_decode_f_32(arr[2]),
+      endY: dco_decode_f_32(arr[3]),
+      radius: dco_decode_f_32(arr[4]),
+      feather: dco_decode_f_32(arr[5]),
+      sourceDx: dco_decode_f_32(arr[6]),
+      sourceDy: dco_decode_f_32(arr[7]),
+      opacity: dco_decode_f_32(arr[8]),
+      mode: dco_decode_spot_heal_mode(arr[9]),
+    );
+  }
+
+  @protected
   StabilizedExposureReadout dco_decode_stabilized_exposure_readout(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 4)

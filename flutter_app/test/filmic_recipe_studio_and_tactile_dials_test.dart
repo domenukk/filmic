@@ -35,17 +35,14 @@ void main() {
         final locations = createTestStorageLocations();
         final container = createTestContainer(locations: locations);
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child: const MaterialApp(
-              home: Scaffold(
-                body: FilmLabWorkspace(),
-              ),
-            ),
+            child: const MaterialApp(home: Scaffold(body: FilmLabWorkspace())),
           ),
         );
         await tester.pumpAndSettle();
@@ -69,8 +66,9 @@ void main() {
         // Switch to Tone tab and customize contrast & saturation.
         controller.selectFilmLabSection(FilmLabSection.toneCurves);
         await tester.pumpAndSettle();
-        final currentRecipe =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final currentRecipe = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         controller.updateRecipe(
           currentRecipe.copyWith(contrast: 1.25, saturation: 1.15),
         );
@@ -103,11 +101,7 @@ void main() {
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child: const MaterialApp(
-              home: Scaffold(
-                body: DarkroomWorkspace(),
-              ),
-            ),
+            child: const MaterialApp(home: Scaffold(body: DarkroomWorkspace())),
           ),
         );
         await tester.pumpAndSettle();
@@ -167,9 +161,7 @@ void main() {
           UncontrolledProviderScope(
             container: container,
             child: const MaterialApp(
-              home: Scaffold(
-                body: DiagnosticsWorkspace(),
-              ),
+              home: Scaffold(body: DiagnosticsWorkspace()),
             ),
           ),
         );
@@ -190,8 +182,9 @@ void main() {
 
         final container = createTestContainer();
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         // 1. Verify SVG-first path specs parse cleanly to non-empty Paths.
         final parsedCameraPath = FilmicSvgPathSpecs.parseToScaledPath(
@@ -226,8 +219,9 @@ void main() {
           findsNothing,
         );
 
-        await tester
-            .tap(find.byKey(const Key('darkroom_open_in_film_lab_button')));
+        await tester.tap(
+          find.byKey(const Key('darkroom_open_in_film_lab_button')),
+        );
         await tester.pumpAndSettle();
 
         expect(
@@ -301,14 +295,8 @@ void main() {
           find.byKey(const Key('film_lab_tablet_split_layout')),
           findsOneWidget,
         );
-        expect(
-          find.byKey(FilmicFilmLabKeys.filmLabUndoButton),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(FilmicFilmLabKeys.filmLabRedoButton),
-          findsOneWidget,
-        );
+        expect(find.byKey(FilmicFilmLabKeys.filmLabUndoButton), findsOneWidget);
+        expect(find.byKey(FilmicFilmLabKeys.filmLabRedoButton), findsOneWidget);
         expect(
           find.byKey(FilmicFilmLabKeys.filmLabSaveNewRenderButton),
           findsOneWidget,
@@ -344,13 +332,15 @@ void main() {
         expect(find.byKey(const Key('darkroom_share_button')), findsOneWidget);
         expect(find.byKey(const Key('darkroom_more_button')), findsOneWidget);
 
-        await tester
-            .tap(find.byKey(const Key('darkroom_open_in_film_lab_button')));
+        await tester.tap(
+          find.byKey(const Key('darkroom_open_in_film_lab_button')),
+        );
         await tester.pumpAndSettle();
 
         // 6. Export a photo to disk, then import it back into FilmLab for standalone image grading.
-        final exportedBundle = await tester
-            .runAsync(() => controller.exportSelectedCaptureBundle());
+        final exportedBundle = await tester.runAsync(
+          () => controller.exportSelectedCaptureBundle(),
+        );
         expect(exportedBundle, isNotNull);
         controller.setFilmLabGradesSelectedPhoto(false);
         await tester.pumpAndSettle();
@@ -362,8 +352,9 @@ void main() {
         );
 
         final importedOk = await tester.runAsync(
-          () async => controller
-              .importExternalPhotoIntoFilmLab(exportedBundle!.jpgPath),
+          () async => controller.importExternalPhotoIntoFilmLab(
+            exportedBundle!.jpgPath,
+          ),
         );
         expect(importedOk, isTrue);
         await tester.pumpAndSettle();
@@ -391,8 +382,9 @@ void main() {
         });
 
         final container = createTestContainer();
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await tester.pumpWidget(
           UncontrolledProviderScope(
@@ -447,16 +439,18 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(
-            find.byKey(FilmicFilmLabKeys.filmLabHistoryButton), findsNothing);
+          find.byKey(FilmicFilmLabKeys.filmLabHistoryButton),
+          findsNothing,
+        );
 
         // 3. Verify NativeShareService channel contract for shareSelectedCapture and shareActiveRecipe.
         final recordedShareCalls = <MethodCall>[];
         const shareChannel = MethodChannel(AppConstants.cameraMethodChannel);
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(shareChannel, (call) async {
-          recordedShareCalls.add(call);
-          return true;
-        });
+              recordedShareCalls.add(call);
+              return true;
+            });
         NativeShareService.debugForceEnableChannel = true;
         addTearDown(() {
           NativeShareService.debugForceEnableChannel = false;
@@ -466,19 +460,22 @@ void main() {
 
         await selectCalibrationBench(container);
         await tester.runAsync(() => controller.triggerShutterCapture());
-        final sharedPhotoOk =
-            await tester.runAsync(() => controller.shareSelectedCapture());
+        final sharedPhotoOk = await tester.runAsync(
+          () => controller.shareSelectedCapture(),
+        );
         expect(sharedPhotoOk, isTrue);
         expect(recordedShareCalls, hasLength(1));
         expect(recordedShareCalls.first.method, AppConstants.methodShareFiles);
-        final sharedPaths = (recordedShareCalls.first.arguments
-                as Map<Object?, Object?>)[AppConstants.argSharePaths]!
-            as List<Object?>;
+        final sharedPaths =
+            (recordedShareCalls.first.arguments
+                    as Map<Object?, Object?>)[AppConstants.argSharePaths]!
+                as List<Object?>;
         expect(sharedPaths, hasLength(1));
         expect(sharedPaths.single.toString(), endsWith('.jpg'));
 
-        final sharedRecipeOk =
-            await tester.runAsync(() => controller.shareActiveRecipe());
+        final sharedRecipeOk = await tester.runAsync(
+          () => controller.shareActiveRecipe(),
+        );
         expect(sharedRecipeOk, isTrue);
         expect(recordedShareCalls, hasLength(2));
         expect(recordedShareCalls.last.method, AppConstants.methodShareText);
@@ -498,16 +495,16 @@ void main() {
         String clipboardStore = '';
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'Clipboard.setData') {
-            final args = call.arguments as Map<Object?, Object?>;
-            clipboardStore = (args['text'] as String?) ?? '';
-            return null;
-          }
-          if (call.method == 'Clipboard.getData') {
-            return <String, Object?>{'text': clipboardStore};
-          }
-          return null;
-        });
+              if (call.method == 'Clipboard.setData') {
+                final args = call.arguments as Map<Object?, Object?>;
+                clipboardStore = (args['text'] as String?) ?? '';
+                return null;
+              }
+              if (call.method == 'Clipboard.getData') {
+                return <String, Object?>{'text': clipboardStore};
+              }
+              return null;
+            });
         addTearDown(() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
               .setMockMethodCallHandler(SystemChannels.platform, null);
@@ -515,8 +512,9 @@ void main() {
 
         final locations = createTestStorageLocations();
         final container = createTestContainer(locations: locations);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await tester.pumpWidget(
           UncontrolledProviderScope(
@@ -553,7 +551,10 @@ void main() {
 
         // 2. Customize exposure, contrast, and grain, then save directly via Save Recipe shelf!
         controller.updateRecipe(
-          container.read(filmicStudioControllerProvider).activeRecipe.copyWith(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .copyWith(
                 exposureCompensation: 1.35,
                 contrast: 1.32,
                 grainAmount: 0.44,
@@ -561,8 +562,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester
-            .tap(find.byKey(FilmicFilmLabKeys.stocksQuickSavePresetButton));
+        await tester.tap(
+          find.byKey(FilmicFilmLabKeys.stocksQuickSavePresetButton),
+        );
         await tester.pumpAndSettle();
         await tester.enterText(
           find.byKey(FilmicFilmLabKeys.recipeNameInput),
@@ -576,10 +578,7 @@ void main() {
 
         final savedState = container.read(filmicStudioControllerProvider);
         expect(savedState.activeRecipe.name, equals('Nordic Silver Sim'));
-        expect(
-          savedState.activeRecipe.defaultExposureEv,
-          closeTo(1.35, 1e-4),
-        );
+        expect(savedState.activeRecipe.defaultExposureEv, closeTo(1.35, 1e-4));
         expect(
           savedState.activeRecipe.exposureCompensation,
           closeTo(1.35, 1e-4),
@@ -592,8 +591,9 @@ void main() {
           find.byKey(const Key('load_saved_filmic_nordic-silver-sim.filmic')),
           findsOneWidget,
         );
-        final shareSavedBtn =
-            find.byKey(FilmicFilmLabKeys.stocksQuickSharePresetButton);
+        final shareSavedBtn = find.byKey(
+          FilmicFilmLabKeys.stocksQuickSharePresetButton,
+        );
         expect(shareSavedBtn, findsOneWidget);
         await tester.ensureVisible(shareSavedBtn);
         await tester.tap(shareSavedBtn);
@@ -619,8 +619,9 @@ void main() {
         await tester.pumpAndSettle();
 
         // 4. Switch to a different stock, open Import shelf, and tap Paste to import in 1 tap.
-        final initialStockId =
-            container.read(filmicStudioControllerProvider).activeStockId;
+        final initialStockId = container
+            .read(filmicStudioControllerProvider)
+            .activeStockId;
         controller.selectFilmStock(FilmStockId.golden200);
         await tester.pumpAndSettle();
         expect(
@@ -649,8 +650,9 @@ void main() {
         expect(pastedState.activeStockId, equals(initialStockId));
 
         // 4b. Saving a renamed recipe and tapping 1-tap Share exports the new name into the filmic:// payload.
-        await tester
-            .tap(find.byKey(FilmicFilmLabKeys.stocksQuickSavePresetButton));
+        await tester.tap(
+          find.byKey(FilmicFilmLabKeys.stocksQuickSavePresetButton),
+        );
         await tester.pumpAndSettle();
         await tester.enterText(
           find.byKey(FilmicFilmLabKeys.recipeNameInput),
@@ -660,8 +662,9 @@ void main() {
         await tester.tap(find.byKey(FilmicFilmLabKeys.saveFilmicRecipeButton));
         await tester.pumpAndSettle();
 
-        await tester
-            .tap(find.byKey(FilmicFilmLabKeys.stocksQuickSharePresetButton));
+        await tester.tap(
+          find.byKey(FilmicFilmLabKeys.stocksQuickSharePresetButton),
+        );
         await tester.pumpAndSettle();
         expect(
           find.byKey(FilmicQrAndExposureKeys.shareRecipeQrSheet),
@@ -704,8 +707,9 @@ void main() {
         await tester.ensureVisible(loadBtn);
         await tester.tap(loadBtn);
         await tester.pumpAndSettle();
-        final loadedFromPathState =
-            container.read(filmicStudioControllerProvider);
+        final loadedFromPathState = container.read(
+          filmicStudioControllerProvider,
+        );
         expect(
           loadedFromPathState.captureStatus,
           isA<CaptureStatusSucceeded>(),
@@ -741,8 +745,8 @@ void main() {
           findsNothing,
         );
         expect(find.byType(Tooltip), findsNothing);
-        final copiedLink =
-            await controller.copyActiveRecipeDeepLinkToClipboard();
+        final copiedLink = await controller
+            .copyActiveRecipeDeepLinkToClipboard();
         expect(copiedLink, startsWith('filmic://recipe?json='));
         expect(clipboardStore, startsWith('filmic://recipe?json='));
       },

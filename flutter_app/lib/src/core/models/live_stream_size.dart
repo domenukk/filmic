@@ -14,30 +14,29 @@ LiveStreamSize liveViewfinderStreamSize({
   required bool highRes,
   required bool isLandscape,
   bool zeroCopyTexture = true,
-}) =>
-    switch ((highRes, zeroCopyTexture, isLandscape)) {
-      (true, true, false) => (
-          width: AppConstants.viewfinderHighResWidth,
-          height: AppConstants.viewfinderHighResHeight,
-        ),
-      (true, true, true) => (
-          width: AppConstants.viewfinderHighResLandscapeWidth,
-          height: AppConstants.viewfinderHighResLandscapeHeight,
-        ),
-      (true, false, false) => (
-          width: AppConstants.viewfinderBitmapHighResWidth,
-          height: AppConstants.viewfinderBitmapHighResHeight,
-        ),
-      (true, false, true) => (
-          width: AppConstants.viewfinderBitmapHighResLandscapeWidth,
-          height: AppConstants.viewfinderBitmapHighResLandscapeHeight,
-        ),
-      (false, _, false) => (
-          width: AppConstants.viewfinderDefaultWidth,
-          height: AppConstants.viewfinderDefaultHeight,
-        ),
-      (false, _, true) => (
-          width: AppConstants.viewfinderDefaultLandscapeWidth,
-          height: AppConstants.viewfinderDefaultLandscapeHeight,
-        ),
-    };
+}) => switch ((highRes, zeroCopyTexture, isLandscape)) {
+  (true, true, false) => (
+    width: AppConstants.viewfinderHighResWidth,
+    height: AppConstants.viewfinderHighResHeight,
+  ),
+  (true, true, true) => (
+    width: AppConstants.viewfinderHighResLandscapeWidth,
+    height: AppConstants.viewfinderHighResLandscapeHeight,
+  ),
+  (true, false, false) => (
+    width: AppConstants.viewfinderBitmapHighResWidth,
+    height: AppConstants.viewfinderBitmapHighResHeight,
+  ),
+  (true, false, true) => (
+    width: AppConstants.viewfinderBitmapHighResLandscapeWidth,
+    height: AppConstants.viewfinderBitmapHighResLandscapeHeight,
+  ),
+  (false, _, false) => (
+    width: AppConstants.viewfinderDefaultWidth,
+    height: AppConstants.viewfinderDefaultHeight,
+  ),
+  (false, _, true) => (
+    width: AppConstants.viewfinderDefaultLandscapeWidth,
+    height: AppConstants.viewfinderDefaultLandscapeHeight,
+  ),
+};

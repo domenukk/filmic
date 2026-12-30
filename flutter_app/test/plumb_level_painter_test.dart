@@ -45,9 +45,9 @@ class _PlumbRecorderCanvas extends Fake implements Canvas {
   double _rad = 0.0;
 
   Offset _world(Offset p) => Offset(
-        _tx + p.dx * math.cos(_rad) - p.dy * math.sin(_rad),
-        _ty + p.dx * math.sin(_rad) + p.dy * math.cos(_rad),
-      );
+    _tx + p.dx * math.cos(_rad) - p.dy * math.sin(_rad),
+    _ty + p.dx * math.sin(_rad) + p.dy * math.cos(_rad),
+  );
 
   @override
   void save() => _stack.add((_tx, _ty, _rad));
@@ -73,12 +73,7 @@ class _PlumbRecorderCanvas extends Fake implements Canvas {
   @override
   void drawLine(Offset p1, Offset p2, Paint paint) {
     segments.add(
-      _RecordedSegment(
-        _world(p1),
-        _world(p2),
-        paint.color,
-        paint.strokeWidth,
-      ),
+      _RecordedSegment(_world(p1), _world(p2), paint.color, paint.strokeWidth),
     );
   }
 }
@@ -89,22 +84,21 @@ ViewfinderGridPainter _plumbPainter({
   required double baseTurns,
   bool isLevel = false,
   bool isSettled = false,
-}) =>
-    ViewfinderGridPainter(
-      gridMode: ViewfinderGridMode.none,
-      framingViewMode: FramingViewMode.cropView,
-      cropFactor: 1.0,
-      focusDistanceM: 1.5,
-      splitCompareEnabled: false,
-      splitCompareRatio: 0.5,
-      showLevel: true,
-      horizonLevelMode: HorizonLevelMode.plumb,
-      isHorizonLevel: isLevel,
-      isHorizonLevelSettled: isSettled,
-      plumbXNorm: plumbXNorm,
-      plumbYNorm: plumbYNorm,
-      baseOrientationTurns: baseTurns,
-    );
+}) => ViewfinderGridPainter(
+  gridMode: ViewfinderGridMode.none,
+  framingViewMode: FramingViewMode.cropView,
+  cropFactor: 1.0,
+  focusDistanceM: 1.5,
+  splitCompareEnabled: false,
+  splitCompareRatio: 0.5,
+  showLevel: true,
+  horizonLevelMode: HorizonLevelMode.plumb,
+  isHorizonLevel: isLevel,
+  isHorizonLevelSettled: isSettled,
+  plumbXNorm: plumbXNorm,
+  plumbYNorm: plumbYNorm,
+  baseOrientationTurns: baseTurns,
+);
 
 ViewfinderGridPainter _mountedGridPainter(WidgetTester tester) {
   final painters = tester
@@ -118,8 +112,9 @@ ViewfinderGridPainter _mountedGridPainter(WidgetTester tester) {
       )
       .map((w) => w.painter! as ViewfinderGridPainter)
       .toList(growable: false);
-  final horizonPainters =
-      painters.where((p) => p.paintHorizonOnly).toList(growable: false);
+  final horizonPainters = painters
+      .where((p) => p.paintHorizonOnly)
+      .toList(growable: false);
   if (horizonPainters.isNotEmpty) {
     return horizonPainters.single;
   }
@@ -167,12 +162,7 @@ void main() {
         // Mirrors Rust `rotate_portrait_plumb_to_orientation(px, py, orientation)`
         // paired with `CaptureOrientation::counter_rotation_turns`.
         final orientationCases = <(String, double, double, double)>[
-          (
-            'Deg0',
-            _physicalTiltRightNorm,
-            _physicalTiltBottomNorm,
-            _zeroTurns,
-          ),
+          ('Deg0', _physicalTiltRightNorm, _physicalTiltBottomNorm, _zeroTurns),
           (
             'Deg90',
             -_physicalTiltBottomNorm,
@@ -202,10 +192,16 @@ void main() {
           ).paint(recorder, _portraitViewport);
 
           final refMid = recorder.segments[0].midpoint;
-          expect(refMid.dx, closeTo(center.dx, _coordTolerancePx),
-              reason: '$label reference X');
-          expect(refMid.dy, closeTo(center.dy, _coordTolerancePx),
-              reason: '$label reference Y');
+          expect(
+            refMid.dx,
+            closeTo(center.dx, _coordTolerancePx),
+            reason: '$label reference X',
+          );
+          expect(
+            refMid.dy,
+            closeTo(center.dy, _coordTolerancePx),
+            reason: '$label reference Y',
+          );
 
           final movingCenter = _movingCrosshairCenter(recorder);
           final actualDelta = movingCenter - center;
@@ -277,7 +273,9 @@ void main() {
         ).paint(activeRecorder, _portraitViewport);
 
         expect(
-            activeRecorder.segments.length, equals(_singleCrosshairSegments));
+          activeRecorder.segments.length,
+          equals(_singleCrosshairSegments),
+        );
         expect(
           activeRecorder.segments.first.midpoint.dx,
           closeTo(center.dx, _coordTolerancePx),
@@ -343,27 +341,27 @@ void main() {
 
         final uprightHoldVectors =
             <(String, GravityVector, CaptureOrientation)>[
-          (
-            'Deg90',
-            const GravityVector(
-              x: 1.0,
-              y: 0.0,
-              z: 0.0,
-              source: GravitySource.gravity,
-            ),
-            CaptureOrientation.deg90,
-          ),
-          (
-            'Deg270',
-            const GravityVector(
-              x: -1.0,
-              y: 0.0,
-              z: 0.0,
-              source: GravitySource.gravity,
-            ),
-            CaptureOrientation.deg270,
-          ),
-        ];
+              (
+                'Deg90',
+                const GravityVector(
+                  x: 1.0,
+                  y: 0.0,
+                  z: 0.0,
+                  source: GravitySource.gravity,
+                ),
+                CaptureOrientation.deg90,
+              ),
+              (
+                'Deg270',
+                const GravityVector(
+                  x: -1.0,
+                  y: 0.0,
+                  z: 0.0,
+                  source: GravitySource.gravity,
+                ),
+                CaptureOrientation.deg270,
+              ),
+            ];
 
         for (final (label, uprightGravity, expectedOrient)
             in uprightHoldVectors) {
@@ -391,7 +389,8 @@ void main() {
 
             final rightRecorder = _PlumbRecorderCanvas();
             _mountedGridPainter(tester).paint(rightRecorder, _portraitViewport);
-            final rightDelta = _movingCrosshairCenter(
+            final rightDelta =
+                _movingCrosshairCenter(
                   rightRecorder,
                   exactDualSegments: false,
                 ) -
@@ -422,9 +421,11 @@ void main() {
             await tester.pump();
 
             final bottomRecorder = _PlumbRecorderCanvas();
-            _mountedGridPainter(tester)
-                .paint(bottomRecorder, _portraitViewport);
-            final bottomDelta = _movingCrosshairCenter(
+            _mountedGridPainter(
+              tester,
+            ).paint(bottomRecorder, _portraitViewport);
+            final bottomDelta =
+                _movingCrosshairCenter(
                   bottomRecorder,
                   exactDualSegments: false,
                 ) -

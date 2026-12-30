@@ -53,10 +53,7 @@ File _rollFrameFile(
   StorageLocations locations,
   String frameId,
   String fileName,
-) =>
-    File(
-      <String>[frameId, fileName].fold(locations.rollDir, joinStoragePath),
-    );
+) => File(<String>[frameId, fileName].fold(locations.rollDir, joinStoragePath));
 
 String _decodeAsciiWindow(Uint8List bytes) =>
     latin1.decode(bytes, allowInvalid: true);
@@ -85,8 +82,9 @@ void main() {
         final locations = createTestStorageLocations();
         final container = createTestContainer(locations: locations);
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         const bridge = FilmicBridgeService();
 
         final initialRawFrame = await _captureBenchFrame(
@@ -101,7 +99,8 @@ void main() {
         );
         expect(
           await controller.updateSelectedRollItemCaptureTimestampInput(
-              _kyotoTimestampInput),
+            _kyotoTimestampInput,
+          ),
           isTrue,
         );
         expect(
@@ -117,8 +116,9 @@ void main() {
           _expectedUtcMinute,
           _expectedUtcSecond,
         );
-        final edited =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final edited = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(edited.id, rawFrameId);
         expect(edited.userCaption, _kyotoCaption);
         expect(edited.capturedAt, expectedUtc);
@@ -126,7 +126,9 @@ void main() {
         expect(edited.hasUnsavedEdits, isTrue);
         expect(edited.gps, isNotNull);
         expect(
-            edited.gps!.latitudeDeg, closeTo(_kyotoLatDeg, _gpsCoordTolerance));
+          edited.gps!.latitudeDeg,
+          closeTo(_kyotoLatDeg, _gpsCoordTolerance),
+        );
         expect(
           edited.gps!.longitudeDeg,
           closeTo(_kyotoLonDeg, _gpsCoordTolerance),
@@ -191,8 +193,9 @@ void main() {
 
         // Importing the re-stamped JPEG into a fresh studio restores userCaption, timestamp, and GPS.
         final importContainer = createTestContainer();
-        final importController =
-            importContainer.read(filmicStudioControllerProvider.notifier);
+        final importController = importContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
         expect(
           importController.importExternalPhotoBytes(
             bytes: diskJpegBytes,
@@ -217,10 +220,14 @@ void main() {
         final clearedJpegBytes = jpegFile.readAsBytesSync();
         final clearedDngBytes = dngFile.readAsBytesSync();
         expect(FmcExifParser.parse(clearedJpegBytes).gps, isNull);
-        expect(_decodeAsciiWindow(clearedJpegBytes),
-            isNot(contains(_xmpGpsAttrName)));
-        expect(_decodeAsciiWindow(clearedDngBytes),
-            isNot(contains(_xmpGpsAttrName)));
+        expect(
+          _decodeAsciiWindow(clearedJpegBytes),
+          isNot(contains(_xmpGpsAttrName)),
+        );
+        expect(
+          _decodeAsciiWindow(clearedDngBytes),
+          isNot(contains(_xmpGpsAttrName)),
+        );
         expect(bridge.extractPhotoUserCaption(clearedJpegBytes), _kyotoCaption);
 
         // 1-tap Quick Undo restores cleared GPS both in state and on disk!
@@ -248,7 +255,8 @@ void main() {
         );
         expect(
           await controller.updateSelectedRollItemCaptureTimestampInput(
-              _kyotoTimestampInput),
+            _kyotoTimestampInput,
+          ),
           isTrue,
         );
         expect(
@@ -302,8 +310,9 @@ void main() {
       () async {
         final container = createTestContainer();
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.setPhotoFramePreset(PhotoFramePreset.galleryWhite);
 
         await _captureBenchFrame(container, CaptureMode.singleFilmJpeg);
@@ -315,25 +324,28 @@ void main() {
         const frameConfig = PhotoFrameConfig(
           preset: PhotoFramePreset.galleryWhite,
         );
-        final withCaption =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final withCaption = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         final captionedSpec = frameConfig.buildSpecForCapture(
           withCaption,
           defaultRollNumber: _unstampedRollNumber,
         );
         expect(captionedSpec.captionLabel, _kyotoCaption);
-        final captionedPreviewBmp =
-            controller.resolveDarkroomDisplayPreviewBytes(withCaption);
+        final captionedPreviewBmp = controller
+            .resolveDarkroomDisplayPreviewBytes(withCaption);
         expect(captionedPreviewBmp, isNotEmpty);
 
         // Clearing caption reverts to YYYY-MM-DD · 1A (when rollNumber == 0) and ROLL #N · 1A (when roll > 0).
         expect(
-          await controller
-              .updateSelectedRollItemCaption(_whitespaceOnlyCaption),
+          await controller.updateSelectedRollItemCaption(
+            _whitespaceOnlyCaption,
+          ),
           isTrue,
         );
-        final cleared =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final cleared = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(cleared.userCaption, isNull);
         final dateFallbackSpec = frameConfig.buildSpecForCapture(
           cleared,
@@ -345,8 +357,9 @@ void main() {
           defaultRollNumber: _expectedRollNumber,
         );
         expect(rollFallbackSpec.captionLabel, _expectedRollCaption);
-        final clearedPreviewBmp =
-            controller.resolveDarkroomDisplayPreviewBytes(cleared);
+        final clearedPreviewBmp = controller.resolveDarkroomDisplayPreviewBytes(
+          cleared,
+        );
         expect(clearedPreviewBmp, isNot(equals(captionedPreviewBmp)));
       },
     );
@@ -361,20 +374,24 @@ void main() {
           extraOverrides: <Override>[gpsLocationOverride(gpsService)],
         );
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await _captureBenchFrame(container, CaptureMode.singleFilmJpeg);
-        final before =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final before = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(
           await controller.updateSelectedRollItemCaptureTimestampInput(
-              _invalidTimestampInput),
+            _invalidTimestampInput,
+          ),
           isFalse,
         );
         expect(
-          await controller
-              .updateSelectedRollItemLocationInput(_invalidGpsInput),
+          await controller.updateSelectedRollItemLocationInput(
+            _invalidGpsInput,
+          ),
           isFalse,
         );
         expect(await controller.applyCurrentDeviceGpsToSelectedItem(), isFalse);
@@ -405,16 +422,16 @@ void main() {
     );
   });
 
-  group('S52.2a Quick Film-Sim & Push/Pull edits across Photo & Video + Undo',
-      () {
+  group('S52.2a Quick Film-Sim & Push/Pull edits across Photo & Video + Undo', () {
     test(
       'applyQuickFilmStockToSelectedItem and applyQuickPushPullToSelectedItem update photo & video without mutating camera activeStockId, and undoLastQuickAction restores look & metadata',
       () async {
         final locations = createTestStorageLocations();
         final container = createTestContainer(locations: locations);
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         const bridge = FilmicBridgeService();
 
         controller.selectFilmStock(FilmStockId.chrome64);
@@ -424,8 +441,9 @@ void main() {
         );
         await controller.updateSelectedRollItemCaption(_kyotoCaption);
         await controller.updateSelectedRollItemLocationInput(_kyotoGpsInput);
-        final baselinePhoto =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final baselinePhoto = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
 
         await controller.applyQuickFilmStockToSelectedItem(
           FilmStockId.tungsten800T,
@@ -481,8 +499,9 @@ void main() {
           FilmStockId.tungsten800T,
         );
         await controller.undoLastQuickAction();
-        final restoredPhoto =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final restoredPhoto = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(restoredPhoto.stockPreset.id, FilmStockId.chrome64);
         expect(restoredPhoto.userCaption, baselinePhoto.userCaption);
         expect(restoredPhoto.gps, baselinePhoto.gps);
@@ -491,8 +510,9 @@ void main() {
         controller.setCaptureMode(CaptureMode.video);
         await controller.startVideoCapture();
         await controller.stopVideoCapture();
-        final recordedClip =
-            container.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final recordedClip = container
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         expect(recordedClip.stockId, FilmStockId.chrome64);
 
         expect(
@@ -501,7 +521,8 @@ void main() {
         );
         expect(
           await controller.updateSelectedRollItemCaptureTimestampInput(
-              _kyotoTimestampInput),
+            _kyotoTimestampInput,
+          ),
           isTrue,
         );
         expect(

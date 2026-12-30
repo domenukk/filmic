@@ -161,10 +161,7 @@ LensRoute? resolveContinuousLensRoute({
   final effectiveMin = minAllowedFocalMm != null && minAllowedFocalMm.isFinite
       ? minAllowedFocalMm.clamp(bounds.minFocalMm, bounds.maxFocalMm)
       : bounds.minFocalMm;
-  final clampedFocal = focalMm.clamp(
-    effectiveMin,
-    bounds.maxFocalMm,
-  );
+  final clampedFocal = focalMm.clamp(effectiveMin, bounds.maxFocalMm);
 
   final nativeStops = <LensRoute>[
     for (final stop in focalStops)
@@ -209,10 +206,7 @@ LensRoute? resolveContinuousLensRoute({
   }
 
   final rawCrop = clampedFocal / baseNative.equivalentFocalMm;
-  final cropFactor = rawCrop.clamp(
-    _unscaledCrop,
-    maxHardwareSafeCropFactor,
-  );
+  final cropFactor = rawCrop.clamp(_unscaledCrop, maxHardwareSafeCropFactor);
   if ((cropFactor - _unscaledCrop).abs() <= _nativeStopCropEpsilon) {
     return baseNative;
   }
@@ -332,12 +326,11 @@ const double centralSharpnessPatchMaxNorm = 0.70;
 double sampleSyntheticSceneDepthMeters(
   SyntheticScenePreset scene,
   Offset normalizedPoint,
-) =>
-    rust_viewfinder.sampleSyntheticSceneDepthM(
-      scene: scene,
-      uNorm: normalizedPoint.dx.clamp(0.0, 1.0),
-      vNorm: normalizedPoint.dy.clamp(0.0, 1.0),
-    );
+) => rust_viewfinder.sampleSyntheticSceneDepthM(
+  scene: scene,
+  uNorm: normalizedPoint.dx.clamp(0.0, 1.0),
+  vNorm: normalizedPoint.dy.clamp(0.0, 1.0),
+);
 
 /// Default fallback 35mm-equivalent focal length in millimeters when lens metadata is invalid (`S5`).
 const double defaultFallbackEquivalentFocalMm = 35.0;
@@ -377,10 +370,7 @@ enum FocusLoupeMagnification {
   x5(scale: 5.0, label: '5×'),
   x10(scale: 10.0, label: '10×');
 
-  const FocusLoupeMagnification({
-    required this.scale,
-    required this.label,
-  });
+  const FocusLoupeMagnification({required this.scale, required this.label});
 
   final double scale;
   final String label;
@@ -672,14 +662,16 @@ final class FocusExposureHudState {
           ? null
           : (lastMappedSensorRegion ?? this.lastMappedSensorRegion),
       afTrackingMode: afTrackingMode ?? this.afTrackingMode,
-      trackedSubject:
-          clearTrackedSubject ? null : (trackedSubject ?? this.trackedSubject),
+      trackedSubject: clearTrackedSubject
+          ? null
+          : (trackedSubject ?? this.trackedSubject),
       trackingAnchorNormalized: clearTrackingAnchor
           ? null
           : (trackingAnchorNormalized ?? this.trackingAnchorNormalized),
       isPinchZooming: isPinchZooming ?? this.isPinchZooming,
-      spotMeterOnly:
-          clearFocusReticle ? false : (spotMeterOnly ?? this.spotMeterOnly),
+      spotMeterOnly: clearFocusReticle
+          ? false
+          : (spotMeterOnly ?? this.spotMeterOnly),
     );
   }
 }

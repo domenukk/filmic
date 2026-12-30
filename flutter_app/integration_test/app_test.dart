@@ -11,13 +11,12 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
-Future<void> _pumpSmooth(
-  WidgetTester tester,
-  Duration duration,
-) async {
+Future<void> _pumpSmooth(WidgetTester tester, Duration duration) async {
   const step = Duration(milliseconds: 16);
-  final steps =
-      (duration.inMilliseconds / step.inMilliseconds).ceil().clamp(1, 300);
+  final steps = (duration.inMilliseconds / step.inMilliseconds).ceil().clamp(
+    1,
+    300,
+  );
   for (var i = 0; i < steps; i++) {
     await tester.pump(step);
     await tester.runAsync(() => Future<void>.delayed(step));
@@ -32,8 +31,10 @@ Future<void> _smoothDrag(
   Duration holdBeforeUp = Duration.zero,
 }) async {
   const step = Duration(milliseconds: 16);
-  final steps =
-      (duration.inMilliseconds / step.inMilliseconds).ceil().clamp(4, 120);
+  final steps = (duration.inMilliseconds / step.inMilliseconds).ceil().clamp(
+    4,
+    120,
+  );
   final delta = offset / steps.toDouble();
   final gesture = await tester.startGesture(tester.getCenter(finder));
   await tester.pump(step);
@@ -77,16 +78,17 @@ void main() {
 
       // 3. Open the camera tools sheet, then switch to the Calibration Bench
       // (the camera source lives in Camera Settings on a live device).
-      final toolsButton =
-          find.byKey(const Key('toggle_viewfinder_tools_button'));
+      final toolsButton = find.byKey(
+        const Key('toggle_viewfinder_tools_button'),
+      );
       expect(toolsButton, findsOneWidget);
       await tester.tap(toolsButton);
       await _pumpSmooth(tester, const Duration(milliseconds: 320));
       expect(find.byKey(const Key('pro_tools_hud_bar')), findsOneWidget);
 
       await ProviderScope.containerOf(
-        tester.element(find.byType(FilmicCameraApp)),
-      )
+            tester.element(find.byType(FilmicCameraApp)),
+          )
           .read(filmicStudioControllerProvider.notifier)
           .selectFeedSourceMode(CameraFeedSourceMode.calibrationBench);
       await _pumpSmooth(tester, const Duration(milliseconds: 400));

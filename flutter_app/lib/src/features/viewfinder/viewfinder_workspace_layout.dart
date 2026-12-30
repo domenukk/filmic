@@ -7,16 +7,15 @@ extension _ViewfinderWorkspaceLayoutX on _ViewfinderWorkspaceState {
     required BoxConstraints constraints,
     required bool canOverlayFilmStrip,
     required double fullWidthFrameHeight,
-  }) =>
-      canOverlayFilmStrip
-          ? (constraints.maxHeight -
-                  LayoutConstants.topTelemetryPlateHeight -
-                  fullWidthFrameHeight)
-              .clamp(
+  }) => canOverlayFilmStrip
+      ? (constraints.maxHeight -
+                LayoutConstants.topTelemetryPlateHeight -
+                fullWidthFrameHeight)
+            .clamp(
               LayoutConstants.minOverlayDeckHeight,
               LayoutConstants.bottomDeckHeight,
             )
-          : LayoutConstants.bottomDeckHeight;
+      : LayoutConstants.bottomDeckHeight;
 
   static double _computeRestingControlsHeight({
     required bool canOverlayFilmStrip,
@@ -38,18 +37,17 @@ extension _ViewfinderWorkspaceLayoutX on _ViewfinderWorkspaceState {
     required bool isTabletSideShutter,
     required double aspect,
     required double fullWidthFrameHeight,
-  }) =>
-      ViewfinderWorkspaceBuilders.canOverlayFilmStrip(
-        constraints: constraints,
-        studioState: studioState,
-        isConstrainedHeight: isConstrainedHeight,
-        isTabletSideShutter: isTabletSideShutter,
-        showManualDials: studioState.showManualDials,
-        showLiveScopes: studioState.showLiveScopes,
-        showToolsBar: _showToolsBar,
-        aspect: aspect,
-        fullWidthFrameHeight: fullWidthFrameHeight,
-      );
+  }) => ViewfinderWorkspaceBuilders.canOverlayFilmStrip(
+    constraints: constraints,
+    studioState: studioState,
+    isConstrainedHeight: isConstrainedHeight,
+    isTabletSideShutter: isTabletSideShutter,
+    showManualDials: studioState.showManualDials,
+    showLiveScopes: studioState.showLiveScopes,
+    showToolsBar: _showToolsBar,
+    aspect: aspect,
+    fullWidthFrameHeight: fullWidthFrameHeight,
+  );
 
   ({
     bool isLandscape,
@@ -63,19 +61,22 @@ extension _ViewfinderWorkspaceLayoutX on _ViewfinderWorkspaceState {
     double restingControlsHeight,
     bool canPlaceLensChromeInDeck,
     bool forceOverFrameChrome,
-  }) _computeWorkspaceLayoutMetrics(
+  })
+  _computeWorkspaceLayoutMetrics(
     BoxConstraints constraints,
     FilmicStudioState studioState,
     LiveViewfinderFrame? liveFrame,
   ) {
     final isLandscape = constraints.maxWidth > constraints.maxHeight;
-    final isConstrainedHeight = constraints.maxHeight <
+    final isConstrainedHeight =
+        constraints.maxHeight <
         LayoutConstants.minUnconstrainedViewfinderWorkspaceHeight;
     final shortestSide = math.min(constraints.maxWidth, constraints.maxHeight);
     final isTablet =
         constraints.maxWidth >= LayoutConstants.tabletViewportBreakpoint &&
-            shortestSide >= LayoutConstants.tabletViewportBreakpoint;
-    final isTabletSideShutter = isTablet &&
+        shortestSide >= LayoutConstants.tabletViewportBreakpoint;
+    final isTabletSideShutter =
+        isTablet &&
         isLandscape &&
         studioState.tabletShutterPlacement.isSideDock;
     final isPhoneLandscapeSideShutter = !isTablet && isLandscape;
@@ -85,8 +86,9 @@ extension _ViewfinderWorkspaceLayoutX on _ViewfinderWorkspaceState {
       liveFrame,
       constraints,
     );
-    final fullWidthFrameHeight =
-        aspect > 0.0 ? constraints.maxWidth / aspect : 0.0;
+    final fullWidthFrameHeight = aspect > 0.0
+        ? constraints.maxWidth / aspect
+        : 0.0;
     final showLiveScopes = studioState.showLiveScopes;
     final canOverlayFilmStrip = _canOverlayFilmStrip(
       constraints: constraints,
@@ -150,18 +152,16 @@ extension _ViewfinderWorkspaceLayoutX on _ViewfinderWorkspaceState {
     );
     _checkOrientationChange(controller, m.isLandscape);
     final foldMode = displayPosture.resolveFoldLayoutMode(constraints.biggest);
-    Widget wrapRotationScope(
-      Widget child, {
-      required bool hasFoldableSplit,
-    }) =>
+    Widget wrapRotationScope(Widget child, {required bool hasFoldableSplit}) =>
         ViewfinderRotationScope(
           viewportSize: constraints.biggest,
           hasFoldableSplit: hasFoldableSplit,
           child: child,
         );
     if (foldMode == DisplayFoldLayoutMode.tabletop) {
-      final crease =
-          displayPosture.primaryHorizontalCrease(constraints.biggest);
+      final crease = displayPosture.primaryHorizontalCrease(
+        constraints.biggest,
+      );
       if (crease != null) {
         return wrapRotationScope(
           _buildTabletopWorkspace(
@@ -250,28 +250,28 @@ extension _ViewfinderWorkspaceLayoutX on _ViewfinderWorkspaceState {
         useLivePreviewConsumer: true,
         viewfinderBuilder: (overlayInset, overlaySafeInsets) =>
             _buildExpandedViewfinder(
-          studioState,
-          controller,
-          liveFrame,
-          overlayFilmStockStrip: m.canOverlayFilmStrip,
-          externalBelowFrameChrome: m.canPlaceLensChromeInDeck,
-          forceOverFrameChrome: m.forceOverFrameChrome,
-          overlayBottomInset: overlayInset,
-          overlaySafeInsets: overlaySafeInsets,
-        ),
+              studioState,
+              controller,
+              liveFrame,
+              overlayFilmStockStrip: m.canOverlayFilmStrip,
+              externalBelowFrameChrome: m.canPlaceLensChromeInDeck,
+              forceOverFrameChrome: m.forceOverFrameChrome,
+              overlayBottomInset: overlayInset,
+              overlaySafeInsets: overlaySafeInsets,
+            ),
         bottomDeckBuilder: (isFloatingOverlay, restingMetrics) =>
             _buildOverlayBottomDeck(
-          context,
-          studioState,
-          controller,
-          liveFrame,
-          canOverlayFilmStrip: m.canOverlayFilmStrip,
-          effectiveDeckHeight: m.effectiveDeckHeight,
-          canPlaceLensChromeInDeck: m.canPlaceLensChromeInDeck,
-          isFloatingOverlay: isFloatingOverlay,
-          bottomSafeInset: safeInsets.bottom,
-          restingMetrics: restingMetrics,
-        ),
+              context,
+              studioState,
+              controller,
+              liveFrame,
+              canOverlayFilmStrip: m.canOverlayFilmStrip,
+              effectiveDeckHeight: m.effectiveDeckHeight,
+              canPlaceLensChromeInDeck: m.canPlaceLensChromeInDeck,
+              isFloatingOverlay: isFloatingOverlay,
+              bottomSafeInset: safeInsets.bottom,
+              restingMetrics: restingMetrics,
+            ),
       ),
       hasFoldableSplit: false,
     );
@@ -286,17 +286,16 @@ extension _ViewfinderWorkspaceLayoutX on _ViewfinderWorkspaceState {
     required bool showManualDials,
     required double fullWidthFrameHeight,
     required double restingControlsHeight,
-  }) =>
-      ViewfinderWorkspaceBuilders.canPlaceLensChromeInDeck(
-        constraints: constraints,
-        liveFrame: liveFrame,
-        isConstrainedHeight: isConstrainedHeight,
-        isLandscape: isLandscape,
-        showLiveScopes: showLiveScopes,
-        showManualDials: showManualDials,
-        fullWidthFrameHeight: fullWidthFrameHeight,
-        restingControlsHeight: restingControlsHeight,
-      );
+  }) => ViewfinderWorkspaceBuilders.canPlaceLensChromeInDeck(
+    constraints: constraints,
+    liveFrame: liveFrame,
+    isConstrainedHeight: isConstrainedHeight,
+    isLandscape: isLandscape,
+    showLiveScopes: showLiveScopes,
+    showManualDials: showManualDials,
+    fullWidthFrameHeight: fullWidthFrameHeight,
+    restingControlsHeight: restingControlsHeight,
+  );
 
   Widget _buildOverlayBottomDeck(
     BuildContext context,
@@ -309,19 +308,18 @@ extension _ViewfinderWorkspaceLayoutX on _ViewfinderWorkspaceState {
     required bool isFloatingOverlay,
     double bottomSafeInset = 0.0,
     RestingPortraitDeckMetrics? restingMetrics,
-  }) =>
-      _buildBottomDeck(
-        context,
-        studioState,
-        controller,
-        liveFrame,
-        hideFilmStockStrip: canOverlayFilmStrip,
-        deckHeight: effectiveDeckHeight,
-        showDeckLensChrome: canPlaceLensChromeInDeck,
-        isFloatingOverlay: isFloatingOverlay,
-        bottomSafeInset: bottomSafeInset,
-        restingMetrics: restingMetrics,
-      );
+  }) => _buildBottomDeck(
+    context,
+    studioState,
+    controller,
+    liveFrame,
+    hideFilmStockStrip: canOverlayFilmStrip,
+    deckHeight: effectiveDeckHeight,
+    showDeckLensChrome: canPlaceLensChromeInDeck,
+    isFloatingOverlay: isFloatingOverlay,
+    bottomSafeInset: bottomSafeInset,
+    restingMetrics: restingMetrics,
+  );
 
   /// Half-open tabletop / Flex Mode layout for foldables (dual-screen & Android foldables):
   /// live viewfinder stays strictly above the horizontal fold crease while all
@@ -491,9 +489,9 @@ extension _ViewfinderWorkspaceLayoutX on _ViewfinderWorkspaceState {
   }) {
     final constrainedViewfinderHeight =
         (constraints.maxHeight - effectiveDeckHeight).clamp(
-      LayoutConstants.constrainedViewfinderFallbackHeight,
-      LayoutConstants.minViewfinderHeight,
-    );
+          LayoutConstants.constrainedViewfinderFallbackHeight,
+          LayoutConstants.minViewfinderHeight,
+        );
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -550,14 +548,14 @@ extension _ViewfinderWorkspaceLayoutX on _ViewfinderWorkspaceState {
       safeInsets: safeInsets,
       viewfinderBuilder: (externalChrome, overlapBottom, overlaySafeInsets) =>
           _buildExpandedViewfinder(
-        studioState,
-        controller,
-        liveFrame,
-        externalBelowFrameChrome: externalChrome,
-        forceOverFrameChrome: forceOverFrameChrome,
-        overlayBottomInset: overlapBottom,
-        overlaySafeInsets: overlaySafeInsets,
-      ),
+            studioState,
+            controller,
+            liveFrame,
+            externalBelowFrameChrome: externalChrome,
+            forceOverFrameChrome: forceOverFrameChrome,
+            overlayBottomInset: overlapBottom,
+            overlaySafeInsets: overlaySafeInsets,
+          ),
       sideShutter: _buildShutterControlDeckWidget(
         studioState,
         controller,
@@ -597,62 +595,61 @@ extension _ViewfinderWorkspaceLayoutX on _ViewfinderWorkspaceState {
     bool forceOverFrameChrome = false,
     double overlayBottomInset = 0.0,
     EdgeInsets overlaySafeInsets = EdgeInsets.zero,
-  }) =>
-      Stack(
-        fit: StackFit.passthrough,
-        children: <Widget>[
-          _buildExpandedViewfinderCore(
-            studioState,
-            controller,
-            liveFrame,
-            isConstrainedHeight: isConstrainedHeight,
-            constrainedViewfinderHeight: constrainedViewfinderHeight,
-            overlayFilmStockStrip: overlayFilmStockStrip,
-            externalBelowFrameChrome: externalBelowFrameChrome,
-            forceOverFrameChrome: forceOverFrameChrome,
-            overlayBottomInset: overlayBottomInset,
-            overlaySafeInsets: overlaySafeInsets,
+  }) => Stack(
+    fit: StackFit.passthrough,
+    children: <Widget>[
+      _buildExpandedViewfinderCore(
+        studioState,
+        controller,
+        liveFrame,
+        isConstrainedHeight: isConstrainedHeight,
+        constrainedViewfinderHeight: constrainedViewfinderHeight,
+        overlayFilmStockStrip: overlayFilmStockStrip,
+        externalBelowFrameChrome: externalBelowFrameChrome,
+        forceOverFrameChrome: forceOverFrameChrome,
+        overlayBottomInset: overlayBottomInset,
+        overlaySafeInsets: overlaySafeInsets,
+      ),
+      Positioned.fill(
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: overlaySafeInsets.left,
+            top: overlaySafeInsets.top,
+            right: overlaySafeInsets.right,
           ),
-          Positioned.fill(
-            child: Padding(
-              padding: EdgeInsets.only(
-                left: overlaySafeInsets.left,
-                top: overlaySafeInsets.top,
-                right: overlaySafeInsets.right,
-              ),
-              child: Builder(
-                builder: (toastContext) => ViewfinderSettingToast(
-                  label: _settingToastLabel,
-                  alignment: ViewfinderWorkspaceBuilders.stockBannerAlignment,
-                  counterRotationTurns:
-                      resolveViewfinderUiCounterRotationTurnsForContext(
+          child: Builder(
+            builder: (toastContext) => ViewfinderSettingToast(
+              label: _settingToastLabel,
+              alignment: ViewfinderWorkspaceBuilders.stockBannerAlignment,
+              counterRotationTurns:
+                  resolveViewfinderUiCounterRotationTurnsForContext(
                     toastContext,
                     studioState,
                   ),
-                ),
-              ),
             ),
           ),
-          // Tapping (or swiping down on) the image closes transient modal
-          // pickers (tools / format sheet / aspect picker). Manual Dials and
-          // live scopes stay open so photographers can tap-to-focus, pinch-zoom,
-          // and drag EV directly on the live viewfinder.
-          if (_hasDismissScrimPanelOpen)
-            Positioned.fill(
-              child: GestureDetector(
-                key: FilmicViewfinderKeys.viewfinderDismissPanelsScrim,
-                behavior: HitTestBehavior.opaque,
-                excludeFromSemantics: true,
-                onTap: _closeDismissScrimPanels,
-                onVerticalDragEnd: (details) {
-                  if ((details.primaryVelocity ?? 0.0) >= 0.0) {
-                    _closeDismissScrimPanels();
-                  }
-                },
-              ),
-            ),
-        ],
-      );
+        ),
+      ),
+      // Tapping (or swiping down on) the image closes transient modal
+      // pickers (tools / format sheet / aspect picker). Manual Dials and
+      // live scopes stay open so photographers can tap-to-focus, pinch-zoom,
+      // and drag EV directly on the live viewfinder.
+      if (_hasDismissScrimPanelOpen)
+        Positioned.fill(
+          child: GestureDetector(
+            key: FilmicViewfinderKeys.viewfinderDismissPanelsScrim,
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: _closeDismissScrimPanels,
+            onVerticalDragEnd: (details) {
+              if ((details.primaryVelocity ?? 0.0) >= 0.0) {
+                _closeDismissScrimPanels();
+              }
+            },
+          ),
+        ),
+    ],
+  );
 
   Widget _buildExpandedViewfinderCore(
     FilmicStudioState studioState,
@@ -665,28 +662,27 @@ extension _ViewfinderWorkspaceLayoutX on _ViewfinderWorkspaceState {
     required bool forceOverFrameChrome,
     required double overlayBottomInset,
     required EdgeInsets overlaySafeInsets,
-  }) =>
-      ViewfinderWorkspaceBuilders.buildExpandedViewfinder(
-        studioState: studioState,
-        controller: controller,
-        liveFrame: liveFrame,
-        viewfinderBoxKey: _viewfinderBoxKey,
-        showManualDials: studioState.showManualDials,
-        showMiniHistogram: studioState.showMiniHistogram,
-        showLiveScopes: studioState.showLiveScopes,
-        stockBannerLabel: _stockBannerLabel,
-        isShutterSnapBadgeActive:
-            _snappedRecord != null && _shutterAnimController.isAnimating,
-        dofBadge: _buildDofBadge(studioState, controller),
-        isConstrainedHeight: isConstrainedHeight,
-        constrainedViewfinderHeight: constrainedViewfinderHeight,
-        overlayFilmStockStrip: overlayFilmStockStrip,
-        externalBelowFrameChrome: externalBelowFrameChrome,
-        forceOverFrameChrome: forceOverFrameChrome,
-        overlayBottomInset: overlayBottomInset,
-        overlaySafeInsets: overlaySafeInsets,
-        useLivePreviewConsumer: true,
-      );
+  }) => ViewfinderWorkspaceBuilders.buildExpandedViewfinder(
+    studioState: studioState,
+    controller: controller,
+    liveFrame: liveFrame,
+    viewfinderBoxKey: _viewfinderBoxKey,
+    showManualDials: studioState.showManualDials,
+    showMiniHistogram: studioState.showMiniHistogram,
+    showLiveScopes: studioState.showLiveScopes,
+    stockBannerLabel: _stockBannerLabel,
+    isShutterSnapBadgeActive:
+        _snappedRecord != null && _shutterAnimController.isAnimating,
+    dofBadge: _buildDofBadge(studioState, controller),
+    isConstrainedHeight: isConstrainedHeight,
+    constrainedViewfinderHeight: constrainedViewfinderHeight,
+    overlayFilmStockStrip: overlayFilmStockStrip,
+    externalBelowFrameChrome: externalBelowFrameChrome,
+    forceOverFrameChrome: forceOverFrameChrome,
+    overlayBottomInset: overlayBottomInset,
+    overlaySafeInsets: overlaySafeInsets,
+    useLivePreviewConsumer: true,
+  );
 
   Widget _buildBottomDeck(
     BuildContext context,
@@ -706,42 +702,41 @@ extension _ViewfinderWorkspaceLayoutX on _ViewfinderWorkspaceState {
       studioState,
       controller,
       deckHeight: restingMetrics?.shutterDeckHeight ?? deckHeight,
-      shutterOuterDiameter: restingMetrics?.shutterOuterDiameter ??
+      shutterOuterDiameter:
+          restingMetrics?.shutterOuterDiameter ??
           LayoutConstants.shutterButtonOuterDiameter,
     );
     final dofBadge = _buildDofBadge(studioState, controller);
     Widget buildDeckForFrame(
       LiveViewfinderFrame? effectiveFrame,
       Widget resolvedShutterDeck,
-    ) =>
-        ViewfinderBottomDeck(
-          studioState: studioState,
-          controller: controller,
-          liveFrame: effectiveFrame,
-          showManualDials: studioState.showManualDials,
-          showToolsBar: _showToolsBar,
-          showFormatSheet: _showFormatSheet,
-          showLiveScopes: studioState.showLiveScopes,
-          onToggleManualDials: () =>
-              _toggleManualDials(studioState, controller),
-          onToggleToolsBar: () => _toggleToolsBar(studioState, controller),
-          onOpenFormatSheet: () => _openFormatSheet(studioState, controller),
-          onCloseFormatSheet: _closeFormatSheet,
-          onToggleLiveScopes: () => _toggleLiveScopes(studioState, controller),
-          onCloseLiveScopes: () => controller.setShowLiveScopes(false),
-          isAspectPickerOpen: _isAspectPickerOpen,
-          onAspectPickerOpenChanged: (open) =>
-              _setAspectPickerOpen(open, studioState, controller),
-          dofBadge: dofBadge,
-          shutterDeck: resolvedShutterDeck,
-          hideFilmStockStrip: hideFilmStockStrip,
-          showDeckLensChrome: showDeckLensChrome,
-          hideShutterControlDeck: hideShutterControlDeck,
-          isFloatingOverlay: isFloatingOverlay,
-          isSideCluster: isSideCluster,
-          bottomSafeInset: bottomSafeInset,
-          restingMetrics: restingMetrics,
-        );
+    ) => ViewfinderBottomDeck(
+      studioState: studioState,
+      controller: controller,
+      liveFrame: effectiveFrame,
+      showManualDials: studioState.showManualDials,
+      showToolsBar: _showToolsBar,
+      showFormatSheet: _showFormatSheet,
+      showLiveScopes: studioState.showLiveScopes,
+      onToggleManualDials: () => _toggleManualDials(studioState, controller),
+      onToggleToolsBar: () => _toggleToolsBar(studioState, controller),
+      onOpenFormatSheet: () => _openFormatSheet(studioState, controller),
+      onCloseFormatSheet: _closeFormatSheet,
+      onToggleLiveScopes: () => _toggleLiveScopes(studioState, controller),
+      onCloseLiveScopes: () => controller.setShowLiveScopes(false),
+      isAspectPickerOpen: _isAspectPickerOpen,
+      onAspectPickerOpenChanged: (open) =>
+          _setAspectPickerOpen(open, studioState, controller),
+      dofBadge: dofBadge,
+      shutterDeck: resolvedShutterDeck,
+      hideFilmStockStrip: hideFilmStockStrip,
+      showDeckLensChrome: showDeckLensChrome,
+      hideShutterControlDeck: hideShutterControlDeck,
+      isFloatingOverlay: isFloatingOverlay,
+      isSideCluster: isSideCluster,
+      bottomSafeInset: bottomSafeInset,
+      restingMetrics: restingMetrics,
+    );
     final needsLiveScopesStream =
         studioState.showLiveScopes && !_hasTransientPanelOpen(studioState);
     return RepaintBoundary(
@@ -768,12 +763,11 @@ extension _ViewfinderWorkspaceLayoutX on _ViewfinderWorkspaceState {
   Widget? _buildDofBadge(
     FilmicStudioState studioState,
     FilmicStudioController controller,
-  ) =>
-      ViewfinderWorkspaceBuilders.buildDofBadge(
-        studioState: studioState,
-        controller: controller,
-        onOpenManualFocusDial: () => _openManualDials(studioState, controller),
-      );
+  ) => ViewfinderWorkspaceBuilders.buildDofBadge(
+    studioState: studioState,
+    controller: controller,
+    onOpenManualFocusDial: () => _openManualDials(studioState, controller),
+  );
 
   Widget _buildShutterControlDeckWidget(
     FilmicStudioState studioState,
@@ -782,20 +776,19 @@ extension _ViewfinderWorkspaceLayoutX on _ViewfinderWorkspaceState {
     double shutterOuterDiameter = LayoutConstants.shutterButtonOuterDiameter,
     Axis axis = Axis.horizontal,
     bool isPhoneLandscapeDock = false,
-  }) =>
-      ViewfinderWorkspaceBuilders.buildShutterControlDeckWidget(
-        studioState: studioState,
-        controller: controller,
-        showManualDials: studioState.showManualDials,
-        onToggleManualDials: controller.toggleManualDials,
-        shutterAnimation: _shutterAnimController,
-        rollThumbnailKey: _rollThumbBoxKey,
-        inFlightSnappedRecord: _snappedRecord,
-        previousCaptureBeforeSnap: _previousCaptureBeforeSnap,
-        previousRollCountBeforeSnap: _previousRollCountBeforeSnap,
-        deckHeight: deckHeight,
-        shutterOuterDiameter: shutterOuterDiameter,
-        axis: axis,
-        isPhoneLandscapeDock: isPhoneLandscapeDock,
-      );
+  }) => ViewfinderWorkspaceBuilders.buildShutterControlDeckWidget(
+    studioState: studioState,
+    controller: controller,
+    showManualDials: studioState.showManualDials,
+    onToggleManualDials: controller.toggleManualDials,
+    shutterAnimation: _shutterAnimController,
+    rollThumbnailKey: _rollThumbBoxKey,
+    inFlightSnappedRecord: _snappedRecord,
+    previousCaptureBeforeSnap: _previousCaptureBeforeSnap,
+    previousRollCountBeforeSnap: _previousRollCountBeforeSnap,
+    deckHeight: deckHeight,
+    shutterOuterDiameter: shutterOuterDiameter,
+    axis: axis,
+    isPhoneLandscapeDock: isPhoneLandscapeDock,
+  );
 }

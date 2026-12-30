@@ -25,10 +25,7 @@ extension FilmicStudioControllerAppLifecycleX on FilmicStudioController {
       return false;
     }
     if (_currentState.filmLabGradesSelectedPhoto) {
-      finishPhotoEdit(
-        keepChanges: true,
-        returnTo: WorkspaceTab.viewfinder,
-      );
+      finishPhotoEdit(keepChanges: true, returnTo: WorkspaceTab.viewfinder);
     }
     _savedRearCameraLensFocalMm = null;
     _isSessionLensSettled = false;
@@ -50,7 +47,8 @@ extension FilmicStudioControllerAppLifecycleX on FilmicStudioController {
       clearLensFocalMm: true,
     );
     final defaultStop = rearProbedState.defaultFocalStop;
-    final targetCameraId = defaultStop?.physicalCameraId ??
+    final targetCameraId =
+        defaultStop?.physicalCameraId ??
         backCaps.cameraId ??
         _currentState.focusExposureHud.activePhysicalCameraId;
     final resetState = rearProbedState.copyWith(

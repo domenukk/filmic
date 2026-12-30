@@ -32,21 +32,20 @@ final class _FakeVideoCameraDriver extends HardwareCameraDriver {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      HardwareCameraCapabilities(
-        hasCameraHardware: true,
-        supportsRawSensor: true,
-        deviceMake: 'FilmicTest',
-        deviceModel: 'CinemaRig10Bit',
-        cfaPattern: 'RGGB',
-        sensorWidth: 4032,
-        sensorHeight: 3024,
-        lensFacing: lensFacing,
-        sensorOrientation: SensorMountOrientation.deg90,
-        rawResolutionMode: RawResolutionMode.standard,
-        supportedLogSource: supportedLogSource,
-        supports10BitHdrEncode: supports10BitHdrEncode,
-      );
+  }) async => HardwareCameraCapabilities(
+    hasCameraHardware: true,
+    supportsRawSensor: true,
+    deviceMake: 'FilmicTest',
+    deviceModel: 'CinemaRig10Bit',
+    cfaPattern: 'RGGB',
+    sensorWidth: 4032,
+    sensorHeight: 3024,
+    lensFacing: lensFacing,
+    sensorOrientation: SensorMountOrientation.deg90,
+    rawResolutionMode: RawResolutionMode.standard,
+    supportedLogSource: supportedLogSource,
+    supports10BitHdrEncode: supports10BitHdrEncode,
+  );
 
   @override
   Future<bool> startLiveStream({
@@ -73,8 +72,7 @@ final class _FakeVideoCameraDriver extends HardwareCameraDriver {
   @override
   Future<CapturedPhotoBatch> captureStillPhoto(
     HardwareCaptureRequest request,
-  ) async =>
-      throw UnimplementedError();
+  ) async => throw UnimplementedError();
 
   @override
   void stopLiveStream() {
@@ -98,9 +96,9 @@ void main() {
   tearDown(() async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel(HardwareCameraChannelName.methods),
-      null,
-    );
+          const MethodChannel(HardwareCameraChannelName.methods),
+          null,
+        );
     if (tempDir.existsSync()) {
       for (var attempt = 0; attempt < 5; attempt++) {
         try {
@@ -301,10 +299,10 @@ void main() {
         candidates: candidates,
       );
       expect(sustainableOnly.length, 2);
-      expect(
-        sustainableOnly.map((m) => m.label),
-        <String>['720p 30fps', '1080p 30fps'],
-      );
+      expect(sustainableOnly.map((m) => m.label), <String>[
+        '720p 30fps',
+        '1080p 30fps',
+      ]);
       expect(sustainableOnly.every((m) => m.droppedFrames == 0), isTrue);
 
       final allModes = await service.benchmarkVideoModes(
@@ -388,87 +386,87 @@ void main() {
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
-        const MethodChannel(HardwareCameraChannelName.methods),
-        (call) async {
-          calls.add(call);
-          switch (call.method) {
-            case 'probeCapabilities':
-              return <String, Object?>{
-                'hasCameraHardware': true,
-                'supportsRawSensor': true,
-                'deviceMake': 'Google',
-                'deviceModel': 'Pixel 9 Pro',
-                'cfaPattern': 'RGGB',
-                'sensorWidth': 4032,
-                'sensorHeight': 3024,
-                'lensFacing': 'back',
-                'sensorOrientationDegrees': 90,
-                'rawResolutionMode': 'standard',
-                'supportedLogSource': 'hlg10',
-                'supports10BitHdrEncode': true,
-              };
-            case 'startLiveStream':
-              return <String, Object?>{
-                'started': true,
-                'previewTextureId': 7,
-                'previewRenderMode': 'flutterTexture',
-              };
-            case 'startVideoRecording':
-              return true;
-            case 'stopVideoRecording':
-              return <String, Object?>{
-                'videoFilePath': nativeClipFile.path,
-                'xmpSidecarPath': nativeXmpFile.path,
-                'posterBmpBytes': encodeSolidPosterBmp(),
-                'width': 1920,
-                'height': 1080,
-                'fps': 24,
-                'durationMs': 2450,
-                'droppedFrames': 0,
-                'orientationDegrees': 90,
-                'is10BitLog': true,
-                'logSource': 'hlg10',
-              };
-            case 'benchmarkVideoModes':
-              return <Map<String, Object?>>[
-                <String, Object?>{
-                  'width': 1920,
-                  'height': 1080,
-                  'fps': 24,
-                  'measuredFrameMs': 11.2,
-                  'droppedFrames': 0,
-                  'isSustainable': true,
-                },
-                <String, Object?>{
-                  'width': 3840,
-                  'height': 2160,
-                  'fps': 60,
-                  'measuredFrameMs': 25.0,
-                  'droppedFrames': 3,
-                  'isSustainable': false,
-                },
-              ];
-            case 'developLogVideoClip':
-              final args = call.arguments as Map<Object?, Object?>;
-              final outPath = args['outputClipPath'] as String;
-              File(outPath).writeAsBytesSync(<int>[1, 2, 3, 4]);
-              return <String, Object?>{
-                'videoFilePath': outPath,
-                'posterBmpBytes': encodeSolidPosterBmp(),
-                'width': 1920,
-                'height': 1080,
-                'fps': 24,
-                'durationMs': 2450,
-                'droppedFrames': 0,
-                'orientationDegrees': 90,
-                'is10BitLog': false,
-                'logSource': 'none',
-              };
-            default:
-              return null;
-          }
-        },
-      );
+            const MethodChannel(HardwareCameraChannelName.methods),
+            (call) async {
+              calls.add(call);
+              switch (call.method) {
+                case 'probeCapabilities':
+                  return <String, Object?>{
+                    'hasCameraHardware': true,
+                    'supportsRawSensor': true,
+                    'deviceMake': 'Google',
+                    'deviceModel': 'Pixel 9 Pro',
+                    'cfaPattern': 'RGGB',
+                    'sensorWidth': 4032,
+                    'sensorHeight': 3024,
+                    'lensFacing': 'back',
+                    'sensorOrientationDegrees': 90,
+                    'rawResolutionMode': 'standard',
+                    'supportedLogSource': 'hlg10',
+                    'supports10BitHdrEncode': true,
+                  };
+                case 'startLiveStream':
+                  return <String, Object?>{
+                    'started': true,
+                    'previewTextureId': 7,
+                    'previewRenderMode': 'flutterTexture',
+                  };
+                case 'startVideoRecording':
+                  return true;
+                case 'stopVideoRecording':
+                  return <String, Object?>{
+                    'videoFilePath': nativeClipFile.path,
+                    'xmpSidecarPath': nativeXmpFile.path,
+                    'posterBmpBytes': encodeSolidPosterBmp(),
+                    'width': 1920,
+                    'height': 1080,
+                    'fps': 24,
+                    'durationMs': 2450,
+                    'droppedFrames': 0,
+                    'orientationDegrees': 90,
+                    'is10BitLog': true,
+                    'logSource': 'hlg10',
+                  };
+                case 'benchmarkVideoModes':
+                  return <Map<String, Object?>>[
+                    <String, Object?>{
+                      'width': 1920,
+                      'height': 1080,
+                      'fps': 24,
+                      'measuredFrameMs': 11.2,
+                      'droppedFrames': 0,
+                      'isSustainable': true,
+                    },
+                    <String, Object?>{
+                      'width': 3840,
+                      'height': 2160,
+                      'fps': 60,
+                      'measuredFrameMs': 25.0,
+                      'droppedFrames': 3,
+                      'isSustainable': false,
+                    },
+                  ];
+                case 'developLogVideoClip':
+                  final args = call.arguments as Map<Object?, Object?>;
+                  final outPath = args['outputClipPath'] as String;
+                  File(outPath).writeAsBytesSync(<int>[1, 2, 3, 4]);
+                  return <String, Object?>{
+                    'videoFilePath': outPath,
+                    'posterBmpBytes': encodeSolidPosterBmp(),
+                    'width': 1920,
+                    'height': 1080,
+                    'fps': 24,
+                    'durationMs': 2450,
+                    'droppedFrames': 0,
+                    'orientationDegrees': 90,
+                    'is10BitLog': false,
+                    'logSource': 'none',
+                  };
+                default:
+                  return null;
+              }
+            },
+          );
 
       final controller = PlatformWebCameraController(
         platformOverride: HostCameraPlatform.android,
@@ -596,8 +594,9 @@ void main() {
 
       final container = createTestContainer();
       addTearDown(container.dispose);
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
 
       for (final logSource in const <HardwareLogSource>[
         HardwareLogSource.hlg10,

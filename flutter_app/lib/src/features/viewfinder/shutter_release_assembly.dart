@@ -123,18 +123,18 @@ class _ShutterReleaseAssemblyState extends State<ShutterReleaseAssembly> {
     _lastLeverDetentStep = -1;
     _armHalfPress();
     unawaited(
-      FilmicHapticService.instance.trigger(
-        HapticPattern.filmLeverTensionRamp,
-      ),
+      FilmicHapticService.instance.trigger(HapticPattern.filmLeverTensionRamp),
     );
   }
 
   void _handleLeverDragUpdate(DragUpdateDetails details) {
-    final nextPull = (_manualLeverPull +
-            (details.delta.dx / LayoutConstants.filmAdvanceLeverDragDivisor))
-        .clamp(0.0, 1.0);
-    final currentStep =
-        (nextPull * LayoutConstants.filmAdvanceLeverDetentSteps).floor();
+    final nextPull =
+        (_manualLeverPull +
+                (details.delta.dx /
+                    LayoutConstants.filmAdvanceLeverDragDivisor))
+            .clamp(0.0, 1.0);
+    final currentStep = (nextPull * LayoutConstants.filmAdvanceLeverDetentSteps)
+        .floor();
     if (currentStep != _lastLeverDetentStep && details.delta.dx.abs() > 0.0) {
       _lastLeverDetentStep = currentStep;
       unawaited(
@@ -161,16 +161,15 @@ class _ShutterReleaseAssemblyState extends State<ShutterReleaseAssembly> {
   void _handleLeverDragEnd(DragEndDetails details) {
     _isLeverDragging = false;
     final onPressed = widget.onPressed;
-    final firedOnRelease = onPressed != null &&
+    final firedOnRelease =
+        onPressed != null &&
         !_firedDuringDrag &&
         _manualLeverPull >= LayoutConstants.shutterLeverReleaseThreshold;
     final shouldCancelHalfPress = !_firedDuringDrag && !firedOnRelease;
     if (firedOnRelease) {
       _consumeHalfPressForCapture();
       unawaited(
-        FilmicHapticService.instance.trigger(
-          HapticPattern.shutterThump,
-        ),
+        FilmicHapticService.instance.trigger(HapticPattern.shutterThump),
       );
       onPressed();
     }
@@ -204,15 +203,18 @@ class _ShutterReleaseAssemblyState extends State<ShutterReleaseAssembly> {
     }
     if (t <= LayoutConstants.shutterLeverWindPeakT) {
       final p = (t / LayoutConstants.shutterLeverWindPeakT).clamp(0.0, 1.0);
-      final smoothWind = Curves.easeOutCubic.transform(p) *
+      final smoothWind =
+          Curves.easeOutCubic.transform(p) *
           LayoutConstants.shutterLeverAutoWindFraction;
       return math.max(_manualLeverPull, smoothWind.clamp(0.0, 1.0));
     }
-    final returnP = ((t - LayoutConstants.shutterLeverWindPeakT) /
-            (LayoutConstants.shutterLeverReturnEndT -
-                LayoutConstants.shutterLeverWindPeakT))
-        .clamp(0.0, 1.0);
-    final smoothReturn = (1.0 - Curves.easeInOutCubic.transform(returnP)) *
+    final returnP =
+        ((t - LayoutConstants.shutterLeverWindPeakT) /
+                (LayoutConstants.shutterLeverReturnEndT -
+                    LayoutConstants.shutterLeverWindPeakT))
+            .clamp(0.0, 1.0);
+    final smoothReturn =
+        (1.0 - Curves.easeInOutCubic.transform(returnP)) *
         LayoutConstants.shutterLeverAutoWindFraction;
     return math.max(_manualLeverPull, smoothReturn.clamp(0.0, 1.0));
   }
@@ -241,10 +243,11 @@ class _ShutterReleaseAssemblyState extends State<ShutterReleaseAssembly> {
         curved,
       )!;
     } else {
-      final p = ((t - LayoutConstants.shutterButtonPressPeakT) /
-              (LayoutConstants.shutterButtonReboundEndT -
-                  LayoutConstants.shutterButtonPressPeakT))
-          .clamp(0.0, 1.0);
+      final p =
+          ((t - LayoutConstants.shutterButtonPressPeakT) /
+                  (LayoutConstants.shutterButtonReboundEndT -
+                      LayoutConstants.shutterButtonPressPeakT))
+              .clamp(0.0, 1.0);
       final reboundCurve = Curves.easeOutCubic.transform(p);
       innerScale = ui.lerpDouble(
         LayoutConstants.shutterButtonMinScale,
@@ -283,24 +286,26 @@ class _ShutterReleaseAssemblyState extends State<ShutterReleaseAssembly> {
           child: MouseRegion(
             cursor: canDragLever
                 ? (_isLeverDragging
-                    ? SystemMouseCursors.grabbing
-                    : SystemMouseCursors.grab)
+                      ? SystemMouseCursors.grabbing
+                      : SystemMouseCursors.grab)
                 : ((!isEnabled && widget.onBlockedTap != null)
-                    ? SystemMouseCursors.click
-                    : SystemMouseCursors.basic),
+                      ? SystemMouseCursors.click
+                      : SystemMouseCursors.basic),
             child: GestureDetector(
               key: FilmicViewfinderKeys.filmAdvanceLever,
               behavior: HitTestBehavior.opaque,
               onHorizontalDragStart: canDragLever
                   ? _handleLeverDragStart
                   : (!isEnabled && widget.onBlockedTap != null
-                      ? (_) => widget.onBlockedTap!()
-                      : null),
-              onHorizontalDragUpdate:
-                  canDragLever ? _handleLeverDragUpdate : null,
+                        ? (_) => widget.onBlockedTap!()
+                        : null),
+              onHorizontalDragUpdate: canDragLever
+                  ? _handleLeverDragUpdate
+                  : null,
               onHorizontalDragEnd: canDragLever ? _handleLeverDragEnd : null,
-              onHorizontalDragCancel:
-                  canDragLever ? _handleLeverDragCancel : null,
+              onHorizontalDragCancel: canDragLever
+                  ? _handleLeverDragCancel
+                  : null,
               child: Listener(
                 behavior: HitTestBehavior.opaque,
                 onPointerDown: isEnabled
@@ -390,13 +395,12 @@ class _ShutterReleaseAssemblyState extends State<ShutterReleaseAssembly> {
   Widget _buildShutterForParams(
     _ShutterFrameParams params, {
     required bool compactLever,
-  }) =>
-      _buildShutter(
-        innerScale: params.innerScale,
-        leverProgress: params.leverProgress,
-        isPressed: _isPressed,
-        compactLever: compactLever,
-      );
+  }) => _buildShutter(
+    innerScale: params.innerScale,
+    leverProgress: params.leverProgress,
+    isPressed: _isPressed,
+    compactLever: compactLever,
+  );
 
   Widget _buildShutter({
     required double innerScale,
@@ -404,7 +408,8 @@ class _ShutterReleaseAssemblyState extends State<ShutterReleaseAssembly> {
     required bool isPressed,
     required bool compactLever,
   }) {
-    final leverAngleRad = LayoutConstants.filmAdvanceLeverRestAngleRad +
+    final leverAngleRad =
+        LayoutConstants.filmAdvanceLeverRestAngleRad +
         (leverProgress * LayoutConstants.filmAdvanceLeverSwingAngleRad);
     final diameterScale =
         (widget.outerDiameter / LayoutConstants.shutterButtonOuterDiameter)
@@ -506,9 +511,11 @@ class _ShutterReleaseAssemblyState extends State<ShutterReleaseAssembly> {
       ),
       alignment: Alignment.center,
       child: Container(
-        width: LayoutConstants.shutterButtonOuterDiameter -
+        width:
+            LayoutConstants.shutterButtonOuterDiameter -
             _bezelGrooveDiameterInset,
-        height: LayoutConstants.shutterButtonOuterDiameter -
+        height:
+            LayoutConstants.shutterButtonOuterDiameter -
             _bezelGrooveDiameterInset,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
@@ -547,8 +554,9 @@ class _ShutterReleaseAssemblyState extends State<ShutterReleaseAssembly> {
         height: LayoutConstants.shutterButtonInnerDiameter,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color:
-              isRecStop ? FilmicColors.matteCapsuleSurface : Colors.transparent,
+          color: isRecStop
+              ? FilmicColors.matteCapsuleSurface
+              : Colors.transparent,
           border: isRecStop
               ? Border.all(
                   color: FilmicColors.safelightRedAccent,
@@ -571,8 +579,8 @@ class _ShutterReleaseAssemblyState extends State<ShutterReleaseAssembly> {
           key: widget.isVideoMode
               ? FilmicViewfinderKeys.videoRedShutterIndicator
               : (isRecStop
-                  ? FilmicViewfinderKeys.shutterVideoStopSquare
-                  : null),
+                    ? FilmicViewfinderKeys.shutterVideoStopSquare
+                    : null),
           duration: morphDuration,
           curve: Curves.easeOutCubic,
           width: targetSize,

@@ -35,13 +35,15 @@ abstract final class _DialParameterSvgPaths {
   static const double halationArcStepRad = math.pi * 0.5;
   static const double halationArcStartRad = -math.pi * 0.15;
 
-  static const String headroomCeilingArrowPath = 'M 4.40 5.20 H 19.60 '
+  static const String headroomCeilingArrowPath =
+      'M 4.40 5.20 H 19.60 '
       'M 12.00 19.40 V 8.60 M 7.80 12.80 L 12.00 8.40 L 16.20 12.80';
   static const String highlightShoulderRollPath =
       'M 4.20 19.00 C 6.60 13.40 9.80 7.40 15.20 6.40 '
       'C 17.20 6.05 18.80 5.95 20.20 5.95 '
       'M 4.20 5.95 H 7.00 M 9.20 5.95 H 11.20';
-  static const String localToneZonesPath = 'M 3.20 18.60 H 20.80 '
+  static const String localToneZonesPath =
+      'M 3.20 18.60 H 20.80 '
       'M 3.80 18.60 L 9.60 8.20 L 14.80 18.60 '
       'M 11.40 15.20 L 15.20 9.60 L 20.20 18.60';
   static const String verticalKeystonePath =
@@ -56,18 +58,22 @@ abstract final class _DialParameterSvgPaths {
       'M 3.40 16.60 H 9.80 L 11.20 19.00 L 12.80 5.00 L 14.20 7.40 H 20.60';
   static const String sharpeningPeakPath =
       'M 12.00 3.80 L 19.40 19.40 H 4.60 Z M 12.00 3.80 V 19.40';
-  static const String pivotFulcrumPath = 'M 3.60 11.20 H 20.40 '
+  static const String pivotFulcrumPath =
+      'M 3.60 11.20 H 20.40 '
       'M 12.00 11.80 L 16.60 19.20 H 7.40 Z '
       'M 5.60 8.80 V 11.20 M 18.40 8.80 V 11.20';
-  static const String gammaCurvePath = 'M 4.60 4.60 V 19.40 H 19.60 '
+  static const String gammaCurvePath =
+      'M 4.60 4.60 V 19.40 H 19.60 '
       'M 4.60 19.40 Q 7.40 7.60 19.40 5.20';
   static const String moireWavesPath =
       'M 3.40 8.60 Q 7.70 5.00 12.00 8.60 Q 16.30 12.20 20.60 8.60 '
       'M 3.40 15.40 Q 7.70 11.80 12.00 15.40 Q 16.30 19.00 20.60 15.40 '
       'M 6.20 5.20 L 17.80 18.80';
-  static const String dispersionFanPath = 'M 3.80 12.00 L 20.00 5.40 '
+  static const String dispersionFanPath =
+      'M 3.80 12.00 L 20.00 5.40 '
       'M 3.80 12.00 L 20.40 12.00 M 3.80 12.00 L 20.00 18.60';
-  static const String dehazeHorizonPath = 'M 3.20 13.80 H 20.80 '
+  static const String dehazeHorizonPath =
+      'M 3.20 13.80 H 20.80 '
       'M 5.20 17.60 H 10.60 M 13.40 17.60 H 18.80 '
       'M 12.00 3.80 V 5.80 M 6.20 6.20 L 7.60 7.60 M 17.80 6.20 L 16.40 7.60';
   static const String atmosphereWavesPath =
@@ -82,15 +88,18 @@ abstract final class _DialParameterSvgPaths {
   static const String edgeDistortionPath =
       'M 5.00 5.00 Q 12.00 7.60 19.00 5.00 Q 16.40 12.00 19.00 19.00 '
       'Q 12.00 16.40 5.00 19.00 Q 7.60 12.00 5.00 5.00';
-  static const String chemistryFlaskPath = 'M 9.50 4.40 H 14.50 '
+  static const String chemistryFlaskPath =
+      'M 9.50 4.40 H 14.50 '
       'M 10.00 4.40 V 9.80 L 5.10 18.90 H 18.90 L 14.00 9.80 V 4.40';
   static const String irisGhostsPath =
       'M 8.60 4.40 L 12.40 6.60 V 11.00 L 8.60 13.20 L 4.80 11.00 V 6.60 Z '
       'M 15.40 10.80 L 19.20 13.00 V 17.40 L 15.40 19.60 L 11.60 17.40 V 13.00 Z';
-  static const String lightLeakCornerPath = 'M 4.20 18.60 V 4.20 H 18.60 '
+  static const String lightLeakCornerPath =
+      'M 4.20 18.60 V 4.20 H 18.60 '
       'M 4.20 4.20 L 19.20 19.20 M 4.20 4.20 L 19.60 12.20 '
       'M 4.20 4.20 L 12.20 19.60';
-  static const String cropZoomBracketsPath = 'M 7.20 3.40 V 16.80 H 20.60 '
+  static const String cropZoomBracketsPath =
+      'M 7.20 3.40 V 16.80 H 20.60 '
       'M 3.40 7.20 H 16.80 V 20.60';
   static const String lensShadingFramePath =
       'M 4.20 4.20 H 19.80 V 19.80 H 4.20 Z '
@@ -106,58 +115,57 @@ abstract final class _DialParameterSvgPaths {
       'M 3.60 16.80 Q 12.00 13.40 20.40 16.80';
 
   static String? purePathFor(DialParameterIconKind kind) => switch (kind) {
-        DialParameterIconKind.iso => FilmicEditorSvgPaths.stocksFramePath,
-        DialParameterIconKind.focus => FilmicEditorSvgPaths.dofZoneBracketsPath,
-        DialParameterIconKind.peakingSensitivity => peakingSensitivityPath,
-        DialParameterIconKind.headroom => headroomCeilingArrowPath,
-        DialParameterIconKind.highlightRoll => highlightShoulderRollPath,
-        DialParameterIconKind.localTone => localToneZonesPath,
-        DialParameterIconKind.pivot => pivotFulcrumPath,
-        DialParameterIconKind.gamma => gammaCurvePath,
-        DialParameterIconKind.blackLevelStep =>
-          FilmicLabVectorSvgPaths.blackLevelStepPath,
-        DialParameterIconKind.captureDetail => captureDetailPath,
-        DialParameterIconKind.edgeAcutance => edgeAcutancePath,
-        DialParameterIconKind.sharpening => sharpeningPeakPath,
-        DialParameterIconKind.denoiseWavelet =>
-          FilmicLabVectorSvgPaths.denoiseWaveletCurvePath,
-        DialParameterIconKind.droplet => FilmicEditorSvgPaths.dropletPath,
-        DialParameterIconKind.lightLeak => lightLeakCornerPath,
-        DialParameterIconKind.irisGhosts => irisGhostsPath,
-        DialParameterIconKind.dispersion => dispersionFanPath,
-        DialParameterIconKind.atmosphere => atmosphereWavesPath,
-        DialParameterIconKind.lensPrism => lensPrismPath,
-        DialParameterIconKind.moire => moireWavesPath,
-        DialParameterIconKind.lensDistortion => lensDistortionPath,
-        DialParameterIconKind.edgeDistortion => edgeDistortionPath,
-        DialParameterIconKind.cropZoom => cropZoomBracketsPath,
-        DialParameterIconKind.verticalKeystone => verticalKeystonePath,
-        DialParameterIconKind.horizontalKeystone => horizontalKeystonePath,
-        DialParameterIconKind.chemistryIntensity => chemistryFlaskPath,
-        DialParameterIconKind.thresholdGate => thresholdGatePath,
-        DialParameterIconKind.lensShading => lensShadingFramePath,
-        DialParameterIconKind.diamond => FilmicEditorSvgPaths.diamondPath,
-        DialParameterIconKind.scurve => FilmicEditorSvgPaths.defaultScurvePath,
-        DialParameterIconKind.shutter ||
-        DialParameterIconKind.exposure ||
-        DialParameterIconKind.contrast ||
-        DialParameterIconKind.shadow ||
-        DialParameterIconKind.sensorCfa ||
-        DialParameterIconKind.clarity ||
-        DialParameterIconKind.chromaDenoise ||
-        DialParameterIconKind.temperature ||
-        DialParameterIconKind.hueWheel ||
-        DialParameterIconKind.saturation ||
-        DialParameterIconKind.grain ||
-        DialParameterIconKind.grainSize ||
-        DialParameterIconKind.halation ||
-        DialParameterIconKind.flareStreak ||
-        DialParameterIconKind.dehaze ||
-        DialParameterIconKind.chromaticAberration ||
-        DialParameterIconKind.horizonLevel ||
-        DialParameterIconKind.vignette =>
-          null,
-      };
+    DialParameterIconKind.iso => FilmicEditorSvgPaths.stocksFramePath,
+    DialParameterIconKind.focus => FilmicEditorSvgPaths.dofZoneBracketsPath,
+    DialParameterIconKind.peakingSensitivity => peakingSensitivityPath,
+    DialParameterIconKind.headroom => headroomCeilingArrowPath,
+    DialParameterIconKind.highlightRoll => highlightShoulderRollPath,
+    DialParameterIconKind.localTone => localToneZonesPath,
+    DialParameterIconKind.pivot => pivotFulcrumPath,
+    DialParameterIconKind.gamma => gammaCurvePath,
+    DialParameterIconKind.blackLevelStep =>
+      FilmicLabVectorSvgPaths.blackLevelStepPath,
+    DialParameterIconKind.captureDetail => captureDetailPath,
+    DialParameterIconKind.edgeAcutance => edgeAcutancePath,
+    DialParameterIconKind.sharpening => sharpeningPeakPath,
+    DialParameterIconKind.denoiseWavelet =>
+      FilmicLabVectorSvgPaths.denoiseWaveletCurvePath,
+    DialParameterIconKind.droplet => FilmicEditorSvgPaths.dropletPath,
+    DialParameterIconKind.lightLeak => lightLeakCornerPath,
+    DialParameterIconKind.irisGhosts => irisGhostsPath,
+    DialParameterIconKind.dispersion => dispersionFanPath,
+    DialParameterIconKind.atmosphere => atmosphereWavesPath,
+    DialParameterIconKind.lensPrism => lensPrismPath,
+    DialParameterIconKind.moire => moireWavesPath,
+    DialParameterIconKind.lensDistortion => lensDistortionPath,
+    DialParameterIconKind.edgeDistortion => edgeDistortionPath,
+    DialParameterIconKind.cropZoom => cropZoomBracketsPath,
+    DialParameterIconKind.verticalKeystone => verticalKeystonePath,
+    DialParameterIconKind.horizontalKeystone => horizontalKeystonePath,
+    DialParameterIconKind.chemistryIntensity => chemistryFlaskPath,
+    DialParameterIconKind.thresholdGate => thresholdGatePath,
+    DialParameterIconKind.lensShading => lensShadingFramePath,
+    DialParameterIconKind.diamond => FilmicEditorSvgPaths.diamondPath,
+    DialParameterIconKind.scurve => FilmicEditorSvgPaths.defaultScurvePath,
+    DialParameterIconKind.shutter ||
+    DialParameterIconKind.exposure ||
+    DialParameterIconKind.contrast ||
+    DialParameterIconKind.shadow ||
+    DialParameterIconKind.sensorCfa ||
+    DialParameterIconKind.clarity ||
+    DialParameterIconKind.chromaDenoise ||
+    DialParameterIconKind.temperature ||
+    DialParameterIconKind.hueWheel ||
+    DialParameterIconKind.saturation ||
+    DialParameterIconKind.grain ||
+    DialParameterIconKind.grainSize ||
+    DialParameterIconKind.halation ||
+    DialParameterIconKind.flareStreak ||
+    DialParameterIconKind.dehaze ||
+    DialParameterIconKind.chromaticAberration ||
+    DialParameterIconKind.horizonLevel ||
+    DialParameterIconKind.vignette => null,
+  };
 }
 
 /// Strongly-typed parameter icon category for [DialParameterVectorIcon],
@@ -375,7 +383,9 @@ class _DialParameterVectorPainter extends CustomPainter {
 
   static void _drawSvg(Canvas canvas, Size size, String pathSpec, Paint paint) {
     canvas.drawPath(
-        FilmicSvgPathSpecs.parseToScaledPath(pathSpec, size), paint);
+      FilmicSvgPathSpecs.parseToScaledPath(pathSpec, size),
+      paint,
+    );
   }
 
   @override
@@ -424,7 +434,8 @@ class _DialParameterVectorPainter extends CustomPainter {
           true,
           Paint()
             ..color = color.withValues(
-                alpha: _DialParameterSvgPaths.contrastFillAlpha)
+              alpha: _DialParameterSvgPaths.contrastFillAlpha,
+            )
             ..style = PaintingStyle.fill,
         );
       case DialParameterIconKind.shadow:
@@ -508,25 +519,13 @@ class _DialParameterVectorPainter extends CustomPainter {
           ..color = color
           ..style = PaintingStyle.fill;
         canvas.drawCircle(Offset(cx, cy - r * 0.45), r * 0.24, fill);
-        canvas.drawCircle(
-          Offset(cx - r * 0.45, cy + r * 0.35),
-          r * 0.24,
-          fill,
-        );
-        canvas.drawCircle(
-          Offset(cx + r * 0.45, cy + r * 0.35),
-          r * 0.24,
-          fill,
-        );
+        canvas.drawCircle(Offset(cx - r * 0.45, cy + r * 0.35), r * 0.24, fill);
+        canvas.drawCircle(Offset(cx + r * 0.45, cy + r * 0.35), r * 0.24, fill);
       case DialParameterIconKind.grainSize:
         final fill = Paint()
           ..color = color
           ..style = PaintingStyle.fill;
-        canvas.drawCircle(
-          Offset(cx - r * 0.72, cy + r * 0.42),
-          r * 0.16,
-          fill,
-        );
+        canvas.drawCircle(Offset(cx - r * 0.72, cy + r * 0.42), r * 0.16, fill);
         canvas.drawCircle(
           Offset(cx - r * 0.14, cy + r * 0.14),
           r * 0.26,
@@ -553,7 +552,11 @@ class _DialParameterVectorPainter extends CustomPainter {
         canvas.drawCircle(Offset(cx, cy), r * 0.26, stroke);
       case DialParameterIconKind.dehaze:
         _drawSvg(
-            canvas, size, _DialParameterSvgPaths.dehazeHorizonPath, stroke);
+          canvas,
+          size,
+          _DialParameterSvgPaths.dehazeHorizonPath,
+          stroke,
+        );
         canvas.drawArc(
           Rect.fromCircle(center: Offset(cx, cy + r * 0.20), radius: r * 0.48),
           math.pi,
@@ -588,35 +591,35 @@ class _DialParameterVectorPainter extends CustomPainter {
           stroke,
         );
       case DialParameterIconKind.iso ||
-            DialParameterIconKind.focus ||
-            DialParameterIconKind.peakingSensitivity ||
-            DialParameterIconKind.headroom ||
-            DialParameterIconKind.highlightRoll ||
-            DialParameterIconKind.localTone ||
-            DialParameterIconKind.pivot ||
-            DialParameterIconKind.gamma ||
-            DialParameterIconKind.blackLevelStep ||
-            DialParameterIconKind.captureDetail ||
-            DialParameterIconKind.edgeAcutance ||
-            DialParameterIconKind.sharpening ||
-            DialParameterIconKind.denoiseWavelet ||
-            DialParameterIconKind.droplet ||
-            DialParameterIconKind.lightLeak ||
-            DialParameterIconKind.irisGhosts ||
-            DialParameterIconKind.dispersion ||
-            DialParameterIconKind.atmosphere ||
-            DialParameterIconKind.lensPrism ||
-            DialParameterIconKind.moire ||
-            DialParameterIconKind.lensDistortion ||
-            DialParameterIconKind.edgeDistortion ||
-            DialParameterIconKind.cropZoom ||
-            DialParameterIconKind.verticalKeystone ||
-            DialParameterIconKind.horizontalKeystone ||
-            DialParameterIconKind.chemistryIntensity ||
-            DialParameterIconKind.thresholdGate ||
-            DialParameterIconKind.lensShading ||
-            DialParameterIconKind.diamond ||
-            DialParameterIconKind.scurve:
+          DialParameterIconKind.focus ||
+          DialParameterIconKind.peakingSensitivity ||
+          DialParameterIconKind.headroom ||
+          DialParameterIconKind.highlightRoll ||
+          DialParameterIconKind.localTone ||
+          DialParameterIconKind.pivot ||
+          DialParameterIconKind.gamma ||
+          DialParameterIconKind.blackLevelStep ||
+          DialParameterIconKind.captureDetail ||
+          DialParameterIconKind.edgeAcutance ||
+          DialParameterIconKind.sharpening ||
+          DialParameterIconKind.denoiseWavelet ||
+          DialParameterIconKind.droplet ||
+          DialParameterIconKind.lightLeak ||
+          DialParameterIconKind.irisGhosts ||
+          DialParameterIconKind.dispersion ||
+          DialParameterIconKind.atmosphere ||
+          DialParameterIconKind.lensPrism ||
+          DialParameterIconKind.moire ||
+          DialParameterIconKind.lensDistortion ||
+          DialParameterIconKind.edgeDistortion ||
+          DialParameterIconKind.cropZoom ||
+          DialParameterIconKind.verticalKeystone ||
+          DialParameterIconKind.horizontalKeystone ||
+          DialParameterIconKind.chemistryIntensity ||
+          DialParameterIconKind.thresholdGate ||
+          DialParameterIconKind.lensShading ||
+          DialParameterIconKind.diamond ||
+          DialParameterIconKind.scurve:
         break;
     }
   }

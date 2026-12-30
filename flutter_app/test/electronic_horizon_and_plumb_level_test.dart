@@ -59,8 +59,9 @@ ViewfinderGridPainter _findViewfinderGridPainter(WidgetTester tester) {
       .map((widget) => widget.painter! as ViewfinderGridPainter)
       .toList(growable: false);
   expect(painters, isNotEmpty);
-  final horizonPainters =
-      painters.where((p) => p.paintHorizonOnly).toList(growable: false);
+  final horizonPainters = painters
+      .where((p) => p.paintHorizonOnly)
+      .toList(growable: false);
   if (horizonPainters.isNotEmpty) {
     expect(horizonPainters, hasLength(1));
     return horizonPainters.single;
@@ -133,7 +134,9 @@ void main() {
         expect(state.horizonRollDegrees, closeTo(0.0, _angleToleranceDeg));
         expect(painter.drawsActiveHorizonOrPlumb, isTrue);
         expect(
-            painter.baseOrientationTurns, closeTo(_zeroTurns, _turnTolerance));
+          painter.baseOrientationTurns,
+          closeTo(_zeroTurns, _turnTolerance),
+        );
 
         controller.updateGravity(
           const GravityVector(
@@ -207,7 +210,9 @@ void main() {
         expect(state.horizonLevel.isLevel, isTrue);
         expect(state.horizonRollDegrees, closeTo(0.0, _angleToleranceDeg));
         expect(
-            painter.baseOrientationTurns, closeTo(_halfTurn, _turnTolerance));
+          painter.baseOrientationTurns,
+          closeTo(_halfTurn, _turnTolerance),
+        );
 
         controller.updateGravity(
           const GravityVector(
@@ -300,8 +305,10 @@ void main() {
           container.read(filmicStudioControllerProvider).horizonLevel.mode,
           equals(HorizonLevelMode.unavailable),
         );
-        expect(_findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
-            isFalse);
+        expect(
+          _findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
+          isFalse,
+        );
 
         // 2. Steep >= 25° intentional Dutch angle keeps horizon bar visible while unlocked.
         controller.updateGravity(
@@ -321,8 +328,10 @@ void main() {
           container.read(filmicStudioControllerProvider).horizonLevel.isLevel,
           isFalse,
         );
-        expect(_findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
-            isTrue);
+        expect(
+          _findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
+          isTrue,
+        );
 
         // 3. Flat-lay overhead tilted -> HorizonLevelMode.plumb with non-zero plumb offsets.
         controller.updateGravity(
@@ -497,7 +506,9 @@ void main() {
           isTrue,
         );
         expect(
-            _findViewfinderGridPainter(tester).isHorizonLevelSettled, isTrue);
+          _findViewfinderGridPainter(tester).isHorizonLevelSettled,
+          isTrue,
+        );
 
         controller.updateGravity(
           const GravityVector(
@@ -517,44 +528,61 @@ void main() {
         // 1. Split compare suppresses horizon
         controller.toggleSplitCompare();
         await tester.pump();
-        expect(_findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
-            isFalse);
+        expect(
+          _findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
+          isFalse,
+        );
         controller.toggleSplitCompare();
         await tester.pump();
-        expect(_findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
-            isTrue);
+        expect(
+          _findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
+          isTrue,
+        );
 
         // 2. False color suppresses horizon
         controller.toggleFalseColor();
         await tester.pump();
-        expect(_findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
-            isFalse);
+        expect(
+          _findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
+          isFalse,
+        );
         controller.toggleFalseColor();
         await tester.pump();
-        expect(_findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
-            isTrue);
+        expect(
+          _findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
+          isTrue,
+        );
 
         // 3. Manual focus loupe (isMfDialActive) suppresses horizon
-        await controller
-            .setManualFocusWithLoupe(_viewportWidth / _viewportHeight);
+        await controller.setManualFocusWithLoupe(
+          _viewportWidth / _viewportHeight,
+        );
         await tester.pump();
-        expect(_findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
-            isFalse);
+        expect(
+          _findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
+          isFalse,
+        );
         controller.endManualFocusGesture();
         await tester.pump();
-        expect(_findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
-            isTrue);
+        expect(
+          _findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
+          isTrue,
+        );
 
         // 4. Central tap-to-focus reticle [0.30..0.70] suppresses horizon, peripheral reticle keeps it!
         await controller.tapFocusAndMeterAt(_centralFocusPoint);
         await tester.pump();
-        expect(_findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
-            isFalse);
+        expect(
+          _findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
+          isFalse,
+        );
 
         await controller.tapFocusAndMeterAt(_peripheralFocusPoint);
         await tester.pump();
-        expect(_findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
-            isTrue);
+        expect(
+          _findViewfinderGridPainter(tester).drawsActiveHorizonOrPlumb,
+          isTrue,
+        );
       },
     );
   });

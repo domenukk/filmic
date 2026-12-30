@@ -34,9 +34,11 @@ const Key _aspectStrip = Key('top_aspect_picker_strip');
 const Key _filmStrip = Key('viewfinder_quick_film_stock_strip');
 
 /// Counts how many deck panel sheets are mounted (must never exceed one).
-int _openPanelCount() => <Key>[_dialsPanel, _toolsPanel, _scopesPanel]
-    .where((key) => find.byKey(key).evaluate().isNotEmpty)
-    .length;
+int _openPanelCount() => <Key>[
+  _dialsPanel,
+  _toolsPanel,
+  _scopesPanel,
+].where((key) => find.byKey(key).evaluate().isNotEmpty).length;
 
 void main() {
   setUpAll(() async {
@@ -81,7 +83,9 @@ void main() {
       expect(find.byKey(_dialsPanel), findsOneWidget);
       expect(find.byKey(_filmStrip), findsNothing);
       expect(
-          find.byKey(const Key('exposure_pill_chevron_close')), findsOneWidget);
+        find.byKey(const Key('exposure_pill_chevron_close')),
+        findsOneWidget,
+      );
 
       await tapKey(tester, _toolsToggle);
       expect(find.byKey(_toolsPanel), findsOneWidget);
@@ -103,68 +107,75 @@ void main() {
     },
   );
 
-  testWidgets('every deck panel closes by swiping down or tapping its grabber',
-      (tester) async {
-    final container = await pumpBenchViewfinder(tester);
+  testWidgets(
+    'every deck panel closes by swiping down or tapping its grabber',
+    (tester) async {
+      final container = await pumpBenchViewfinder(tester);
 
-    await tapKey(tester, _dialsToggle);
-    await tester.drag(find.byKey(_grabber), _swipeDown);
-    await tester.pump(_settle);
-    expect(find.byKey(_dialsPanel), findsNothing);
-    expect(find.byKey(_filmStrip), findsOneWidget);
+      await tapKey(tester, _dialsToggle);
+      await tester.drag(find.byKey(_grabber), _swipeDown);
+      await tester.pump(_settle);
+      expect(find.byKey(_dialsPanel), findsNothing);
+      expect(find.byKey(_filmStrip), findsOneWidget);
 
-    await tapKey(tester, _toolsToggle);
-    await tester.fling(find.byKey(_toolsPanel), _swipeDown, 1200.0);
-    await tester.pump(_settle);
-    expect(find.byKey(_toolsPanel), findsNothing);
+      await tapKey(tester, _toolsToggle);
+      await tester.fling(find.byKey(_toolsPanel), _swipeDown, 1200.0);
+      await tester.pump(_settle);
+      expect(find.byKey(_toolsPanel), findsNothing);
 
-    container
-        .read(filmicStudioControllerProvider.notifier)
-        .setShowLiveScopes(true);
-    await tester.pump(_settle);
-    expect(find.byKey(_scopesPanel), findsOneWidget);
-    await tapKey(tester, _grabber);
-    expect(find.byKey(_scopesPanel), findsNothing);
-    expect(
-        container.read(filmicStudioControllerProvider).showLiveScopes, isFalse);
-  });
-
-  testWidgets('a short vertical drag on a panel snaps back instead of closing',
-      (tester) async {
-    await pumpBenchViewfinder(tester);
-    await tapKey(tester, _dialsToggle);
-    await tester.timedDrag(
-      find.byKey(_dialsPanel),
-      const Offset(0.0, 24.0),
-      const Duration(milliseconds: 800),
-    );
-    await tester.pump(_settle);
-    expect(find.byKey(_dialsPanel), findsOneWidget);
-  });
+      container
+          .read(filmicStudioControllerProvider.notifier)
+          .setShowLiveScopes(true);
+      await tester.pump(_settle);
+      expect(find.byKey(_scopesPanel), findsOneWidget);
+      await tapKey(tester, _grabber);
+      expect(find.byKey(_scopesPanel), findsNothing);
+      expect(
+        container.read(filmicStudioControllerProvider).showLiveScopes,
+        isFalse,
+      );
+    },
+  );
 
   testWidgets(
-      'tapping the viewfinder stays interactive with Manual Dials open while closing modal tools sheet',
-      (tester) async {
-    await pumpBenchViewfinder(tester);
-    expect(find.byKey(_scrim), findsNothing);
+    'a short vertical drag on a panel snaps back instead of closing',
+    (tester) async {
+      await pumpBenchViewfinder(tester);
+      await tapKey(tester, _dialsToggle);
+      await tester.timedDrag(
+        find.byKey(_dialsPanel),
+        const Offset(0.0, 24.0),
+        const Duration(milliseconds: 800),
+      );
+      await tester.pump(_settle);
+      expect(find.byKey(_dialsPanel), findsOneWidget);
+    },
+  );
 
-    await tapKey(tester, _dialsToggle);
-    expect(find.byKey(_dialsPanel), findsOneWidget);
-    expect(
-      find.byKey(_scrim),
-      findsNothing,
-      reason:
-          'Manual Dials must not block live viewfinder tap-to-focus / pinch / EV drag with a dismiss scrim',
-    );
-    await tapKey(tester, _grabber);
-    expect(find.byKey(_dialsPanel), findsNothing);
+  testWidgets(
+    'tapping the viewfinder stays interactive with Manual Dials open while closing modal tools sheet',
+    (tester) async {
+      await pumpBenchViewfinder(tester);
+      expect(find.byKey(_scrim), findsNothing);
 
-    await tapKey(tester, _toolsToggle);
-    expect(find.byKey(_scrim), findsOneWidget);
-    await tapKey(tester, _scrim);
-    expect(find.byKey(_toolsPanel), findsNothing);
-    expect(find.byKey(_scrim), findsNothing);
-  });
+      await tapKey(tester, _dialsToggle);
+      expect(find.byKey(_dialsPanel), findsOneWidget);
+      expect(
+        find.byKey(_scrim),
+        findsNothing,
+        reason:
+            'Manual Dials must not block live viewfinder tap-to-focus / pinch / EV drag with a dismiss scrim',
+      );
+      await tapKey(tester, _grabber);
+      expect(find.byKey(_dialsPanel), findsNothing);
+
+      await tapKey(tester, _toolsToggle);
+      expect(find.byKey(_scrim), findsOneWidget);
+      await tapKey(tester, _scrim);
+      expect(find.byKey(_toolsPanel), findsNothing);
+      expect(find.byKey(_scrim), findsNothing);
+    },
+  );
 
   testWidgets('aspect picker shares the single pop-out rule', (tester) async {
     await pumpBenchViewfinder(tester);
@@ -184,8 +195,9 @@ void main() {
     expect(find.byKey(_aspectStrip), findsNothing);
   });
 
-  testWidgets('camera tools toggles confirm their new state with a toast',
-      (tester) async {
+  testWidgets('camera tools toggles confirm their new state with a toast', (
+    tester,
+  ) async {
     await pumpBenchViewfinder(tester);
 
     await tapKey(tester, _toolsToggle);
@@ -202,10 +214,7 @@ void main() {
     expect(zebraTally.evaluate().isNotEmpty, !wasOn);
     final toast = find.byKey(ViewfinderSettingToast.toastKey);
     expect(toast, findsOneWidget);
-    expect(
-      (tester.widget<Text>(toast).data ?? '').startsWith('ZEBRA'),
-      isTrue,
-    );
+    expect((tester.widget<Text>(toast).data ?? '').startsWith('ZEBRA'), isTrue);
     // The toast auto-hides.
     await tester.pump(const Duration(seconds: 2));
     expect(find.byKey(ViewfinderSettingToast.toastKey), findsNothing);
@@ -293,22 +302,31 @@ void main() {
     }
 
     await tapSetting(const Key('settings_horizon_level_off'));
-    expect(container.read(filmicStudioControllerProvider).showLevelIndicator,
-        isFalse);
+    expect(
+      container.read(filmicStudioControllerProvider).showLevelIndicator,
+      isFalse,
+    );
     await tapSetting(const Key('settings_horizon_level_on'));
-    expect(container.read(filmicStudioControllerProvider).showLevelIndicator,
-        isTrue);
+    expect(
+      container.read(filmicStudioControllerProvider).showLevelIndicator,
+      isTrue,
+    );
 
     await tapSetting(const Key('settings_grid_mode_goldenRatio'));
-    expect(container.read(filmicStudioControllerProvider).gridMode,
-        ViewfinderGridMode.goldenRatio);
+    expect(
+      container.read(filmicStudioControllerProvider).gridMode,
+      ViewfinderGridMode.goldenRatio,
+    );
 
     // Framing View hides at 1x openGate and surfaces once a crop ratio is set.
-    final before =
-        container.read(filmicStudioControllerProvider).framingViewMode;
+    final before = container
+        .read(filmicStudioControllerProvider)
+        .framingViewMode;
     final target = FramingViewMode.values.firstWhere((m) => m != before);
     expect(
-        find.byKey(Key('settings_framing_view_${target.name}')), findsNothing);
+      find.byKey(Key('settings_framing_view_${target.name}')),
+      findsNothing,
+    );
     controller.setFramingAspectRatio(FramingAspectRatio.ratio3x2);
     await tester.pump(_settle);
     await tapSetting(Key('settings_framing_view_${target.name}'));
@@ -357,7 +375,9 @@ void main() {
       expect(find.byKey(const Key('dial_step_up_button')), findsOneWidget);
       expect(find.byKey(const Key('ev_quick_chip_0.0')), findsNothing);
       expect(
-          find.byKey(const Key('toggle_smart_awb_mode_button')), findsNothing);
+        find.byKey(const Key('toggle_smart_awb_mode_button')),
+        findsNothing,
+      );
       // Auto exposure is a labelled switch; long-press jumps straight to
       // Camera Settings where Max ISO / Min Shutter limits live.
       expect(
@@ -387,11 +407,17 @@ void main() {
       expect(find.byKey(_scopesPanel), findsOneWidget);
       // 3 core scope modes only (Dual, RGB Parade, Vectorscope).
       expect(
-          find.byKey(const Key('scope_mode_pill_dualScopes')), findsOneWidget);
+        find.byKey(const Key('scope_mode_pill_dualScopes')),
+        findsOneWidget,
+      );
       expect(
-          find.byKey(const Key('scope_mode_pill_rgbParade')), findsOneWidget);
+        find.byKey(const Key('scope_mode_pill_rgbParade')),
+        findsOneWidget,
+      );
       expect(
-          find.byKey(const Key('scope_mode_pill_vectorscope')), findsOneWidget);
+        find.byKey(const Key('scope_mode_pill_vectorscope')),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const Key('scope_mode_pill_rgbParadeHistogram')),
         findsNothing,
@@ -411,8 +437,9 @@ void main() {
       await pumpBenchViewfinder(tester);
 
       // Shutter button clears the bottom viewport edge for OS home indicator.
-      final shutterRect =
-          tester.getRect(find.byKey(const Key('shutter_release_button')));
+      final shutterRect = tester.getRect(
+        find.byKey(const Key('shutter_release_button')),
+      );
       expect(
         _phoneLogicalSize.height - shutterRect.bottom,
         greaterThanOrEqualTo(14.0),

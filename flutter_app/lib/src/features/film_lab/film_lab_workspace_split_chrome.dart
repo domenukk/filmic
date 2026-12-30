@@ -47,8 +47,10 @@ extension _FilmLabWorkspaceSplitChromeX on _FilmLabWorkspaceState {
         ),
       );
     }
-    final upperHeight =
-        horizontalCrease.top.clamp(0.0, studioConstraints.maxHeight);
+    final upperHeight = horizontalCrease.top.clamp(
+      0.0,
+      studioConstraints.maxHeight,
+    );
     final creaseGap = math.max(
       horizontalCrease.height,
       LayoutConstants.foldableHingeDividerMinThickness,
@@ -83,10 +85,7 @@ extension _FilmLabWorkspaceSplitChromeX on _FilmLabWorkspaceState {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  if (_buildDockedVideoTimelineIfActive(
-                    studioState,
-                    controller,
-                  )
+                  if (_buildDockedVideoTimelineIfActive(studioState, controller)
                       case final Widget videoTimeline)
                     videoTimeline
                   else
@@ -129,8 +128,10 @@ extension _FilmLabWorkspaceSplitChromeX on _FilmLabWorkspaceState {
         ),
       );
     }
-    final defaultLeftWidth =
-        verticalCrease.left.clamp(0.0, studioConstraints.maxWidth);
+    final defaultLeftWidth = verticalCrease.left.clamp(
+      0.0,
+      studioConstraints.maxWidth,
+    );
     final creaseGap = math.max(
       verticalCrease.width,
       LayoutConstants.foldableHingeDividerMinThickness,
@@ -139,8 +140,10 @@ extension _FilmLabWorkspaceSplitChromeX on _FilmLabWorkspaceState {
       0.0,
       studioConstraints.maxWidth - creaseGap,
     );
-    final defaultRightWidth =
-        math.max(0.0, availableForPanes - defaultLeftWidth);
+    final defaultRightWidth = math.max(
+      0.0,
+      availableForPanes - defaultLeftWidth,
+    );
     final minControlsWidth = math.min(
       defaultRightWidth,
       math.max(
@@ -198,15 +201,18 @@ extension _FilmLabWorkspaceSplitChromeX on _FilmLabWorkspaceState {
                     minControlsWidth,
                     maxControlsWidth,
                   );
-            final next = (liveRightWidth - details.delta.dx)
-                .clamp(minControlsWidth, maxControlsWidth);
+            final next = (liveRightWidth - details.delta.dx).clamp(
+              minControlsWidth,
+              maxControlsWidth,
+            );
             if (next != _bookControlsWidthOverride) {
               _mutateFilmLabState(() => _bookControlsWidthOverride = next);
             }
           },
           onHorizontalDragEnd: (_) {
             final cur = _bookControlsWidthOverride;
-            final snappedToCrease = cur != null &&
+            final snappedToCrease =
+                cur != null &&
                 (cur - defaultRightWidth).abs() <=
                     LayoutConstants.filmLabBookCreaseSnapTolerance;
             if (snappedToCrease) {
@@ -235,10 +241,12 @@ extension _FilmLabWorkspaceSplitChromeX on _FilmLabWorkspaceState {
                   height: LayoutConstants.filmLabSheetDragPillWidth,
                   decoration: BoxDecoration(
                     color: _isResizingSideDock
-                        ? FilmicColors.brassDialAccent
-                            .withValues(alpha: pillAlpha)
-                        : FilmicColors.silverHalidePrimary
-                            .withValues(alpha: pillAlpha),
+                        ? FilmicColors.brassDialAccent.withValues(
+                            alpha: pillAlpha,
+                          )
+                        : FilmicColors.silverHalidePrimary.withValues(
+                            alpha: pillAlpha,
+                          ),
                     borderRadius: BorderRadius.circular(
                       LayoutConstants.filmLabSheetDragPillThickness,
                     ),
@@ -285,9 +293,9 @@ extension _FilmLabWorkspaceSplitChromeX on _FilmLabWorkspaceState {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
                           if (_buildDockedVideoTimelineIfActive(
-                            studioState,
-                            controller,
-                          )
+                                studioState,
+                                controller,
+                              )
                               case final Widget videoTimeline)
                             videoTimeline
                           else
@@ -333,12 +341,7 @@ class _SideDockSeamEdgePainter extends CustomPainter {
   static const double _seamStrokeWidth = 0.75;
   static const double _seamPeakAlpha = 0.085;
   static const double _quarterTurnRadians = math.pi * 0.5;
-  static const List<double> _verticalFadeStops = <double>[
-    0.0,
-    0.04,
-    0.96,
-    1.0,
-  ];
+  static const List<double> _verticalFadeStops = <double>[0.0, 0.04, 0.96, 1.0];
 
   final bool isLeftDocked;
   final double cornerRadius;

@@ -34,8 +34,11 @@ extension FilmicStudioControllerRollModeX on FilmicStudioController {
     FilmicStudioState cur,
     int preallocatedFrameNumber,
   ) {
-    final (:rollNumber, :rollFrameNumber, :updatedSession) =
-        _advanceRollSessionForCapture(
+    final (
+      :rollNumber,
+      :rollFrameNumber,
+      :updatedSession,
+    ) = _advanceRollSessionForCapture(
       preallocatedFrameNumber,
       baseSession: cur.filmRollSession,
     );
@@ -91,7 +94,8 @@ extension FilmicStudioControllerRollModeX on FilmicStudioController {
     final lockedStockId = current.activeStockId;
     final lockedStockName = current.activeStockPreset.name;
     final effectiveNoPeeking = noPeeking ?? current.filmRollSession.noPeeking;
-    final seed = batchSeed ??
+    final seed =
+        batchSeed ??
         (nextRollNumber * _rollBatchSeedPrimeMultiplier +
             lockedStockId.index * _stockBatchSeedPrimeMultiplier +
             capacity.exposures);
@@ -241,9 +245,7 @@ extension FilmicStudioControllerRollModeX on FilmicStudioController {
   /// Develops a rewound (or active) roll with the chosen [pushPull] process,
   /// revealing hidden "No peeking" previews and re-developing all frames on the
   /// roll without modifying any RAW negatives or clobbering concurrent roll edits.
-  Future<void> developRewoundRoll({
-    required FilmPushPullStop pushPull,
-  }) async {
+  Future<void> developRewoundRoll({required FilmPushPullStop pushPull}) async {
     final session = _currentState.filmRollSession;
     final updatedCharacter = session.character.copyWith(pushPull: pushPull);
     final updatedSession = session.copyWith(
@@ -300,8 +302,10 @@ extension FilmicStudioControllerRollModeX on FilmicStudioController {
           bypassed: liveRecord.rollCharacterBypassed,
         );
 
-        final (updatedRecord, redevelopedResult) =
-            await _redevelopFrameFromArchive(
+        final (
+          updatedRecord,
+          redevelopedResult,
+        ) = await _redevelopFrameFromArchive(
           record: liveRecord.copyWith(isDeveloping: false),
           targetRecipe: targetRecipe,
         );
@@ -415,8 +419,9 @@ extension FilmicStudioControllerRollModeX on FilmicStudioController {
       );
     } on Object catch (err) {
       if (_session != null) {
-        final revertRoll =
-            List<CapturedFrameRecord>.of(_currentState.capturedRoll);
+        final revertRoll = List<CapturedFrameRecord>.of(
+          _currentState.capturedRoll,
+        );
         final revertIdx = revertRoll.indexWhere((item) => item.id == captureId);
         if (revertIdx >= 0 &&
             identical(revertRoll[revertIdx], optimisticRecord)) {

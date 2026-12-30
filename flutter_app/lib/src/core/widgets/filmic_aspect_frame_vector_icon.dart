@@ -82,43 +82,46 @@ class AspectFrameVectorIcon extends StatelessWidget {
     double size = AspectFrameIconConstants.defaultSize,
     Color? color,
   }) {
-    final (double ratio, double scale, AspectFrameGlyphStyle style) =
-        switch (gauge) {
+    final (
+      double ratio,
+      double scale,
+      AspectFrameGlyphStyle style,
+    ) = switch (gauge) {
       FilmFormatGaugeOption.stockDefault => (
-          AspectFrameIconConstants.fullFrame35AspectRatio,
-          AspectFrameIconConstants.fullFrameScaleFactor,
-          AspectFrameGlyphStyle.openGateBrackets,
-        ),
+        AspectFrameIconConstants.fullFrame35AspectRatio,
+        AspectFrameIconConstants.fullFrameScaleFactor,
+        AspectFrameGlyphStyle.openGateBrackets,
+      ),
       FilmFormatGaugeOption.super8 => (
-          AspectFrameIconConstants.super8AspectRatio,
-          AspectFrameIconConstants.super8ScaleFactor,
-          AspectFrameGlyphStyle.closedGate,
-        ),
+        AspectFrameIconConstants.super8AspectRatio,
+        AspectFrameIconConstants.super8ScaleFactor,
+        AspectFrameGlyphStyle.closedGate,
+      ),
       FilmFormatGaugeOption.halfFrame18x24 => (
-          AspectFrameIconConstants.halfFrameAspectRatio,
-          AspectFrameIconConstants.halfFrameScaleFactor,
-          AspectFrameGlyphStyle.closedGate,
-        ),
+        AspectFrameIconConstants.halfFrameAspectRatio,
+        AspectFrameIconConstants.halfFrameScaleFactor,
+        AspectFrameGlyphStyle.closedGate,
+      ),
       FilmFormatGaugeOption.fullFrame35mm => (
-          AspectFrameIconConstants.fullFrame35AspectRatio,
-          AspectFrameIconConstants.fullFrameScaleFactor,
-          AspectFrameGlyphStyle.closedGate,
-        ),
+        AspectFrameIconConstants.fullFrame35AspectRatio,
+        AspectFrameIconConstants.fullFrameScaleFactor,
+        AspectFrameGlyphStyle.closedGate,
+      ),
       FilmFormatGaugeOption.medium6x45 => (
-          AspectFrameIconConstants.medium645AspectRatio,
-          AspectFrameIconConstants.medium645ScaleFactor,
-          AspectFrameGlyphStyle.closedGate,
-        ),
+        AspectFrameIconConstants.medium645AspectRatio,
+        AspectFrameIconConstants.medium645ScaleFactor,
+        AspectFrameGlyphStyle.closedGate,
+      ),
       FilmFormatGaugeOption.medium6x7 => (
-          AspectFrameIconConstants.medium6x7AspectRatio,
-          AspectFrameIconConstants.medium6x7ScaleFactor,
-          AspectFrameGlyphStyle.closedGate,
-        ),
+        AspectFrameIconConstants.medium6x7AspectRatio,
+        AspectFrameIconConstants.medium6x7ScaleFactor,
+        AspectFrameGlyphStyle.closedGate,
+      ),
       FilmFormatGaugeOption.large4x5 => (
-          AspectFrameIconConstants.large4x5AspectRatio,
-          AspectFrameIconConstants.largeFormatScaleFactor,
-          AspectFrameGlyphStyle.sheetFilmGate,
-        ),
+        AspectFrameIconConstants.large4x5AspectRatio,
+        AspectFrameIconConstants.largeFormatScaleFactor,
+        AspectFrameGlyphStyle.sheetFilmGate,
+      ),
     };
     return AspectFrameVectorIcon(
       key: key,

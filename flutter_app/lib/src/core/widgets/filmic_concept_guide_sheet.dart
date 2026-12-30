@@ -93,8 +93,9 @@ class _ConceptGuideSheetContentState<T>
     if (_disposed || !mounted) {
       return;
     }
-    _resolvedPreviewQuarterTurns =
-        sourceRgb != null ? candidateQuarterTurns : 0;
+    _resolvedPreviewQuarterTurns = sourceRgb != null
+        ? candidateQuarterTurns
+        : 0;
     // A first-use shader specialization can outlast one worker job timeout on
     // mobile GPUs; the pipeline is cached afterwards, so one more pass fills
     // any thumbnail that missed.
@@ -138,9 +139,7 @@ class _ConceptGuideSheetContentState<T>
               color: FilmicColors.silverHalidePrimary.withValues(
                 alpha: LayoutConstants.darkroomSheetDragHandleAlpha,
               ),
-              borderRadius: BorderRadius.circular(
-                LayoutConstants.radiusPill,
-              ),
+              borderRadius: BorderRadius.circular(LayoutConstants.radiusPill),
             ),
           ),
         ),
@@ -287,10 +286,12 @@ class _ConceptGuideOptionTile<T> extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(LayoutConstants.radiusSmall),
           color: isSelected
-              ? FilmicColors.brassDialAccent
-                  .withValues(alpha: _guideSelectedFillAlpha)
-              : FilmicColors.vulcaniteSurface
-                  .withValues(alpha: _guideCardFillAlpha),
+              ? FilmicColors.brassDialAccent.withValues(
+                  alpha: _guideSelectedFillAlpha,
+                )
+              : FilmicColors.vulcaniteSurface.withValues(
+                  alpha: _guideCardFillAlpha,
+                ),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(
@@ -316,18 +317,18 @@ class _ConceptGuideOptionTile<T> extends StatelessWidget {
                               fit: BoxFit.cover,
                               gaplessPlayback: true,
                               filterQuality: FilterQuality.medium,
-                              frameBuilder: (
-                                context,
-                                child,
-                                frame,
-                                wasSynchronouslyLoaded,
-                              ) =>
-                                  (wasSynchronouslyLoaded || frame != null)
-                                      ? child
-                                      : RotatedBox(
-                                          quarterTurns: -previewQuarterTurns,
-                                          child: diagramPlaceholder,
-                                        ),
+                              frameBuilder:
+                                  (
+                                    context,
+                                    child,
+                                    frame,
+                                    wasSynchronouslyLoaded,
+                                  ) => (wasSynchronouslyLoaded || frame != null)
+                                  ? child
+                                  : RotatedBox(
+                                      quarterTurns: -previewQuarterTurns,
+                                      child: diagramPlaceholder,
+                                    ),
                             ),
                           )
                         : diagramPlaceholder,
@@ -447,8 +448,9 @@ class _MiniSvgCurveDiagramPainter extends CustomPainter {
       canvas.drawPath(
         axisPath,
         Paint()
-          ..color = FilmicColors.silverHalidePrimary
-              .withValues(alpha: _guideAxisAlpha)
+          ..color = FilmicColors.silverHalidePrimary.withValues(
+            alpha: _guideAxisAlpha,
+          )
           ..style = PaintingStyle.stroke
           ..strokeWidth = _guideAxisStrokeWidth
           ..strokeCap = StrokeCap.round

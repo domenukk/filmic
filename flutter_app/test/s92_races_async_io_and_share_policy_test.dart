@@ -209,12 +209,15 @@ void main() {
         await ctrl.triggerShutterCapture();
         await ctrl.waitForPendingCaptureFlushes();
 
-        final roll =
-            container.read(filmicStudioControllerProvider).capturedRoll;
+        final roll = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(roll.length, 2);
         ctrl.selectCapturedFrame(0);
-        final firstSelectedId =
-            container.read(filmicStudioControllerProvider).selectedCapture!.id;
+        final firstSelectedId = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!
+            .id;
 
         gps.holdPermissionRequests = true;
         final applyFuture = ctrl.applyCurrentDeviceGpsToSelectedItem();
@@ -223,15 +226,18 @@ void main() {
 
         // Switch to the second photo while permission prompt is in flight.
         ctrl.selectCapturedFrame(1);
-        final secondSelectedId =
-            container.read(filmicStudioControllerProvider).selectedCapture!.id;
+        final secondSelectedId = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!
+            .id;
         expect(secondSelectedId, isNot(firstSelectedId));
 
         gps.permissionQueue.removeAt(0).complete(GpsPermissionOutcome.granted);
         expect(await applyFuture, isFalse);
 
-        final updatedRoll =
-            container.read(filmicStudioControllerProvider).capturedRoll;
+        final updatedRoll = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         for (final frame in updatedRoll) {
           expect(frame.gps, isNull);
         }
@@ -272,8 +278,10 @@ void main() {
         gps.queryQueue[0].complete(GpsLocationSnapshot.locked(_tokyoCoords));
         expect(await firstTap, isFalse);
 
-        final appliedGps =
-            container.read(filmicStudioControllerProvider).selectedCapture!.gps;
+        final appliedGps = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!
+            .gps;
         expect(appliedGps, isNotNull);
         expect(appliedGps!.latitudeDeg, closeTo(_zurichLat, _coordTolerance));
         expect(appliedGps.longitudeDeg, closeTo(_zurichLon, _coordTolerance));
@@ -392,8 +400,9 @@ void main() {
       'rapid back-to-back photo metadata edits serialize disk persistence strictly FIFO per frame',
       () async {
         final locations = createTestStorageLocations();
-        final gatedBlobs =
-            _GatedDevelopedWriteBlobs(openCaptureRollBlobs(locations));
+        final gatedBlobs = _GatedDevelopedWriteBlobs(
+          openCaptureRollBlobs(locations),
+        );
         final store = CaptureRollStore(
           blobs: gatedBlobs,
           bridge: const FilmicBridgeService(),
@@ -411,8 +420,10 @@ void main() {
 
         await ctrl.triggerShutterCapture();
         await ctrl.waitForPendingCaptureFlushes();
-        final frameId =
-            container.read(filmicStudioControllerProvider).selectedCapture!.id;
+        final frameId = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!
+            .id;
 
         gatedBlobs
           ..gateNextDevelopedWrite = true
@@ -493,15 +504,36 @@ void main() {
           ]),
         );
 
-        final jpegBytes = Uint8List.fromList(
-          const <int>[0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x02, 0xFF, 0xD9],
-        );
-        final originalBytes = Uint8List.fromList(
-          const <int>[0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x03, 0xFF, 0xD9],
-        );
-        final dngBytes = Uint8List.fromList(
-          const <int>[0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00],
-        );
+        final jpegBytes = Uint8List.fromList(const <int>[
+          0xFF,
+          0xD8,
+          0xFF,
+          0xE0,
+          0x00,
+          0x02,
+          0xFF,
+          0xD9,
+        ]);
+        final originalBytes = Uint8List.fromList(const <int>[
+          0xFF,
+          0xD8,
+          0xFF,
+          0xE0,
+          0x00,
+          0x03,
+          0xFF,
+          0xD9,
+        ]);
+        final dngBytes = Uint8List.fromList(const <int>[
+          0x49,
+          0x49,
+          0x2A,
+          0x00,
+          0x08,
+          0x00,
+          0x00,
+          0x00,
+        ]);
 
         final stagedPath = await recipeIo.stageShareFileAsync(
           fileName: _stagedShareFileName,
@@ -538,8 +570,7 @@ void main() {
     );
   });
 
-  group('S92 3-way ShareMetadataPolicy persistence, hooks, and Settings UI',
-      () {
+  group('S92 3-way ShareMetadataPolicy persistence, hooks, and Settings UI', () {
     test(
       'round-trips all 3 ShareMetadataPolicy values and migrates legacy stripMetadataOnShare bools',
       () {
@@ -575,13 +606,12 @@ void main() {
         expect(migratedFalse.shareMetadataPolicy, ShareMetadataPolicy.keepAll);
 
         // Canonical shareMetadataPolicy takes precedence over legacy key if both exist.
-        final canonicalWins = PersistedStudioSettings.fromJson(
-          <String, Object?>{
-            StorageConstants.shareMetadataPolicyKey:
-                ShareMetadataPolicy.stripLocationOnly.name,
-            StorageConstants.legacyStripMetadataOnShareKey: true,
-          },
-        );
+        final canonicalWins =
+            PersistedStudioSettings.fromJson(<String, Object?>{
+              StorageConstants.shareMetadataPolicyKey:
+                  ShareMetadataPolicy.stripLocationOnly.name,
+              StorageConstants.legacyStripMetadataOnShareKey: true,
+            });
         expect(
           canonicalWins.shareMetadataPolicy,
           ShareMetadataPolicy.stripLocationOnly,
@@ -596,20 +626,35 @@ void main() {
         addTearDown(() => tmpDir.deleteSync(recursive: true));
         final videoFile = File(joinStoragePath(tmpDir.path, 'clip.mp4'))
           ..writeAsBytesSync(
-            Uint8List.fromList(
-                const <int>[0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70]),
+            Uint8List.fromList(const <int>[
+              0x00,
+              0x00,
+              0x00,
+              0x18,
+              0x66,
+              0x74,
+              0x79,
+              0x70,
+            ]),
           );
-        final scrubbedPayload = Uint8List.fromList(
-          const <int>[0x00, 0x00, 0x00, 0x14, 0x66, 0x74, 0x79, 0x70],
-        );
+        final scrubbedPayload = Uint8List.fromList(const <int>[
+          0x00,
+          0x00,
+          0x00,
+          0x14,
+          0x66,
+          0x74,
+          0x79,
+          0x70,
+        ]);
 
         final calls = <(String, String)>[];
         PhotoMetadataStripper.debugScrubVideoLocationOnlyFileOverride =
             (inputPath, outputPath) {
-          calls.add((inputPath, outputPath));
-          File(outputPath).writeAsBytesSync(scrubbedPayload);
-          return outputPath;
-        };
+              calls.add((inputPath, outputPath));
+              File(outputPath).writeAsBytesSync(scrubbedPayload);
+              return outputPath;
+            };
         addTearDown(() {
           PhotoMetadataStripper.debugScrubVideoLocationOnlyFileOverride = null;
         });
@@ -634,21 +679,24 @@ void main() {
               .recipe,
           videoFilePath: videoFile.path,
           posterBmpBytes: Uint8List(0),
-          scopes:
-              container.read(filmicStudioControllerProvider).liveFrame!.scopes,
+          scopes: container
+              .read(filmicStudioControllerProvider)
+              .liveFrame!
+              .scopes,
           fileStatus: VideoClipFileStatus.recorded,
           gps: _zurichCoords,
         );
         // Inject clip via roll store restore path and select it.
-        await container
-            .read(captureRollStoreProvider)
-            .persistVideoRoll(<VideoRollItem>[clip]);
+        await container.read(captureRollStoreProvider).persistVideoRoll(
+          <VideoRollItem>[clip],
+        );
         final restoredContainer = createTestContainer(
           locations: container.read(storageLocationsProvider),
         );
         addTearDown(restoredContainer.dispose);
-        final restoredCtrl =
-            restoredContainer.read(filmicStudioControllerProvider.notifier);
+        final restoredCtrl = restoredContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await restoredCtrl.waitForPendingCaptureFlushes();
         restoredCtrl.selectVideoClip(clip.id);
 
@@ -712,8 +760,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final rowFinder =
-            find.byKey(FilmicSettingsKeys.settingsShareMetadataPolicyRow);
+        final rowFinder = find.byKey(
+          FilmicSettingsKeys.settingsShareMetadataPolicyRow,
+        );
         await tester.scrollUntilVisible(
           rowFinder,
           160.0,
@@ -730,8 +779,9 @@ void main() {
           );
           expect(btnFinder, findsOneWidget);
           expect(
-              find.descendant(of: btnFinder, matching: find.text(policy.label)),
-              findsOneWidget);
+            find.descendant(of: btnFinder, matching: find.text(policy.label)),
+            findsOneWidget,
+          );
           final btnRect = tester.getRect(btnFinder);
           expect(btnRect.width, greaterThan(0.0));
           expect(btnRect.right, lessThanOrEqualTo(rowRect.right + 1.0));
@@ -779,8 +829,10 @@ void main() {
             laneRight: laneRight,
           );
           expect(drawWidth, greaterThan(0.0));
-          expect(left + drawWidth,
-              lessThanOrEqualTo(laneRight + _paradeOverlapTolerance));
+          expect(
+            left + drawWidth,
+            lessThanOrEqualTo(laneRight + _paradeOverlapTolerance),
+          );
           if (cx < _paradeColsPerChannel - 1) {
             expect(
               drawWidth,
@@ -845,16 +897,19 @@ void main() {
         await ctrl.waitForPendingCaptureFlushes();
         expect(await ctrl.updateSelectedRollItemLocation(_tokyoCoords), isTrue);
 
-        final frameId =
-            container.read(filmicStudioControllerProvider).selectedCapture!.id;
+        final frameId = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!
+            .id;
         final jpegBytes = File(
           '${locations.rollDir}/$frameId/${StorageConstants.rollDevelopedFileName}',
         ).readAsBytesSync();
         final beforeExif = FmcExifParser.parse(jpegBytes);
         expect(beforeExif.gps, isNotNull);
 
-        final stripped =
-            PhotoMetadataStripper.stripPhotoLocationOnlyForShare(jpegBytes);
+        final stripped = PhotoMetadataStripper.stripPhotoLocationOnlyForShare(
+          jpegBytes,
+        );
         final afterExif = FmcExifParser.parse(stripped);
         expect(afterExif.gps, isNull);
         expect(afterExif.model, isNotNull);
@@ -911,8 +966,8 @@ void main() {
 
         final scrubbedBytes =
             PhotoMetadataStripper.scrubVideoLocationOnlyBytesForShare(
-          sampleMp4,
-        );
+              sampleMp4,
+            );
         expect(scrubbedBytes.length, equals(sampleMp4.length));
         final latin = latin1.decode(scrubbedBytes);
         expect(latin, isNot(contains('+47.3769+008.5417/')));
@@ -924,9 +979,9 @@ void main() {
           ..writeAsBytesSync(sampleMp4);
         final outPath =
             PhotoMetadataStripper.scrubVideoLocationOnlyFileForShare(
-          inFile.path,
-          inFile.path,
-        );
+              inFile.path,
+              inFile.path,
+            );
         expect(outPath, equals(inFile.path));
         final diskBytes = inFile.readAsBytesSync();
         expect(diskBytes.length, equals(sampleMp4.length));

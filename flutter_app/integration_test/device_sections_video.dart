@@ -46,7 +46,9 @@ Future<void> runLogVideoModeChecks(
   if (caps.supportedLogSource != HardwareLogSource.appleLog ||
       caps.lensFacing != CameraLensFacing.back) {
     r.info(
-        _section, 'camera reports no Apple Log (${caps.supportedLogSource})');
+      _section,
+      'camera reports no Apple Log (${caps.supportedLogSource})',
+    );
     return;
   }
   final frame = s.state.liveFrame;
@@ -57,13 +59,14 @@ Future<void> runLogVideoModeChecks(
   // (e.g. 720×960 -> 576×768 -> 480×640) while preserving exact aspect ratio.
   final minThermalWidth =
       HostCameraPlatform.current.usesZeroCopyGradedPreviewTexture
-          ? expectedSize.width
-          : (expectedSize.width * 2) ~/ 3;
+      ? expectedSize.width
+      : (expectedSize.width * 2) ~/ 3;
   final minThermalHeight =
       HostCameraPlatform.current.usesZeroCopyGradedPreviewTexture
-          ? expectedSize.height
-          : (expectedSize.height * 2) ~/ 3;
-  final aspectMatches = frame != null &&
+      ? expectedSize.height
+      : (expectedSize.height * 2) ~/ 3;
+  final aspectMatches =
+      frame != null &&
       frame.height > 0 &&
       ((frame.width / frame.height) -
                   (expectedSize.width / expectedSize.height))
@@ -86,8 +89,11 @@ Future<void> runLogVideoModeChecks(
   }
   final armWatch = Stopwatch()..start();
   s.controller.setCaptureMode(CaptureMode.video);
-  final armed =
-      await waitUntil(s.tester, () => _logArmed(s), timeout: _armTimeout);
+  final armed = await waitUntil(
+    s.tester,
+    () => _logArmed(s),
+    timeout: _armTimeout,
+  );
   r.check(
     armed,
     _section,
@@ -198,26 +204,26 @@ Future<void> runLogVideoModeChecks(
   // Background video development yields to the live viewfinder, so wait for it
   // in the Darkroom (where the viewfinder is idle) and return afterwards.
   s.controller.selectWorkspace(WorkspaceTab.darkroom);
-  final graded = await waitUntil(
-    s.tester,
-    () {
-      final current =
-          s.state.capturedVideoClips.firstWhere((c) => c.id == clip.id);
-      return current.developedVideoPath != null &&
-          current.developProgress == null;
-    },
-    timeout: _gradedClipTimeout,
-  );
+  final graded = await waitUntil(s.tester, () {
+    final current = s.state.capturedVideoClips.firstWhere(
+      (c) => c.id == clip.id,
+    );
+    return current.developedVideoPath != null &&
+        current.developProgress == null;
+  }, timeout: _gradedClipTimeout);
   s.controller.selectWorkspace(WorkspaceTab.viewfinder);
   await pumpFor(s.tester, const Duration(milliseconds: 900));
-  final developed =
-      s.state.capturedVideoClips.firstWhere((c) => c.id == clip.id);
+  final developed = s.state.capturedVideoClips.firstWhere(
+    (c) => c.id == clip.id,
+  );
   final developedPath = developed.developedVideoPath;
   if (developedPath != null) {
     sandbox.nativeFilesToDelete.add(developedPath);
   }
-  final gradedPoster =
-      await decodeImageStats(s.tester, developed.posterBmpBytes);
+  final gradedPoster = await decodeImageStats(
+    s.tester,
+    developed.posterBmpBytes,
+  );
   r.check(
     graded &&
         developedPath != null &&
@@ -231,8 +237,11 @@ Future<void> runLogVideoModeChecks(
   );
 
   s.controller.setCaptureMode(CaptureMode.photo);
-  final restored =
-      await waitUntil(s.tester, () => !_logArmed(s), timeout: _restoreTimeout);
+  final restored = await waitUntil(
+    s.tester,
+    () => !_logArmed(s),
+    timeout: _restoreTimeout,
+  );
   r.check(restored, _section, 'photo mode restores the photo configuration');
   final photosBefore = s.state.capturedRoll.length;
   await s.tester.tap(find.byKey(_shutterKey).first);

@@ -33,10 +33,7 @@ const String _timeoutErrorCode = 'TIMEOUT';
 const String _timeoutErrorDetail = 'RAW_SENSOR: 0/1 images, 1/1 results';
 
 class GravityAndErrorCameraDriver implements HardwareCameraDriver {
-  GravityAndErrorCameraDriver({
-    this.captureFailure,
-    this.landscapeBmpBytes,
-  });
+  GravityAndErrorCameraDriver({this.captureFailure, this.landscapeBmpBytes});
 
   final HardwareCaptureFailedException? captureFailure;
   final Uint8List? landscapeBmpBytes;
@@ -71,16 +68,14 @@ class GravityAndErrorCameraDriver implements HardwareCameraDriver {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      _caps;
+  }) async => _caps;
 
   @override
   Future<bool> startLiveStream({
     required int targetWidth,
     required int targetHeight,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   CapturedRgbCameraFrame? grabCurrentRgbFrame() => _preview;
@@ -182,26 +177,30 @@ void main() {
     });
 
     test(
-        'rotateGlobalVectorToLocal maps global fling velocity into local frame',
-        () {
-      const global = Offset(_velocitySampleDx, _velocitySampleDy);
-      expect(
-        DarkroomOneToOneLoupeGestureSpec.rotateGlobalVectorToLocal(global, 0),
-        global,
-      );
-      expect(
-        DarkroomOneToOneLoupeGestureSpec.rotateGlobalVectorToLocal(global, 1),
-        const Offset(_velocitySampleDy, -_velocitySampleDx),
-      );
-      expect(
-        DarkroomOneToOneLoupeGestureSpec.rotateGlobalVectorToLocal(global, -1),
-        const Offset(-_velocitySampleDy, _velocitySampleDx),
-      );
-      expect(
-        DarkroomOneToOneLoupeGestureSpec.rotateGlobalVectorToLocal(global, 2),
-        const Offset(-_velocitySampleDx, -_velocitySampleDy),
-      );
-    });
+      'rotateGlobalVectorToLocal maps global fling velocity into local frame',
+      () {
+        const global = Offset(_velocitySampleDx, _velocitySampleDy);
+        expect(
+          DarkroomOneToOneLoupeGestureSpec.rotateGlobalVectorToLocal(global, 0),
+          global,
+        );
+        expect(
+          DarkroomOneToOneLoupeGestureSpec.rotateGlobalVectorToLocal(global, 1),
+          const Offset(_velocitySampleDy, -_velocitySampleDx),
+        );
+        expect(
+          DarkroomOneToOneLoupeGestureSpec.rotateGlobalVectorToLocal(
+            global,
+            -1,
+          ),
+          const Offset(-_velocitySampleDy, _velocitySampleDx),
+        );
+        expect(
+          DarkroomOneToOneLoupeGestureSpec.rotateGlobalVectorToLocal(global, 2),
+          const Offset(-_velocitySampleDx, -_velocitySampleDy),
+        );
+      },
+    );
   });
 
   group('FilmicErrorSanitizer cause preservation', () {
@@ -285,8 +284,9 @@ void main() {
           tester,
           driver: driver,
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await controller.triggerShutterCapture();
         await tester.pumpAndSettle();
@@ -294,12 +294,15 @@ void main() {
         controller.selectWorkspace(WorkspaceTab.darkroom);
         await tester.pumpAndSettle();
 
-        final rotBoxFinder =
-            find.byKey(DarkroomSidewaysRotationStage.rotationBoxKey);
+        final rotBoxFinder = find.byKey(
+          DarkroomSidewaysRotationStage.rotationBoxKey,
+        );
         expect(rotBoxFinder, findsOneWidget);
         expect(tester.widget<RotatedBox>(rotBoxFinder).quarterTurns, 0);
         expect(
-            find.byKey(const Key('film_roll_contact_sheet')), findsOneWidget);
+          find.byKey(const Key('film_roll_contact_sheet')),
+          findsOneWidget,
+        );
 
         final portraitRect = _findRenderedPhotoRect(tester);
         final portraitArea = portraitRect.width * portraitRect.height;
@@ -372,7 +375,9 @@ void main() {
 
         expect(tester.widget<RotatedBox>(rotBoxFinder).quarterTurns, 0);
         expect(
-            find.byKey(const Key('film_roll_contact_sheet')), findsOneWidget);
+          find.byKey(const Key('film_roll_contact_sheet')),
+          findsOneWidget,
+        );
       },
     );
 
@@ -401,8 +406,9 @@ void main() {
           tester,
           driver: driver,
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await controller.triggerShutterCapture();
         await tester.pumpAndSettle();
@@ -421,8 +427,9 @@ void main() {
         await tester.pump(sidewaysOrientationSettleDelay);
         await tester.pumpAndSettle();
 
-        final rotBoxFinder =
-            find.byKey(DarkroomSidewaysRotationStage.rotationBoxKey);
+        final rotBoxFinder = find.byKey(
+          DarkroomSidewaysRotationStage.rotationBoxKey,
+        );
         expect(tester.widget<RotatedBox>(rotBoxFinder).quarterTurns, -1);
 
         // Opening Info docks on the right inside darkroom_tablet_split_layout while keeping quarterTurns == -1.
@@ -451,9 +458,7 @@ void main() {
           find.byKey(const Key('darkroom_composite_blend_mode_button')),
         );
         await tester.pumpAndSettle();
-        await tester.tap(
-          find.byKey(const Key('composite_blend_item_screen')),
-        );
+        await tester.tap(find.byKey(const Key('composite_blend_item_screen')));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 
@@ -483,75 +488,81 @@ void main() {
       },
     );
 
-    testWidgets(
-      'swiping sideways in rotated gallery switches frames cleanly',
-      (tester) async {
-        const bridge = FilmicBridgeService();
-        final landscapeFrame = bridge.renderSimulatedViewfinderFrame(
-          scene: SyntheticScenePreset.colorCheckerStudio,
-          width: sidewaysPreviewW,
-          height: sidewaysPreviewH,
-          recipe: bridge.presetForStock(FilmStockId.chrome64).recipe,
-          stockId: FilmStockId.chrome64,
-          iso: 200,
-          shutterSpeedS: 1 / 125,
-          focusDistanceM: 1.2,
-          timeSec: 0,
-          useBayerRawPipeline: false,
-        );
-        final driver = GravityAndErrorCameraDriver(
-          landscapeBmpBytes: landscapeFrame.ungradedBmpBytes,
-        );
-        addTearDown(driver.dispose);
+    testWidgets('swiping sideways in rotated gallery switches frames cleanly', (
+      tester,
+    ) async {
+      const bridge = FilmicBridgeService();
+      final landscapeFrame = bridge.renderSimulatedViewfinderFrame(
+        scene: SyntheticScenePreset.colorCheckerStudio,
+        width: sidewaysPreviewW,
+        height: sidewaysPreviewH,
+        recipe: bridge.presetForStock(FilmStockId.chrome64).recipe,
+        stockId: FilmStockId.chrome64,
+        iso: 200,
+        shutterSpeedS: 1 / 125,
+        focusDistanceM: 1.2,
+        timeSec: 0,
+        useBayerRawPipeline: false,
+      );
+      final driver = GravityAndErrorCameraDriver(
+        landscapeBmpBytes: landscapeFrame.ungradedBmpBytes,
+      );
+      addTearDown(driver.dispose);
 
-        final container = await pumpPortraitStudioForSidewaysTest(
-          tester,
-          driver: driver,
-        );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+      final container = await pumpPortraitStudioForSidewaysTest(
+        tester,
+        driver: driver,
+      );
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
 
-        await controller.triggerShutterCapture();
-        await tester.pumpAndSettle();
-        await controller.triggerShutterCapture();
-        await tester.pumpAndSettle();
+      await controller.triggerShutterCapture();
+      await tester.pumpAndSettle();
+      await controller.triggerShutterCapture();
+      await tester.pumpAndSettle();
 
-        controller.selectWorkspace(WorkspaceTab.darkroom);
-        await tester.pumpAndSettle();
-        final initialId =
-            container.read(filmicStudioControllerProvider).selectedCapture?.id;
-        expect(initialId, isNotNull);
+      controller.selectWorkspace(WorkspaceTab.darkroom);
+      await tester.pumpAndSettle();
+      final initialId = container
+          .read(filmicStudioControllerProvider)
+          .selectedCapture
+          ?.id;
+      expect(initialId, isNotNull);
 
-        // Rotate phone to deg270 (quarterTurns == +1: local +x is screen +y).
-        controller.updateGravity(
-          const GravityVector(
-            x: -sidewaysGravityEarth,
-            y: 0.0,
-            z: 0.0,
-            source: GravitySource.accelerometer,
-          ),
-        );
-        await tester.pump(sidewaysOrientationSettleDelay);
-        await tester.pumpAndSettle();
+      // Rotate phone to deg270 (quarterTurns == +1: local +x is screen +y).
+      controller.updateGravity(
+        const GravityVector(
+          x: -sidewaysGravityEarth,
+          y: 0.0,
+          z: 0.0,
+          source: GravitySource.accelerometer,
+        ),
+      );
+      await tester.pump(sidewaysOrientationSettleDelay);
+      await tester.pumpAndSettle();
 
-        // Fling toward screen top (-y) -> local -x -> selects next/adjacent roll item
-        // (or +y -> local +x -> selects previous item if on last index).
-        final selectedIndex =
-            container.read(filmicStudioControllerProvider).selectedCaptureIndex;
-        final dy =
-            selectedIndex == 0 ? -_swipeFlingOffsetPx : _swipeFlingOffsetPx;
-        await tester.fling(
-          find.byKey(const Key('darkroom_loupe_gesture_detector')),
-          Offset(0.0, dy),
-          _swipeFlingSpeedPxPerSec,
-        );
-        await tester.pumpAndSettle();
+      // Fling toward screen top (-y) -> local -x -> selects next/adjacent roll item
+      // (or +y -> local +x -> selects previous item if on last index).
+      final selectedIndex = container
+          .read(filmicStudioControllerProvider)
+          .selectedCaptureIndex;
+      final dy = selectedIndex == 0
+          ? -_swipeFlingOffsetPx
+          : _swipeFlingOffsetPx;
+      await tester.fling(
+        find.byKey(const Key('darkroom_loupe_gesture_detector')),
+        Offset(0.0, dy),
+        _swipeFlingSpeedPxPerSec,
+      );
+      await tester.pumpAndSettle();
 
-        final afterSwipeId =
-            container.read(filmicStudioControllerProvider).selectedCapture?.id;
-        expect(afterSwipeId, isNot(equals(initialId)));
-      },
-    );
+      final afterSwipeId = container
+          .read(filmicStudioControllerProvider)
+          .selectedCapture
+          ?.id;
+      expect(afterSwipeId, isNot(equals(initialId)));
+    });
 
     testWidgets(
       'swiping sideways and dismissing in rotated video preview uses rotated local axes',
@@ -578,8 +589,9 @@ void main() {
           tester,
           driver: driver,
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await tester.runAsync(() async {
           await controller.triggerShutterCapture();
@@ -598,10 +610,7 @@ void main() {
           container.read(filmicStudioControllerProvider).selectedRollItem,
           isA<VideoRollItem>(),
         );
-        expect(
-          find.byKey(const Key('darkroom_video_clip_card')),
-          findsNothing,
-        );
+        expect(find.byKey(const Key('darkroom_video_clip_card')), findsNothing);
         expect(find.byKey(DarkroomVideoPreview.posterKey), findsOneWidget);
 
         // Rotate phone to deg270 (quarterTurns == +1):

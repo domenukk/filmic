@@ -105,119 +105,128 @@ void main() {
   });
 
   group('DisplayPosture model (iPhone Duo + Android foldables)', () {
-    test('decodes iOS 27.1 UIHinge & UIView.ReservedRegion channel payload',
-        () {
-      final posture = DisplayPosture.fromChannelMap(const <String, Object?>{
-        'hingeStatus': 'partiallyOpen',
-        'hingeAngleDegrees': 110.5,
-        'isFoldableDevice': true,
-        'divisionRects': <Map<String, Object?>>[
-          <String, Object?>{
-            'left': 0.0,
-            'top': 300.0,
-            'width': 890.0,
-            'height': 26.0,
-          },
-        ],
-        'occlusionRects': <Map<String, Object?>>[
-          <String, Object?>{
-            'left': 418.0,
-            'top': 0.0,
-            'width': 30.0,
-            'height': 36.0,
-          },
-        ],
-      });
+    test(
+      'decodes iOS 27.1 UIHinge & UIView.ReservedRegion channel payload',
+      () {
+        final posture = DisplayPosture.fromChannelMap(const <String, Object?>{
+          'hingeStatus': 'partiallyOpen',
+          'hingeAngleDegrees': 110.5,
+          'isFoldableDevice': true,
+          'divisionRects': <Map<String, Object?>>[
+            <String, Object?>{
+              'left': 0.0,
+              'top': 300.0,
+              'width': 890.0,
+              'height': 26.0,
+            },
+          ],
+          'occlusionRects': <Map<String, Object?>>[
+            <String, Object?>{
+              'left': 418.0,
+              'top': 0.0,
+              'width': 30.0,
+              'height': 36.0,
+            },
+          ],
+        });
 
-      expect(posture.hingeStatus, DisplayHingeStatus.partiallyOpen);
-      expect(posture.hingeAngleDegrees, closeTo(110.5, 1e-6));
-      expect(posture.isFoldableDevice, isTrue);
-      expect(
-        posture.resolveFoldLayoutMode(_iPhoneDuoOpenLandscape),
-        DisplayFoldLayoutMode.tabletop,
-      );
-      final mergedInsets = posture.mergeOcclusionInsets(
-        const EdgeInsets.only(top: 12.0),
-        _iPhoneDuoClosedOuter,
-      );
-      expect(mergedInsets.top, closeTo(36.0, _layoutEpsilon));
-    });
+        expect(posture.hingeStatus, DisplayHingeStatus.partiallyOpen);
+        expect(posture.hingeAngleDegrees, closeTo(110.5, 1e-6));
+        expect(posture.isFoldableDevice, isTrue);
+        expect(
+          posture.resolveFoldLayoutMode(_iPhoneDuoOpenLandscape),
+          DisplayFoldLayoutMode.tabletop,
+        );
+        final mergedInsets = posture.mergeOcclusionInsets(
+          const EdgeInsets.only(top: 12.0),
+          _iPhoneDuoClosedOuter,
+        );
+        expect(mergedInsets.top, closeTo(36.0, _layoutEpsilon));
+      },
+    );
 
-    test('resolves Android MediaQuery DisplayFeature folds into tabletop/book',
-        () {
-      const horizontalMedia = MediaQueryData(
-        size: _androidFoldableOpen,
-        displayFeatures: <ui.DisplayFeature>[
-          ui.DisplayFeature(
-            bounds: Rect.fromLTWH(0.0, 340.0, 841.0, 20.0),
-            type: ui.DisplayFeatureType.fold,
-            state: ui.DisplayFeatureState.postureHalfOpened,
+    test(
+      'resolves Android MediaQuery DisplayFeature folds into tabletop/book',
+      () {
+        const horizontalMedia = MediaQueryData(
+          size: _androidFoldableOpen,
+          displayFeatures: <ui.DisplayFeature>[
+            ui.DisplayFeature(
+              bounds: Rect.fromLTWH(0.0, 340.0, 841.0, 20.0),
+              type: ui.DisplayFeatureType.fold,
+              state: ui.DisplayFeatureState.postureHalfOpened,
+            ),
+          ],
+        );
+        final horizontalPosture = DisplayPosture.fromMediaQuery(
+          horizontalMedia,
+        );
+        expect(
+          horizontalPosture.resolveFoldLayoutMode(_androidFoldableOpen),
+          DisplayFoldLayoutMode.tabletop,
+        );
+
+        const verticalMedia = MediaQueryData(
+          size: _iPhoneDuoOpenPortrait,
+          displayFeatures: <ui.DisplayFeature>[
+            ui.DisplayFeature(
+              bounds: Rect.fromLTWH(305.0, 0.0, 16.0, 890.0),
+              type: ui.DisplayFeatureType.hinge,
+              state: ui.DisplayFeatureState.postureHalfOpened,
+            ),
+          ],
+        );
+        final verticalPosture = DisplayPosture.fromMediaQuery(verticalMedia);
+        expect(
+          verticalPosture.resolveFoldLayoutMode(_iPhoneDuoOpenPortrait),
+          DisplayFoldLayoutMode.book,
+        );
+
+        const flatMedia = MediaQueryData(
+          size: _androidFoldableOpen,
+          displayFeatures: <ui.DisplayFeature>[
+            ui.DisplayFeature(
+              bounds: Rect.fromLTWH(0.0, 340.0, 841.0, 20.0),
+              type: ui.DisplayFeatureType.fold,
+              state: ui.DisplayFeatureState.postureFlat,
+            ),
+          ],
+        );
+        expect(
+          DisplayPosture.fromMediaQuery(
+            flatMedia,
+          ).resolveFoldLayoutMode(_androidFoldableOpen),
+          DisplayFoldLayoutMode.standard,
+        );
+      },
+    );
+
+    test(
+      'iPhone Duo closed locks portrait and unfolded inner unlocks rotation',
+      () {
+        expect(
+          preferredDeviceOrientationsFor(
+            platform: TargetPlatform.iOS,
+            isWeb: false,
+            displayShortestSideDp: _iPhoneDuoClosedOuter.shortestSide,
           ),
-        ],
-      );
-      final horizontalPosture = DisplayPosture.fromMediaQuery(horizontalMedia);
-      expect(
-        horizontalPosture.resolveFoldLayoutMode(_androidFoldableOpen),
-        DisplayFoldLayoutMode.tabletop,
-      );
-
-      const verticalMedia = MediaQueryData(
-        size: _iPhoneDuoOpenPortrait,
-        displayFeatures: <ui.DisplayFeature>[
-          ui.DisplayFeature(
-            bounds: Rect.fromLTWH(305.0, 0.0, 16.0, 890.0),
-            type: ui.DisplayFeatureType.hinge,
-            state: ui.DisplayFeatureState.postureHalfOpened,
+          const <DeviceOrientation>[DeviceOrientation.portraitUp],
+        );
+        expect(
+          preferredDeviceOrientationsFor(
+            platform: TargetPlatform.iOS,
+            isWeb: false,
+            displayShortestSideDp: _iPhoneDuoOpenPortrait.shortestSide,
           ),
-        ],
-      );
-      final verticalPosture = DisplayPosture.fromMediaQuery(verticalMedia);
-      expect(
-        verticalPosture.resolveFoldLayoutMode(_iPhoneDuoOpenPortrait),
-        DisplayFoldLayoutMode.book,
-      );
-
-      const flatMedia = MediaQueryData(
-        size: _androidFoldableOpen,
-        displayFeatures: <ui.DisplayFeature>[
-          ui.DisplayFeature(
-            bounds: Rect.fromLTWH(0.0, 340.0, 841.0, 20.0),
-            type: ui.DisplayFeatureType.fold,
-            state: ui.DisplayFeatureState.postureFlat,
-          ),
-        ],
-      );
-      expect(
-        DisplayPosture.fromMediaQuery(flatMedia)
-            .resolveFoldLayoutMode(_androidFoldableOpen),
-        DisplayFoldLayoutMode.standard,
-      );
-    });
-
-    test('iPhone Duo closed locks portrait and unfolded inner unlocks rotation',
-        () {
-      expect(
-        preferredDeviceOrientationsFor(
-          platform: TargetPlatform.iOS,
-          isWeb: false,
-          displayShortestSideDp: _iPhoneDuoClosedOuter.shortestSide,
-        ),
-        const <DeviceOrientation>[DeviceOrientation.portraitUp],
-      );
-      expect(
-        preferredDeviceOrientationsFor(
-          platform: TargetPlatform.iOS,
-          isWeb: false,
-          displayShortestSideDp: _iPhoneDuoOpenPortrait.shortestSide,
-        ),
-        const <DeviceOrientation>[
-          DeviceOrientation.portraitUp,
-          DeviceOrientation.landscapeLeft,
-          DeviceOrientation.landscapeRight,
-          DeviceOrientation.portraitDown,
-        ],
-      );
-    });
+          const <DeviceOrientation>[
+            DeviceOrientation.portraitUp,
+            DeviceOrientation.landscapeLeft,
+            DeviceOrientation.landscapeRight,
+            DeviceOrientation.portraitDown,
+          ],
+        );
+      },
+    );
   });
 
   group('iPhone Duo closed & unfolded adaptive viewports', () {
@@ -235,8 +244,11 @@ void main() {
             padding: const EdgeInsets.only(top: 44.0, bottom: 24.0),
             child: const ViewfinderWorkspace(),
           );
-          expect(tester.takeException(), isNull,
-              reason: 'Viewfinder $viewport');
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Viewfinder $viewport',
+          );
 
           await _pumpFoldableWorkspace(
             tester,
@@ -294,8 +306,10 @@ void main() {
         final lowerRect = tester.getRect(
           find.byKey(FilmicViewfinderKeys.viewfinderTabletopLowerPane),
         );
-        expect(upperRect.bottom,
-            lessThanOrEqualTo(duoCrease.top + _layoutEpsilon));
+        expect(
+          upperRect.bottom,
+          lessThanOrEqualTo(duoCrease.top + _layoutEpsilon),
+        );
         expect(
           lowerRect.top,
           greaterThanOrEqualTo(duoCrease.bottom - _layoutEpsilon),
@@ -356,10 +370,7 @@ void main() {
           child: const FilmLabWorkspace(),
         );
         expect(tester.takeException(), isNull);
-        expect(
-          find.byKey(FilmicFilmLabKeys.filmLabBookLayout),
-          findsOneWidget,
-        );
+        expect(find.byKey(FilmicFilmLabKeys.filmLabBookLayout), findsOneWidget);
         // Immersive tap-to-hide expands the preview full-bleed across the fold
         // and tapping again restores the Book Mode grading pane cleanly.
         expect(
@@ -575,9 +586,7 @@ void main() {
           padding: const EdgeInsets.only(top: 16.0, bottom: 24.0),
           nativePosture: const DisplayPosture(
             hingeStatus: DisplayHingeStatus.closed,
-            occlusionRects: <Rect>[
-              Rect.fromLTWH(418.0, 0.0, 32.0, 40.0),
-            ],
+            occlusionRects: <Rect>[Rect.fromLTWH(418.0, 0.0, 32.0, 40.0)],
             isFoldableDevice: true,
           ),
           child: const DiagnosticsWorkspace(),
@@ -603,25 +612,23 @@ void main() {
         const videoFps = 30;
         const videoDuration = Duration(seconds: 4);
 
-        final scenarios = <({
-          String name,
-          Size viewport,
-          Rect crease,
-          Key expectedLayoutKey,
-        })>[
-          (
-            name: 'Book',
-            viewport: _androidFoldableOpen,
-            crease: const Rect.fromLTWH(410.0, 0.0, 20.0, 701.0),
-            expectedLayoutKey: FilmicDarkroomKeys.darkroomBookLayout,
-          ),
-          (
-            name: 'Tabletop',
-            viewport: _androidFoldableOpen,
-            crease: const Rect.fromLTWH(0.0, 330.0, 841.0, 20.0),
-            expectedLayoutKey: FilmicDarkroomKeys.darkroomTabletopLayout,
-          ),
-        ];
+        final scenarios =
+            <
+              ({String name, Size viewport, Rect crease, Key expectedLayoutKey})
+            >[
+              (
+                name: 'Book',
+                viewport: _androidFoldableOpen,
+                crease: const Rect.fromLTWH(410.0, 0.0, 20.0, 701.0),
+                expectedLayoutKey: FilmicDarkroomKeys.darkroomBookLayout,
+              ),
+              (
+                name: 'Tabletop',
+                viewport: _androidFoldableOpen,
+                crease: const Rect.fromLTWH(0.0, 330.0, 841.0, 20.0),
+                expectedLayoutKey: FilmicDarkroomKeys.darkroomTabletopLayout,
+              ),
+            ];
 
         for (final scenario in scenarios) {
           tester.view.physicalSize = scenario.viewport;
@@ -634,8 +641,9 @@ void main() {
           final container = createTestContainer();
           addTearDown(container.dispose);
           await tester.runAsync(() => selectCalibrationBench(container));
-          final controller =
-              container.read(filmicStudioControllerProvider.notifier);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
           final baseState = container.read(filmicStudioControllerProvider);
           final developingClip = VideoRollItem(
             id: 'VID-FOLD-DEV-1',
@@ -724,8 +732,11 @@ void main() {
             find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton),
           );
           await tester.pump(_settleDuration);
-          expect(tester.takeException(), isNull,
-              reason: '${scenario.name} info open');
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: '${scenario.name} info open',
+          );
           expect(
             find.byKey(DarkroomVideoDevelopingBadge.badgeKey),
             findsOneWidget,

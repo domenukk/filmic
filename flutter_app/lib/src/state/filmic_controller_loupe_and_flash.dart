@@ -21,22 +21,26 @@ extension FilmicStudioControllerLoupeAndFlashX on FilmicStudioController {
     }
     final clampedX = normX.isFinite ? normX.clamp(0.0, 1.0) : 0.5;
     final clampedY = normY.isFinite ? normY.clamp(0.0, 1.0) : 0.5;
-    final targetRecipe =
-        _sanitizeStillPhotoRecipe(recipeOverride ?? capture.recipeSnapshot);
+    final targetRecipe = _sanitizeStillPhotoRecipe(
+      recipeOverride ?? capture.recipeSnapshot,
+    );
     final targetStockId = clearStockIdOverride
         ? null
         : (stockIdOverride ?? capture.stockPreset.id);
-    final diskBaseline = (_currentState.filmLabGradesSelectedPhoto &&
+    final diskBaseline =
+        (_currentState.filmLabGradesSelectedPhoto &&
             _photoRecordBeforeEdit?.id == capture.id)
         ? _photoRecordBeforeEdit!
         : capture;
-    final lutOverrideActive = _currentState.filmLabGradesSelectedPhoto &&
+    final lutOverrideActive =
+        _currentState.filmLabGradesSelectedPhoto &&
         _photoRecordBeforeEdit?.id == capture.id &&
         _hasCustomLutChanged(
           _itemCustomLutBeforeEdit ?? CustomLutSessionSnapshot.none,
           _snapshotActiveCustomLut(),
         );
-    final hasLiveLookOverride = capture.hasUnsavedEdits ||
+    final hasLiveLookOverride =
+        capture.hasUnsavedEdits ||
         lutOverrideActive ||
         clearStockIdOverride ||
         targetStockId != diskBaseline.stockPreset.id ||
@@ -48,11 +52,13 @@ extension FilmicStudioControllerLoupeAndFlashX on FilmicStudioController {
         ((recipeOverride != null || stockIdOverride != null) &&
             _currentState.filmLabGradesSelectedPhoto &&
             _currentState.editHistory.canUndo);
-    final isUncroppedOpenGate = capture.cropFactor <=
+    final isUncroppedOpenGate =
+        capture.cropFactor <=
             LayoutConstants.unscaledCropFactor +
                 LayoutConstants.fineFloatComparisonEpsilon &&
         targetRecipe.typedFramingMask == FramingAspectRatio.openGate;
-    final preferDngRoi = capture.summary.hasNegative &&
+    final preferDngRoi =
+        capture.summary.hasNegative &&
         (hasLiveLookOverride ||
             capture.isRawOnly ||
             capture.showFullNegative ||

@@ -13,8 +13,7 @@ bool canRenderFlutterTextureLivePreview({
   required bool splitCompareEnabled,
   required bool holdingOriginalCompare,
   required bool logFlatViewEnabled,
-}) =>
-    !splitCompareEnabled && !holdingOriginalCompare && !logFlatViewEnabled;
+}) => !splitCompareEnabled && !holdingOriginalCompare && !logFlatViewEnabled;
 
 Widget _buildFlutterTextureSurface({
   required int previewTextureId,
@@ -75,39 +74,37 @@ Widget? livePreviewSurfaceWidget(
   double? streamingSensorEquivalentFocalMm,
   bool instantCropTransition = false,
   bool allowFlutterTexture = true,
-}) =>
-    switch (surface) {
-      LivePreviewSurface.gpuCanvas => const HtmlElementView(
-          key: FilmicViewfinderKeys.viewfinderGpuCanvas,
-          viewType: filmicWebgpuPreviewCanvasElementId,
-        ),
-      LivePreviewSurface.flutterTexture =>
-        (allowFlutterTexture && previewTextureId != null)
-            ? _buildFlutterTextureSurface(
-                previewTextureId: previewTextureId,
-                lensFacing: lensFacing,
-                cropScale: cropScale,
-                frameCropFactor: frameCropFactor,
-                framingViewMode: framingViewMode,
-                targetFocalMm: targetFocalMm,
-                streamingSensorEquivalentFocalMm:
-                    streamingSensorEquivalentFocalMm,
-                instantCropTransition: instantCropTransition,
-              )
-            : null,
-      LivePreviewSurface.bitmapFrames => (allowFlutterTexture &&
-              renderMode == PreviewRenderMode.flutterTexture &&
-              previewTextureId != null)
-          ? _buildFlutterTextureSurface(
-              previewTextureId: previewTextureId,
-              lensFacing: lensFacing,
-              cropScale: cropScale,
-              frameCropFactor: frameCropFactor,
-              framingViewMode: framingViewMode,
-              targetFocalMm: targetFocalMm,
-              streamingSensorEquivalentFocalMm:
-                  streamingSensorEquivalentFocalMm,
-              instantCropTransition: instantCropTransition,
-            )
-          : null,
-    };
+}) => switch (surface) {
+  LivePreviewSurface.gpuCanvas => const HtmlElementView(
+    key: FilmicViewfinderKeys.viewfinderGpuCanvas,
+    viewType: filmicWebgpuPreviewCanvasElementId,
+  ),
+  LivePreviewSurface.flutterTexture =>
+    (allowFlutterTexture && previewTextureId != null)
+        ? _buildFlutterTextureSurface(
+            previewTextureId: previewTextureId,
+            lensFacing: lensFacing,
+            cropScale: cropScale,
+            frameCropFactor: frameCropFactor,
+            framingViewMode: framingViewMode,
+            targetFocalMm: targetFocalMm,
+            streamingSensorEquivalentFocalMm: streamingSensorEquivalentFocalMm,
+            instantCropTransition: instantCropTransition,
+          )
+        : null,
+  LivePreviewSurface.bitmapFrames =>
+    (allowFlutterTexture &&
+            renderMode == PreviewRenderMode.flutterTexture &&
+            previewTextureId != null)
+        ? _buildFlutterTextureSurface(
+            previewTextureId: previewTextureId,
+            lensFacing: lensFacing,
+            cropScale: cropScale,
+            frameCropFactor: frameCropFactor,
+            framingViewMode: framingViewMode,
+            targetFocalMm: targetFocalMm,
+            streamingSensorEquivalentFocalMm: streamingSensorEquivalentFocalMm,
+            instantCropTransition: instantCropTransition,
+          )
+        : null,
+};

@@ -44,7 +44,8 @@ class _HorizontalEdgeFadeMaskState extends State<HorizontalEdgeFadeMask> {
     if (_hasScrollMetrics && nextStart == _fadeStart && nextEnd == _fadeEnd) {
       return;
     }
-    final inBuildOrLayout = SchedulerBinding.instance.schedulerPhase ==
+    final inBuildOrLayout =
+        SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks;
     if (inBuildOrLayout) {
       _pendingFadeStart = nextStart;

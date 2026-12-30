@@ -26,8 +26,8 @@ const double _gradNdStopStep = 0.1;
 
 Color _modifiedMistGradAccent(double value, double defaultValue) =>
     (value - defaultValue).abs() > LayoutConstants.fineFloatComparisonEpsilon
-        ? FilmicColors.brassDialAccent
-        : FilmicColors.silverHalidePrimary;
+    ? FilmicColors.brassDialAccent
+    : FilmicColors.silverHalidePrimary;
 
 OpticalMistChoice _choiceForRustMistProfile(OpticalMistProfile profile) =>
     switch (profile) {
@@ -143,7 +143,8 @@ class _OpticalMistSubSectionState extends State<OpticalMistSubSection> {
               min: S79GradingBounds.minOpticalMistStrength,
               max: S79GradingBounds.maxOpticalMistStrength,
               step: _coarseStep,
-              defaultValue: base?.opticalMistStrength ??
+              defaultValue:
+                  base?.opticalMistStrength ??
                   S79GradingBounds.defaultOpticalMistActiveStrength,
               accentColor: _modifiedMistGradAccent(
                 recipe.opticalMistStrength,
@@ -171,7 +172,8 @@ class _OpticalMistSubSectionState extends State<OpticalMistSubSection> {
               min: S79GradingBounds.minOpticalMistScale,
               max: S79GradingBounds.maxOpticalMistScale,
               step: _coarseStep,
-              defaultValue: base?.opticalMistScale ??
+              defaultValue:
+                  base?.opticalMistScale ??
                   S79GradingBounds.defaultOpticalMistScale,
               accentColor: _modifiedMistGradAccent(
                 recipe.opticalMistScale,
@@ -182,9 +184,8 @@ class _OpticalMistSubSectionState extends State<OpticalMistSubSection> {
                 recipe.opticalMistScale,
               ),
               formatValue: OpticalMistSubSection._formatMistScale,
-              onChanged: (val) => widget.onUpdateRecipe(
-                recipe.copyWith(opticalMistScale: val),
-              ),
+              onChanged: (val) =>
+                  widget.onUpdateRecipe(recipe.copyWith(opticalMistScale: val)),
             ),
           ),
           FilmicDialRowPadding(
@@ -204,8 +205,9 @@ class _OpticalMistSubSectionState extends State<OpticalMistSubSection> {
                 recipe.opticalMistWarmth,
                 base?.opticalMistWarmth ?? 0.0,
               ),
-              formatted:
-                  DialReadoutFormat.signedPercent(recipe.opticalMistWarmth),
+              formatted: DialReadoutFormat.signedPercent(
+                recipe.opticalMistWarmth,
+              ),
               formatValue: DialReadoutFormat.signedPercent,
               onChanged: (val) => widget.onUpdateRecipe(
                 recipe.copyWith(opticalMistWarmth: val),
@@ -233,15 +235,17 @@ class DehazeModeSelectorRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final isGuided = recipe.dehazeMode == DehazeMode.darkChannelGuided;
     return FilmicInlineCheckToggleRow(
-      toggleKey:
-          S79GradingKeys.dehazeModePill(DehazeMode.darkChannelGuided.name),
+      toggleKey: S79GradingKeys.dehazeModePill(
+        DehazeMode.darkChannelGuided.name,
+      ),
       label: S92UiPolishStrings.opticsGuidedDehazeTitle,
       svgPathData: FilmicSpectralAndLutSvgPaths.dirEdgePath,
       isChecked: isGuided,
       onChanged: (enabled) => onUpdateRecipe(
         recipe.copyWith(
-          dehazeMode:
-              enabled ? DehazeMode.darkChannelGuided : DehazeMode.localContrast,
+          dehazeMode: enabled
+              ? DehazeMode.darkChannelGuided
+              : DehazeMode.localContrast,
         ),
       ),
     );
@@ -266,7 +270,8 @@ class HalationMultiBounceControls extends StatelessWidget {
       S79GradingBounds.minHalationBounces,
       S79GradingBounds.maxHalationBounces,
     );
-    final isBalanced = recipe.halationEnergyConserving ==
+    final isBalanced =
+        recipe.halationEnergyConserving ==
         HalationResponseMode.energyConserving;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -290,18 +295,19 @@ class HalationMultiBounceControls extends StatelessWidget {
         _S79LabeledOptionRow(
           label: S79GradingStrings.halationBouncesLabel,
           children: <Widget>[
-            for (var b = S79GradingBounds.minHalationBounces;
-                b <= S79GradingBounds.maxHalationBounces;
-                b++) ...<Widget>[
+            for (
+              var b = S79GradingBounds.minHalationBounces;
+              b <= S79GradingBounds.maxHalationBounces;
+              b++
+            ) ...<Widget>[
               if (b > S79GradingBounds.minHalationBounces)
                 const SizedBox(width: LayoutConstants.space4),
               GrainAndOpticsOptionPill(
                 pillKey: S79GradingKeys.halationBounceChip(b),
                 title: '$b',
                 isSelected: activeBounces == b,
-                onTap: () => onUpdateRecipe(
-                  recipe.copyWith(halationBounces: b),
-                ),
+                onTap: () =>
+                    onUpdateRecipe(recipe.copyWith(halationBounces: b)),
               ),
             ],
           ],
@@ -374,9 +380,7 @@ class GraduatedNdSubSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        const FilmLabSectionHeaderLabel(
-          title: S79GradingStrings.gradNdHeader,
-        ),
+        const FilmLabSectionHeaderLabel(title: S79GradingStrings.gradNdHeader),
         FilmicDialRowPadding(
           child: TactileDialRow(
             dialKey: S79GradingKeys.gradNdDensityDial,
@@ -471,9 +475,8 @@ class GraduatedNdSubSection extends StatelessWidget {
                   isSelected: preset == activeTint,
                   isOffOption: preset == GraduatedNdTintPreset.neutral,
                   dotColor: preset.dotColor,
-                  onTap: () => _updateGrad(
-                    grad.copyWith(tintRgb: preset.toTintRgb()),
-                  ),
+                  onTap: () =>
+                      _updateGrad(grad.copyWith(tintRgb: preset.toTintRgb())),
                 ),
               ],
             ],
@@ -485,10 +488,7 @@ class GraduatedNdSubSection extends StatelessWidget {
 }
 
 class _S79LabeledOptionRow extends StatelessWidget {
-  const _S79LabeledOptionRow({
-    required this.label,
-    required this.children,
-  });
+  const _S79LabeledOptionRow({required this.label, required this.children});
 
   final String label;
   final List<Widget> children;
@@ -522,10 +522,7 @@ class _S79LabeledOptionRow extends StatelessWidget {
                   left: LayoutConstants.space6,
                   right: LayoutConstants.space16,
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: children,
-                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: children),
               ),
             ),
           ),

@@ -12,8 +12,8 @@ abstract final class LayoutConstants {
   static const double tabletControlDeckMaxWidth = 680.0;
 
   // Responsive flex ratios and panel heights.
-  static const double filmLabSectionTabsHeight = 48.0;
-  static const double darkroomExifBarHeight = 48.0;
+  static const double filmLabSectionTabsHeight = 44.0;
+  static const double darkroomExifBarHeight = 44.0;
   static const double darkroomInfoSheetMinHeight = 160.0;
   static const double darkroomInfoSheetMaxHeight = 320.0;
   static const double darkroomInfoSheetHeightFactor = 0.40;
@@ -40,7 +40,7 @@ abstract final class LayoutConstants {
   static const double darkroomLoupeBadgeBorderWidth = 0.8;
   static const double darkroomLoupeRingAlpha = 0.85;
   static const double darkroomLoupeBadgeAlpha = 0.85;
-  static const double topAssistRowHeight = 48.0;
+  static const double topAssistRowHeight = 44.0;
   static const double shortcutsOverlayMaxHeight = 680.0;
 
   // Flat divider and border hairlines.
@@ -70,13 +70,13 @@ abstract final class LayoutConstants {
   static const double radiusViewfinder = 14.0;
 
   // Top bar and bottom shutter deck dimensions.
-  static const double topTelemetryPlateHeight = 48.0;
-  static const double minTouchTargetSize = 48.0;
+  static const double topTelemetryPlateHeight = 44.0;
+  static const double minTouchTargetSize = 44.0;
   static const double bottomDeckHeight = 94.0;
   static const double shutterDeckBottomPadding = 16.0;
   static const double shutterButtonOuterDiameter = 72.0;
   static const double shutterButtonInnerDiameter = 58.0;
-  static const double bottomBarActionSize = 48.0;
+  static const double bottomBarActionSize = 46.0;
   static const double actionPillMinHeight = 28.0;
 
   // Rotary dial & scope canvas heights.
@@ -299,9 +299,9 @@ abstract final class LayoutConstants {
   static const double telemetryExposureEvSlotWidth = 58.0;
   static const double telemetryExposureReservedMinWidth =
       telemetryExposureModeAutoSlotWidth +
-          telemetryExposureShutterSlotWidth +
-          telemetryExposureApertureSlotWidth +
-          telemetryExposureIsoSlotWidth;
+      telemetryExposureShutterSlotWidth +
+      telemetryExposureApertureSlotWidth +
+      telemetryExposureIsoSlotWidth;
   static const double telemetryExposureReservedMaxWidth = 224.0;
   static const double settingsInfoIconSize = 13.5;
   static const double settingsInfoSheetMaxWidth = 440.0;
@@ -368,7 +368,7 @@ abstract final class LayoutConstants {
   static const List<double> toneCurveQuarterGridStops = <double>[
     0.25,
     0.50,
-    0.75
+    0.75,
   ];
 
   // Shutter release assembly chassis geometry & knurling.
@@ -805,10 +805,10 @@ abstract final class LayoutConstants {
   static const double compactShutterDeckMinHeight = 64.0;
   static const double compactRestingDeckMinHeight =
       compactTopTelemetryPlateHeight +
-          compactFilmStockStripHeight +
-          compactLensChromeRowHeight +
-          zoomToShutterClearance +
-          compactShutterDeckMinHeight;
+      compactFilmStockStripHeight +
+      compactLensChromeRowHeight +
+      zoomToShutterClearance +
+      compactShutterDeckMinHeight;
   static const double compactShutterButtonOuterDiameter = 58.0;
   static const double compactFilmStripThresholdHeight = 32.0;
   static const double deckStageOverlapEpsilon = 0.5;
@@ -827,8 +827,8 @@ abstract final class LayoutConstants {
   static const double viewfinderCornerOverlayBracketGap = space6;
   static const double viewfinderCornerOverlayTopInset =
       rangefinderBrightlineInset +
-          rangefinderCornerBracketLength +
-          viewfinderCornerOverlayBracketGap;
+      rangefinderCornerBracketLength +
+      viewfinderCornerOverlayBracketGap;
   static const double viewfinderFilterStripOverFrameBottomInset =
       viewfinderCornerOverlayTopInset + space8;
   static const double viewfinderCornerOverlayHorizontalInset =

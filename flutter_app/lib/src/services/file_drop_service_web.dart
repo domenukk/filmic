@@ -7,10 +7,8 @@ import 'package:web/web.dart' as web;
 import 'photo_import_service.dart';
 
 typedef FileDropCallback = void Function(Uint8List bytes, String fileName);
-typedef FileDropPathCallback = Future<bool> Function(
-  String filePath,
-  String fileName,
-);
+typedef FileDropPathCallback =
+    Future<bool> Function(String filePath, String fileName);
 
 const String _dragOverEffectCopy = 'copy';
 const String _eventDragOver = 'dragover';

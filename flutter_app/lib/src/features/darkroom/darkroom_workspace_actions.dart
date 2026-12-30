@@ -29,7 +29,8 @@ extension _DarkroomWorkspaceActionsX on _DarkroomWorkspaceState {
       onClearSelection: () =>
           _mutateWorkspaceState(() => _selectedCompositeIds.clear()),
       copiedLookLabel: studioState.copiedDarkroomLook?.label,
-      onBatchPasteLook: studioState.copiedDarkroomLook != null &&
+      onBatchPasteLook:
+          studioState.copiedDarkroomLook != null &&
               _selectedCompositeIds.isNotEmpty
           ? () async {
               final ids = _selectedCompositeIds.toList(growable: false);
@@ -112,12 +113,12 @@ extension _DarkroomWorkspaceActionsX on _DarkroomWorkspaceState {
       selectedCompositeIds: isCompositeActive ? _selectedCompositeIds : null,
       onToggleCompositeSelection: isCompositeActive
           ? (id) => _mutateWorkspaceState(() {
-                if (_selectedCompositeIds.contains(id)) {
-                  _selectedCompositeIds.remove(id);
-                } else {
-                  _selectedCompositeIds.add(id);
-                }
-              })
+              if (_selectedCompositeIds.contains(id)) {
+                _selectedCompositeIds.remove(id);
+              } else {
+                _selectedCompositeIds.add(id);
+              }
+            })
           : null,
     );
   }
@@ -139,31 +140,33 @@ extension _DarkroomWorkspaceActionsX on _DarkroomWorkspaceState {
     _loadingUngradedFrameId = requestedId;
     _loadedUngradedFrameId = requestedId;
     unawaited(
-      controller.loadUngradedVideoLogPreview(requestedId).then(
-        (bytes) {
-          if (_loadingUngradedFrameId == requestedId) {
-            _loadingUngradedFrameId = null;
-          }
-          if (bytes.isEmpty) {
-            return;
-          }
-          _rememberUngradedPreview(requestedId, bytes);
-          if (!mounted || _loadedUngradedFrameId != requestedId) {
-            return;
-          }
-          _mutateWorkspaceState(() {
-            _loadedUngradedBmpBytes = bytes;
-          });
-        },
-        onError: (Object error, StackTrace _) {
-          if (_loadingUngradedFrameId == requestedId) {
-            _loadingUngradedFrameId = null;
-          }
-          debugPrint(
-            '[DarkroomWorkspace] Failed to load neutral Log preview for $requestedId: $error',
-          );
-        },
-      ),
+      controller
+          .loadUngradedVideoLogPreview(requestedId)
+          .then(
+            (bytes) {
+              if (_loadingUngradedFrameId == requestedId) {
+                _loadingUngradedFrameId = null;
+              }
+              if (bytes.isEmpty) {
+                return;
+              }
+              _rememberUngradedPreview(requestedId, bytes);
+              if (!mounted || _loadedUngradedFrameId != requestedId) {
+                return;
+              }
+              _mutateWorkspaceState(() {
+                _loadedUngradedBmpBytes = bytes;
+              });
+            },
+            onError: (Object error, StackTrace _) {
+              if (_loadingUngradedFrameId == requestedId) {
+                _loadingUngradedFrameId = null;
+              }
+              debugPrint(
+                '[DarkroomWorkspace] Failed to load neutral Log preview for $requestedId: $error',
+              );
+            },
+          ),
     );
   }
 
@@ -192,78 +195,75 @@ extension _DarkroomWorkspaceActionsX on _DarkroomWorkspaceState {
     required int viewportQuarterTurns,
   }) {
     if (studioState.filmRollSession.arePreviewsHidden) {
-      return NoPeekingHiddenPreviewCard(
-        session: studioState.filmRollSession,
-      );
+      return NoPeekingHiddenPreviewCard(session: studioState.filmRollSession);
     }
     return switch (selection) {
       final VideoRollItem clip => DarkroomVideoPreview(
-          clip: clip,
-          controller: controller,
-          isChromeHidden: _isChromeHidden,
-          splitCompareEnabled:
-              clip.is10BitLog && studioState.effectiveSplitCompareEnabled,
-          splitCompareRatio: studioState.effectiveSplitCompareRatio,
-          holdingOriginalCompare:
-              clip.is10BitLog && studioState.holdingOriginalCompare,
-          ungradedLogPreviewBytes: _resolveUngradedVideoBytes(clip),
-          onUpdateSplitRatio: controller.setSplitCompareRatio,
-          bottomOverlayClearance: videoBottomClearance,
-          rightOverlayClearance: videoRightClearance,
-          transportBridge: videoTransportBridge,
-          onSwipeUpInfo: () => _openInfoSheetFromOverview(clip),
-          onSwipeDownDismiss: () =>
-              _handleOverviewSwipeDown(controller, activeDrawer),
-          onSingleTapBackground: () => _handleCanvasSingleTap(activeDrawer),
-        ),
+        clip: clip,
+        controller: controller,
+        isChromeHidden: _isChromeHidden,
+        splitCompareEnabled:
+            clip.is10BitLog && studioState.effectiveSplitCompareEnabled,
+        splitCompareRatio: studioState.effectiveSplitCompareRatio,
+        holdingOriginalCompare:
+            clip.is10BitLog && studioState.holdingOriginalCompare,
+        ungradedLogPreviewBytes: _resolveUngradedVideoBytes(clip),
+        onUpdateSplitRatio: controller.setSplitCompareRatio,
+        bottomOverlayClearance: videoBottomClearance,
+        rightOverlayClearance: videoRightClearance,
+        transportBridge: videoTransportBridge,
+        onSwipeUpInfo: () => _openInfoSheetFromOverview(clip),
+        onSwipeDownDismiss: () =>
+            _handleOverviewSwipeDown(controller, activeDrawer),
+        onSingleTapBackground: () => _handleCanvasSingleTap(activeDrawer),
+      ),
       PhotoRollItem(:final photo) => LayoutBuilder(
-          builder: (context, previewConstraints) {
-            if (previewConstraints.maxWidth.isFinite &&
-                previewConstraints.maxHeight.isFinite) {
-              _lastDarkroomPreviewViewportSize = Size(
-                previewConstraints.maxWidth,
-                previewConstraints.maxHeight,
+        builder: (context, previewConstraints) {
+          if (previewConstraints.maxWidth.isFinite &&
+              previewConstraints.maxHeight.isFinite) {
+            _lastDarkroomPreviewViewportSize = Size(
+              previewConstraints.maxWidth,
+              previewConstraints.maxHeight,
+            );
+          }
+          _lastDarkroomLoupeChromeHidden =
+              DarkroomInteractivePhotoArea.resolveLoupeChromeHidden(
+                isChromeHidden: _isChromeHidden,
+                expandStageWhenChromeHidden: false,
+                centerInAvailableBounds: centerInAvailableBounds,
               );
-            }
-            _lastDarkroomLoupeChromeHidden =
-                DarkroomInteractivePhotoArea.resolveLoupeChromeHidden(
-              isChromeHidden: _isChromeHidden,
-              expandStageWhenChromeHidden: false,
-              centerInAvailableBounds: centerInAvailableBounds,
-            );
-            return DarkroomInteractivePhotoArea(
-              interactiveViewerKey: _interactiveViewerKey,
-              studioState: studioState,
-              controller: controller,
-              selectedCapture: photo,
-              ungradedBytes: _resolveUngradedBytes(photo),
-              fullResZoomBytes: _resolveFullResZoomBytes(photo),
-              fullResLoupeRoiCrop: _resolveLoupeRoiCrop(photo),
-              fullResLoupeRoiListenable: _loupeRoiNotifier,
-              onZoomedChanged: (isZoomed) =>
-                  _handlePhotoZoomChanged(controller, photo, isZoomed),
-              isChromeHidden: _isChromeHidden,
-              rightOverlayClearance: photoRightClearance,
-              centerInAvailableBounds: centerInAvailableBounds,
-              onSwipeUpInfo: () => _openInfoSheetFromOverview(selection),
-              onSwipeDownDismiss: () =>
-                  _handleOverviewSwipeDown(controller, activeDrawer),
-              onSingleTap: () => _handleCanvasSingleTap(activeDrawer),
-              viewportQuarterTurns: viewportQuarterTurns,
-            );
-          },
-        ),
+          return DarkroomInteractivePhotoArea(
+            interactiveViewerKey: _interactiveViewerKey,
+            studioState: studioState,
+            controller: controller,
+            selectedCapture: photo,
+            ungradedBytes: _resolveUngradedBytes(photo),
+            fullResZoomBytes: _resolveFullResZoomBytes(photo),
+            fullResLoupeRoiCrop: _resolveLoupeRoiCrop(photo),
+            fullResLoupeRoiListenable: _loupeRoiNotifier,
+            onZoomedChanged: (isZoomed) =>
+                _handlePhotoZoomChanged(controller, photo, isZoomed),
+            isChromeHidden: _isChromeHidden,
+            rightOverlayClearance: photoRightClearance,
+            centerInAvailableBounds: centerInAvailableBounds,
+            onSwipeUpInfo: () => _openInfoSheetFromOverview(selection),
+            onSwipeDownDismiss: () =>
+                _handleOverviewSwipeDown(controller, activeDrawer),
+            onSingleTap: () => _handleCanvasSingleTap(activeDrawer),
+            viewportQuarterTurns: viewportQuarterTurns,
+          );
+        },
+      ),
       null => DarkroomEmptyRollState(
-          isRollRestoring: studioState.isRollRestoring,
-          onImportPhoto: () =>
-              unawaited(controller.pickAndImportExternalPhoto()),
-          trashedCount: studioState.trashedCount,
-          showTrashBin: activeDrawer == DarkroomActiveDrawer.trashBin,
-          onOpenTrash: () => _toggleDrawer(
-            DarkroomActiveDrawer.trashBin,
-            currentEffective: activeDrawer,
-          ),
+        isRollRestoring: studioState.isRollRestoring,
+        onImportPhoto: () => unawaited(controller.pickAndImportExternalPhoto()),
+        trashedCount: studioState.trashedCount,
+        showTrashBin: activeDrawer == DarkroomActiveDrawer.trashBin,
+        onOpenTrash: () => _toggleDrawer(
+          DarkroomActiveDrawer.trashBin,
+          currentEffective: activeDrawer,
         ),
+      ),
     };
   }
 
@@ -309,7 +309,8 @@ extension _DarkroomWorkspaceActionsX on _DarkroomWorkspaceState {
     }
     final frameId = selectedCapture.id;
     final frameChanged = _loupeRoiFrameId != frameId;
-    final posChanged = _lastLoupeRoiPosition == null ||
+    final posChanged =
+        _lastLoupeRoiPosition == null ||
         (viewportNormalized - _lastLoupeRoiPosition!).distance >
             LayoutConstants.fineFloatComparisonEpsilon;
     if (!frameChanged && !posChanged) {
@@ -361,61 +362,64 @@ extension _DarkroomWorkspaceActionsX on _DarkroomWorkspaceState {
         : _lastDarkroomPreviewViewportSize;
     final imageNorm =
         DarkroomOneToOneLoupeOverlay.resolveImageNormalizedPosition(
-      viewportNormalized: viewportNorm,
-      viewportSize: effectiveViewportSize,
-      frameAspectRatio: aspectRatio,
-      isChromeHidden: _lastDarkroomLoupeChromeHidden,
-    );
-    final edgePx = (DarkroomOneToOneLoupeOverlay.innerLoupeDiameterLogicalPx *
-            _lastDarkroomDpr)
-        .round()
-        .clamp(
-          AppConstants.darkroomLoupeRoiMinEdgePx,
-          AppConstants.darkroomLoupeRoiMaxEdgePx,
+          viewportNormalized: viewportNorm,
+          viewportSize: effectiveViewportSize,
+          frameAspectRatio: aspectRatio,
+          isChromeHidden: _lastDarkroomLoupeChromeHidden,
         );
+    final edgePx =
+        (DarkroomOneToOneLoupeOverlay.innerLoupeDiameterLogicalPx *
+                _lastDarkroomDpr)
+            .round()
+            .clamp(
+              AppConstants.darkroomLoupeRoiMinEdgePx,
+              AppConstants.darkroomLoupeRoiMaxEdgePx,
+            );
     unawaited(
       controller
           .renderCaptureOneToOneLoupeRoi(
-        capture: latestCapture,
-        normX: imageNorm.dx,
-        normY: imageNorm.dy,
-        outWidth: edgePx,
-        outHeight: edgePx,
-      )
+            capture: latestCapture,
+            normX: imageNorm.dx,
+            normY: imageNorm.dy,
+            outWidth: edgePx,
+            outHeight: edgePx,
+          )
           .then((roi) {
-        if (!mounted || generation != _loupeRoiGeneration || roi == null) {
-          return;
-        }
-        final postState = ref.read(filmicStudioControllerProvider);
-        if (!postState.focusExposureHud.darkroomOneToOneLoupeActive) {
-          return;
-        }
-        final activeId = switch (postState.selectedRollItem) {
-          PhotoRollItem(:final photo) => photo.id,
-          VideoRollItem() || null => null,
-        };
-        if (activeId != frameId) {
-          return;
-        }
-        _loupeRoiFrameId = frameId;
-        _loupeRoiCrop = roi;
-        _loupeRoiNotifier.value = roi;
-      }).catchError((Object err, StackTrace _) {
-        debugPrint(
-          'DarkroomWorkspace: 1:1 ROI loupe render failed for $frameId: $err',
-        );
-      }).whenComplete(() {
-        _loupeRoiInFlight = false;
-        if (mounted &&
-            _loupeRoiPendingRefresh &&
-            ref
-                .read(filmicStudioControllerProvider)
-                .focusExposureHud
-                .darkroomOneToOneLoupeActive) {
-          _loupeRoiPendingRefresh = false;
-          _dispatchDarkroomLoupeRoiRequest(controller);
-        }
-      }),
+            if (!mounted || generation != _loupeRoiGeneration || roi == null) {
+              return;
+            }
+            final postState = ref.read(filmicStudioControllerProvider);
+            if (!postState.focusExposureHud.darkroomOneToOneLoupeActive) {
+              return;
+            }
+            final activeId = switch (postState.selectedRollItem) {
+              PhotoRollItem(:final photo) => photo.id,
+              VideoRollItem() || null => null,
+            };
+            if (activeId != frameId) {
+              return;
+            }
+            _loupeRoiFrameId = frameId;
+            _loupeRoiCrop = roi;
+            _loupeRoiNotifier.value = roi;
+          })
+          .catchError((Object err, StackTrace _) {
+            debugPrint(
+              'DarkroomWorkspace: 1:1 ROI loupe render failed for $frameId: $err',
+            );
+          })
+          .whenComplete(() {
+            _loupeRoiInFlight = false;
+            if (mounted &&
+                _loupeRoiPendingRefresh &&
+                ref
+                    .read(filmicStudioControllerProvider)
+                    .focusExposureHud
+                    .darkroomOneToOneLoupeActive) {
+              _loupeRoiPendingRefresh = false;
+              _dispatchDarkroomLoupeRoiRequest(controller);
+            }
+          }),
     );
   }
 
@@ -461,38 +465,42 @@ extension _DarkroomWorkspaceActionsX on _DarkroomWorkspaceState {
     }
     _loadingFullResFrameId = frameId;
     unawaited(
-      controller.loadDevelopedJpeg(frameId).then((bytes) {
-        if (!mounted || _loadingFullResFrameId != frameId) {
-          return;
-        }
-        _loadingFullResFrameId = null;
-        if (bytes.isEmpty) {
-          return;
-        }
-        final activeId =
-            switch (ref.read(filmicStudioControllerProvider).selectedRollItem) {
-          PhotoRollItem(:final photo) => photo.id,
-          VideoRollItem() || null => null,
-        };
-        if (activeId != frameId || !(_isPhotoZoomed || _lastLoupeActive)) {
-          return;
-        }
-        final prevBytes = _loadedFullResBytes;
-        _mutateWorkspaceState(() {
-          _loadedFullResFrameId = frameId;
-          _loadedFullResBytes = bytes;
-        });
-        if (prevBytes != null && !identical(prevBytes, bytes)) {
-          GaplessBmpImage.evict(prevBytes);
-        }
-      }).catchError((Object err, StackTrace _) {
-        if (_loadingFullResFrameId == frameId) {
-          _loadingFullResFrameId = null;
-        }
-        debugPrint(
-          'DarkroomWorkspace: full-res zoom load skipped for $frameId: $err',
-        );
-      }),
+      controller
+          .loadDevelopedJpeg(frameId)
+          .then((bytes) {
+            if (!mounted || _loadingFullResFrameId != frameId) {
+              return;
+            }
+            _loadingFullResFrameId = null;
+            if (bytes.isEmpty) {
+              return;
+            }
+            final activeId = switch (ref
+                .read(filmicStudioControllerProvider)
+                .selectedRollItem) {
+              PhotoRollItem(:final photo) => photo.id,
+              VideoRollItem() || null => null,
+            };
+            if (activeId != frameId || !(_isPhotoZoomed || _lastLoupeActive)) {
+              return;
+            }
+            final prevBytes = _loadedFullResBytes;
+            _mutateWorkspaceState(() {
+              _loadedFullResFrameId = frameId;
+              _loadedFullResBytes = bytes;
+            });
+            if (prevBytes != null && !identical(prevBytes, bytes)) {
+              GaplessBmpImage.evict(prevBytes);
+            }
+          })
+          .catchError((Object err, StackTrace _) {
+            if (_loadingFullResFrameId == frameId) {
+              _loadingFullResFrameId = null;
+            }
+            debugPrint(
+              'DarkroomWorkspace: full-res zoom load skipped for $frameId: $err',
+            );
+          }),
     );
   }
 
@@ -566,23 +574,21 @@ extension _DarkroomWorkspaceActionsX on _DarkroomWorkspaceState {
       ),
       onSelectMoreAction: (action) =>
           DarkroomTargetActionDispatcher.dispatchMoreMenuAction(
-        controller: controller,
-        action: action,
-        targetItem: targetItem,
-        targetPhoto: targetPhoto,
-        onToggleDrawer: (drawer) => _toggleDrawer(
-          drawer,
-          currentEffective: activeDrawer,
-        ),
-        onSaveAsRecipe: () => unawaited(
-          _promptSaveSelectedLookAsRecipe(
-            studioState: studioState,
             controller: controller,
+            action: action,
             targetItem: targetItem,
             targetPhoto: targetPhoto,
+            onToggleDrawer: (drawer) =>
+                _toggleDrawer(drawer, currentEffective: activeDrawer),
+            onSaveAsRecipe: () => unawaited(
+              _promptSaveSelectedLookAsRecipe(
+                studioState: studioState,
+                controller: controller,
+                targetItem: targetItem,
+                targetPhoto: targetPhoto,
+              ),
+            ),
           ),
-        ),
-      ),
       onMenuOpenChanged: _handleMenuOpenChanged,
     );
   }
@@ -645,7 +651,8 @@ extension _DarkroomWorkspaceActionsX on _DarkroomWorkspaceState {
       return;
     }
     final currentTrimmed = sourceRecipe.name.trim();
-    final isBuiltInName = currentTrimmed.isEmpty ||
+    final isBuiltInName =
+        currentTrimmed.isEmpty ||
         studioState.filmStockCatalog.any(
           (p) => p.name.trim().toLowerCase() == currentTrimmed.toLowerCase(),
         );
@@ -660,8 +667,9 @@ extension _DarkroomWorkspaceActionsX on _DarkroomWorkspaceState {
     if (!mounted || enteredName == null) {
       return;
     }
-    final savedName =
-        enteredName.trim().isEmpty ? defaultName : enteredName.trim();
+    final savedName = enteredName.trim().isEmpty
+        ? defaultName
+        : enteredName.trim();
     try {
       final bridge = ref.read(filmicBridgeServiceProvider);
       final recipeIo = ref.read(filmicRecipeIoServiceProvider);

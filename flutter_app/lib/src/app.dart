@@ -35,15 +35,15 @@ class FilmicCameraApp extends StatelessWidget {
   /// disabled platform contrast scrims, and light foreground icons.
   static const SystemUiOverlayStyle edgeToEdgeSystemUiOverlayStyle =
       SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    statusBarBrightness: Brightness.dark,
-    systemNavigationBarColor: Colors.transparent,
-    systemNavigationBarDividerColor: Colors.transparent,
-    systemNavigationBarIconBrightness: Brightness.light,
-    systemNavigationBarContrastEnforced: false,
-    systemStatusBarContrastEnforced: false,
-  );
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarDividerColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.light,
+        systemNavigationBarContrastEnforced: false,
+        systemStatusBarContrastEnforced: false,
+      );
 
   /// Returns true if an editable text input widget currently has focus.
   static bool isTextInputActive() => FilmicStudioShell.isTextInputActive();
@@ -79,8 +79,9 @@ class FilmicStudioShell extends ConsumerStatefulWidget {
 
 class _FilmicStudioShellState extends ConsumerState<FilmicStudioShell>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
-  static const Duration _workspaceTransitionDuration =
-      Duration(milliseconds: 185);
+  static const Duration _workspaceTransitionDuration = Duration(
+    milliseconds: 185,
+  );
 
   late final AnimationController _workspaceTransitionController;
   late final CurvedAnimation _workspaceTransitionCurve;
@@ -96,8 +97,7 @@ class _FilmicStudioShellState extends ConsumerState<FilmicStudioShell>
   @override
   void initState() {
     super.initState();
-    FocusManager.instance.highlightStrategy =
-        FocusHighlightStrategy.automatic;
+    FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic;
     WidgetsBinding.instance.addObserver(this);
     _speedKeyController = SpeedKeyScrubController(
       readStudioState: () => ref.read(filmicStudioControllerProvider),
@@ -247,19 +247,19 @@ class _FilmicStudioShellState extends ConsumerState<FilmicStudioShell>
       unawaited(
         controller
             .importExternalVideoBytes(
-          bytes: bytes,
-          fileName: fileName,
-          openInFilmLab: openInFilmLab,
-        )
+              bytes: bytes,
+              fileName: fileName,
+              openInFilmLab: openInFilmLab,
+            )
             .then((imported) {
-          if (imported &&
-              mounted &&
-              !openInFilmLab &&
-              ref.read(filmicStudioControllerProvider).activeWorkspace !=
-                  WorkspaceTab.darkroom) {
-            controller.selectWorkspace(WorkspaceTab.darkroom);
-          }
-        }),
+              if (imported &&
+                  mounted &&
+                  !openInFilmLab &&
+                  ref.read(filmicStudioControllerProvider).activeWorkspace !=
+                      WorkspaceTab.darkroom) {
+                controller.selectWorkspace(WorkspaceTab.darkroom);
+              }
+            }),
       );
       return;
     }
@@ -351,10 +351,10 @@ class _FilmicStudioShellState extends ConsumerState<FilmicStudioShell>
     final hostPlatform = kIsWeb
         ? HostCameraPlatform.other
         : (FilmicStudioShell.debugHostPlatformOverride ??
-            HostCameraPlatform.current);
+              HostCameraPlatform.current);
     final isNativeMobileVolumeHandledByChannel =
         hostPlatform == HostCameraPlatform.android ||
-            hostPlatform == HostCameraPlatform.ios;
+        hostPlatform == HostCameraPlatform.ios;
     if ((key == LogicalKeyboardKey.audioVolumeUp ||
             key == LogicalKeyboardKey.audioVolumeDown) &&
         isNativeMobileVolumeHandledByChannel) {
@@ -586,7 +586,7 @@ class _FilmicStudioShellState extends ConsumerState<FilmicStudioShell>
     final photo = clip == null ? studioState.selectedCapture : null;
     final canSaveCopy =
         (clip != null && !clip.isLogOnly && !clip.isDeveloping) ||
-            (photo != null && !photo.isRawOnly && !photo.isDeveloping);
+        (photo != null && !photo.isRawOnly && !photo.isDeveloping);
     _speedKeyController.cancelActiveHold();
     _isExitEditSheetOpen = true;
     final FilmLabExitDecision decision;
@@ -639,13 +639,8 @@ class _FilmicStudioShellState extends ConsumerState<FilmicStudioShell>
     }
     return Center(
       child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: maxShellWidth,
-        ),
-        child: ColoredBox(
-          color: FilmicColors.obsidianChassis,
-          child: child,
-        ),
+        constraints: BoxConstraints(maxWidth: maxShellWidth),
+        child: ColoredBox(color: FilmicColors.obsidianChassis, child: child),
       ),
     );
   }

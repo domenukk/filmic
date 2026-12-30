@@ -42,9 +42,9 @@ class _LineRecorderCanvas extends Fake implements Canvas {
   double _tx = 0.0, _ty = 0.0, _rad = 0.0;
 
   Offset _world(Offset p) => Offset(
-        _tx + p.dx * math.cos(_rad) - p.dy * math.sin(_rad),
-        _ty + p.dx * math.sin(_rad) + p.dy * math.cos(_rad),
-      );
+    _tx + p.dx * math.cos(_rad) - p.dy * math.sin(_rad),
+    _ty + p.dx * math.sin(_rad) + p.dy * math.cos(_rad),
+  );
 
   @override
   void save() => _stack.add((_tx, _ty, _rad));
@@ -120,8 +120,7 @@ class _SidewaysCameraService extends CrossPlatformCameraService {
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      _streaming = liveAvailable;
+  }) async => _streaming = liveAvailable;
 
   @override
   Future<LiveStreamState> startLiveStream({
@@ -177,29 +176,28 @@ class _SidewaysCameraService extends CrossPlatformCameraService {
 }
 
 GravityVector _gravityAtDeg(double cwDeg) => GravityVector(
-      x: math.sin(cwDeg * _degToRad),
-      y: -math.cos(cwDeg * _degToRad),
-      z: 0.0,
-      source: GravitySource.gravity,
-    );
+  x: math.sin(cwDeg * _degToRad),
+  y: -math.cos(cwDeg * _degToRad),
+  z: 0.0,
+  source: GravitySource.gravity,
+);
 
 ViewfinderGridPainter _levelPainter(
   HorizonLevelMode mode,
   double rollDeg,
   double baseTurns,
-) =>
-    ViewfinderGridPainter(
-      gridMode: ViewfinderGridMode.none,
-      framingViewMode: FramingViewMode.cropView,
-      cropFactor: 1.0,
-      focusDistanceM: 1.5,
-      splitCompareEnabled: false,
-      splitCompareRatio: 0.5,
-      showLevel: true,
-      horizonLevelMode: mode,
-      rollAngleDegrees: rollDeg,
-      baseOrientationTurns: baseTurns,
-    );
+) => ViewfinderGridPainter(
+  gridMode: ViewfinderGridMode.none,
+  framingViewMode: FramingViewMode.cropView,
+  cropFactor: 1.0,
+  focusDistanceM: 1.5,
+  splitCompareEnabled: false,
+  splitCompareRatio: 0.5,
+  showLevel: true,
+  horizonLevelMode: mode,
+  rollAngleDegrees: rollDeg,
+  baseOrientationTurns: baseTurns,
+);
 
 ViewfinderGridPainter _mountedGridPainter(WidgetTester tester) {
   final painters = tester
@@ -213,8 +211,9 @@ ViewfinderGridPainter _mountedGridPainter(WidgetTester tester) {
       )
       .map((w) => w.painter! as ViewfinderGridPainter)
       .toList(growable: false);
-  final horizonPainters =
-      painters.where((p) => p.paintHorizonOnly).toList(growable: false);
+  final horizonPainters = painters
+      .where((p) => p.paintHorizonOnly)
+      .toList(growable: false);
   if (horizonPainters.isNotEmpty) {
     return horizonPainters.single;
   }
@@ -222,7 +221,7 @@ ViewfinderGridPainter _mountedGridPainter(WidgetTester tester) {
 }
 
 Future<(ProviderContainer, FilmicStudioController, _SidewaysCameraService)>
-    _pumpStudio(
+_pumpStudio(
   WidgetTester tester, {
   bool bench = true,
   bool cameraAvailable = true,
@@ -286,15 +285,18 @@ void main() {
           expect(_mountedGridPainter(tester).drawsActiveHorizonOrPlumb, isTrue);
 
           final rec = _LineRecorderCanvas();
-          _levelPainter(HorizonLevelMode.dutchAngle, _steepRollDeg, turns)
-              .paint(rec, _portraitWindow);
+          _levelPainter(
+            HorizonLevelMode.dutchAngle,
+            _steepRollDeg,
+            turns,
+          ).paint(rec, _portraitWindow);
           final wing = rec.segments[2];
           final deg =
               math.atan2(wing.$2.dy - wing.$1.dy, wing.$2.dx - wing.$1.dx) /
-                  _degToRad;
+              _degToRad;
           final wantAngle =
               ((turns * _fullDeg + _steepRollDeg + _halfDeg) % _halfDeg) -
-                  _quarterDeg;
+              _quarterDeg;
           final gotAngle = ((deg + _halfDeg) % _halfDeg) - _quarterDeg;
           expect(gotAngle, closeTo(wantAngle, _angleTolDeg));
         }
@@ -319,7 +321,9 @@ void main() {
           final refSeg = rec.segments.first;
           expect((refSeg.$1.dy - refSeg.$2.dy).abs(), lessThan(_coordTol));
           expect(
-              (refSeg.$1.dx - refSeg.$2.dx).abs(), greaterThan(_minRefTickPx));
+            (refSeg.$1.dx - refSeg.$2.dx).abs(),
+            greaterThan(_minRefTickPx),
+          );
         }
         final expectations = <(double, double, double)>[
           (_zeroTurns, _sampleDelta.dx, _sampleDelta.dy),
@@ -341,8 +345,11 @@ void main() {
     testWidgets(
       'gravity stream stays active across calibrationBench and unavailable camera and snaps past 52.5° hysteresis',
       (tester) async {
-        final (c, ctrl, cam) =
-            await _pumpStudio(tester, bench: false, cameraAvailable: false);
+        final (c, ctrl, cam) = await _pumpStudio(
+          tester,
+          bench: false,
+          cameraAvailable: false,
+        );
         CaptureOrientation orient() =>
             c.read(filmicStudioControllerProvider).captureOrientation;
         cam.gravity.add(_gravityAtDeg(_insideHysteresisDeg));
@@ -373,18 +380,24 @@ void main() {
 
         ctrl.updateGravity(_gravityAtDeg(_quarterDeg));
         await tester.pump();
-        final hudArea =
-            find.byKey(const Key('focus_exposure_hud_gesture_area'));
+        final hudArea = find.byKey(
+          const Key('focus_exposure_hud_gesture_area'),
+        );
 
         final evDrag = await tester.startGesture(tester.getCenter(hudArea));
         await evDrag.moveBy(const Offset(-_evWorldUpDragPx, 0.0));
         await tester.pump();
         expect(
-            st().focusExposureHud.exposureBiasEv, greaterThan(_expectedMinEv));
-        final evRotKey =
-            find.byKey(const Key('viewfinder_ev_bias_badge_rotation'));
-        expect(tester.widget<AnimatedRotation>(evRotKey).turns,
-            closeTo(_quarterCcw, _turnTol));
+          st().focusExposureHud.exposureBiasEv,
+          greaterThan(_expectedMinEv),
+        );
+        final evRotKey = find.byKey(
+          const Key('viewfinder_ev_bias_badge_rotation'),
+        );
+        expect(
+          tester.widget<AnimatedRotation>(evRotKey).turns,
+          closeTo(_quarterCcw, _turnTol),
+        );
         await evDrag.up();
         await tester.pump();
         expect(evRotKey, findsNothing);
@@ -443,8 +456,9 @@ void main() {
         final shutter = find.byKey(const Key('shutter_release_button'));
         expect(shutter, findsOneWidget);
         expect(
-          (Offset.zero & _landscapeWindow)
-              .contains(tester.getRect(shutter).center),
+          (Offset.zero & _landscapeWindow).contains(
+            tester.getRect(shutter).center,
+          ),
           isTrue,
         );
 
@@ -465,12 +479,14 @@ void main() {
           ..selectWorkspace(WorkspaceTab.filmLab);
         await tester.pump(_settlePump);
         await tester.pump(_settlePump);
-        final orientBoxes =
-            find.byKey(FilmicViewfinderKeys.viewfinderImageOrientationBox);
+        final orientBoxes = find.byKey(
+          FilmicViewfinderKeys.viewfinderImageOrientationBox,
+        );
         expect(find.byType(ViewfinderCanvas), findsOneWidget);
         expect(orientBoxes, findsNothing);
-        final aspectFrame =
-            find.byKey(FilmicViewfinderKeys.viewfinderAspectRatioFrame);
+        final aspectFrame = find.byKey(
+          FilmicViewfinderKeys.viewfinderAspectRatioFrame,
+        );
         final uprightSize = tester.getSize(aspectFrame);
         final uprightAspect = uprightSize.width / uprightSize.height;
         expect((uprightAspect - 1.0).abs(), greaterThan(_sensorTol));
@@ -488,7 +504,7 @@ void main() {
           final midFrame = tester.renderObject<RenderBox>(orientBoxes.first);
           final midTop =
               midFrame.localToGlobal(midFrame.size.topRight(Offset.zero)) -
-                  midFrame.localToGlobal(Offset.zero);
+              midFrame.localToGlobal(Offset.zero);
           expect(
             math.min(midTop.dx.abs(), midTop.dy.abs()),
             lessThan(_coordTol),
@@ -506,8 +522,9 @@ void main() {
             final stage = tester.widget<RotatedBox>(
               find.ancestor(
                 of: find.byElementPredicate((e) => e == element),
-                matching:
-                    find.byKey(StudioSidewaysRotationStage.rotationBoxKey),
+                matching: find.byKey(
+                  StudioSidewaysRotationStage.rotationBoxKey,
+                ),
               ),
             );
             expect(stage.quarterTurns, equals(stageTurns));

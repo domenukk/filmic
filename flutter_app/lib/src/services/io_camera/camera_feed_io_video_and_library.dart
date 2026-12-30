@@ -1,7 +1,8 @@
 part of '../camera_feed_io.dart';
 
-final Expando<bool> _videoPreviewControlsActive =
-    Expando<bool>('videoPreviewControlsActive');
+final Expando<bool> _videoPreviewControlsActive = Expando<bool>(
+  'videoPreviewControlsActive',
+);
 
 /// Log & SDR video preview mode switching, hardware focus/exposure/optics channel
 /// dispatch, ZSL/still photo capture, and flash controls for
@@ -108,53 +109,52 @@ extension PlatformWebCameraIoVideoAndLibraryX on PlatformWebCameraController {
     required int sensorRight,
     required int sensorBottom,
     bool continuousTracking = false,
-  }) =>
-      _dispatchControl(
-        method: HardwareCameraMethod.setFocusMeteringPoint,
-        arguments: encodeFocusMeteringPoint(
-          normX: normX,
-          normY: normY,
-          sensorLeft: sensorLeft,
-          sensorTop: sensorTop,
-          sensorRight: sensorRight,
-          sensorBottom: sensorBottom,
-          continuousTracking: continuousTracking,
-        ),
-        onWindows: (win) => win.setFocusMeteringPoint(
-          normX: normX,
-          normY: normY,
-          continuousTracking: continuousTracking,
-        ),
-        onLinux: (linux) => linux.setFocusMeteringPoint(
-          normX: normX,
-          normY: normY,
-          continuousTracking: continuousTracking,
-        ),
-      );
+  }) => _dispatchControl(
+    method: HardwareCameraMethod.setFocusMeteringPoint,
+    arguments: encodeFocusMeteringPoint(
+      normX: normX,
+      normY: normY,
+      sensorLeft: sensorLeft,
+      sensorTop: sensorTop,
+      sensorRight: sensorRight,
+      sensorBottom: sensorBottom,
+      continuousTracking: continuousTracking,
+    ),
+    onWindows: (win) => win.setFocusMeteringPoint(
+      normX: normX,
+      normY: normY,
+      continuousTracking: continuousTracking,
+    ),
+    onLinux: (linux) => linux.setFocusMeteringPoint(
+      normX: normX,
+      normY: normY,
+      continuousTracking: continuousTracking,
+    ),
+  );
 
   /// Sets auto-exposure compensation bias in EV stops (`S5`).
   Future<bool> setExposureBias(double evStops) => _dispatchControl(
-        method: HardwareCameraMethod.setExposureBias,
-        arguments: encodeExposureBias(evStops),
-        onWindows: (win) => win.setExposureBias(evStops),
-        onLinux: (linux) => linux.setExposureBias(evStops),
-      );
+    method: HardwareCameraMethod.setExposureBias,
+    arguments: encodeExposureBias(evStops),
+    onWindows: (win) => win.setExposureBias(evStops),
+    onLinux: (linux) => linux.setExposureBias(evStops),
+  );
 
   /// Locks or unlocks auto-exposure and autofocus (`S5`).
   Future<bool> setAeAfLock({required bool locked}) => _dispatchControl(
-        method: HardwareCameraMethod.setAeAfLock,
-        arguments: encodeAeAfLock(locked: locked),
-        onWindows: (win) => win.setAeAfLock(locked: locked),
-        onLinux: (linux) => linux.setAeAfLock(locked: locked),
-      );
+    method: HardwareCameraMethod.setAeAfLock,
+    arguments: encodeAeAfLock(locked: locked),
+    onWindows: (win) => win.setAeAfLock(locked: locked),
+    onLinux: (linux) => linux.setAeAfLock(locked: locked),
+  );
 
   /// Locks or unlocks hardware ISP auto white balance without disturbing AE/AF.
   Future<bool> setWhiteBalanceLock({required bool locked}) => _dispatchControl(
-        method: HardwareCameraMethod.setWhiteBalanceLock,
-        arguments: buildSetWhiteBalanceLockArgs(locked: locked),
-        onWindows: (win) => win.setWhiteBalanceLock(locked: locked),
-        onLinux: (linux) => linux.setWhiteBalanceLock(locked: locked),
-      );
+    method: HardwareCameraMethod.setWhiteBalanceLock,
+    arguments: buildSetWhiteBalanceLockArgs(locked: locked),
+    onWindows: (win) => win.setWhiteBalanceLock(locked: locked),
+    onLinux: (linux) => linux.setWhiteBalanceLock(locked: locked),
+  );
 
   /// Switches to manual focus and sets focus distance in diopters or normalized lens position (`S5`).
   Future<bool> setManualFocus({required double focusDioptersOrNorm}) =>
@@ -169,20 +169,14 @@ extension PlatformWebCameraIoVideoAndLibraryX on PlatformWebCameraController {
   Future<bool> setManualExposure({
     required int exposureTimeNs,
     required int iso,
-  }) =>
-      _dispatchControl(
-        method: HardwareCameraMethod.setManualExposure,
-        arguments:
-            encodeManualExposure(exposureTimeNs: exposureTimeNs, iso: iso),
-        onWindows: (win) => win.setManualExposure(
-          exposureTimeNs: exposureTimeNs,
-          iso: iso,
-        ),
-        onLinux: (linux) => linux.setManualExposure(
-          exposureTimeNs: exposureTimeNs,
-          iso: iso,
-        ),
-      );
+  }) => _dispatchControl(
+    method: HardwareCameraMethod.setManualExposure,
+    arguments: encodeManualExposure(exposureTimeNs: exposureTimeNs, iso: iso),
+    onWindows: (win) =>
+        win.setManualExposure(exposureTimeNs: exposureTimeNs, iso: iso),
+    onLinux: (linux) =>
+        linux.setManualExposure(exposureTimeNs: exposureTimeNs, iso: iso),
+  );
 
   /// Configures hardware auto-exposure guardrails (`Min/Max Shutter`, `1/f`, `Min/Max ISO`) on the live session.
   Future<bool> setAutoExposureLimits({
@@ -195,33 +189,32 @@ extension PlatformWebCameraIoVideoAndLibraryX on PlatformWebCameraController {
     bool enforceReciprocalShutter = false,
     double reciprocalSafetyFactor = 1.0,
     double effectiveFocalLengthMm = 0.0,
-  }) =>
-      _dispatchControl(
-        method: HardwareCameraMethod.setAutoExposureLimits,
-        arguments: encodeAutoExposureLimits(
-          minExposureTimeNs: minExposureTimeNs,
-          maxExposureTimeNs: maxExposureTimeNs,
-          minIso: minIso,
-          maxIso: maxIso,
-          slowestShutterSeconds: slowestShutterSeconds,
-          fastestShutterSeconds: fastestShutterSeconds,
-          enforceReciprocalShutter: enforceReciprocalShutter,
-          reciprocalSafetyFactor: reciprocalSafetyFactor,
-          effectiveFocalLengthMm: effectiveFocalLengthMm,
-        ),
-        onWindows: (_) async => true,
-        onLinux: (linux) => linux.setAutoExposureLimits(
-          minExposureTimeNs: minExposureTimeNs,
-          maxExposureTimeNs: maxExposureTimeNs,
-          minIso: minIso,
-          maxIso: maxIso,
-          slowestShutterSeconds: slowestShutterSeconds,
-          fastestShutterSeconds: fastestShutterSeconds,
-          enforceReciprocalShutter: enforceReciprocalShutter,
-          reciprocalSafetyFactor: reciprocalSafetyFactor,
-          effectiveFocalLengthMm: effectiveFocalLengthMm,
-        ),
-      );
+  }) => _dispatchControl(
+    method: HardwareCameraMethod.setAutoExposureLimits,
+    arguments: encodeAutoExposureLimits(
+      minExposureTimeNs: minExposureTimeNs,
+      maxExposureTimeNs: maxExposureTimeNs,
+      minIso: minIso,
+      maxIso: maxIso,
+      slowestShutterSeconds: slowestShutterSeconds,
+      fastestShutterSeconds: fastestShutterSeconds,
+      enforceReciprocalShutter: enforceReciprocalShutter,
+      reciprocalSafetyFactor: reciprocalSafetyFactor,
+      effectiveFocalLengthMm: effectiveFocalLengthMm,
+    ),
+    onWindows: (_) async => true,
+    onLinux: (linux) => linux.setAutoExposureLimits(
+      minExposureTimeNs: minExposureTimeNs,
+      maxExposureTimeNs: maxExposureTimeNs,
+      minIso: minIso,
+      maxIso: maxIso,
+      slowestShutterSeconds: slowestShutterSeconds,
+      fastestShutterSeconds: fastestShutterSeconds,
+      enforceReciprocalShutter: enforceReciprocalShutter,
+      reciprocalSafetyFactor: reciprocalSafetyFactor,
+      effectiveFocalLengthMm: effectiveFocalLengthMm,
+    ),
+  );
 
   /// Half-presses the shutter (finger down / hardware key): triggers AF and locks focus (`S6`).
   Future<bool> prepareShutterHalfPress() async {
@@ -284,11 +277,7 @@ extension PlatformWebCameraIoVideoAndLibraryX on PlatformWebCameraController {
   /// Returns `null` only when this platform has no camera stack at all.
   Future<HardwareCameraPhotoPayload?> captureStillPhoto(
     HardwareCaptureRequest request,
-  ) =>
-      _capturePhotoViaMethod(
-        request,
-        HardwareCameraMethod.captureStillPhoto,
-      );
+  ) => _capturePhotoViaMethod(request, HardwareCameraMethod.captureStillPhoto);
 
   Future<HardwareCameraPhotoPayload?> _capturePhotoViaMethod(
     HardwareCaptureRequest request,
@@ -297,10 +286,7 @@ extension PlatformWebCameraIoVideoAndLibraryX on PlatformWebCameraController {
     final override = _driverOverride;
     if (override != null) return override.captureStillPhoto(request);
     if (_usesNativeChannel) {
-      final rawMap = await _invokeMap(
-        method,
-        encodeCaptureRequest(request),
-      );
+      final rawMap = await _invokeMap(method, encodeCaptureRequest(request));
       return decodePhotoPayload(rawMap);
     }
     final winCamera = _windowsCamera;
@@ -319,7 +305,8 @@ extension PlatformWebCameraIoVideoAndLibraryX on PlatformWebCameraController {
     }
     const diopterMin = 1.0 / AppConstants.maxFocusDistanceM;
     const diopterMax = 1.0 / AppConstants.minFocusDistanceM;
-    final diopter = 1.0 /
+    final diopter =
+        1.0 /
         distanceM.clamp(
           AppConstants.minFocusDistanceM,
           AppConstants.maxFocusDistanceM,

@@ -60,14 +60,15 @@ extension FilmicStudioControllerExportRemovalAndMediaX
       clip: clip,
     );
 
-    final deletedExportFiles =
-        await _recipeIo.deleteExportedFilesForStem(safeStem);
-    final deleteOutcome =
-        await _systemPhotoLibraryService.deleteExportedCaptureDetailed(
-      basename: safeStem,
-      savedUris: savedUris,
-      protectedDirectoryPrefix: rollDir,
+    final deletedExportFiles = await _recipeIo.deleteExportedFilesForStem(
+      safeStem,
     );
+    final deleteOutcome = await _systemPhotoLibraryService
+        .deleteExportedCaptureDetailed(
+          basename: safeStem,
+          savedUris: savedUris,
+          protectedDirectoryPrefix: rollDir,
+        );
 
     if (deleteOutcome.hadUnresolvedNativeUris &&
         deleteOutcome.deletedCount == 0 &&
@@ -138,30 +139,29 @@ extension FilmicStudioControllerExportRemovalAndMediaX
     final rollDir = _ref.read(storageLocationsProvider).rollDir;
     final safeStem = AppConstants.safeFileStem(frame.effectiveExportBasename);
     final activeBundle = current.lastExportedBundle;
-    final matchingBundle = (activeBundle != null &&
+    final matchingBundle =
+        (activeBundle != null &&
             _bundleMatchesFrame(activeBundle, frame, safeStem))
         ? activeBundle
         : null;
     final secondaryPhotosUri = _sessionPhotosLibraryUris[frameId];
-    final savedUris = _collectFilteredExportUris(
-      <String?>[
-        frame.savedJpegLibraryUri,
-        frame.savedDngLibraryUri,
-        frame.savedPhotosLibraryUri,
-        secondaryPhotosUri,
-        if (matchingBundle != null) ..._bundlePaths(matchingBundle),
-      ],
-      rollDir: rollDir,
-    );
+    final savedUris = _collectFilteredExportUris(<String?>[
+      frame.savedJpegLibraryUri,
+      frame.savedDngLibraryUri,
+      frame.savedPhotosLibraryUri,
+      secondaryPhotosUri,
+      if (matchingBundle != null) ..._bundlePaths(matchingBundle),
+    ], rollDir: rollDir);
 
-    final deletedExportFiles =
-        await _recipeIo.deleteExportedFilesForStem(safeStem);
-    final deleteOutcome =
-        await _systemPhotoLibraryService.deleteExportedCaptureDetailed(
-      basename: safeStem,
-      savedUris: savedUris,
-      protectedDirectoryPrefix: rollDir,
+    final deletedExportFiles = await _recipeIo.deleteExportedFilesForStem(
+      safeStem,
     );
+    final deleteOutcome = await _systemPhotoLibraryService
+        .deleteExportedCaptureDetailed(
+          basename: safeStem,
+          savedUris: savedUris,
+          protectedDirectoryPrefix: rollDir,
+        );
 
     if (deleteOutcome.hadUnresolvedNativeUris &&
         deleteOutcome.deletedCount == 0 &&
@@ -198,7 +198,8 @@ extension FilmicStudioControllerExportRemovalAndMediaX
     );
     final updatedRoll = List<CapturedFrameRecord>.of(latest.capturedRoll)
       ..[latestIdx] = clearedRecord;
-    final clearBundle = latest.lastExportedBundle != null &&
+    final clearBundle =
+        latest.lastExportedBundle != null &&
         _bundleMatchesFrame(
           latest.lastExportedBundle!,
           clearedRecord,
@@ -247,15 +248,15 @@ extension FilmicStudioControllerExportRemovalAndMediaX
     if (stem.isNotEmpty) {
       deletedExportFiles = await _recipeIo.deleteExportedFilesForStem(stem);
     }
-    final deleteOutcome =
-        await _systemPhotoLibraryService.deleteExportedCaptureDetailed(
-      basename: stem,
-      savedUris: <String>[
-        for (final p in _bundlePaths(bundle))
-          if (!_isInternalRollOrClipPath(p, rollDir: rollDir)) p,
-      ],
-      protectedDirectoryPrefix: rollDir,
-    );
+    final deleteOutcome = await _systemPhotoLibraryService
+        .deleteExportedCaptureDetailed(
+          basename: stem,
+          savedUris: <String>[
+            for (final p in _bundlePaths(bundle))
+              if (!_isInternalRollOrClipPath(p, rollDir: rollDir)) p,
+          ],
+          protectedDirectoryPrefix: rollDir,
+        );
     if (deleteOutcome.hadUnresolvedNativeUris &&
         deleteOutcome.deletedCount == 0 &&
         deletedExportFiles == 0) {
@@ -353,11 +354,11 @@ extension FilmicStudioControllerExportRemovalAndMediaX
   }
 
   static List<String> _bundlePaths(ExportedPhotoBundle bundle) => <String>[
-        bundle.jpgPath,
-        bundle.filmicSidecarPath,
-        if (bundle.dngPath != null) bundle.dngPath!,
-        if (bundle.originalJpgPath != null) bundle.originalJpgPath!,
-      ];
+    bundle.jpgPath,
+    bundle.filmicSidecarPath,
+    if (bundle.dngPath != null) bundle.dngPath!,
+    if (bundle.originalJpgPath != null) bundle.originalJpgPath!,
+  ];
 
   static bool _bundleMatchesFrame(
     ExportedPhotoBundle bundle,
@@ -381,9 +382,7 @@ extension FilmicStudioControllerExportRemovalAndMediaX
 
   /// Exports only the 16-bit RAW `.dng` negative for the currently selected
   /// Darkroom photo to disk (`exportsDir`) and saves it to the system camera roll.
-  Future<String?> exportSelectedRawNegative({
-    String? exportDirOverride,
-  }) async {
+  Future<String?> exportSelectedRawNegative({String? exportDirOverride}) async {
     final current = _currentState.selectedCapture;
     if (current == null || !current.summary.hasNegative) {
       _setState(
@@ -398,7 +397,8 @@ extension FilmicStudioControllerExportRemovalAndMediaX
     final safeStem = AppConstants.safeFileStem(current.effectiveExportBasename);
     try {
       await _awaitInFlightCaptureFlush(current.id);
-      final dngBytes = await _rollStore.readNegative(current.id) ??
+      final dngBytes =
+          await _rollStore.readNegative(current.id) ??
           (_fileBackedCapturePaths[current.id]?.dngPath != null
               ? await _recipeIo.tryReadBinaryFileAsync(
                   _fileBackedCapturePaths[current.id]!.dngPath!,
@@ -476,7 +476,8 @@ extension FilmicStudioControllerExportRemovalAndMediaX
     String? stagedDngPath;
     try {
       await _awaitInFlightCaptureFlush(current.id);
-      final dngBytes = await _rollStore.readNegative(current.id) ??
+      final dngBytes =
+          await _rollStore.readNegative(current.id) ??
           (_fileBackedCapturePaths[current.id]?.dngPath != null
               ? await _recipeIo.tryReadBinaryFileAsync(
                   _fileBackedCapturePaths[current.id]!.dngPath!,
@@ -487,20 +488,22 @@ extension FilmicStudioControllerExportRemovalAndMediaX
       }
       final shareBytes =
           switch (_currentState.proStudioPrefs.shareMetadataPolicy) {
-        ShareMetadataPolicy.keepAll => dngBytes,
-        ShareMetadataPolicy.stripLocationOnly => await runNativeRustOffload(
-            _buildStripPhotoLocationOnlyForShareTask(dngBytes),
-            interactive: false,
-          ),
-        ShareMetadataPolicy.stripAll => await runNativeRustOffload(
-            _buildScrubDngForShareTask(dngBytes),
-            interactive: false,
-          ),
-      };
-      final safeStem =
-          AppConstants.safeFileStem(current.effectiveExportBasename);
-      final rawFmt =
-          FilmicRecipeIoService.sniffRawNegativeContainer(shareBytes);
+            ShareMetadataPolicy.keepAll => dngBytes,
+            ShareMetadataPolicy.stripLocationOnly => await runNativeRustOffload(
+              _buildStripPhotoLocationOnlyForShareTask(dngBytes),
+              interactive: false,
+            ),
+            ShareMetadataPolicy.stripAll => await runNativeRustOffload(
+              _buildScrubDngForShareTask(dngBytes),
+              interactive: false,
+            ),
+          };
+      final safeStem = AppConstants.safeFileStem(
+        current.effectiveExportBasename,
+      );
+      final rawFmt = FilmicRecipeIoService.sniffRawNegativeContainer(
+        shareBytes,
+      );
       stagedDngPath = await _recipeIo.stageShareFileAsync(
         fileName: '$safeStem${rawFmt.ext}',
         mimeType: rawFmt.mimeType,
@@ -527,9 +530,7 @@ extension FilmicStudioControllerExportRemovalAndMediaX
   /// - On Mobile / Desktop: performs an instant `'Saved'` no-op when already
   ///   saved with no unsaved edits (`!saveAsCopy && !clip.needsLibrarySave`),
   ///   or saves/replaces in-place via `replaceVideoUri`.
-  Future<String?> exportSelectedVideoClip({
-    bool saveAsCopy = false,
-  }) =>
+  Future<String?> exportSelectedVideoClip({bool saveAsCopy = false}) =>
       exportVideoClipById(
         _currentState.selectedVideoClip?.id ?? '',
         saveAsCopy: saveAsCopy,
@@ -540,12 +541,11 @@ extension FilmicStudioControllerExportRemovalAndMediaX
   Future<bool> shareVideoFileAtPathForTest({
     required String sourcePath,
     required String displayFileName,
-  }) =>
-      _shareSingleVideoFile(
-        sourcePath: sourcePath,
-        clipId: 'test_clip',
-        displayFileName: displayFileName,
-      );
+  }) => _shareSingleVideoFile(
+    sourcePath: sourcePath,
+    clipId: 'test_clip',
+    displayFileName: displayFileName,
+  );
 
   /// Target-ID-bound save/download action for a recorded [VideoRollItem].
   Future<String?> exportVideoClipById(
@@ -556,8 +556,8 @@ extension FilmicStudioControllerExportRemovalAndMediaX
     final clip = trimmed.isEmpty
         ? null
         : _currentState.capturedVideoClips
-            .where((c) => c.id == trimmed)
-            .firstOrNull;
+              .where((c) => c.id == trimmed)
+              .firstOrNull;
     if (clip == null ||
         clip.fileStatus != VideoClipFileStatus.recorded ||
         clip.playbackPath.trim().isEmpty) {
@@ -703,8 +703,10 @@ extension FilmicStudioControllerExportRemovalAndMediaX
         final mime = webBlob.mimeType.isNotEmpty
             ? webBlob.mimeType
             : mimeTypeForVideoFileName(displayFileName);
-        final webFileName =
-            normalizeWebVideoShareFileName(displayFileName, mime);
+        final webFileName = normalizeWebVideoShareFileName(
+          displayFileName,
+          mime,
+        );
         stagedVideoPath = await _recipeIo.stageShareFileAsync(
           fileName: webFileName,
           mimeType: mime,
@@ -715,8 +717,9 @@ extension FilmicStudioControllerExportRemovalAndMediaX
           case ShareMetadataPolicy.keepAll:
             stagedVideoPath = trimmedPath;
           case ShareMetadataPolicy.stripLocationOnly:
-            final targetPath =
-                _recipeIo.allocateShareStagingPath(displayFileName);
+            final targetPath = _recipeIo.allocateShareStagingPath(
+              displayFileName,
+            );
             if (targetPath == null || targetPath.isEmpty) {
               throw StateError(
                 'Share staging path unavailable for $displayFileName',
@@ -730,9 +733,9 @@ extension FilmicStudioControllerExportRemovalAndMediaX
           case ShareMetadataPolicy.stripAll:
             stagedVideoPath =
                 await MediaMetadataScrubber.stageScrubbedVideoFileForShare(
-              sourcePath: trimmedPath,
-              displayFileName: displayFileName,
-            );
+                  sourcePath: trimmedPath,
+                  displayFileName: displayFileName,
+                );
         }
       }
       final shared = await const NativeShareService().shareFiles(

@@ -20,7 +20,7 @@ extension _FilterStackSubParamsX on _FilterStackPanelState {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.only(right: LayoutConstants.space20),
           itemCount: items.length,
-          separatorBuilder: (_, __) =>
+          separatorBuilder: (_, _) =>
               const SizedBox(width: LayoutConstants.space4),
           itemBuilder: (context, idx) {
             final (val, label) = items[idx];
@@ -50,8 +50,9 @@ extension _FilterStackSubParamsX on _FilterStackPanelState {
                             color: active
                                 ? FilmicColors.silverHalidePrimary
                                 : FilmicColors.seleniumSecondary,
-                            fontWeight:
-                                active ? FontWeight.w700 : FontWeight.w500,
+                            fontWeight: active
+                                ? FontWeight.w700
+                                : FontWeight.w500,
                           ),
                         ),
                         const SizedBox(height: LayoutConstants.space2),
@@ -83,255 +84,239 @@ extension _FilterStackSubParamsX on _FilterStackPanelState {
       ),
       child: switch (m.kind) {
         ModifierKind.filmGrain => _buildOptionStrip<FilmFormatGauge>(
-            selected: m.grainGauge,
-            items: const <(FilmFormatGauge, String)>[
-              (
-                FilmFormatGauge.stockDefault,
-                StringConstants.filmFormatAutoShort,
-              ),
-              (FilmFormatGauge.super8, StringConstants.filmFormatSuper8Short),
-              (
-                FilmFormatGauge.halfFrame18X24,
-                StringConstants.filmFormatHalfShort,
-              ),
-              (
-                FilmFormatGauge.fullFrame35Mm,
-                StringConstants.filmFormat35mmShort,
-              ),
-              (FilmFormatGauge.medium6X45, StringConstants.filmFormat645Short),
-              (FilmFormatGauge.medium6X7, StringConstants.filmFormat6x7Short),
-              (FilmFormatGauge.large4X5, StringConstants.filmFormat4x5Short),
-            ],
-            onSelect: (g) =>
-                widget.onUpdateModifier(_copyModifier(m, grainGauge: g)),
-          ),
+          selected: m.grainGauge,
+          items: const <(FilmFormatGauge, String)>[
+            (FilmFormatGauge.stockDefault, StringConstants.filmFormatAutoShort),
+            (FilmFormatGauge.super8, StringConstants.filmFormatSuper8Short),
+            (
+              FilmFormatGauge.halfFrame18X24,
+              StringConstants.filmFormatHalfShort,
+            ),
+            (
+              FilmFormatGauge.fullFrame35Mm,
+              StringConstants.filmFormat35mmShort,
+            ),
+            (FilmFormatGauge.medium6X45, StringConstants.filmFormat645Short),
+            (FilmFormatGauge.medium6X7, StringConstants.filmFormat6x7Short),
+            (FilmFormatGauge.large4X5, StringConstants.filmFormat4x5Short),
+          ],
+          onSelect: (g) =>
+              widget.onUpdateModifier(_copyModifier(m, grainGauge: g)),
+        ),
         ModifierKind.opticalMist => _buildOptionStrip<OpticalMistProfile>(
-            selected: m.mistProfile,
-            items: const <(OpticalMistProfile, String)>[
-              (
-                OpticalMistProfile.classicMist,
-                FilterStackStrings.mistClassicLabel,
-              ),
-              (OpticalMistProfile.softMicro, FilterStackStrings.mistMicroLabel),
-              (OpticalMistProfile.warmHalo, FilterStackStrings.mistWarmLabel),
-              (
-                OpticalMistProfile.atmosphericBloom,
-                FilterStackStrings.mistBloomLabel,
-              ),
-            ],
-            onSelect: (p) =>
-                widget.onUpdateModifier(_copyModifier(m, mistProfile: p)),
-          ),
+          selected: m.mistProfile,
+          items: const <(OpticalMistProfile, String)>[
+            (
+              OpticalMistProfile.classicMist,
+              FilterStackStrings.mistClassicLabel,
+            ),
+            (OpticalMistProfile.softMicro, FilterStackStrings.mistMicroLabel),
+            (OpticalMistProfile.warmHalo, FilterStackStrings.mistWarmLabel),
+            (
+              OpticalMistProfile.atmosphericBloom,
+              FilterStackStrings.mistBloomLabel,
+            ),
+          ],
+          onSelect: (p) =>
+              widget.onUpdateModifier(_copyModifier(m, mistProfile: p)),
+        ),
         ModifierKind.paperToner => _buildOptionStrip<DarkroomToner>(
-            selected: m.paperToner,
-            items: const <(DarkroomToner, String)>[
-              (DarkroomToner.selenium, FilterStackStrings.tonerSeleniumLabel),
-              (DarkroomToner.sepia, FilterStackStrings.tonerSepiaLabel),
-              (DarkroomToner.cyanotype, FilterStackStrings.tonerCyanotypeLabel),
-              (
-                DarkroomToner.platinumPalladium,
-                FilterStackStrings.tonerPlatinumLabel,
-              ),
-              (DarkroomToner.goldChloride, FilterStackStrings.tonerGoldLabel),
-            ],
-            onSelect: (t) =>
-                widget.onUpdateModifier(_copyModifier(m, paperToner: t)),
-          ),
+          selected: m.paperToner,
+          items: const <(DarkroomToner, String)>[
+            (DarkroomToner.selenium, FilterStackStrings.tonerSeleniumLabel),
+            (DarkroomToner.sepia, FilterStackStrings.tonerSepiaLabel),
+            (DarkroomToner.cyanotype, FilterStackStrings.tonerCyanotypeLabel),
+            (
+              DarkroomToner.platinumPalladium,
+              FilterStackStrings.tonerPlatinumLabel,
+            ),
+            (DarkroomToner.goldChloride, FilterStackStrings.tonerGoldLabel),
+          ],
+          onSelect: (t) =>
+              widget.onUpdateModifier(_copyModifier(m, paperToner: t)),
+        ),
         ModifierKind.crossProcess => _buildOptionStrip<CrossProcessMode>(
-            selected: m.crossProcessMode,
-            items: <(CrossProcessMode, String)>[
+          selected: m.crossProcessMode,
+          items: <(CrossProcessMode, String)>[
+            const (
+              CrossProcessMode.e6InC41,
+              FilterStackStrings.crossProcessE6C41Label,
+            ),
+            const (
+              CrossProcessMode.c41InE6,
+              FilterStackStrings.crossProcessC41E6Label,
+            ),
+            const (
+              CrossProcessMode.colorChrome,
+              FilterStackStrings.crossProcessRichDyeLabel,
+            ),
+            const (
+              CrossProcessMode.colorChromeBlue,
+              FilterStackStrings.crossProcessDeepSkyLabel,
+            ),
+            if (m.crossProcessMode == CrossProcessMode.lumaSkinPro)
               const (
-                CrossProcessMode.e6InC41,
-                FilterStackStrings.crossProcessE6C41Label,
+                CrossProcessMode.lumaSkinPro,
+                FilterStackStrings.crossProcessPortraitLabel,
               ),
-              const (
-                CrossProcessMode.c41InE6,
-                FilterStackStrings.crossProcessC41E6Label,
-              ),
-              const (
-                CrossProcessMode.colorChrome,
-                FilterStackStrings.crossProcessRichDyeLabel,
-              ),
-              const (
-                CrossProcessMode.colorChromeBlue,
-                FilterStackStrings.crossProcessDeepSkyLabel,
-              ),
-              if (m.crossProcessMode == CrossProcessMode.lumaSkinPro)
-                const (
-                  CrossProcessMode.lumaSkinPro,
-                  FilterStackStrings.crossProcessPortraitLabel,
-                ),
-            ],
-            onSelect: (c) =>
-                widget.onUpdateModifier(_copyModifier(m, crossProcessMode: c)),
-          ),
+          ],
+          onSelect: (c) =>
+              widget.onUpdateModifier(_copyModifier(m, crossProcessMode: c)),
+        ),
         ModifierKind.bleachBypass => const SizedBox.shrink(),
         ModifierKind.spectralGlass => _buildOptionStrip<SpectralGlassFilter>(
-            selected: m.spectralGlassFilter,
-            items: const <(SpectralGlassFilter, String)>[
-              (
-                SpectralGlassFilter.wratten8Yellow,
-                S79GradingStrings.glassFilterYellowLabel,
-              ),
-              (
-                SpectralGlassFilter.wratten21Orange,
-                S79GradingStrings.glassFilterOrangeLabel,
-              ),
-              (
-                SpectralGlassFilter.wratten25Red,
-                S79GradingStrings.glassFilterRedLabel,
-              ),
-              (
-                SpectralGlassFilter.wratten11Green,
-                S79GradingStrings.glassFilterGreenLabel,
-              ),
-              (
-                SpectralGlassFilter.wratten47Blue,
-                FilterStackStrings.spectralBlueLabel,
-              ),
-              (
-                SpectralGlassFilter.yellowGreenFoliage,
-                FilterStackStrings.spectralFoliageLabel,
-              ),
-              (
-                SpectralGlassFilter.orthochromatic550,
-                S79GradingStrings.glassFilterOrtho550Label,
-              ),
-              (
-                SpectralGlassFilter.orthochromatic580,
-                S79GradingStrings.glassFilterOrtho580Label,
-              ),
-              (
-                SpectralGlassFilter.didymiumSodiumNotch,
-                S79GradingStrings.glassFilterSodium589Label,
-              ),
-            ],
-            onSelect: (f) => widget
-                .onUpdateModifier(_copyModifier(m, spectralGlassFilter: f)),
-          ),
+          selected: m.spectralGlassFilter,
+          items: const <(SpectralGlassFilter, String)>[
+            (
+              SpectralGlassFilter.wratten8Yellow,
+              S79GradingStrings.glassFilterYellowLabel,
+            ),
+            (
+              SpectralGlassFilter.wratten21Orange,
+              S79GradingStrings.glassFilterOrangeLabel,
+            ),
+            (
+              SpectralGlassFilter.wratten25Red,
+              S79GradingStrings.glassFilterRedLabel,
+            ),
+            (
+              SpectralGlassFilter.wratten11Green,
+              S79GradingStrings.glassFilterGreenLabel,
+            ),
+            (
+              SpectralGlassFilter.wratten47Blue,
+              FilterStackStrings.spectralBlueLabel,
+            ),
+            (
+              SpectralGlassFilter.yellowGreenFoliage,
+              FilterStackStrings.spectralFoliageLabel,
+            ),
+            (
+              SpectralGlassFilter.orthochromatic550,
+              S79GradingStrings.glassFilterOrtho550Label,
+            ),
+            (
+              SpectralGlassFilter.orthochromatic580,
+              S79GradingStrings.glassFilterOrtho580Label,
+            ),
+            (
+              SpectralGlassFilter.didymiumSodiumNotch,
+              S79GradingStrings.glassFilterSodium589Label,
+            ),
+          ],
+          onSelect: (f) =>
+              widget.onUpdateModifier(_copyModifier(m, spectralGlassFilter: f)),
+        ),
         ModifierKind.monoContrastGlass => _buildOptionStrip<MonoContrastFilter>(
-            selected: m.monoContrastFilter,
-            items: const <(MonoContrastFilter, String)>[
-              (
-                MonoContrastFilter.yellow,
-                S79GradingStrings.glassFilterYellowLabel,
-              ),
-              (
-                MonoContrastFilter.orange,
-                S79GradingStrings.glassFilterOrangeLabel,
-              ),
-              (MonoContrastFilter.red, S79GradingStrings.glassFilterRedLabel),
-              (
-                MonoContrastFilter.green,
-                S79GradingStrings.glassFilterGreenLabel,
-              ),
-            ],
-            onSelect: (f) => widget
-                .onUpdateModifier(_copyModifier(m, monoContrastFilter: f)),
-          ),
+          selected: m.monoContrastFilter,
+          items: const <(MonoContrastFilter, String)>[
+            (
+              MonoContrastFilter.yellow,
+              S79GradingStrings.glassFilterYellowLabel,
+            ),
+            (
+              MonoContrastFilter.orange,
+              S79GradingStrings.glassFilterOrangeLabel,
+            ),
+            (MonoContrastFilter.red, S79GradingStrings.glassFilterRedLabel),
+            (MonoContrastFilter.green, S79GradingStrings.glassFilterGreenLabel),
+          ],
+          onSelect: (f) =>
+              widget.onUpdateModifier(_copyModifier(m, monoContrastFilter: f)),
+        ),
         ModifierKind.infrared => _buildOptionStrip<InfraredMode>(
-            selected: m.infraredMode,
-            items: const <(InfraredMode, String)>[
-              (
-                InfraredMode.aerochromeEir,
-                FilterStackStrings.infraredColorLabel,
-              ),
-              (InfraredMode.woodEffectBw, FilterStackStrings.infraredWoodLabel),
-              (InfraredMode.superColor590, FilterStackStrings.infrared590Label),
-            ],
-            onSelect: (ir) =>
-                widget.onUpdateModifier(_copyModifier(m, infraredMode: ir)),
-          ),
+          selected: m.infraredMode,
+          items: const <(InfraredMode, String)>[
+            (InfraredMode.aerochromeEir, FilterStackStrings.infraredColorLabel),
+            (InfraredMode.woodEffectBw, FilterStackStrings.infraredWoodLabel),
+            (InfraredMode.superColor590, FilterStackStrings.infrared590Label),
+          ],
+          onSelect: (ir) =>
+              widget.onUpdateModifier(_copyModifier(m, infraredMode: ir)),
+        ),
         ModifierKind.solarization => _buildOptionStrip<SolarizationMode>(
-            selected: m.solarizationMode,
-            items: const <(SolarizationMode, String)>[
-              (SolarizationMode.subtle, FilterStackStrings.solarSubtleLabel),
-              (
-                SolarizationMode.dramatic,
-                FilterStackStrings.solarDramaticLabel,
-              ),
-            ],
-            onSelect: (s) =>
-                widget.onUpdateModifier(_copyModifier(m, solarizationMode: s)),
-          ),
+          selected: m.solarizationMode,
+          items: const <(SolarizationMode, String)>[
+            (SolarizationMode.subtle, FilterStackStrings.solarSubtleLabel),
+            (SolarizationMode.dramatic, FilterStackStrings.solarDramaticLabel),
+          ],
+          onSelect: (s) =>
+              widget.onUpdateModifier(_copyModifier(m, solarizationMode: s)),
+        ),
         ModifierKind.printFrame => _buildOptionStrip<PhotoFrameStyle>(
-            selected: m.printFrameStyle,
-            items: const <(PhotoFrameStyle, String)>[
-              (
-                PhotoFrameStyle.filmRebate35Mm,
-                FilterStackStrings.frame35mmLabel,
-              ),
-              (
-                PhotoFrameStyle.galleryWhite,
-                FilterStackStrings.frameGalleryLabel,
-              ),
-              (
-                PhotoFrameStyle.obsidianMatte,
-                FilterStackStrings.frameObsidianLabel,
-              ),
-              (
-                PhotoFrameStyle.instantCaption,
-                FilterStackStrings.frameInstantLabel,
-              ),
-            ],
-            onSelect: (st) =>
-                widget.onUpdateModifier(_copyModifier(m, printFrameStyle: st)),
-          ),
+          selected: m.printFrameStyle,
+          items: const <(PhotoFrameStyle, String)>[
+            (PhotoFrameStyle.filmRebate35Mm, FilterStackStrings.frame35mmLabel),
+            (
+              PhotoFrameStyle.galleryWhite,
+              FilterStackStrings.frameGalleryLabel,
+            ),
+            (
+              PhotoFrameStyle.obsidianMatte,
+              FilterStackStrings.frameObsidianLabel,
+            ),
+            (
+              PhotoFrameStyle.instantCaption,
+              FilterStackStrings.frameInstantLabel,
+            ),
+          ],
+          onSelect: (st) =>
+              widget.onUpdateModifier(_copyModifier(m, printFrameStyle: st)),
+        ),
         ModifierKind.halation => _buildOptionStrip<int>(
-            selected: m.halationBounces,
-            items: const <(int, String)>[
-              (1, FilterStackStrings.bounce1Label),
-              (2, FilterStackStrings.bounce2Label),
-              (3, FilterStackStrings.bounce3Label),
-              (4, FilterStackStrings.bounce4Label),
-              (5, FilterStackStrings.bounce5Label),
-              (6, FilterStackStrings.bounce6Label),
-            ],
-            onSelect: (b) =>
-                widget.onUpdateModifier(_copyModifier(m, halationBounces: b)),
-          ),
+          selected: m.halationBounces,
+          items: const <(int, String)>[
+            (1, FilterStackStrings.bounce1Label),
+            (2, FilterStackStrings.bounce2Label),
+            (3, FilterStackStrings.bounce3Label),
+            (4, FilterStackStrings.bounce4Label),
+            (5, FilterStackStrings.bounce5Label),
+            (6, FilterStackStrings.bounce6Label),
+          ],
+          onSelect: (b) =>
+              widget.onUpdateModifier(_copyModifier(m, halationBounces: b)),
+        ),
         ModifierKind.denoise => Column(
-            children: <Widget>[
-              TactileDialRow(
-                label: FilterStackStrings.denoiseLumaLabel,
-                iconKind: DialParameterIconKind.denoiseWavelet,
-                value: m.denoiseLuma,
-                min: 0.0,
-                max: 1.0,
-                step: FilterStackLayout.unitStep,
-                defaultValue: FilterStackLayout.defaultDenoiseLuma,
-                formatted: _formatFilterPercent(m.denoiseLuma),
-                formatValue: _formatFilterPercent,
-                onChanged: (v) =>
-                    widget.onUpdateModifier(_copyModifier(m, denoiseLuma: v)),
-              ),
-              TactileDialRow(
-                label: FilterStackStrings.denoiseChromaLabel,
-                iconKind: DialParameterIconKind.chromaDenoise,
-                value: m.denoiseChroma,
-                min: 0.0,
-                max: 1.0,
-                step: FilterStackLayout.unitStep,
-                defaultValue: FilterStackLayout.defaultDenoiseChroma,
-                formatted: _formatFilterPercent(m.denoiseChroma),
-                formatValue: _formatFilterPercent,
-                onChanged: (v) =>
-                    widget.onUpdateModifier(_copyModifier(m, denoiseChroma: v)),
-              ),
-            ],
-          ),
+          children: <Widget>[
+            TactileDialRow(
+              label: FilterStackStrings.denoiseLumaLabel,
+              iconKind: DialParameterIconKind.denoiseWavelet,
+              value: m.denoiseLuma,
+              min: 0.0,
+              max: 1.0,
+              step: FilterStackLayout.unitStep,
+              defaultValue: FilterStackLayout.defaultDenoiseLuma,
+              formatted: _formatFilterPercent(m.denoiseLuma),
+              formatValue: _formatFilterPercent,
+              onChanged: (v) =>
+                  widget.onUpdateModifier(_copyModifier(m, denoiseLuma: v)),
+            ),
+            TactileDialRow(
+              label: FilterStackStrings.denoiseChromaLabel,
+              iconKind: DialParameterIconKind.chromaDenoise,
+              value: m.denoiseChroma,
+              min: 0.0,
+              max: 1.0,
+              step: FilterStackLayout.unitStep,
+              defaultValue: FilterStackLayout.defaultDenoiseChroma,
+              formatted: _formatFilterPercent(m.denoiseChroma),
+              formatValue: _formatFilterPercent,
+              onChanged: (v) =>
+                  widget.onUpdateModifier(_copyModifier(m, denoiseChroma: v)),
+            ),
+          ],
+        ),
         ModifierKind.lensFlare => _buildLensFlareSubParams(m),
         ModifierKind.customCubeLut => _buildCustomCubeLutSubParams(
-            m,
-            container: container,
-          ),
+          m,
+          container: container,
+        ),
         ModifierKind.pushPull ||
         ModifierKind.glassDiffusion ||
         ModifierKind.lightLeak ||
         ModifierKind.vignette ||
         ModifierKind.clarity ||
-        ModifierKind.dehaze =>
-          const SizedBox.shrink(),
+        ModifierKind.dehaze => const SizedBox.shrink(),
       },
     );
   }
@@ -364,9 +349,8 @@ extension _FilterStackSubParamsX on _FilterStackPanelState {
           defaultValue: FilterStackLayout.defaultFlareGhosts,
           formatted: _formatFilterPercent(m.flareGhostIntensity),
           formatValue: _formatFilterPercent,
-          onChanged: (v) => widget.onUpdateModifier(
-            _copyModifier(m, flareGhostIntensity: v),
-          ),
+          onChanged: (v) =>
+              widget.onUpdateModifier(_copyModifier(m, flareGhostIntensity: v)),
         ),
         TactileDialRow(
           label: FilterStackStrings.flareDispersionLabel,
@@ -433,8 +417,9 @@ extension _FilterStackSubParamsX on _FilterStackPanelState {
               FilterStackStrings.flareBlades9Label,
             ),
           ],
-          onSelect: (bl) => widget
-              .onUpdateModifier(_copyModifier(m, flareApertureBlades: bl)),
+          onSelect: (bl) => widget.onUpdateModifier(
+            _copyModifier(m, flareApertureBlades: bl),
+          ),
         ),
       ],
     );
@@ -445,7 +430,8 @@ extension _FilterStackSubParamsX on _FilterStackPanelState {
     required ProviderContainer? container,
   }) {
     final studioState = container?.read(filmicStudioControllerProvider);
-    final savedLuts = widget.savedCubeLuts ??
+    final savedLuts =
+        widget.savedCubeLuts ??
         studioState?.savedCubeLuts ??
         const <SavedCubeLutEntry>[];
     final activeLutId =
@@ -454,40 +440,41 @@ extension _FilterStackSubParamsX on _FilterStackPanelState {
         widget.activeCustomLutTitle ?? studioState?.customLutSummary?.title;
     final hasLoadedLut =
         (liveLutTitle != null && liveLutTitle.trim().isNotEmpty) ||
-            (m.customLutPath != null && m.customLutPath!.trim().isNotEmpty);
+        (m.customLutPath != null && m.customLutPath!.trim().isNotEmpty);
     final displayTitle =
         (liveLutTitle != null && liveLutTitle.trim().isNotEmpty)
-            ? liveLutTitle.trim()
-            : (hasLoadedLut
-                ? m.customLutTitle.trim()
-                : FilterStackStrings.noCubeLutLoadedLabel);
-    final VoidCallback? pickCallback = widget.onPickCubeLut ??
+        ? liveLutTitle.trim()
+        : (hasLoadedLut
+              ? m.customLutTitle.trim()
+              : FilterStackStrings.noCubeLutLoadedLabel);
+    final VoidCallback? pickCallback =
+        widget.onPickCubeLut ??
         (container == null
             ? null
             : () => unawaited(
-                  container
-                      .read(filmicStudioControllerProvider.notifier)
-                      .pickAndBindCubeLutModifier(),
-                ));
+                container
+                    .read(filmicStudioControllerProvider.notifier)
+                    .pickAndBindCubeLutModifier(),
+              ));
     final ValueChanged<SavedCubeLutEntry> selectSaved =
         widget.onSelectSavedCubeLut ??
-            (entry) {
-              if (container != null) {
-                unawaited(
-                  container
-                      .read(filmicStudioControllerProvider.notifier)
-                      .applySavedCubeLutToModifier(entry),
-                );
-              } else {
-                widget.onUpdateModifier(
-                  _copyModifier(
-                    m,
-                    customLutTitle: entry.title,
-                    customLutPath: entry.id,
-                  ),
-                );
-              }
-            };
+        (entry) {
+          if (container != null) {
+            unawaited(
+              container
+                  .read(filmicStudioControllerProvider.notifier)
+                  .applySavedCubeLutToModifier(entry),
+            );
+          } else {
+            widget.onUpdateModifier(
+              _copyModifier(
+                m,
+                customLutTitle: entry.title,
+                customLutPath: entry.id,
+              ),
+            );
+          }
+        };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -551,11 +538,12 @@ extension _FilterStackSubParamsX on _FilterStackPanelState {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.only(right: LayoutConstants.space20),
                 itemCount: savedLuts.length,
-                separatorBuilder: (_, __) =>
+                separatorBuilder: (_, _) =>
                     const SizedBox(width: LayoutConstants.space6),
                 itemBuilder: (context, idx) {
                   final entry = savedLuts[idx];
-                  final selected = entry.id == activeLutId ||
+                  final selected =
+                      entry.id == activeLutId ||
                       entry.id == m.customLutPath ||
                       entry.filePath == m.customLutPath;
                   return Semantics(

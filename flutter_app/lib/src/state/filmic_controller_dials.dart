@@ -63,46 +63,47 @@ double _stepBy(double current, int deltaSteps, double step) =>
 extension FilmicStudioControllerDials on FilmicStudioController {
   void _updateClampedRecipeField(
     FilmRecipe Function(FilmRecipe recipe) update,
-  ) =>
-      updateRecipe(update(_currentState.activeRecipe));
+  ) => updateRecipe(update(_currentState.activeRecipe));
 
   /// Sets the silver-halide film grain strength (`[0.0, 1.0]`).
   void setGrainAmount(double amount) => _updateClampedRecipeField(
-        (r) => r.copyWith(grainAmount: amount.clamp(0.0, 1.0)),
-      );
+    (r) => r.copyWith(grainAmount: amount.clamp(0.0, 1.0)),
+  );
 
   /// Sets the film grain crystal clump size / roughness (`[0.0, 2.0]`).
   void setGrainRoughness(double roughness) => _updateClampedRecipeField(
-        (r) => r.copyWith(grainRoughness: roughness.clamp(0.0, 2.0)),
-      );
+    (r) => r.copyWith(grainRoughness: roughness.clamp(0.0, 2.0)),
+  );
 
   /// Sets the highlight halation bloom strength (`[0.0, 1.0]`).
   void setHalationAmount(double amount) => _updateClampedRecipeField(
-        (r) => r.copyWith(halationAmount: amount.clamp(0.0, 1.0)),
-      );
+    (r) => r.copyWith(halationAmount: amount.clamp(0.0, 1.0)),
+  );
 
   /// Sets the master tone contrast (`[0.2, 2.5]`).
   void setContrast(double contrast) => _updateClampedRecipeField(
-        (r) => r.copyWith(
-          contrast: contrast.clamp(
-              AppConstants.minContrast, AppConstants.maxContrast),
-        ),
-      );
+    (r) => r.copyWith(
+      contrast: contrast.clamp(
+        AppConstants.minContrast,
+        AppConstants.maxContrast,
+      ),
+    ),
+  );
 
   /// Sets the master color saturation (`[0.0, 2.5]`).
   void setSaturation(double saturation) => _updateClampedRecipeField(
-        (r) => r.copyWith(
-          saturation: saturation.clamp(
-            AppConstants.minSaturation,
-            AppConstants.maxSaturation,
-          ),
-        ),
-      );
+    (r) => r.copyWith(
+      saturation: saturation.clamp(
+        AppConstants.minSaturation,
+        AppConstants.maxSaturation,
+      ),
+    ),
+  );
 
   /// Sets the optical corner vignette amount (`[0.0, 1.0]`).
   void setVignetteAmount(double amount) => _updateClampedRecipeField(
-        (r) => r.copyWith(vignetteAmount: amount.clamp(0.0, 1.0)),
-      );
+    (r) => r.copyWith(vignetteAmount: amount.clamp(0.0, 1.0)),
+  );
 
   /// Sets the manual shutter speed in seconds and drives the hardware sensor (`S5`).
   void setShutterSpeed(double seconds) =>
@@ -119,9 +120,7 @@ extension FilmicStudioControllerDials on FilmicStudioController {
       AppConstants.maxExposureCompEv,
     );
     final previousRecipe = _currentState.activeRecipe;
-    updateRecipe(
-      previousRecipe.copyWith(exposureCompensation: clamped),
-    );
+    updateRecipe(previousRecipe.copyWith(exposureCompensation: clamped));
     if (!_currentState.filmLabGradesSelectedPhoto &&
         (previousRecipe.exposureCompensation - clamped).abs() <=
             LayoutConstants.fineFloatComparisonEpsilon) {
@@ -163,9 +162,7 @@ extension FilmicStudioControllerDials on FilmicStudioController {
       return;
     }
     unawaited(FilmicHapticService.instance.trigger(HapticPattern.dialDetent));
-    updateRecipe(
-      _currentState.activeRecipe.copyWith(smartAwb: enabled),
-    );
+    updateRecipe(_currentState.activeRecipe.copyWith(smartAwb: enabled));
   }
 
   /// Toggles cleanly between `AWB + Shift` (`smartAwb == true`) and `Fixed Kelvin` (`smartAwb == false`).
@@ -174,7 +171,8 @@ extension FilmicStudioControllerDials on FilmicStudioController {
 
   /// Resets exposure compensation back to the active Film Sim's `defaultExposureEv` and clears `hasManualEvOverride`.
   void resetEvToFilmSimDefault() {
-    final baselineEv = _currentState.activeRecipe.defaultExposureEv +
+    final baselineEv =
+        _currentState.activeRecipe.defaultExposureEv +
         (_currentState.filmLabGradesSelectedPhoto
             ? 0.0
             : _currentState.activePushPullStop.exposureEvOffset);
@@ -203,8 +201,10 @@ extension FilmicStudioControllerDials on FilmicStudioController {
       AppConstants.maxTemperatureK,
     );
     updateRecipe(
-      _currentState.activeRecipe
-          .copyWith(temperature: clamped, smartAwb: false),
+      _currentState.activeRecipe.copyWith(
+        temperature: clamped,
+        smartAwb: false,
+      ),
     );
   }
 
@@ -243,8 +243,8 @@ extension FilmicStudioControllerDials on FilmicStudioController {
     final frame = _currentState.liveFrame;
     final liveCam =
         _currentState.feedSourceMode == CameraFeedSourceMode.webOrDeviceCamera
-            ? _lastLiveCameraFrame
-            : null;
+        ? _lastLiveCameraFrame
+        : null;
     if (frame == null && liveCam == null) {
       _setState(
         _currentState.copyWith(
@@ -322,8 +322,11 @@ extension FilmicStudioControllerDials on FilmicStudioController {
         ? awb.estimatedTint.toDouble()
         : frame!.scopes.estimatedTint;
     updateRecipe(
-      _currentState.activeRecipe
-          .copyWith(temperature: temp, tint: tint, smartAwb: false),
+      _currentState.activeRecipe.copyWith(
+        temperature: temp,
+        tint: tint,
+        smartAwb: false,
+      ),
     );
     if (!_currentState.hasManualWbOverride) {
       _setState(_currentState.copyWith(hasManualWbOverride: true));
@@ -534,48 +537,51 @@ extension FilmicStudioControllerDials on FilmicStudioController {
     );
     _inFlightGpsPermissionEpoch = requestEpoch;
     unawaited(
-      _gpsLocationService.requestLocationPermission().then((outcome) {
-        if (_inFlightGpsPermissionEpoch == requestEpoch) {
-          _inFlightGpsPermissionEpoch = null;
-        }
-        if (session == null ||
-            !identical(_session, session) ||
-            requestEpoch != _gpsPermissionRequestEpoch ||
-            _currentState.gpsTaggingMode != GpsTaggingMode.on) {
-          return;
-        }
-        switch (outcome) {
-          case GpsPermissionOutcome.granted:
-            if (!_isAppBackgrounded) {
-              _syncGpsTrackingState();
-            }
-          case GpsPermissionOutcome.denied:
-            _pauseGpsTrackingForBackground();
-            _setState(
-              _currentState.copyWith(
-                gpsFixStatus: GpsFixStatus.denied,
-                clearLastGpsCoordinates: true,
-              ),
-            );
-          case GpsPermissionOutcome.unavailable:
-            _setState(
-              _currentState.copyWith(
-                gpsFixStatus: GpsFixStatus.unavailable,
-                clearLastGpsCoordinates: true,
-              ),
-            );
-            if (!_isAppBackgrounded) {
-              _syncGpsTrackingState(refreshImmediately: false);
-            }
-        }
-      }, onError: (Object err, StackTrace st) {
-        if (_inFlightGpsPermissionEpoch == requestEpoch) {
-          _inFlightGpsPermissionEpoch = null;
-        }
-        debugPrint(
-          'FilmicStudioController: GPS permission request failed: $err\n$st',
-        );
-      }),
+      _gpsLocationService.requestLocationPermission().then(
+        (outcome) {
+          if (_inFlightGpsPermissionEpoch == requestEpoch) {
+            _inFlightGpsPermissionEpoch = null;
+          }
+          if (session == null ||
+              !identical(_session, session) ||
+              requestEpoch != _gpsPermissionRequestEpoch ||
+              _currentState.gpsTaggingMode != GpsTaggingMode.on) {
+            return;
+          }
+          switch (outcome) {
+            case GpsPermissionOutcome.granted:
+              if (!_isAppBackgrounded) {
+                _syncGpsTrackingState();
+              }
+            case GpsPermissionOutcome.denied:
+              _pauseGpsTrackingForBackground();
+              _setState(
+                _currentState.copyWith(
+                  gpsFixStatus: GpsFixStatus.denied,
+                  clearLastGpsCoordinates: true,
+                ),
+              );
+            case GpsPermissionOutcome.unavailable:
+              _setState(
+                _currentState.copyWith(
+                  gpsFixStatus: GpsFixStatus.unavailable,
+                  clearLastGpsCoordinates: true,
+                ),
+              );
+              if (!_isAppBackgrounded) {
+                _syncGpsTrackingState(refreshImmediately: false);
+              }
+          }
+        },
+        onError: (Object err, StackTrace st) {
+          if (_inFlightGpsPermissionEpoch == requestEpoch) {
+            _inFlightGpsPermissionEpoch = null;
+          }
+          debugPrint(
+            'FilmicStudioController: GPS permission request failed: $err\n$st',
+          );
+        },
+      ),
     );
   }
 
@@ -604,8 +610,9 @@ extension FilmicStudioControllerDials on FilmicStudioController {
         _currentState.gpsTaggingMode != GpsTaggingMode.on) {
       return;
     }
-    final validCoords =
-        snapshot.status == GpsFixStatus.locked ? snapshot.coordinates : null;
+    final validCoords = snapshot.status == GpsFixStatus.locked
+        ? snapshot.coordinates
+        : null;
     _setState(
       _currentState.copyWith(
         gpsFixStatus: snapshot.status,
@@ -638,7 +645,9 @@ extension FilmicStudioControllerDials on FilmicStudioController {
     setShutterSpeed(
       _stepStopList(
         _currentState
-            .hardwareCapabilities.exposureTimeRangeNs.effectiveStopsSeconds,
+            .hardwareCapabilities
+            .exposureTimeRangeNs
+            .effectiveStopsSeconds,
         _currentState.shutterSpeedS,
         deltaSteps,
       ),
@@ -656,7 +665,8 @@ extension FilmicStudioControllerDials on FilmicStudioController {
   }
 
   double _snapEvToFilmSimHomeIfClose(double candidateEv) {
-    final homeEv = _currentState.activeRecipe.defaultExposureEv +
+    final homeEv =
+        _currentState.activeRecipe.defaultExposureEv +
         (_currentState.filmLabGradesSelectedPhoto
             ? 0.0
             : _currentState.activePushPullStop.exposureEvOffset);
@@ -723,11 +733,7 @@ extension FilmicStudioControllerDials on FilmicStudioController {
       case ManualDialParameter.whiteBalanceK:
         if (recipe.smartAwb) {
           setAwbShiftKelvin(
-            _stepBy(
-              recipe.awbShiftKelvin,
-              deltaSteps,
-              _awbShiftKelvinDialStep,
-            ),
+            _stepBy(recipe.awbShiftKelvin, deltaSteps, _awbShiftKelvinDialStep),
           );
         } else {
           setWhiteBalanceTemperature(
@@ -763,7 +769,9 @@ extension FilmicStudioControllerDials on FilmicStudioController {
         setShutterSpeed(
           _normalizedStop(
             _currentState
-                .hardwareCapabilities.exposureTimeRangeNs.effectiveStopsSeconds,
+                .hardwareCapabilities
+                .exposureTimeRangeNs
+                .effectiveStopsSeconds,
             t,
           ),
         );

@@ -49,7 +49,6 @@ enum FilmFormatGauge {
 
   /// Large-format `4×5` sheet film (`102×127 mm`, `127.0 mm` long edge, `code = 6`).
   large4X5,
-  ;
 }
 
 /// Emulsion family category for grouping film stocks in the UI.
@@ -74,7 +73,6 @@ enum FilmStockCategory {
 
   /// Early-digital compact CCD color science simulations.
   compactDigital,
-  ;
 }
 
 /// Canonical identifier for built-in film simulation stocks.
@@ -114,7 +112,6 @@ enum FilmStockId {
 
   /// Documentary street color negative with cool slate-teal shadows and crisp micro-contrast.
   streetNeg,
-  ;
 }
 
 /// Complete metadata and canonical [`FilmRecipe`] parameters for a film simulation preset.

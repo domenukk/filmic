@@ -41,38 +41,51 @@ int default180DegreeShutterForFps({required int fps}) =>
     RustLib.instance.api.crateApiVideoDefault180DegreeShutterForFps(fps: fps);
 
 /// Computes a deterministic per-frame `SplitMix64` grain seed in `(0.0, 1000.0)` (`S7`, `S16.2`).
-double nextVideoGrainSeed(
-        {required BigInt baseSeed, required BigInt frameIndex}) =>
-    RustLib.instance.api.crateApiVideoNextVideoGrainSeed(
-        baseSeed: baseSeed, frameIndex: frameIndex);
+double nextVideoGrainSeed({
+  required BigInt baseSeed,
+  required BigInt frameIndex,
+}) => RustLib.instance.api.crateApiVideoNextVideoGrainSeed(
+  baseSeed: baseSeed,
+  frameIndex: frameIndex,
+);
 
 /// Evaluates a Rust SSOT [`KeyframeEasing`] curve (`Linear`, `Step`, `EaseIn`, `EaseOut`,
 /// `Smoothstep`) at normalized transition fraction `t` in `[0.0, 1.0]`.
-double evaluateKeyframeEasing(
-        {required KeyframeEasing easing, required double t}) =>
-    RustLib.instance.api
-        .crateApiVideoEvaluateKeyframeEasing(easing: easing, t: t);
+double evaluateKeyframeEasing({
+  required KeyframeEasing easing,
+  required double t,
+}) => RustLib.instance.api.crateApiVideoEvaluateKeyframeEasing(
+  easing: easing,
+  t: t,
+);
 
 /// Interpolates two [`FilmRecipe`] keyframes using the Rust SSOT [`KeyframeEasing`] curve
 /// (`Linear`, `Step`, `EaseIn`, `EaseOut`, `Smoothstep`) across all continuous grading,
 /// optical, negative-scan, graduated-ND, Local Laplacian, and curve parameters.
-FilmRecipe lerpFilmRecipeWithEasing(
-        {required FilmRecipe from,
-        required FilmRecipe to,
-        required double t,
-        required KeyframeEasing easing}) =>
-    RustLib.instance.api.crateApiVideoLerpFilmRecipeWithEasing(
-        from: from, to: to, t: t, easing: easing);
+FilmRecipe lerpFilmRecipeWithEasing({
+  required FilmRecipe from,
+  required FilmRecipe to,
+  required double t,
+  required KeyframeEasing easing,
+}) => RustLib.instance.api.crateApiVideoLerpFilmRecipeWithEasing(
+  from: from,
+  to: to,
+  t: t,
+  easing: easing,
+);
 
 /// Builds the 19-byte ISO BMFF `colr` (`nclx`) container atom for a 10-bit Log MP4/MOV track (`S7b`, `S16.2`).
 ///
 /// # Errors
 ///
 /// Returns [`CaptureError`] if `source` is [`HardwareLogSource::None`] or `bit_depth < 10`.
-Uint8List build10BitMp4ColrBox(
-        {required HardwareLogSource source, required int bitDepth}) =>
-    RustLib.instance.api
-        .crateApiVideoBuild10BitMp4ColrBox(source: source, bitDepth: bitDepth);
+Uint8List build10BitMp4ColrBox({
+  required HardwareLogSource source,
+  required int bitDepth,
+}) => RustLib.instance.api.crateApiVideoBuild10BitMp4ColrBox(
+  source: source,
+  bitDepth: bitDepth,
+);
 
 /// Develops a batch of 10-bit Log RGB video frames into graded 8-bit sRGB frames without mutating
 /// the original Log clip buffers (`S7b`, `S16.2`).
@@ -81,20 +94,21 @@ Uint8List build10BitMp4ColrBox(
 ///
 /// Returns [`CaptureError`] if `source` is [`HardwareLogSource::None`], `log_frames_10bit` is empty,
 /// dimensions are zero, or any sample exceeds 1023.
-List<Uint8List> developLogVideoClipFrames(
-        {required List<Uint16List> logFrames10Bit,
-        required int width,
-        required int height,
-        required FilmRecipe recipe,
-        required HardwareLogSource source,
-        FilmStockId? stockId}) =>
-    RustLib.instance.api.crateApiVideoDevelopLogVideoClipFrames(
-        logFrames10Bit: logFrames10Bit,
-        width: width,
-        height: height,
-        recipe: recipe,
-        source: source,
-        stockId: stockId);
+List<Uint8List> developLogVideoClipFrames({
+  required List<Uint16List> logFrames10Bit,
+  required int width,
+  required int height,
+  required FilmRecipe recipe,
+  required HardwareLogSource source,
+  FilmStockId? stockId,
+}) => RustLib.instance.api.crateApiVideoDevelopLogVideoClipFrames(
+  logFrames10Bit: logFrames10Bit,
+  width: width,
+  height: height,
+  recipe: recipe,
+  source: source,
+  stockId: stockId,
+);
 
 /// Develops a 10-bit Log RGB video frame into a graded 8-bit sRGB frame (`S7b`, `S13.3`, `S16.2`).
 ///
@@ -108,24 +122,30 @@ List<Uint8List> developLogVideoClipFrames(
 /// - `width` or `height` is 0.
 /// - `log_frame_10bit.len()` is not `width * height * 3`.
 /// - Any 10-bit code value exceeds 1023.
-Uint8List developLogVideoFrame(
-        {required List<int> logFrame10Bit,
-        required int width,
-        required int height,
-        required FilmRecipe recipe,
-        required HardwareLogSource source}) =>
-    RustLib.instance.api.crateApiVideoDevelopLogVideoFrame(
-        logFrame10Bit: logFrame10Bit,
-        width: width,
-        height: height,
-        recipe: recipe,
-        source: source);
+Uint8List developLogVideoFrame({
+  required List<int> logFrame10Bit,
+  required int width,
+  required int height,
+  required FilmRecipe recipe,
+  required HardwareLogSource source,
+}) => RustLib.instance.api.crateApiVideoDevelopLogVideoFrame(
+  logFrame10Bit: logFrame10Bit,
+  width: width,
+  height: height,
+  recipe: recipe,
+  source: source,
+);
 
 /// Builds a deterministic 10-bit Log test pattern (`0..=1023`) for video grading benchmarks (`S13.1`, `S16.2`).
-Uint16List buildSynthetic10BitLogFrameSamples(
-        {required int width, required int height, required int frameIndex}) =>
-    RustLib.instance.api.crateApiVideoBuildSynthetic10BitLogFrameSamples(
-        width: width, height: height, frameIndex: frameIndex);
+Uint16List buildSynthetic10BitLogFrameSamples({
+  required int width,
+  required int height,
+  required int frameIndex,
+}) => RustLib.instance.api.crateApiVideoBuildSynthetic10BitLogFrameSamples(
+  width: width,
+  height: height,
+  frameIndex: frameIndex,
+);
 
 /// Decodes a 24-bit `BI_RGB`, 32-bit `BI_RGB`, or 32-bit `BI_BITFIELDS` BMP buffer (top-down or
 /// bottom-up) into tightly packed top-down `RGB8` pixels in Rust.
@@ -142,70 +162,84 @@ DecodedRgbBmpFrame decodeBmpToRgb8Frame({required List<int> bmpBytes}) =>
 /// # Errors
 ///
 /// Returns an error string on invalid dimensions, unsupported `bits_per_pixel`, or short input.
-Uint8List encodeRgb8ToBmpWithOptions(
-        {required List<int> rgbBytes,
-        required int width,
-        required int height,
-        required bool topDown,
-        required int bitsPerPixel}) =>
-    RustLib.instance.api.crateApiVideoEncodeRgb8ToBmpWithOptions(
-        rgbBytes: rgbBytes,
-        width: width,
-        height: height,
-        topDown: topDown,
-        bitsPerPixel: bitsPerPixel);
+Uint8List encodeRgb8ToBmpWithOptions({
+  required List<int> rgbBytes,
+  required int width,
+  required int height,
+  required bool topDown,
+  required int bitsPerPixel,
+}) => RustLib.instance.api.crateApiVideoEncodeRgb8ToBmpWithOptions(
+  rgbBytes: rgbBytes,
+  width: width,
+  height: height,
+  topDown: topDown,
+  bitsPerPixel: bitsPerPixel,
+);
 
 /// Encodes an 8-bit RGB buffer into a 24-bit uncompressed top-down BMP image (`S13.3`).
-Uint8List encodeRgbToBmpBytes(
-        {required List<int> rgbBytes,
-        required int width,
-        required int height}) =>
-    RustLib.instance.api.crateApiVideoEncodeRgbToBmpBytes(
-        rgbBytes: rgbBytes, width: width, height: height);
+Uint8List encodeRgbToBmpBytes({
+  required List<int> rgbBytes,
+  required int width,
+  required int height,
+}) => RustLib.instance.api.crateApiVideoEncodeRgbToBmpBytes(
+  rgbBytes: rgbBytes,
+  width: width,
+  height: height,
+);
 
 /// Encodes a compact 24-bit uncompressed BMP poster thumbnail (`S7`).
-Uint8List encodeSolidPosterBmpBytes(
-        {required int width,
-        required int height,
-        required int r,
-        required int g,
-        required int b}) =>
-    RustLib.instance.api.crateApiVideoEncodeSolidPosterBmpBytes(
-        width: width, height: height, r: r, g: g, b: b);
+Uint8List encodeSolidPosterBmpBytes({
+  required int width,
+  required int height,
+  required int r,
+  required int g,
+  required int b,
+}) => RustLib.instance.api.crateApiVideoEncodeSolidPosterBmpBytes(
+  width: width,
+  height: height,
+  r: r,
+  g: g,
+  b: b,
+);
 
 /// Decodes a 24-bit uncompressed BMP into `[width_u16, height_u16, ...log_frame_10bit]` in
 /// 10-bit `ACEScct` AP1 space (`S13.3`), or returns an empty `Vec` if `bmp_bytes` is invalid.
 Uint16List decodeBmpTo10BitLogFramePacked({required List<int> bmpBytes}) =>
-    RustLib.instance.api
-        .crateApiVideoDecodeBmpTo10BitLogFramePacked(bmpBytes: bmpBytes);
+    RustLib.instance.api.crateApiVideoDecodeBmpTo10BitLogFramePacked(
+      bmpBytes: bmpBytes,
+    );
 
 /// Evaluates `recipe` (and optional `stock_id`) through the Rust color-science pipeline on an
 /// `N×N×N` sRGB identity lattice and formats a standards-compliant Adobe `.cube` 3D LUT string.
-String exportSrgbRecipeCubeLut(
-        {required FilmRecipe recipe,
-        FilmStockId? stockId,
-        required int dimension}) =>
-    RustLib.instance.api.crateApiVideoExportSrgbRecipeCubeLut(
-        recipe: recipe, stockId: stockId, dimension: dimension);
+String exportSrgbRecipeCubeLut({
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  required int dimension,
+}) => RustLib.instance.api.crateApiVideoExportSrgbRecipeCubeLut(
+  recipe: recipe,
+  stockId: stockId,
+  dimension: dimension,
+);
 
 /// Builds a compact ISO BMFF MP4 container (`ftyp` + `moov` [with optional 10-bit `colr` `nclx`
 /// box] + `mdat`) in Rust (`S7`/`S7b`).
-Uint8List buildMinimalMp4Container(
-        {required int width,
-        required int height,
-        required int fps,
-        required int durationMs,
-        required int orientationDegrees,
-        Uint8List? colrBoxBytes,
-        required String payloadTag}) =>
-    RustLib.instance.api.crateApiVideoBuildMinimalMp4Container(
-        width: width,
-        height: height,
-        fps: fps,
-        durationMs: durationMs,
-        orientationDegrees: orientationDegrees,
-        colrBoxBytes: colrBoxBytes,
-        payloadTag: payloadTag);
+Uint8List buildMinimalMp4Container({
+  required int width,
+  required int height,
+  required int fps,
+  required int durationMs,
+  required int orientationDegrees,
+  Uint8List? colrBoxBytes,
+  required String payloadTag,
+}) => RustLib.instance.api.crateApiVideoBuildMinimalMp4Container(
+  width: width,
+  height: height,
+  fps: fps,
+  durationMs: durationMs,
+  orientationDegrees: orientationDegrees,
+  colrBoxBytes: colrBoxBytes,
+  payloadTag: payloadTag,
+);
 
 /// Builds an Adobe XMP sidecar XML document embedding the active `.filmic` recipe JSON,
 /// transfer/bit-depth/geometry metadata, and optional ISO-6709 GPS coordinates alongside a
@@ -215,22 +249,23 @@ Uint8List buildMinimalMp4Container(
 ///
 /// Returns an error string if `log_source != HardwareLogSource::None` with `bit_depth < 10`,
 /// if `bit_depth < 8`, or if `gps` contains out-of-range/non-finite coordinates.
-String buildVideoRecipeXmpSidecarXml(
-        {required String recipeJson,
-        required HardwareLogSource logSource,
-        required int width,
-        required int height,
-        required int fps,
-        required int bitDepth,
-        GpsCoordinates? gps}) =>
-    RustLib.instance.api.crateApiVideoBuildVideoRecipeXmpSidecarXml(
-        recipeJson: recipeJson,
-        logSource: logSource,
-        width: width,
-        height: height,
-        fps: fps,
-        bitDepth: bitDepth,
-        gps: gps);
+String buildVideoRecipeXmpSidecarXml({
+  required String recipeJson,
+  required HardwareLogSource logSource,
+  required int width,
+  required int height,
+  required int fps,
+  required int bitDepth,
+  GpsCoordinates? gps,
+}) => RustLib.instance.api.crateApiVideoBuildVideoRecipeXmpSidecarXml(
+  recipeJson: recipeJson,
+  logSource: logSource,
+  width: width,
+  height: height,
+  fps: fps,
+  bitDepth: bitDepth,
+  gps: gps,
+);
 
 /// Decoded tightly packed top-down `RGB8` image frame returned from Rust BMP decoding.
 class DecodedRgbBmpFrame {

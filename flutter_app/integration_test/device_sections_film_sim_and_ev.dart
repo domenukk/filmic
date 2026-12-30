@@ -44,7 +44,8 @@ const double _evDragStepsPastDetent = 1.5;
 
 /// Upright travel of the EV swipe: enough to lock the vertical axis and to
 /// leave `0 EV` whatever part of the pan slop the recognizer reports.
-const double _evDragTravelPx = LayoutConstants.focusReticleEvThirdStopStep *
+const double _evDragTravelPx =
+    LayoutConstants.focusReticleEvThirdStopStep *
     (LayoutConstants.focusReticleEvZeroDetentStepMultiplier +
         _evDragStepsPastDetent);
 
@@ -80,9 +81,9 @@ String _evLabel(DeviceSession s) =>
     AppConstants.formatSignedEv(s.state.activeRecipe.exposureCompensation);
 
 double _touchSlop(WidgetTester tester, Finder target) => computeHitSlop(
-      PointerDeviceKind.touch,
-      MediaQuery.maybeGestureSettingsOf(tester.element(target)),
-    );
+  PointerDeviceKind.touch,
+  MediaQuery.maybeGestureSettingsOf(tester.element(target)),
+);
 
 /// One-finger straight drag from [start] along the unit vector [direction].
 ///
@@ -596,10 +597,10 @@ Future<void> _checkFilmLabDragHandle(
   final tester = s.tester;
   final handle = find.byKey(FilmicFilmLabKeys.filmLabSheetDragHandle);
   Future<bool> backOnViewfinder() => waitUntil(
-        tester,
-        () => s.state.activeWorkspace == WorkspaceTab.viewfinder,
-        timeout: _stateTimeout,
-      );
+    tester,
+    () => s.state.activeWorkspace == WorkspaceTab.viewfinder,
+    timeout: _stateTimeout,
+  );
 
   if (!await _openFilmLab(s) || _count(handle) != 1) {
     r.check(

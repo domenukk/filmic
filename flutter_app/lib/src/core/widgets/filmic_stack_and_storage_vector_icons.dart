@@ -14,11 +14,11 @@ class StackLayersVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _buildSquareExportVectorIcon(
-        size: size,
-        color: color,
-        painterBuilder: (effectiveColor) =>
-            _StackLayersVectorPainter(color: effectiveColor),
-      );
+    size: size,
+    color: color,
+    painterBuilder: (effectiveColor) =>
+        _StackLayersVectorPainter(color: effectiveColor),
+  );
 }
 
 class _StackLayersVectorPainter extends CustomPainter {
@@ -33,8 +33,9 @@ class _StackLayersVectorPainter extends CustomPainter {
     if (w <= 0 || h <= 0) {
       return;
     }
-    final cornerR =
-        Radius.circular(w * _ExportPruneIconMetrics.stackCornerRadius);
+    final cornerR = Radius.circular(
+      w * _ExportPruneIconMetrics.stackCornerRadius,
+    );
     final inflate = w * _ExportPruneIconMetrics.frontCutoutInflateRatio;
     final frontRect = Rect.fromLTWH(
       w * _ExportPruneIconMetrics.stackFrontLeft,
@@ -71,9 +72,9 @@ class _StackLayersVectorPainter extends CustomPainter {
     final clipMid = Path.combine(
       PathOperation.difference,
       Path()..addRect(Offset.zero & size),
-      Path()
-        ..addRRect(
-            RRect.fromRectAndRadius(frontRect.inflate(inflate), cornerR)),
+      Path()..addRRect(
+        RRect.fromRectAndRadius(frontRect.inflate(inflate), cornerR),
+      ),
     );
     final clipBack = Path.combine(
       PathOperation.difference,
@@ -122,11 +123,11 @@ class StackAddRenderVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _buildSquareExportVectorIcon(
-        size: size,
-        color: color,
-        painterBuilder: (effectiveColor) =>
-            _StackAddRenderVectorPainter(color: effectiveColor),
-      );
+    size: size,
+    color: color,
+    painterBuilder: (effectiveColor) =>
+        _StackAddRenderVectorPainter(color: effectiveColor),
+  );
 }
 
 class _StackAddRenderVectorPainter extends CustomPainter {
@@ -141,8 +142,9 @@ class _StackAddRenderVectorPainter extends CustomPainter {
     if (w <= 0 || h <= 0) {
       return;
     }
-    final cornerR =
-        Radius.circular(w * _ExportPruneIconMetrics.stackCornerRadius);
+    final cornerR = Radius.circular(
+      w * _ExportPruneIconMetrics.stackCornerRadius,
+    );
     final inflate = w * _ExportPruneIconMetrics.frontCutoutInflateRatio;
     final frontRect = Rect.fromLTWH(
       w * _ExportPruneIconMetrics.addFrameLeft,
@@ -164,20 +166,19 @@ class _StackAddRenderVectorPainter extends CustomPainter {
     final badgeCutout = Path.combine(
       PathOperation.difference,
       Path()..addRect(Offset.zero & size),
-      Path()
-        ..addOval(
-          Rect.fromCircle(
-            center: badgeCenter,
-            radius: w * _ExportPruneIconMetrics.addBadgeCutoutRadius,
-          ),
+      Path()..addOval(
+        Rect.fromCircle(
+          center: badgeCenter,
+          radius: w * _ExportPruneIconMetrics.addBadgeCutoutRadius,
         ),
+      ),
     );
     final rearCutout = Path.combine(
       PathOperation.difference,
       badgeCutout,
-      Path()
-        ..addRRect(
-            RRect.fromRectAndRadius(frontRect.inflate(inflate), cornerR)),
+      Path()..addRRect(
+        RRect.fromRectAndRadius(frontRect.inflate(inflate), cornerR),
+      ),
     );
 
     final rearPaint = Paint()
@@ -237,11 +238,11 @@ class PlusHairlineVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _buildSquareExportVectorIcon(
-        size: size,
-        color: color,
-        painterBuilder: (effectiveColor) =>
-            _PlusHairlineVectorPainter(color: effectiveColor),
-      );
+    size: size,
+    color: color,
+    painterBuilder: (effectiveColor) =>
+        _PlusHairlineVectorPainter(color: effectiveColor),
+  );
 }
 
 class _PlusHairlineVectorPainter extends CustomPainter {
@@ -292,11 +293,11 @@ class RemoveRenderKeepRawVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _buildSquareExportVectorIcon(
-        size: size,
-        color: color,
-        painterBuilder: (effectiveColor) =>
-            _RemoveRenderKeepRawVectorPainter(color: effectiveColor),
-      );
+    size: size,
+    color: color,
+    painterBuilder: (effectiveColor) =>
+        _RemoveRenderKeepRawVectorPainter(color: effectiveColor),
+  );
 }
 
 class _RemoveRenderKeepRawVectorPainter extends CustomPainter {
@@ -311,8 +312,9 @@ class _RemoveRenderKeepRawVectorPainter extends CustomPainter {
     if (w <= 0 || h <= 0) {
       return;
     }
-    final cornerR =
-        Radius.circular(w * _ExportPruneIconMetrics.negCornerRadius);
+    final cornerR = Radius.circular(
+      w * _ExportPruneIconMetrics.negCornerRadius,
+    );
     final inflate = w * _ExportPruneIconMetrics.frontCutoutInflateRatio;
     final negRect = Rect.fromLTWH(
       w * _ExportPruneIconMetrics.keepRawLeft,
@@ -334,20 +336,19 @@ class _RemoveRenderKeepRawVectorPainter extends CustomPainter {
     final crossCutout = Path.combine(
       PathOperation.difference,
       Path()..addRect(Offset.zero & size),
-      Path()
-        ..addOval(
-          Rect.fromCircle(
-            center: crossCenter,
-            radius: w * _ExportPruneIconMetrics.removeCrossCutoutRadius,
-          ),
+      Path()..addOval(
+        Rect.fromCircle(
+          center: crossCenter,
+          radius: w * _ExportPruneIconMetrics.removeCrossCutoutRadius,
         ),
+      ),
     );
     final negCutout = Path.combine(
       PathOperation.difference,
       crossCutout,
-      Path()
-        ..addRRect(
-            RRect.fromRectAndRadius(sheetRect.inflate(inflate), cornerR)),
+      Path()..addRRect(
+        RRect.fromRectAndRadius(sheetRect.inflate(inflate), cornerR),
+      ),
     );
 
     final negPaint = Paint()
@@ -422,11 +423,11 @@ class RawNegativeBadgeVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _buildSquareExportVectorIcon(
-        size: size,
-        color: color,
-        painterBuilder: (effectiveColor) =>
-            _RawNegativeBadgeVectorPainter(color: effectiveColor),
-      );
+    size: size,
+    color: color,
+    painterBuilder: (effectiveColor) =>
+        _RawNegativeBadgeVectorPainter(color: effectiveColor),
+  );
 }
 
 class _RawNegativeBadgeVectorPainter extends CustomPainter {
@@ -468,7 +469,10 @@ class _RawNegativeBadgeVectorPainter extends CustomPainter {
       framePaint,
     );
     canvas.drawLine(
-        Offset(left, topRebate), Offset(right, topRebate), detailPaint);
+      Offset(left, topRebate),
+      Offset(right, topRebate),
+      detailPaint,
+    );
     canvas.drawLine(
       Offset(left, bottomRebate),
       Offset(right, bottomRebate),
@@ -491,13 +495,25 @@ class _RawNegativeBadgeVectorPainter extends CustomPainter {
     final armX = w * _ExportPruneIconMetrics.badgeGateArm;
     final armY = h * _ExportPruneIconMetrics.badgeGateArm;
     canvas.drawLine(
-        Offset(gLeft, gTop), Offset(gLeft + armX, gTop), framePaint);
+      Offset(gLeft, gTop),
+      Offset(gLeft + armX, gTop),
+      framePaint,
+    );
     canvas.drawLine(
-        Offset(gLeft, gTop), Offset(gLeft, gTop + armY), framePaint);
+      Offset(gLeft, gTop),
+      Offset(gLeft, gTop + armY),
+      framePaint,
+    );
     canvas.drawLine(
-        Offset(gRight - armX, gTop), Offset(gRight, gTop), framePaint);
+      Offset(gRight - armX, gTop),
+      Offset(gRight, gTop),
+      framePaint,
+    );
     canvas.drawLine(
-        Offset(gRight, gTop), Offset(gRight, gTop + armY), framePaint);
+      Offset(gRight, gTop),
+      Offset(gRight, gTop + armY),
+      framePaint,
+    );
     canvas.drawLine(
       Offset(gLeft, gBottom - armY),
       Offset(gLeft, gBottom),
@@ -539,11 +555,11 @@ class ReclaimStorageSparkVectorIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _buildSquareExportVectorIcon(
-        size: size,
-        color: color,
-        painterBuilder: (effectiveColor) =>
-            _ReclaimStorageSparkVectorPainter(color: effectiveColor),
-      );
+    size: size,
+    color: color,
+    painterBuilder: (effectiveColor) =>
+        _ReclaimStorageSparkVectorPainter(color: effectiveColor),
+  );
 }
 
 class _ReclaimStorageSparkVectorPainter extends CustomPainter {
@@ -565,13 +581,12 @@ class _ReclaimStorageSparkVectorPainter extends CustomPainter {
     final sparkCutout = Path.combine(
       PathOperation.difference,
       Path()..addRect(Offset.zero & size),
-      Path()
-        ..addOval(
-          Rect.fromCircle(
-            center: sparkCenter,
-            radius: w * _ExportPruneIconMetrics.sparkCutoutRadius,
-          ),
+      Path()..addOval(
+        Rect.fromCircle(
+          center: sparkCenter,
+          radius: w * _ExportPruneIconMetrics.sparkCutoutRadius,
         ),
+      ),
     );
 
     final strokePaint = Paint()
@@ -642,8 +657,6 @@ class _ReclaimStorageSparkVectorPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(
-    covariant _ReclaimStorageSparkVectorPainter oldDelegate,
-  ) =>
+  bool shouldRepaint(covariant _ReclaimStorageSparkVectorPainter oldDelegate) =>
       oldDelegate.color != color;
 }

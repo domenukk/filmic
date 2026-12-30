@@ -78,7 +78,7 @@ final class _PendingLogJob {
 final class _GatedAsyncLogPreviewWorker
     implements AuxiliaryOffThreadCaptureWorker {
   _GatedAsyncLogPreviewWorker(this._bridge)
-      : _delegate = FilmicCaptureWorker(bridge: _bridge);
+    : _delegate = FilmicCaptureWorker(bridge: _bridge);
 
   final FilmicBridgeService _bridge;
   final FilmicCaptureWorker _delegate;
@@ -131,13 +131,9 @@ final class _GatedAsyncLogPreviewWorker
   Future<FrameScopes?> computePreviewScopes({
     required Uint8List encodedBytes,
     required AwbAlgorithm awbAlgorithm,
-  }) =>
-      SynchronousFuture<FrameScopes?>(
-        _bridge.computeScopesFromBmpBytes(
-          encodedBytes,
-          awbAlgorithm: awbAlgorithm,
-        ),
-      );
+  }) => SynchronousFuture<FrameScopes?>(
+    _bridge.computeScopesFromBmpBytes(encodedBytes, awbAlgorithm: awbAlgorithm),
+  );
 
   @override
   Future<Uint8List> renderFramedPhoto({
@@ -147,17 +143,16 @@ final class _GatedAsyncLogPreviewWorker
     required FilmStockId? stockId,
     required PhotoDeliveryFormat format,
     required int quality,
-  }) =>
-      SynchronousFuture<Uint8List>(
-        _bridge.renderFramedPhoto(
-          photoBytes: photoBytes,
-          spec: spec,
-          recipe: recipe,
-          stockId: stockId,
-          format: format,
-          quality: quality,
-        ),
-      );
+  }) => SynchronousFuture<Uint8List>(
+    _bridge.renderFramedPhoto(
+      photoBytes: photoBytes,
+      spec: spec,
+      recipe: recipe,
+      stockId: stockId,
+      format: format,
+      quality: quality,
+    ),
+  );
 
   @override
   Future<CustomLutSummary> parseCustomCubeLut(String cubeText) =>
@@ -167,24 +162,22 @@ final class _GatedAsyncLogPreviewWorker
   Future<AfTrackingUpdate> evaluateAfSubjectTracking({
     required Uint8List rgbBytes,
     required AfTrackingRequest request,
-  }) =>
-      SynchronousFuture<AfTrackingUpdate>(
-        _bridge.evaluateAfSubjectTracking(rgbBytes: rgbBytes, request: request),
-      );
+  }) => SynchronousFuture<AfTrackingUpdate>(
+    _bridge.evaluateAfSubjectTracking(rgbBytes: rgbBytes, request: request),
+  );
 
   @override
   Future<DngPreviewSessionInfo> openDngPreviewSession({
     required Uint8List dngBytes,
     required FilmRecipe recipe,
     int maxLongEdge = AppConstants.dngPreviewSessionMaxLongEdgePx,
-  }) =>
-      SynchronousFuture<DngPreviewSessionInfo>(
-        _bridge.openDngPreviewSession(
-          dngBytes: dngBytes,
-          recipe: recipe,
-          maxLongEdge: maxLongEdge,
-        ),
-      );
+  }) => SynchronousFuture<DngPreviewSessionInfo>(
+    _bridge.openDngPreviewSession(
+      dngBytes: dngBytes,
+      recipe: recipe,
+      maxLongEdge: maxLongEdge,
+    ),
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> gradeDngPreviewSession({
@@ -194,17 +187,16 @@ final class _GatedAsyncLogPreviewWorker
     int jpegQuality = AppConstants.livePreviewGradedOnlyQuality,
     double cropFactor = 1.0,
     int scrubMaxLongEdge = 0,
-  }) =>
-      SynchronousFuture<rust_api.DevelopedPhotoResult>(
-        _bridge.gradeDngPreviewSessionWithLod(
-          sessionId: sessionId,
-          recipe: recipe,
-          stockId: stockId,
-          jpegQuality: jpegQuality,
-          cropFactor: cropFactor,
-          scrubMaxLongEdge: scrubMaxLongEdge,
-        ),
-      );
+  }) => SynchronousFuture<rust_api.DevelopedPhotoResult>(
+    _bridge.gradeDngPreviewSessionWithLod(
+      sessionId: sessionId,
+      recipe: recipe,
+      stockId: stockId,
+      jpegQuality: jpegQuality,
+      cropFactor: cropFactor,
+      scrubMaxLongEdge: scrubMaxLongEdge,
+    ),
+  );
 
   @override
   Future<bool> closeDngPreviewSession(BigInt sessionId) =>
@@ -217,16 +209,15 @@ final class _GatedAsyncLogPreviewWorker
     required double normY,
     required int outWidth,
     required int outHeight,
-  }) =>
-      SynchronousFuture<LoupeRoiCropResult>(
-        _bridge.renderEncodedPhotoRoiCropBmp(
-          encodedBytes: encodedBytes,
-          normX: normX,
-          normY: normY,
-          outWidth: outWidth,
-          outHeight: outHeight,
-        ),
-      );
+  }) => SynchronousFuture<LoupeRoiCropResult>(
+    _bridge.renderEncodedPhotoRoiCropBmp(
+      encodedBytes: encodedBytes,
+      normX: normX,
+      normY: normY,
+      outWidth: outWidth,
+      outHeight: outHeight,
+    ),
+  );
 
   @override
   Future<LoupeRoiCropResult> renderDngFullResRoiCropBmp({
@@ -237,18 +228,17 @@ final class _GatedAsyncLogPreviewWorker
     required double normY,
     required int outWidth,
     required int outHeight,
-  }) =>
-      SynchronousFuture<LoupeRoiCropResult>(
-        _bridge.renderDngFullResRoiCropBmp(
-          dngBytes: dngBytes,
-          recipe: recipe,
-          stockId: stockId,
-          normX: normX,
-          normY: normY,
-          outWidth: outWidth,
-          outHeight: outHeight,
-        ),
-      );
+  }) => SynchronousFuture<LoupeRoiCropResult>(
+    _bridge.renderDngFullResRoiCropBmp(
+      dngBytes: dngBytes,
+      recipe: recipe,
+      stockId: stockId,
+      normX: normX,
+      normY: normY,
+      outWidth: outWidth,
+      outHeight: outHeight,
+    ),
+  );
 
   @override
   Future<LiveFrameDevelopOutput> developLiveViewfinderFrame({
@@ -262,19 +252,18 @@ final class _GatedAsyncLogPreviewWorker
     required double prevPeakSharpness,
     required double prevSharpness,
     required double dialDeltaM,
-  }) =>
-      _delegate.developLiveViewfinderFrame(
-        rgbBytes: rgbBytes,
-        width: width,
-        height: height,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-        computeRangefinder: computeRangefinder,
-        prevPeakSharpness: prevPeakSharpness,
-        prevSharpness: prevSharpness,
-        dialDeltaM: dialDeltaM,
-      );
+  }) => _delegate.developLiveViewfinderFrame(
+    rgbBytes: rgbBytes,
+    width: width,
+    height: height,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+    computeRangefinder: computeRangefinder,
+    prevPeakSharpness: prevPeakSharpness,
+    prevSharpness: prevSharpness,
+    dialDeltaM: dialDeltaM,
+  );
 
   @override
   Future<SyntheticRawCaptureOutput> captureSyntheticRawDng({
@@ -286,17 +275,16 @@ final class _GatedAsyncLogPreviewWorker
     required double focusDistanceM,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticRawDng(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticRawDng(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> captureSyntheticFilmJpeg({
@@ -309,18 +297,17 @@ final class _GatedAsyncLogPreviewWorker
     required double timeSec,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticFilmJpeg(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        timeSec: timeSec,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticFilmJpeg(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    timeSec: timeSec,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticBurstStack({
@@ -332,17 +319,16 @@ final class _GatedAsyncLogPreviewWorker
     required double focusDistanceM,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticBurstStack(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticBurstStack(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticBracketHdr({
@@ -353,16 +339,15 @@ final class _GatedAsyncLogPreviewWorker
     required double focusDistanceM,
     required FilmRecipe hdrRecipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticBracketHdr(
-        scene: scene,
-        width: width,
-        height: height,
-        baseShutterSpeedS: baseShutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        hdrRecipe: hdrRecipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticBracketHdr(
+    scene: scene,
+    width: width,
+    height: height,
+    baseShutterSpeedS: baseShutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    hdrRecipe: hdrRecipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticMultiExposurePass2({
@@ -376,19 +361,18 @@ final class _GatedAsyncLogPreviewWorker
     required double focusDistanceM,
     required FilmRecipe compositeRecipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticMultiExposurePass2(
-        scene: scene,
-        width: width,
-        height: height,
-        pass1Iso: pass1Iso,
-        pass1ShutterSpeedS: pass1ShutterSpeedS,
-        pass2Iso: pass2Iso,
-        pass2ShutterSpeedS: pass2ShutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        compositeRecipe: compositeRecipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticMultiExposurePass2(
+    scene: scene,
+    width: width,
+    height: height,
+    pass1Iso: pass1Iso,
+    pass1ShutterSpeedS: pass1ShutterSpeedS,
+    pass2Iso: pass2Iso,
+    pass2ShutterSpeedS: pass2ShutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    compositeRecipe: compositeRecipe,
+    stockId: stockId,
+  );
 
   @override
   Future<InMemoryRawCaptureOutput> developInMemoryRawOrDng({
@@ -401,18 +385,17 @@ final class _GatedAsyncLogPreviewWorker
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     required bool includeDng,
-  }) =>
-      _delegate.developInMemoryRawOrDng(
-        bytes: bytes,
-        isTiff: isTiff,
-        sensorWidth: sensorWidth,
-        sensorHeight: sensorHeight,
-        deviceMake: deviceMake,
-        deviceModel: deviceModel,
-        recipe: recipe,
-        stockId: stockId,
-        includeDng: includeDng,
-      );
+  }) => _delegate.developInMemoryRawOrDng(
+    bytes: bytes,
+    isTiff: isTiff,
+    sensorWidth: sensorWidth,
+    sensorHeight: sensorHeight,
+    deviceMake: deviceMake,
+    deviceModel: deviceModel,
+    recipe: recipe,
+    stockId: stockId,
+    includeDng: includeDng,
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> developEncodedPhoto({
@@ -420,13 +403,12 @@ final class _GatedAsyncLogPreviewWorker
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     int jpegQuality = AppConstants.defaultJpegQuality,
-  }) =>
-      _delegate.developEncodedPhoto(
-        encodedBytes: encodedBytes,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-      );
+  }) => _delegate.developEncodedPhoto(
+    encodedBytes: encodedBytes,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> developDngFileBytes({
@@ -434,13 +416,12 @@ final class _GatedAsyncLogPreviewWorker
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     int jpegQuality = AppConstants.defaultJpegQuality,
-  }) =>
-      _delegate.developDngFileBytes(
-        dngBytes: dngBytes,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-      );
+  }) => _delegate.developDngFileBytes(
+    dngBytes: dngBytes,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+  );
 }
 
 void main() {
@@ -506,10 +487,10 @@ void main() {
         );
         final controller = scope.read(filmicStudioControllerProvider.notifier);
         controller
-          ..seedVideoRollItemsForTest(
-            <VideoRollItem>[clipB, clipA],
-            selectedClipId: 'VID-0002',
-          )
+          ..seedVideoRollItemsForTest(<VideoRollItem>[
+            clipB,
+            clipA,
+          ], selectedClipId: 'VID-0002')
           ..selectWorkspace(WorkspaceTab.darkroom);
         await tester.pump(_animSettle);
 
@@ -532,8 +513,9 @@ void main() {
         );
 
         // Single tap on the video hides ALL overlays with zero floating [⛶] circle.
-        final beforePreviewRect =
-            tester.getRect(find.byType(DarkroomVideoPreview));
+        final beforePreviewRect = tester.getRect(
+          find.byType(DarkroomVideoPreview),
+        );
         await tester.tapAt(const Offset(215.0, 300.0));
         await tester.pump(_animSettle);
         final hiddenChrome = tester
@@ -599,8 +581,9 @@ void main() {
           container.dispose();
         });
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final logBmp = _makeSampleLogBmp();
         final secondFrameBmp = Uint8List.fromList(logBmp);
         final initialPoster = Uint8List.fromList(logBmp);
@@ -646,10 +629,7 @@ void main() {
         final midState = container.read(filmicStudioControllerProvider);
         expect(midState.activeRecipe.exposureCompensation, closeTo(1.7, 1e-4));
         expect(gatedWorker.totalLogPreviewDispatches, equals(1));
-        expect(
-          midState.selectedVideoClip!.posterBmpBytes,
-          same(initialPoster),
-        );
+        expect(midState.selectedVideoClip!.posterBmpBytes, same(initialPoster));
 
         // Complete job #1 -> coalescer dispatches strictly ONE job (#2) for the final +1.7 EV,
         // reusing the cached neutral Log baseline (`includeNeutral == false`).
@@ -667,8 +647,9 @@ void main() {
         gatedWorker.completeNextLogJob(logBmp);
         await Future<void>.delayed(Duration.zero);
         expect(gatedWorker.totalLogPreviewDispatches, equals(2));
-        final settledClip =
-            container.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final settledClip = container
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         expect(
           settledClip.recipeSnapshot.exposureCompensation,
           closeTo(1.7, 1e-4),
@@ -705,7 +686,9 @@ void main() {
         );
         expect(gatedWorker.totalLogPreviewDispatches, equals(4));
         expect(
-            gatedWorker.pendingLogJobs.single.sourceBmp, same(secondFrameBmp));
+          gatedWorker.pendingLogJobs.single.sourceBmp,
+          same(secondFrameBmp),
+        );
         gatedWorker.completeNextLogJob();
         await Future<void>.delayed(Duration.zero);
         expect(
@@ -831,8 +814,9 @@ void main() {
         // Reset menu switches cleanly to Neutral Log (Ungraded) and Undo steps back.
         controller.selectFilmStock(FilmStockId.classicBw);
         await tester.pump();
-        final revertFinder =
-            find.byKey(FilmicFilmLabKeys.filmLabPhotoRevertButton);
+        final revertFinder = find.byKey(
+          FilmicFilmLabKeys.filmLabPhotoRevertButton,
+        );
         await tester.ensureVisible(revertFinder);
         await tester.pump();
         await tester.tap(revertFinder);
@@ -923,8 +907,9 @@ void main() {
         expect(scope.read(filmicStudioControllerProvider).canQuickUndo, isTrue);
         await controller.undoLastQuickAction();
         await tester.pump(_animSettle);
-        final undoneClip =
-            scope.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final undoneClip = scope
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         expect(undoneClip.stockId, equals(FilmStockId.golden200));
         expect(undoneClip.developedVideoPath, equals(v1DevFile.path));
 
@@ -935,7 +920,9 @@ void main() {
         expect(savedLogPath, isNotNull);
         expect(savedLogPath, endsWith('FMC_20261125_010000_LOG.mp4'));
         expect(
-            File(savedLogPath!).readAsBytesSync(), equals(<int>[1, 2, 3, 4]));
+          File(savedLogPath!).readAsBytesSync(),
+          equals(<int>[1, 2, 3, 4]),
+        );
 
         final secondaryActions = DarkroomExportAction.secondaryVideoActionsFor(
           hasSavedExport: false,
@@ -972,8 +959,9 @@ void main() {
 
         // Long-press hold-to-compare on a 10-bit Log clip peeks Original Log
         // and cleanly releases on finger-up without unmounting the GestureDetector.
-        final holdGesture =
-            await tester.startGesture(const Offset(260.0, 260.0));
+        final holdGesture = await tester.startGesture(
+          const Offset(260.0, 260.0),
+        );
         await tester.pump(const Duration(milliseconds: 650));
         expect(
           scope.read(filmicStudioControllerProvider).holdingOriginalCompare,
@@ -1017,8 +1005,9 @@ void main() {
           await Future<void>.delayed(const Duration(milliseconds: 120));
         });
         await tester.pump(_animSettle);
-        final redevelopedFromLog =
-            scope.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final redevelopedFromLog = scope
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         expect(
           redevelopedFromLog.developedVideoPath,
           isNotNull,
@@ -1066,8 +1055,9 @@ void main() {
           ..finishPhotoEdit(keepChanges: false);
         await controller.trashVideoClipById('VID-0001_r2');
         await tester.pump(_animSettle);
-        final loneSurvivor =
-            scope.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final loneSurvivor = scope
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         expect(loneSurvivor.isStacked, isFalse);
         expect(loneSurvivor.renderCount, equals(1));
         await tester.runAsync(

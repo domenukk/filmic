@@ -78,9 +78,9 @@ class _LiveWbCameraService extends RecordingCameraService {
 
   @override
   LiveStreamState get liveStreamState => LiveStreamState(
-        started: _streaming,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
+    started: _streaming,
+    previewRenderMode: PreviewRenderMode.engineFrameStream,
+  );
 
   @override
   Future<bool> enableLiveCamera({
@@ -122,30 +122,25 @@ SensorRegion _expectedRegion({
   required Size viewport,
   required CaptureOrientation captureOrientation,
   LensFacing lensFacing = LensFacing.back,
-}) =>
-    mapViewPointToSensor(
-      point: ViewPoint(xNorm: _asymmetricTap.dx, yNorm: _asymmetricTap.dy),
-      transform: ViewTransform(
-        viewportWidth: viewport.width,
-        viewportHeight: viewport.height,
-        sensorWidth: _sensorWidth,
-        sensorHeight: _sensorHeight,
-        fit: PreviewFit.cover,
-        cropFactor: 1.0,
-        aspect: AspectFrame.native,
-        sensorOrientationDegrees: _sensorOrientation90,
-        lensFacing: lensFacing,
-        captureOrientation: captureOrientation,
-        regionHalfSizeNorm: _meteringHalfNorm,
-      ),
-    );
+}) => mapViewPointToSensor(
+  point: ViewPoint(xNorm: _asymmetricTap.dx, yNorm: _asymmetricTap.dy),
+  transform: ViewTransform(
+    viewportWidth: viewport.width,
+    viewportHeight: viewport.height,
+    sensorWidth: _sensorWidth,
+    sensorHeight: _sensorHeight,
+    fit: PreviewFit.cover,
+    cropFactor: 1.0,
+    aspect: AspectFrame.native,
+    sensorOrientationDegrees: _sensorOrientation90,
+    lensFacing: lensFacing,
+    captureOrientation: captureOrientation,
+    regionHalfSizeNorm: _meteringHalfNorm,
+  ),
+);
 
-Future<
-    (
-      ProviderContainer,
-      FilmicStudioController,
-      List<Map<Object?, Object?>>,
-    )> _mountAndroidController({
+Future<(ProviderContainer, FilmicStudioController, List<Map<Object?, Object?>>)>
+_mountAndroidController({
   required bool fixedFocusFront,
   required DateTime Function() clockNow,
 }) async {
@@ -172,8 +167,9 @@ Future<
           HardwareCameraKey.supportsAeLock: true,
           HardwareCameraKey.supportsAfLock: !fixedFocusFront,
           HardwareCameraKey.supportsManualFocus: !fixedFocusFront,
-          HardwareCameraKey.minFocusDistanceDiopters:
-              fixedFocusFront ? 0.0 : 10.0,
+          HardwareCameraKey.minFocusDistanceDiopters: fixedFocusFront
+              ? 0.0
+              : 10.0,
         };
       }
       if (call.method == HardwareCameraMethod.startLiveStream.wire) {
@@ -371,111 +367,116 @@ void main() {
   });
 
   group('Finding #7: toggleWhiteBalanceLock', () {
-    test('locks smartAwb on first call, unlocks back to AWB on second call',
-        () async {
-      final container = createTestContainer();
-      addTearDown(container.dispose);
-      await selectCalibrationBench(container);
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
+    test(
+      'locks smartAwb on first call, unlocks back to AWB on second call',
+      () async {
+        final container = createTestContainer();
+        addTearDown(container.dispose);
+        await selectCalibrationBench(container);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
-      expect(
-        container.read(filmicStudioControllerProvider).activeRecipe.smartAwb,
-        isTrue,
-      );
+        expect(
+          container.read(filmicStudioControllerProvider).activeRecipe.smartAwb,
+          isTrue,
+        );
 
-      controller.toggleWhiteBalanceLock();
-      final lockedState = container.read(filmicStudioControllerProvider);
-      expect(lockedState.activeRecipe.smartAwb, isFalse);
-      expect(lockedState.hasManualWbOverride, isTrue);
+        controller.toggleWhiteBalanceLock();
+        final lockedState = container.read(filmicStudioControllerProvider);
+        expect(lockedState.activeRecipe.smartAwb, isFalse);
+        expect(lockedState.hasManualWbOverride, isTrue);
 
-      // Direct one-shot calibration remains idempotently locked while re-sampling.
-      controller.triggerOneShotAwbCalibration();
-      expect(
-        container.read(filmicStudioControllerProvider).activeRecipe.smartAwb,
-        isFalse,
-      );
+        // Direct one-shot calibration remains idempotently locked while re-sampling.
+        controller.triggerOneShotAwbCalibration();
+        expect(
+          container.read(filmicStudioControllerProvider).activeRecipe.smartAwb,
+          isFalse,
+        );
 
-      // Toggling while locked restores smartAwb back to true.
-      controller.toggleWhiteBalanceLock();
-      expect(
-        container.read(filmicStudioControllerProvider).activeRecipe.smartAwb,
-        isTrue,
-      );
-    });
+        // Toggling while locked restores smartAwb back to true.
+        controller.toggleWhiteBalanceLock();
+        expect(
+          container.read(filmicStudioControllerProvider).activeRecipe.smartAwb,
+          isTrue,
+        );
+      },
+    );
 
     test(
-        'forwards setWhiteBalanceLock on live camera for toggle, setSmartAwb, reset, and handles errors cleanly',
-        () async {
-      final fakeCamera = _LiveWbCameraService();
-      addTearDown(fakeCamera.disposeFrames);
-      final container = createTestContainer(
-        extraOverrides: <Override>[
-          crossPlatformCameraServiceProvider.overrideWithValue(fakeCamera),
-        ],
-      );
-      addTearDown(container.dispose);
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
+      'forwards setWhiteBalanceLock on live camera for toggle, setSmartAwb, reset, and handles errors cleanly',
+      () async {
+        final fakeCamera = _LiveWbCameraService();
+        addTearDown(fakeCamera.disposeFrames);
+        final container = createTestContainer(
+          extraOverrides: <Override>[
+            crossPlatformCameraServiceProvider.overrideWithValue(fakeCamera),
+          ],
+        );
+        addTearDown(container.dispose);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
-      // Calibration bench must not dispatch hardware WB lock calls.
-      await selectCalibrationBench(container);
-      controller.setSmartAwb(false);
-      controller.setSmartAwb(true);
-      expect(fakeCamera.whiteBalanceLockCalls, isEmpty);
+        // Calibration bench must not dispatch hardware WB lock calls.
+        await selectCalibrationBench(container);
+        controller.setSmartAwb(false);
+        controller.setSmartAwb(true);
+        expect(fakeCamera.whiteBalanceLockCalls, isEmpty);
 
-      // Connect live camera and feed a frame so one-shot AWB calibration succeeds.
-      await controller.connectLiveCamera();
-      fakeCamera.emitSampleFrame();
-      await Future<void>.delayed(Duration.zero);
-      fakeCamera.whiteBalanceLockCalls.clear();
+        // Connect live camera and feed a frame so one-shot AWB calibration succeeds.
+        await controller.connectLiveCamera();
+        fakeCamera.emitSampleFrame();
+        await Future<void>.delayed(Duration.zero);
+        fakeCamera.whiteBalanceLockCalls.clear();
 
-      controller.setSmartAwb(false);
-      await Future<void>.delayed(Duration.zero);
-      expect(fakeCamera.whiteBalanceLockCalls, equals(<bool>[true]));
+        controller.setSmartAwb(false);
+        await Future<void>.delayed(Duration.zero);
+        expect(fakeCamera.whiteBalanceLockCalls, equals(<bool>[true]));
 
-      // Toggling while locked unlocks back to smartAwb: true and releases HW WB lock.
-      controller.toggleWhiteBalanceLock();
-      await Future<void>.delayed(Duration.zero);
-      expect(fakeCamera.whiteBalanceLockCalls, equals(<bool>[true, false]));
+        // Toggling while locked unlocks back to smartAwb: true and releases HW WB lock.
+        controller.toggleWhiteBalanceLock();
+        await Future<void>.delayed(Duration.zero);
+        expect(fakeCamera.whiteBalanceLockCalls, equals(<bool>[true, false]));
 
-      // Toggling while unlocked calibrates from live frame and locks HW WB.
-      controller.toggleWhiteBalanceLock();
-      await Future<void>.delayed(Duration.zero);
-      expect(
-        container.read(filmicStudioControllerProvider).activeRecipe.smartAwb,
-        isFalse,
-      );
-      expect(
-        fakeCamera.whiteBalanceLockCalls,
-        equals(<bool>[true, false, true]),
-      );
+        // Toggling while unlocked calibrates from live frame and locks HW WB.
+        controller.toggleWhiteBalanceLock();
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          container.read(filmicStudioControllerProvider).activeRecipe.smartAwb,
+          isFalse,
+        );
+        expect(
+          fakeCamera.whiteBalanceLockCalls,
+          equals(<bool>[true, false, true]),
+        );
 
-      // Resetting active recipe restores smartAwb: true and clears HW WB lock.
-      controller.resetRecipeToActiveStockDefault();
-      await Future<void>.delayed(Duration.zero);
-      expect(
-        container.read(filmicStudioControllerProvider).activeRecipe.smartAwb,
-        isTrue,
-      );
-      expect(
-        fakeCamera.whiteBalanceLockCalls,
-        equals(<bool>[true, false, true, false]),
-      );
+        // Resetting active recipe restores smartAwb: true and clears HW WB lock.
+        controller.resetRecipeToActiveStockDefault();
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          container.read(filmicStudioControllerProvider).activeRecipe.smartAwb,
+          isTrue,
+        );
+        expect(
+          fakeCamera.whiteBalanceLockCalls,
+          equals(<bool>[true, false, true, false]),
+        );
 
-      // Hardware error from setWhiteBalanceLock is caught and logged without crashing.
-      fakeCamera.throwOnWhiteBalanceLock = true;
-      controller.setSmartAwb(false);
-      await Future<void>.delayed(Duration.zero);
-      expect(
-        container.read(filmicStudioControllerProvider).activeRecipe.smartAwb,
-        isFalse,
-      );
-      expect(
-        fakeCamera.whiteBalanceLockCalls,
-        equals(<bool>[true, false, true, false, true]),
-      );
-    });
+        // Hardware error from setWhiteBalanceLock is caught and logged without crashing.
+        fakeCamera.throwOnWhiteBalanceLock = true;
+        controller.setSmartAwb(false);
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          container.read(filmicStudioControllerProvider).activeRecipe.smartAwb,
+          isFalse,
+        );
+        expect(
+          fakeCamera.whiteBalanceLockCalls,
+          equals(<bool>[true, false, true, false, true]),
+        );
+      },
+    );
   });
 
   group('Finding #8: symmetric preview overlay mutual exclusion', () {
@@ -485,8 +486,9 @@ void main() {
         final container = createTestContainer();
         addTearDown(container.dispose);
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         FilmRecipe recipe() =>
             container.read(filmicStudioControllerProvider).activeRecipe;
@@ -567,9 +569,7 @@ void main() {
         for (var i = 0; i < _slowPanIterations; i++) {
           final isDip = i > 0 && i % _quietDipEveryN == 0;
           now = now.add(
-            Duration(
-              milliseconds: isDip ? _quietDipStepMs : _slowPanStepMs,
-            ),
+            Duration(milliseconds: isDip ? _quietDipStepMs : _slowPanStepMs),
           );
           controller.updateGyroMotion(
             isDip ? _quietDipRadPerSec : _slowYawRadPerSec,
@@ -590,8 +590,11 @@ void main() {
       'clearTapFocusReticle dispatches full-frame sensor rect when no tracked subject is active',
       () async {
         final now = DateTime.utc(2026, 12, 4, 4, 20, 0);
-        final (container, controller, focusCalls) =
-            await _mountAndroidController(
+        final (
+          container,
+          controller,
+          focusCalls,
+        ) = await _mountAndroidController(
           fixedFocusFront: false,
           clockNow: () => now,
         );

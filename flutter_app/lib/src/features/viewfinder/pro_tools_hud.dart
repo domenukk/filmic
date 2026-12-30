@@ -78,8 +78,10 @@ class ProToolsHudBar extends StatelessWidget {
       return;
     }
     action(
-      ProviderScope.containerOf(context, listen: false)
-          .read(filmicStudioControllerProvider.notifier),
+      ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(filmicStudioControllerProvider.notifier),
     );
   }
 
@@ -105,21 +107,23 @@ class ProToolsHudBar extends StatelessWidget {
       resolveViewfinderUiCounterRotationTurnsForContext(context, studioState);
 
   Widget _buildCaptureFormatTile(BuildContext context, double turns) {
-    final returnCallback = onReturnToSinglePhoto ??
+    final returnCallback =
+        onReturnToSinglePhoto ??
         () => _invokeControllerIfScoped(
-              context,
-              (c) => c.returnToSinglePhotoMode(),
-            );
+          context,
+          (c) => c.returnToSinglePhotoMode(),
+        );
     return CaptureFormatMenuButton(
       studioState: studioState,
       badgeText: CaptureFormatMenuButton.formatBadgeFor(studioState),
       counterRotationTurns: turns,
       caption: StringConstants.proToolFormatCaption,
-      onCycleCaptureMode: onCycleCaptureMode ??
+      onCycleCaptureMode:
+          onCycleCaptureMode ??
           () => _invokeControllerIfScoped(
-                context,
-                (c) => c.cycleDriveCaptureMode(),
-              ),
+            context,
+            (c) => c.cycleDriveCaptureMode(),
+          ),
       onOpenFormatSheet: onOpenFormatSheet,
       onReturnToSinglePhoto: returnCallback,
     );
@@ -226,8 +230,9 @@ class ProToolsHudBar extends StatelessWidget {
             alpha: LayoutConstants.frostedOverlayBorderAlpha,
           )
         : FilmicColors.hairlineDivider;
-    final bgColor =
-        transparentSurface ? Colors.transparent : FilmicColors.dialDeckSurface;
+    final bgColor = transparentSurface
+        ? Colors.transparent
+        : FilmicColors.dialDeckSurface;
     return Container(
       color: bgColor,
       foregroundDecoration: BoxDecoration(
@@ -238,9 +243,7 @@ class ProToolsHudBar extends StatelessWidget {
           ),
         ),
       ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: LayoutConstants.space8,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: LayoutConstants.space8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -345,9 +348,7 @@ class TelemetryHeaderButton extends StatelessWidget {
       children: <Widget>[
         if (rotatedIcon != null) ...<Widget>[
           rotatedIcon,
-          const SizedBox(
-            width: LayoutConstants.telemetryHeaderPillIconSpacing,
-          ),
+          const SizedBox(width: LayoutConstants.telemetryHeaderPillIconSpacing),
         ],
         Text(
           label,
@@ -358,8 +359,8 @@ class TelemetryHeaderButton extends StatelessWidget {
             fontSize: LayoutConstants.telemetryHeaderPillFontSize,
             color: isActive
                 ? (activeColor == FilmicColors.safelightRedAccent
-                    ? FilmicColors.silverHalidePrimary
-                    : activeColor)
+                      ? FilmicColors.silverHalidePrimary
+                      : activeColor)
                 : FilmicColors.seleniumSecondary,
             fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
             letterSpacing: LayoutConstants.titleLetterSpacing,
@@ -382,7 +383,8 @@ class TelemetryHeaderButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 const SizedBox(
-                  height: LayoutConstants.proToolsTallyGap +
+                  height:
+                      LayoutConstants.proToolsTallyGap +
                       LayoutConstants.proToolsTallyThickness,
                 ),
                 rotatedIcon!,
@@ -399,7 +401,8 @@ class TelemetryHeaderButton extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   const SizedBox(
-                    height: LayoutConstants.proToolsTallyGap +
+                    height:
+                        LayoutConstants.proToolsTallyGap +
                         LayoutConstants.proToolsTallyThickness,
                   ),
                   labeledRow,

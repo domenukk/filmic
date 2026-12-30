@@ -7,12 +7,11 @@ double _additiveMultiExposureEvOffset({
   required int frameCount,
   required bool autoEv,
   required CompositeBlendMode blendMode,
-}) =>
-    multiExposureEvOffset(
-      frameCount: frameCount < 1 ? 1 : frameCount,
-      autoEv: autoEv,
-      blendMode: blendMode.toRust,
-    );
+}) => multiExposureEvOffset(
+  frameCount: frameCount < 1 ? 1 : frameCount,
+  autoEv: autoEv,
+  blendMode: blendMode.toRust,
+);
 
 /// Extension on [FilmicStudioController] for multi-exposure capture sequences,
 /// live Viewfinder ghost overlays, EV energy attenuation, and Darkroom multi-frame composites.
@@ -21,11 +20,7 @@ extension FilmicStudioControllerCompositeX on FilmicStudioController {
     MultiExposureSession Function(MultiExposureSession session) update,
   ) {
     final session = _currentState.multiExposureSession;
-    _setState(
-      _currentState.copyWith(
-        multiExposureSession: update(session),
-      ),
-    );
+    _setState(_currentState.copyWith(multiExposureSession: update(session)));
   }
 
   /// Cycles through available [CompositeBlendMode]s for multi-exposure capture or Darkroom blending.
@@ -209,11 +204,7 @@ extension FilmicStudioControllerCompositeX on FilmicStudioController {
         preallocatedFrameNumber ?? _allocateProvisionalFrameNumber();
     final frameId = formatRollFrameId(frameNumber);
 
-    _setState(
-      _currentState.copyWith(
-        clearMultiExposureSession: true,
-      ),
-    );
+    _setState(_currentState.copyWith(clearMultiExposureSession: true));
     _insertProvisionalQueuedCaptureRecord(
       frameNumber: frameNumber,
       frameId: frameId,
@@ -417,8 +408,9 @@ extension FilmicStudioControllerCompositeX on FilmicStudioController {
         frameNumber: frameNumber,
         frameId: frameId,
         task: () async {
-          final sourceFrames =
-              await _loadValidCompositeSourceFrames(selectedFrames);
+          final sourceFrames = await _loadValidCompositeSourceFrames(
+            selectedFrames,
+          );
           if (sourceFrames == null) {
             throw StateError(
               'Could not load source image buffers for Darkroom composite',

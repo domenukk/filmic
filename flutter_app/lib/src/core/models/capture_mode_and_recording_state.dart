@@ -5,12 +5,14 @@ const String _mmSsPadChar = '0';
 /// Formats a [Duration] as `MM:SS` (`00:12`, `01:05`, etc.) for `S7` HUD and Darkroom badges.
 String formatClipDurationMmSs(Duration duration) {
   final totalSeconds = duration.inSeconds < 0 ? 0 : duration.inSeconds;
-  final minutes = (totalSeconds ~/ _secondsPerMinute)
-      .toString()
-      .padLeft(_mmSsPadWidth, _mmSsPadChar);
-  final seconds = (totalSeconds % _secondsPerMinute)
-      .toString()
-      .padLeft(_mmSsPadWidth, _mmSsPadChar);
+  final minutes = (totalSeconds ~/ _secondsPerMinute).toString().padLeft(
+    _mmSsPadWidth,
+    _mmSsPadChar,
+  );
+  final seconds = (totalSeconds % _secondsPerMinute).toString().padLeft(
+    _mmSsPadWidth,
+    _mmSsPadChar,
+  );
   return '$minutes:$seconds';
 }
 
@@ -121,8 +123,7 @@ enum CaptureMode {
       CaptureMode.singleRawDng ||
       CaptureMode.singleFilmJpeg ||
       CaptureMode.burstStack4x ||
-      CaptureMode.bracketHdr3x =>
-        'JPG',
+      CaptureMode.bracketHdr3x => 'JPG',
     };
   }
 

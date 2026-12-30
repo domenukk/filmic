@@ -83,8 +83,10 @@ extension FilmicStudioControllerProStudioX on FilmicStudioController {
           ? copied.recipe.applyFilmSimPreservingRawDevelop(
               selectedClip.recipeSnapshot,
             )
-          : selectedClip.recipeSnapshot
-              .mergeSelectiveLookFrom(copied.recipe, categories);
+          : selectedClip.recipeSnapshot.mergeSelectiveLookFrom(
+              copied.recipe,
+              categories,
+            );
       final targetRecipe = _bridge.sanitize(
         rawTarget.withoutRangeIsolationPreview(),
       );
@@ -108,10 +110,9 @@ extension FilmicStudioControllerProStudioX on FilmicStudioController {
       previousPhoto: targetRecord,
       needsArchiveRedevelop: true,
     );
-    final count = await pasteLookToCaptures(
-      <String>[targetRecord.id],
-      categories: categories,
-    );
+    final count = await pasteLookToCaptures(<String>[
+      targetRecord.id,
+    ], categories: categories);
     if (count > 0) {
       _commitTrashOrUndoState(
         _currentState.copyWith(
@@ -140,13 +141,15 @@ extension FilmicStudioControllerProStudioX on FilmicStudioController {
       targetLut,
       context: 'applyIsolatedLookToVideoClip',
     );
-    final persistedLutId =
-        appliedSummary != null ? targetLut.activeSavedCubeLutId : null;
+    final persistedLutId = appliedSummary != null
+        ? targetLut.activeSavedCubeLutId
+        : null;
     final persistedMix = appliedSummary != null ? targetLut.mixStrength : null;
     final undoBanner = _pushPhotoLookOrFrameQuickUndo(
       label: undoLabel,
       previousVideo: clip,
-      needsArchiveRedevelop: clip.fileStatus == VideoClipFileStatus.recorded &&
+      needsArchiveRedevelop:
+          clip.fileStatus == VideoClipFileStatus.recorded &&
           clip.developedVideoPath == null &&
           !clip.isLogOnly,
     );
@@ -174,8 +177,9 @@ extension FilmicStudioControllerProStudioX on FilmicStudioController {
     });
     if (clip.fileStatus == VideoClipFileStatus.recorded &&
         _cameraService.supportsVideoDevelop) {
-      final devFuture =
-          cancelVideoDevelop(clip.id).then((_) => developVideoClip(clip.id));
+      final devFuture = cancelVideoDevelop(
+        clip.id,
+      ).then((_) => developVideoClip(clip.id));
       _restoreCameraLutAfterAsyncJob(
         devFuture,
         cameraLut,
@@ -205,7 +209,8 @@ extension FilmicStudioControllerProStudioX on FilmicStudioController {
     if (copied == null) {
       return 0;
     }
-    final copyLookColor = categories == null ||
+    final copyLookColor =
+        categories == null ||
         categories.contains(RecipeCopyCategory.filmStockAndColor);
     final stock = _currentState.filmStockCatalog.firstWhere(
       (preset) => preset.id == copied.stockId,
@@ -224,15 +229,17 @@ extension FilmicStudioControllerProStudioX on FilmicStudioController {
             invalidatePendingRestore: false,
           )
         : null;
-    final pastedLutId =
-        appliedLutSummary != null ? pasteLut.activeSavedCubeLutId : null;
+    final pastedLutId = appliedLutSummary != null
+        ? pasteLut.activeSavedCubeLutId
+        : null;
     final pastedMix = appliedLutSummary != null ? pasteLut.mixStrength : null;
     var applied = 0;
     try {
       for (final rawId in frameIds) {
         final id = rawId.trim();
-        final record =
-            _currentState.capturedRoll.where((r) => r.id == id).firstOrNull;
+        final record = _currentState.capturedRoll
+            .where((r) => r.id == id)
+            .firstOrNull;
         if (record == null || record.isDeveloping) {
           continue;
         }
@@ -240,8 +247,10 @@ extension FilmicStudioControllerProStudioX on FilmicStudioController {
             ? copied.recipe.applyFilmSimPreservingRawDevelop(
                 record.recipeSnapshot,
               )
-            : record.recipeSnapshot
-                .mergeSelectiveLookFrom(copied.recipe, categories);
+            : record.recipeSnapshot.mergeSelectiveLookFrom(
+                copied.recipe,
+                categories,
+              );
         final mergedRecipe = _sanitizeStillPhotoRecipe(
           rawMerged.withoutRangeIsolationPreview(),
         );
@@ -251,8 +260,9 @@ extension FilmicStudioControllerProStudioX on FilmicStudioController {
           stock: copyLookColor ? stock : record.stockPreset,
           updateCustomLut: copyLookColor,
           savedCubeLutId: copyLookColor ? pastedLutId : record.savedCubeLutId,
-          customLutMixStrength:
-              copyLookColor ? pastedMix : record.customLutMixStrength,
+          customLutMixStrength: copyLookColor
+              ? pastedMix
+              : record.customLutMixStrength,
           clearEditDocument: true,
         );
         applied += 1;
@@ -329,7 +339,8 @@ extension FilmicStudioControllerProStudioX on FilmicStudioController {
       _setState(_currentState.copyWith(savedCubeLuts: entries));
     } on Object catch (err) {
       debugPrint(
-          'FilmicStudioController: refreshSavedCubeLutLibrary skipped: $err');
+        'FilmicStudioController: refreshSavedCubeLutLibrary skipped: $err',
+      );
     }
   }
 
@@ -451,8 +462,9 @@ extension FilmicStudioControllerProStudioX on FilmicStudioController {
 
   /// Deletes a saved `.cube` LUT entry from persistent library storage.
   void deleteSavedCubeLut(String entryId) {
-    final hit =
-        _currentState.savedCubeLuts.where((e) => e.id == entryId).firstOrNull;
+    final hit = _currentState.savedCubeLuts
+        .where((e) => e.id == entryId)
+        .firstOrNull;
     if (hit == null) {
       return;
     }
@@ -533,7 +545,8 @@ extension FilmicStudioControllerProStudioX on FilmicStudioController {
               !identical(currentRaw, coalescer.targetRawText)) {
             break;
           }
-          final blended = (isNativeRustOffloadSynchronous ||
+          final blended =
+              (isNativeRustOffloadSynchronous ||
                   _captureWorker.runsSynchronouslyInTests)
               ? blendCubeLutTextStrength(currentRaw, nextStrength)
               : await runNativeRustOffload(
@@ -549,7 +562,9 @@ extension FilmicStudioControllerProStudioX on FilmicStudioController {
           if (_session == null ||
               coalescer.pendingStrength != null ||
               !identical(
-                  _activeCustomCubeLutRawText, coalescer.targetRawText)) {
+                _activeCustomCubeLutRawText,
+                coalescer.targetRawText,
+              )) {
             continue;
           }
           final prevLut = coalescer.initialPreviousLut;

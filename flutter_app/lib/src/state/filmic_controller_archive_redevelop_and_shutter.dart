@@ -6,13 +6,14 @@ part of 'filmic_controller.dart';
 extension FilmicStudioControllerArchiveRedevelopAndShutterX
     on FilmicStudioController {
   Future<(CapturedFrameRecord, DevelopedPhotoResult)>
-      _redevelopFrameFromArchive({
+  _redevelopFrameFromArchive({
     required CapturedFrameRecord record,
     required FilmRecipe targetRecipe,
   }) async {
     final effectiveRecipe = record.showFullNegative
         ? targetRecipe.copyWith(
-            framingMask: FramingAspectRatio.openGate.toRust())
+            framingMask: FramingAspectRatio.openGate.toRust(),
+          )
         : targetRecipe;
     final effectiveCropFactor = record.showFullNegative
         ? LayoutConstants.unscaledCropFactor
@@ -143,14 +144,14 @@ extension FilmicStudioControllerArchiveRedevelopAndShutterX
     final parsedPhysicalFocalMm = parsedExif.focalLengthMm ?? 0.0;
     final safeFocalMm =
         parsedPhysicalFocalMm.isFinite && parsedPhysicalFocalMm > 0.0
-            ? parsedPhysicalFocalMm
-            : recordFocalMm;
+        ? parsedPhysicalFocalMm
+        : recordFocalMm;
     final safeFocal35Mm = recordFocalMm > 0.0
         ? recordFocalMm.round()
         : ((parsedExif.focalLength35mmEquiv != null &&
-                parsedExif.focalLength35mmEquiv! > 0.0)
-            ? parsedExif.focalLength35mmEquiv!.round()
-            : 0);
+                  parsedExif.focalLength35mmEquiv! > 0.0)
+              ? parsedExif.focalLength35mmEquiv!.round()
+              : 0);
     final captureTimestamp = record.capturedAt != null
         ? FmcMediaNaming.captureTimestampFrom(
             record.capturedAt!,
@@ -213,8 +214,9 @@ extension FilmicStudioControllerArchiveRedevelopAndShutterX
   ) async {
     try {
       final effectiveRecipe = snapshot.showFullNegative
-          ? snapshot.recipeSnapshot
-              .copyWith(framingMask: FramingAspectRatio.openGate.toRust())
+          ? snapshot.recipeSnapshot.copyWith(
+              framingMask: FramingAspectRatio.openGate.toRust(),
+            )
           : snapshot.recipeSnapshot;
       final effectiveCropFactor = snapshot.showFullNegative
           ? LayoutConstants.unscaledCropFactor
@@ -249,8 +251,9 @@ extension FilmicStudioControllerArchiveRedevelopAndShutterX
             format: targetFormat,
           );
         } else {
-          final ungradedBytes =
-              await _rollStore.readUngradedPreview(snapshot.id);
+          final ungradedBytes = await _rollStore.readUngradedPreview(
+            snapshot.id,
+          );
           redeveloped = await _captureWorker.developEncodedPhotoCropped(
             encodedBytes: ungradedBytes,
             recipe: effectiveRecipe,
@@ -304,12 +307,13 @@ extension FilmicStudioControllerArchiveRedevelopAndShutterX
               ),
             );
       if (!identical(persistedSnapshot, snapshot) && _session != null) {
-        final idx = _currentState.capturedRoll
-            .indexWhere((r) => r.id == persistedSnapshot.id);
+        final idx = _currentState.capturedRoll.indexWhere(
+          (r) => r.id == persistedSnapshot.id,
+        );
         if (idx >= 0) {
-          final updatedRoll =
-              List<CapturedFrameRecord>.of(_currentState.capturedRoll)
-                ..[idx] = persistedSnapshot;
+          final updatedRoll = List<CapturedFrameRecord>.of(
+            _currentState.capturedRoll,
+          )..[idx] = persistedSnapshot;
           if (persistedSnapshot.hasLoadedPreview) {
             _touchPreviewLru(persistedSnapshot.id);
           }
@@ -447,16 +451,17 @@ extension FilmicStudioControllerArchiveRedevelopAndShutterX
     }
     unawaited(_cameraService.cancelShutterHalfPress());
     final hud = _currentState.focusExposureHud;
-    final clearHalfPressHud = !hud.aeAfLocked &&
+    final clearHalfPressHud =
+        !hud.aeAfLocked &&
         hud.focusReticleNormalized == null &&
         (hud.afLocked || hud.hardwareAfState != HardwareAfState.inactive);
     final clearHalfPressStatus = switch (_currentState.captureStatus) {
-      CaptureStatusSucceeded(:final summary) =>
-        summary.startsWith(StringConstants.focusLockedSummaryPrefix),
+      CaptureStatusSucceeded(:final summary) => summary.startsWith(
+        StringConstants.focusLockedSummaryPrefix,
+      ),
       CaptureStatusIdle() ||
       CaptureStatusInProgress() ||
-      CaptureStatusFailed() =>
-        false,
+      CaptureStatusFailed() => false,
     };
     if (clearHalfPressHud || clearHalfPressStatus) {
       _setState(
@@ -507,7 +512,7 @@ extension FilmicStudioControllerArchiveRedevelopAndShutterX
     try {
       final isHardwareSensorGrabInFlight =
           _activeHardwareGrabCompleter != null &&
-              !_activeHardwareGrabCompleter!.isCompleted;
+          !_activeHardwareGrabCompleter!.isCompleted;
       final shouldPausePhotos =
           isHardwareSensorGrabInFlight || current.isRecordingVideo;
       _captureQueue.setSystemPaused(shouldPausePhotos);

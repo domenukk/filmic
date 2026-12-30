@@ -48,10 +48,10 @@ Future<Object?> _simulateNativeControlCallback(
   final completer = Completer<ByteData?>();
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .handlePlatformMessage(
-    HardwareCameraChannelName.control,
-    _standardCodec.encodeMethodCall(MethodCall(method, arguments)),
-    completer.complete,
-  );
+        HardwareCameraChannelName.control,
+        _standardCodec.encodeMethodCall(MethodCall(method, arguments)),
+        completer.complete,
+      );
   final reply = await completer.future;
   if (reply == null) {
     return null;
@@ -63,17 +63,17 @@ Future<void> _simulateNativeTelemetryEvent(Object? event) async {
   final completer = Completer<ByteData?>();
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .handlePlatformMessage(
-    HardwareCameraChannelName.telemetry,
-    _standardCodec.encodeSuccessEnvelope(event),
-    completer.complete,
-  );
+        HardwareCameraChannelName.telemetry,
+        _standardCodec.encodeSuccessEnvelope(event),
+        completer.complete,
+      );
   await completer.future;
 }
 
 bool _hasAnyBorder(Decoration? decoration) => switch (decoration) {
-      final BoxDecoration box => box.border != null,
-      _ => false,
-    };
+  final BoxDecoration box => box.border != null,
+  _ => false,
+};
 
 class _TrackedThermalCameraService extends CrossPlatformCameraService {
   _TrackedThermalCameraService() : super(driverOverride: null);
@@ -84,9 +84,9 @@ class _TrackedThermalCameraService extends CrossPlatformCameraService {
 
   late final StreamController<CameraThermalPressure> _controller =
       StreamController<CameraThermalPressure>.broadcast(
-    onListen: () => listenCount += 1,
-    onCancel: () => cancelCount += 1,
-  );
+        onListen: () => listenCount += 1,
+        onCancel: () => cancelCount += 1,
+      );
 
   @override
   Stream<CameraThermalPressure> get thermalPressureStream => _controller.stream;
@@ -141,8 +141,9 @@ void main() {
           final controller = PlatformWebCameraController(
             platformOverride: host,
           );
-          final synced =
-              await controller.syncCameraControls(_sampleControlsConfig);
+          final synced = await controller.syncCameraControls(
+            _sampleControlsConfig,
+          );
           expect(
             synced,
             isFalse,
@@ -196,10 +197,14 @@ void main() {
 
         expect(recordedCalls, hasLength(2));
         for (final call in recordedCalls) {
-          expect(call.method,
-              equals(HardwareCameraMethod.syncCameraControls.wire));
-          expect(call.arguments,
-              equals(encodeCameraControls(_sampleControlsConfig)));
+          expect(
+            call.method,
+            equals(HardwareCameraMethod.syncCameraControls.wire),
+          );
+          expect(
+            call.arguments,
+            equals(encodeCameraControls(_sampleControlsConfig)),
+          );
         }
       },
     );
@@ -226,160 +231,168 @@ void main() {
   });
 
   group(
-      'Track S79.8a — extractVideoScrubFrames & extractVideoFrameAtMs wire parity',
-      () {
+    'Track S79.8a — extractVideoScrubFrames & extractVideoFrameAtMs wire parity',
+    () {
+      test(
+        'dispatches exact wire args and decodes BMP lists/frames on iOS and macOS',
+        () async {
+          final messenger =
+              TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+          const methodsChannel = MethodChannel(
+            HardwareCameraChannelName.methods,
+          );
+          final recordedCalls = <MethodCall>[];
+          messenger.setMockMethodCallHandler(methodsChannel, (call) async {
+            recordedCalls.add(call);
+            if (call.method ==
+                HardwareCameraMethod.extractVideoScrubFrames.wire) {
+              return <String, Object?>{
+                HardwareCameraKey.scrubFrameBmps: <Object?>[
+                  _sampleBmpA,
+                  Uint8List(0),
+                  _sampleBmpB,
+                ],
+              };
+            }
+            if (call.method ==
+                HardwareCameraMethod.extractVideoFrameAtMs.wire) {
+              return <String, Object?>{
+                HardwareCameraKey.frameBmpBytes: _sampleBmpB,
+              };
+            }
+            return true;
+          });
+          addTearDown(() {
+            messenger.setMockMethodCallHandler(methodsChannel, null);
+          });
+
+          for (final host in const <HostCameraPlatform>[
+            HostCameraPlatform.ios,
+            HostCameraPlatform.macos,
+          ]) {
+            final controller = PlatformWebCameraController(
+              platformOverride: host,
+            );
+            final scrubFrames = await controller.extractVideoScrubFrames(
+              videoPath: _sampleClipPath,
+              frameCount: _sampleScrubFrameCount,
+              maxEdge: _sampleScrubMaxEdge,
+            );
+            expect(scrubFrames, hasLength(2));
+            expect(scrubFrames.first, equals(_sampleBmpA));
+            expect(scrubFrames.last, equals(_sampleBmpB));
+
+            final singleFrame = await controller.extractVideoFrameAtMs(
+              videoPath: _sampleClipPath,
+              timeMs: _sampleExactTimeMs,
+              maxEdge: _sampleExactMaxEdge,
+            );
+            expect(singleFrame, equals(_sampleBmpB));
+            controller.dispose();
+          }
+
+          final scrubCalls = recordedCalls
+              .where(
+                (c) => c.method != HardwareCameraMethod.stopLiveStream.wire,
+              )
+              .toList(growable: false);
+          expect(scrubCalls, hasLength(4));
+          expect(
+            scrubCalls[0].method,
+            equals(HardwareCameraMethod.extractVideoScrubFrames.wire),
+          );
+          expect(
+            scrubCalls[0].arguments,
+            equals(<String, Object?>{
+              HardwareCameraArg.videoPath: _sampleClipPath,
+              HardwareCameraArg.frameCount: _sampleScrubFrameCount,
+              HardwareCameraArg.maxEdge: _sampleScrubMaxEdge,
+            }),
+          );
+          expect(
+            scrubCalls[1].method,
+            equals(HardwareCameraMethod.extractVideoFrameAtMs.wire),
+          );
+          expect(
+            scrubCalls[1].arguments,
+            equals(<String, Object?>{
+              HardwareCameraArg.videoPath: _sampleClipPath,
+              HardwareCameraArg.timeMs: _sampleExactTimeMs,
+              HardwareCameraArg.maxEdge: _sampleExactMaxEdge,
+              HardwareCameraArg.exactFrame: true,
+            }),
+          );
+          expect(
+            scrubCalls[2].method,
+            equals(HardwareCameraMethod.extractVideoScrubFrames.wire),
+          );
+          expect(
+            scrubCalls[3].method,
+            equals(HardwareCameraMethod.extractVideoFrameAtMs.wire),
+          );
+        },
+      );
+    },
+  );
+
+  group('Track S79.8a — ThermalPressure parsing, deduplication & corrupt payloads', () {
     test(
-      'dispatches exact wire args and decodes BMP lists/frames on iOS and macOS',
-      () async {
-        final messenger =
-            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-        const methodsChannel = MethodChannel(HardwareCameraChannelName.methods);
-        final recordedCalls = <MethodCall>[];
-        messenger.setMockMethodCallHandler(methodsChannel, (call) async {
-          recordedCalls.add(call);
-          if (call.method ==
-              HardwareCameraMethod.extractVideoScrubFrames.wire) {
-            return <String, Object?>{
-              HardwareCameraKey.scrubFrameBmps: <Object?>[
-                _sampleBmpA,
-                Uint8List(0),
-                _sampleBmpB,
-              ],
-            };
-          }
-          if (call.method == HardwareCameraMethod.extractVideoFrameAtMs.wire) {
-            return <String, Object?>{
-              HardwareCameraKey.frameBmpBytes: _sampleBmpB,
-            };
-          }
-          return true;
+      'decodeThermalPressure parses all severities, shutdown, factors & rejects corrupt maps',
+      () {
+        final serious = decodeThermalPressure(<Object?, Object?>{
+          HardwareCameraKey.thermalState: ThermalPressureLevel.fair.wire,
+          HardwareCameraKey.systemPressureLevel:
+              ThermalPressureLevel.serious.wire,
+          HardwareCameraKey.systemPressureFactors: <Object?>[
+            ThermalPressureFactor.cameraTemperature.wire,
+            ThermalPressureFactor.peakPower.wire,
+            _unknownFactorWire,
+            ThermalPressureFactor.cameraTemperature.wire,
+          ],
         });
-        addTearDown(() {
-          messenger.setMockMethodCallHandler(methodsChannel, null);
+        expect(serious, isNotNull);
+        expect(serious!.level, equals(ThermalPressureLevel.serious));
+        expect(serious.thermalState, equals(ThermalPressureLevel.fair));
+        expect(
+          serious.systemPressureLevel,
+          equals(ThermalPressureLevel.serious),
+        );
+        expect(
+          serious.factors,
+          equals(<ThermalPressureFactor>[
+            ThermalPressureFactor.cameraTemperature,
+            ThermalPressureFactor.peakPower,
+          ]),
+        );
+        expect(serious.isElevated, isTrue);
+
+        final shutdown = decodeThermalPressure(<Object?, Object?>{
+          HardwareCameraKey.thermalState: ThermalPressureLevel.nominal.wire,
+          HardwareCameraKey.systemPressureLevel: _shutdownPressureWire,
         });
+        expect(shutdown, isNotNull);
+        expect(shutdown!.level, equals(ThermalPressureLevel.critical));
+        expect(shutdown.isElevated, isTrue);
 
-        for (final host in const <HostCameraPlatform>[
-          HostCameraPlatform.ios,
-          HostCameraPlatform.macos,
-        ]) {
-          final controller = PlatformWebCameraController(
-            platformOverride: host,
-          );
-          final scrubFrames = await controller.extractVideoScrubFrames(
-            videoPath: _sampleClipPath,
-            frameCount: _sampleScrubFrameCount,
-            maxEdge: _sampleScrubMaxEdge,
-          );
-          expect(scrubFrames, hasLength(2));
-          expect(scrubFrames.first, equals(_sampleBmpA));
-          expect(scrubFrames.last, equals(_sampleBmpB));
+        final fairOnly = decodeThermalPressure(<Object?, Object?>{
+          HardwareCameraKey.thermalState: ThermalPressureLevel.fair.wire,
+        });
+        expect(fairOnly, isNotNull);
+        expect(fairOnly!.level, equals(ThermalPressureLevel.fair));
+        expect(fairOnly.isElevated, isFalse);
 
-          final singleFrame = await controller.extractVideoFrameAtMs(
-            videoPath: _sampleClipPath,
-            timeMs: _sampleExactTimeMs,
-            maxEdge: _sampleExactMaxEdge,
-          );
-          expect(singleFrame, equals(_sampleBmpB));
-          controller.dispose();
-        }
-
-        final scrubCalls = recordedCalls
-            .where((c) => c.method != HardwareCameraMethod.stopLiveStream.wire)
-            .toList(growable: false);
-        expect(scrubCalls, hasLength(4));
+        expect(decodeThermalPressure(null), isNull);
+        expect(decodeThermalPressure('serious'), isNull);
+        expect(decodeThermalPressure(const <Object?, Object?>{}), isNull);
         expect(
-          scrubCalls[0].method,
-          equals(HardwareCameraMethod.extractVideoScrubFrames.wire),
-        );
-        expect(
-          scrubCalls[0].arguments,
-          equals(<String, Object?>{
-            HardwareCameraArg.videoPath: _sampleClipPath,
-            HardwareCameraArg.frameCount: _sampleScrubFrameCount,
-            HardwareCameraArg.maxEdge: _sampleScrubMaxEdge,
+          decodeThermalPressure(<Object?, Object?>{
+            HardwareCameraKey.thermalState: _unknownThermalWire,
+            HardwareCameraKey.systemPressureLevel: 99,
           }),
-        );
-        expect(
-          scrubCalls[1].method,
-          equals(HardwareCameraMethod.extractVideoFrameAtMs.wire),
-        );
-        expect(
-          scrubCalls[1].arguments,
-          equals(<String, Object?>{
-            HardwareCameraArg.videoPath: _sampleClipPath,
-            HardwareCameraArg.timeMs: _sampleExactTimeMs,
-            HardwareCameraArg.maxEdge: _sampleExactMaxEdge,
-            HardwareCameraArg.exactFrame: true,
-          }),
-        );
-        expect(
-          scrubCalls[2].method,
-          equals(HardwareCameraMethod.extractVideoScrubFrames.wire),
-        );
-        expect(
-          scrubCalls[3].method,
-          equals(HardwareCameraMethod.extractVideoFrameAtMs.wire),
+          isNull,
         );
       },
     );
-  });
-
-  group(
-      'Track S79.8a — ThermalPressure parsing, deduplication & corrupt payloads',
-      () {
-    test(
-        'decodeThermalPressure parses all severities, shutdown, factors & rejects corrupt maps',
-        () {
-      final serious = decodeThermalPressure(<Object?, Object?>{
-        HardwareCameraKey.thermalState: ThermalPressureLevel.fair.wire,
-        HardwareCameraKey.systemPressureLevel:
-            ThermalPressureLevel.serious.wire,
-        HardwareCameraKey.systemPressureFactors: <Object?>[
-          ThermalPressureFactor.cameraTemperature.wire,
-          ThermalPressureFactor.peakPower.wire,
-          _unknownFactorWire,
-          ThermalPressureFactor.cameraTemperature.wire,
-        ],
-      });
-      expect(serious, isNotNull);
-      expect(serious!.level, equals(ThermalPressureLevel.serious));
-      expect(serious.thermalState, equals(ThermalPressureLevel.fair));
-      expect(serious.systemPressureLevel, equals(ThermalPressureLevel.serious));
-      expect(
-        serious.factors,
-        equals(<ThermalPressureFactor>[
-          ThermalPressureFactor.cameraTemperature,
-          ThermalPressureFactor.peakPower,
-        ]),
-      );
-      expect(serious.isElevated, isTrue);
-
-      final shutdown = decodeThermalPressure(<Object?, Object?>{
-        HardwareCameraKey.thermalState: ThermalPressureLevel.nominal.wire,
-        HardwareCameraKey.systemPressureLevel: _shutdownPressureWire,
-      });
-      expect(shutdown, isNotNull);
-      expect(shutdown!.level, equals(ThermalPressureLevel.critical));
-      expect(shutdown.isElevated, isTrue);
-
-      final fairOnly = decodeThermalPressure(<Object?, Object?>{
-        HardwareCameraKey.thermalState: ThermalPressureLevel.fair.wire,
-      });
-      expect(fairOnly, isNotNull);
-      expect(fairOnly!.level, equals(ThermalPressureLevel.fair));
-      expect(fairOnly.isElevated, isFalse);
-
-      expect(decodeThermalPressure(null), isNull);
-      expect(decodeThermalPressure('serious'), isNull);
-      expect(decodeThermalPressure(const <Object?, Object?>{}), isNull);
-      expect(
-        decodeThermalPressure(<Object?, Object?>{
-          HardwareCameraKey.thermalState: _unknownThermalWire,
-          HardwareCameraKey.systemPressureLevel: 99,
-        }),
-        isNull,
-      );
-    });
 
     test(
       'deduplicates simultaneous EventChannel and onThermalPressureChanged control callbacks and ignores corrupt payloads',
@@ -387,12 +400,14 @@ void main() {
         installDefaultMockCameraChannel();
         final messenger =
             TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-        const telemetryMethodChannel =
-            MethodChannel(HardwareCameraChannelName.telemetry);
+        const telemetryMethodChannel = MethodChannel(
+          HardwareCameraChannelName.telemetry,
+        );
         var telemetryListenCalls = 0;
         var telemetryCancelCalls = 0;
-        messenger.setMockMethodCallHandler(telemetryMethodChannel,
-            (call) async {
+        messenger.setMockMethodCallHandler(telemetryMethodChannel, (
+          call,
+        ) async {
           if (call.method == 'listen') {
             telemetryListenCalls += 1;
             return null;
@@ -497,11 +512,13 @@ void main() {
         installDefaultMockCameraChannel();
         final messenger =
             TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-        const telemetryMethodChannel =
-            MethodChannel(HardwareCameraChannelName.telemetry);
+        const telemetryMethodChannel = MethodChannel(
+          HardwareCameraChannelName.telemetry,
+        );
         var telemetryListenCalls = 0;
-        messenger.setMockMethodCallHandler(telemetryMethodChannel,
-            (call) async {
+        messenger.setMockMethodCallHandler(telemetryMethodChannel, (
+          call,
+        ) async {
           telemetryListenCalls += 1;
           return null;
         });
@@ -522,185 +539,202 @@ void main() {
   });
 
   group(
-      'Track S79.8a — FilmicController thermal lifecycle & TopTelemetryPlate indicator',
-      () {
-    test(
-      'FilmicStudioController subscribes, retains thermal state across studio edits, and cancels cleanly on dispose',
-      () async {
-        final trackedCamera = _TrackedThermalCameraService();
-        final locations = createTestStorageLocations();
-        final container = ProviderContainer(
-          overrides: <Override>[
-            storageOverride(locations),
-            systemPhotoLibraryOverride(locations),
-            crossPlatformCameraServiceProvider.overrideWithValue(trackedCamera),
-          ],
-        );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
-        await selectCalibrationBench(container);
-        await pumpEventQueue();
+    'Track S79.8a — FilmicController thermal lifecycle & TopTelemetryPlate indicator',
+    () {
+      test(
+        'FilmicStudioController subscribes, retains thermal state across studio edits, and cancels cleanly on dispose',
+        () async {
+          final trackedCamera = _TrackedThermalCameraService();
+          final locations = createTestStorageLocations();
+          final container = ProviderContainer(
+            overrides: <Override>[
+              storageOverride(locations),
+              systemPhotoLibraryOverride(locations),
+              crossPlatformCameraServiceProvider.overrideWithValue(
+                trackedCamera,
+              ),
+            ],
+          );
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
+          await selectCalibrationBench(container);
+          await pumpEventQueue();
 
-        expect(trackedCamera.listenCount, greaterThanOrEqualTo(1));
-        expect(
-          container.read(cameraThermalPressureProvider),
-          equals(CameraThermalPressure.nominal),
-        );
+          expect(trackedCamera.listenCount, greaterThanOrEqualTo(1));
+          expect(
+            container.read(cameraThermalPressureProvider),
+            equals(CameraThermalPressure.nominal),
+          );
 
-        const serious = CameraThermalPressure(
-          level: ThermalPressureLevel.serious,
-          thermalState: ThermalPressureLevel.serious,
-          systemPressureLevel: ThermalPressureLevel.serious,
-        );
-        trackedCamera.emitPressure(serious);
-        await pumpEventQueue();
-        expect(container.read(cameraThermalPressureProvider), equals(serious));
-        expect(controller.thermalPressure, equals(serious));
+          const serious = CameraThermalPressure(
+            level: ThermalPressureLevel.serious,
+            thermalState: ThermalPressureLevel.serious,
+            systemPressureLevel: ThermalPressureLevel.serious,
+          );
+          trackedCamera.emitPressure(serious);
+          await pumpEventQueue();
+          expect(
+            container.read(cameraThermalPressureProvider),
+            equals(serious),
+          );
+          expect(controller.thermalPressure, equals(serious));
 
-        // Subsequent FilmicStudioState mutations must never wipe thermal state.
-        controller
-          ..selectFilmStock(FilmStockId.standard)
-          ..setExposureCompensation(_sampleManualEvOverride);
-        await pumpEventQueue();
-        expect(container.read(cameraThermalPressureProvider), equals(serious));
+          // Subsequent FilmicStudioState mutations must never wipe thermal state.
+          controller
+            ..selectFilmStock(FilmStockId.standard)
+            ..setExposureCompensation(_sampleManualEvOverride);
+          await pumpEventQueue();
+          expect(
+            container.read(cameraThermalPressureProvider),
+            equals(serious),
+          );
 
-        // Backgrounding cancels thermal telemetry; resuming in Calibration Bench
-        // re-subscribes so subsequent thermal escalations propagate cleanly.
-        final cancelsBeforePause = trackedCamera.cancelCount;
-        final listensBeforeResume = trackedCamera.listenCount;
-        controller.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-        await pumpEventQueue();
-        expect(trackedCamera.cancelCount, greaterThan(cancelsBeforePause));
+          // Backgrounding cancels thermal telemetry; resuming in Calibration Bench
+          // re-subscribes so subsequent thermal escalations propagate cleanly.
+          final cancelsBeforePause = trackedCamera.cancelCount;
+          final listensBeforeResume = trackedCamera.listenCount;
+          controller.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+          await pumpEventQueue();
+          expect(trackedCamera.cancelCount, greaterThan(cancelsBeforePause));
 
-        controller.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-        await pumpEventQueue();
-        expect(trackedCamera.listenCount, greaterThan(listensBeforeResume));
+          controller.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+          await pumpEventQueue();
+          expect(trackedCamera.listenCount, greaterThan(listensBeforeResume));
 
-        const resumedCritical = CameraThermalPressure(
-          level: ThermalPressureLevel.critical,
-          thermalState: ThermalPressureLevel.critical,
-          systemPressureLevel: ThermalPressureLevel.critical,
-        );
-        trackedCamera.emitPressure(resumedCritical);
-        await pumpEventQueue();
-        expect(
-          container.read(cameraThermalPressureProvider),
-          equals(resumedCritical),
-        );
+          const resumedCritical = CameraThermalPressure(
+            level: ThermalPressureLevel.critical,
+            thermalState: ThermalPressureLevel.critical,
+            systemPressureLevel: ThermalPressureLevel.critical,
+          );
+          trackedCamera.emitPressure(resumedCritical);
+          await pumpEventQueue();
+          expect(
+            container.read(cameraThermalPressureProvider),
+            equals(resumedCritical),
+          );
 
-        final cancelsBeforeDispose = trackedCamera.cancelCount;
-        container.dispose();
-        await pumpEventQueue();
-        expect(trackedCamera.cancelCount, greaterThan(cancelsBeforeDispose));
+          final cancelsBeforeDispose = trackedCamera.cancelCount;
+          container.dispose();
+          await pumpEventQueue();
+          expect(trackedCamera.cancelCount, greaterThan(cancelsBeforeDispose));
 
-        // Late thermal emissions after dispose must not throw.
-        expect(
-          () => trackedCamera.emitPressure(
+          // Late thermal emissions after dispose must not throw.
+          expect(
+            () => trackedCamera.emitPressure(
+              const CameraThermalPressure(
+                level: ThermalPressureLevel.critical,
+                thermalState: ThermalPressureLevel.critical,
+              ),
+            ),
+            returnsNormally,
+          );
+          trackedCamera.dispose();
+        },
+      );
+
+      testWidgets(
+        'TopTelemetryPlate stays completely hidden at nominal/fair and shows borderless monochrome indicator at serious/critical',
+        (tester) async {
+          tester.view.physicalSize = _phoneViewport;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+          });
+
+          final trackedCamera = _TrackedThermalCameraService();
+          addTearDown(trackedCamera.dispose);
+          late final ProviderContainer container;
+          await tester.runAsync(() async {
+            container = createTestContainer(
+              extraOverrides: <Override>[
+                crossPlatformCameraServiceProvider.overrideWithValue(
+                  trackedCamera,
+                ),
+              ],
+            );
+            await selectCalibrationBench(container);
+          });
+
+          await tester.pumpWidget(
+            UncontrolledProviderScope(
+              container: container,
+              child: const FilmicCameraApp(),
+            ),
+          );
+          await tester.pump(_settleDuration);
+
+          // Nominal & fair: indicator completely absent (resting daylight viewfinder unchanged).
+          expect(find.byType(TopThermalPressureIndicator), findsNothing);
+          trackedCamera.emitPressure(
+            const CameraThermalPressure(
+              level: ThermalPressureLevel.fair,
+              thermalState: ThermalPressureLevel.fair,
+            ),
+          );
+          await tester.pump(_settleDuration);
+          expect(find.byType(TopThermalPressureIndicator), findsNothing);
+
+          // Serious: subtle borderless monochrome WARM indicator appears.
+          trackedCamera.emitPressure(
+            const CameraThermalPressure(
+              level: ThermalPressureLevel.serious,
+              thermalState: ThermalPressureLevel.serious,
+            ),
+          );
+          await tester.pump(_settleDuration);
+          final seriousFinder = find.byType(TopThermalPressureIndicator);
+          expect(seriousFinder, findsOneWidget);
+          final seriousText = tester.widget<Text>(
+            find.descendant(of: seriousFinder, matching: find.byType(Text)),
+          );
+          expect(
+            seriousText.data,
+            equals(ThermalPressureLevel.serious.shortLabel),
+          );
+          expect(
+            seriousText.style?.color,
+            equals(FilmicColors.seleniumSecondary),
+          );
+          for (final el
+              in find
+                  .descendant(
+                    of: seriousFinder,
+                    matching: find.byType(Container),
+                  )
+                  .evaluate()) {
+            final c = el.widget as Container;
+            expect(_hasAnyBorder(c.decoration), isFalse);
+            expect(_hasAnyBorder(c.foregroundDecoration), isFalse);
+          }
+
+          // Critical: borderless high-contrast monochrome HOT indicator appears.
+          trackedCamera.emitPressure(
             const CameraThermalPressure(
               level: ThermalPressureLevel.critical,
               thermalState: ThermalPressureLevel.critical,
             ),
-          ),
-          returnsNormally,
-        );
-        trackedCamera.dispose();
-      },
-    );
-
-    testWidgets(
-      'TopTelemetryPlate stays completely hidden at nominal/fair and shows borderless monochrome indicator at serious/critical',
-      (tester) async {
-        tester.view.physicalSize = _phoneViewport;
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-        });
-
-        final trackedCamera = _TrackedThermalCameraService();
-        addTearDown(trackedCamera.dispose);
-        late final ProviderContainer container;
-        await tester.runAsync(() async {
-          container = createTestContainer(
-            extraOverrides: <Override>[
-              crossPlatformCameraServiceProvider
-                  .overrideWithValue(trackedCamera),
-            ],
           );
-          await selectCalibrationBench(container);
-        });
+          await tester.pump(_settleDuration);
+          final criticalText = tester.widget<Text>(
+            find.descendant(of: seriousFinder, matching: find.byType(Text)),
+          );
+          expect(
+            criticalText.data,
+            equals(ThermalPressureLevel.critical.shortLabel),
+          );
+          expect(
+            criticalText.style?.color,
+            equals(FilmicColors.silverHalidePrimary),
+          );
 
-        await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: container,
-            child: const FilmicCameraApp(),
-          ),
-        );
-        await tester.pump(_settleDuration);
-
-        // Nominal & fair: indicator completely absent (resting daylight viewfinder unchanged).
-        expect(find.byType(TopThermalPressureIndicator), findsNothing);
-        trackedCamera.emitPressure(
-          const CameraThermalPressure(
-            level: ThermalPressureLevel.fair,
-            thermalState: ThermalPressureLevel.fair,
-          ),
-        );
-        await tester.pump(_settleDuration);
-        expect(find.byType(TopThermalPressureIndicator), findsNothing);
-
-        // Serious: subtle borderless monochrome WARM indicator appears.
-        trackedCamera.emitPressure(
-          const CameraThermalPressure(
-            level: ThermalPressureLevel.serious,
-            thermalState: ThermalPressureLevel.serious,
-          ),
-        );
-        await tester.pump(_settleDuration);
-        final seriousFinder = find.byType(TopThermalPressureIndicator);
-        expect(seriousFinder, findsOneWidget);
-        final seriousText = tester.widget<Text>(
-          find.descendant(of: seriousFinder, matching: find.byType(Text)),
-        );
-        expect(
-            seriousText.data, equals(ThermalPressureLevel.serious.shortLabel));
-        expect(
-          seriousText.style?.color,
-          equals(FilmicColors.seleniumSecondary),
-        );
-        for (final el in find
-            .descendant(of: seriousFinder, matching: find.byType(Container))
-            .evaluate()) {
-          final c = el.widget as Container;
-          expect(_hasAnyBorder(c.decoration), isFalse);
-          expect(_hasAnyBorder(c.foregroundDecoration), isFalse);
-        }
-
-        // Critical: borderless high-contrast monochrome HOT indicator appears.
-        trackedCamera.emitPressure(
-          const CameraThermalPressure(
-            level: ThermalPressureLevel.critical,
-            thermalState: ThermalPressureLevel.critical,
-          ),
-        );
-        await tester.pump(_settleDuration);
-        final criticalText = tester.widget<Text>(
-          find.descendant(of: seriousFinder, matching: find.byType(Text)),
-        );
-        expect(
-          criticalText.data,
-          equals(ThermalPressureLevel.critical.shortLabel),
-        );
-        expect(
-          criticalText.style?.color,
-          equals(FilmicColors.silverHalidePrimary),
-        );
-
-        // Return to nominal: indicator hides completely again.
-        trackedCamera.emitPressure(CameraThermalPressure.nominal);
-        await tester.pump(_settleDuration);
-        expect(find.byType(TopThermalPressureIndicator), findsNothing);
-      },
-    );
-  });
+          // Return to nominal: indicator hides completely again.
+          trackedCamera.emitPressure(CameraThermalPressure.nominal);
+          await tester.pump(_settleDuration);
+          expect(find.byType(TopThermalPressureIndicator), findsNothing);
+        },
+      );
+    },
+  );
 }

@@ -45,7 +45,8 @@ List<VideoModeOption> _filterBenchmarkCandidateModesImpl(
         (c) => VideoModeOption(
           resolution: c.resolution,
           fps: c.fps,
-          isSustainable: c.isSustainable &&
+          isSustainable:
+              c.isSustainable &&
               c.measuredFrameMs <= c.fps.frameBudgetMs &&
               c.droppedFrames == 0,
           measuredFrameMs: c.measuredFrameMs,
@@ -84,24 +85,20 @@ extension FilmicBridgeVideoX on FilmicBridgeService {
     required int height,
     required FilmRecipe recipe,
     required rust_api.HardwareLogSource source,
-  }) =>
-      rust_api.developLogVideoFrame(
-        logFrame10Bit: logFrame10Bit,
-        width: width,
-        height: height,
-        recipe: recipe,
-        source: source,
-      );
+  }) => rust_api.developLogVideoFrame(
+    logFrame10Bit: logFrame10Bit,
+    width: width,
+    height: height,
+    recipe: recipe,
+    source: source,
+  );
 
   /// Computes the canonical 180-degree shutter denominator (`2 * fps`) in Rust (`S13.2` / `S16.2`).
   int default180DegreeShutterDenominator(int fps) =>
       rust_api.default180DegreeShutterForFps(fps: fps < 0 ? 0 : fps);
 
   /// Computes a deterministic per-frame `SplitMix64` grain seed in `(0.0, 1000.0)` in Rust (`S7`, `S60.2c`).
-  double nextVideoGrainSeed({
-    required int baseSeed,
-    required int frameIndex,
-  }) =>
+  double nextVideoGrainSeed({required int baseSeed, required int frameIndex}) =>
       rust_api.nextVideoGrainSeed(
         baseSeed: BigInt.from(baseSeed < 0 ? 0 : baseSeed),
         frameIndex: BigInt.from(frameIndex < 0 ? 0 : frameIndex),
@@ -112,12 +109,11 @@ extension FilmicBridgeVideoX on FilmicBridgeService {
     required int width,
     required int height,
     int frameIndex = 0,
-  }) =>
-      rust_api.buildSynthetic10BitLogFrameSamples(
-        width: width < 0 ? 0 : width,
-        height: height < 0 ? 0 : height,
-        frameIndex: frameIndex < 0 ? 0 : frameIndex,
-      );
+  }) => rust_api.buildSynthetic10BitLogFrameSamples(
+    width: width < 0 ? 0 : width,
+    height: height < 0 ? 0 : height,
+    frameIndex: frameIndex < 0 ? 0 : frameIndex,
+  );
 
   /// Benchmarks real-time filmic video grading for [mode] by executing the Rust
   /// `developLogVideoFrame` pipeline across sample frames (`S13.1` / `S16.2`).
@@ -155,9 +151,10 @@ extension FilmicBridgeVideoX on FilmicBridgeService {
         source: effectiveSource,
       );
       sw.stop();
-      final frameMs = (sw.elapsedMicroseconds /
-              FilmicBridgeService._microsecondsPerMillisecond)
-          .clamp(FilmicBridgeService._minMeasuredFrameMs, double.infinity);
+      final frameMs =
+          (sw.elapsedMicroseconds /
+                  FilmicBridgeService._microsecondsPerMillisecond)
+              .clamp(FilmicBridgeService._minMeasuredFrameMs, double.infinity);
       if (graded.isEmpty) {
         throw StateError('benchmarkVideoGradingMode produced empty frame');
       }
@@ -191,15 +188,15 @@ extension FilmicBridgeVideoX on FilmicBridgeService {
       final sampleWidth =
           (res.width ~/ FilmicBridgeService._benchmarkModeDownscaleFactor)
               .clamp(
-        FilmicBridgeService._benchmarkMinSampleWidth,
-        FilmicBridgeService._benchmarkMaxSampleWidth,
-      );
+                FilmicBridgeService._benchmarkMinSampleWidth,
+                FilmicBridgeService._benchmarkMaxSampleWidth,
+              );
       final sampleHeight =
           (res.height ~/ FilmicBridgeService._benchmarkModeDownscaleFactor)
               .clamp(
-        FilmicBridgeService._benchmarkMinSampleHeight,
-        FilmicBridgeService._benchmarkMaxSampleHeight,
-      );
+                FilmicBridgeService._benchmarkMinSampleHeight,
+                FilmicBridgeService._benchmarkMaxSampleHeight,
+              );
       final report = await benchmarkVideoGradingMode(
         mode: VideoResolutionMode(
           width: res.width,
@@ -311,11 +308,8 @@ extension FilmicBridgeVideoX on FilmicBridgeService {
   /// Develops an interactive 10-bit Log video preview frame (plus optional
   /// display-neutral Log baseline and hydrated [FrameScopes]) in a single
   /// off-UI-thread worker call.
-  ({
-    Uint8List gradedBmpBytes,
-    Uint8List? neutralBmpBytes,
-    FrameScopes? scopes,
-  }) developLogVideoPreviewSync({
+  ({Uint8List gradedBmpBytes, Uint8List? neutralBmpBytes, FrameScopes? scopes})
+  developLogVideoPreviewSync({
     required Uint8List sourcePosterBmp,
     required FilmRecipe recipe,
     required rust_api.HardwareLogSource source,

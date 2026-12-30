@@ -21,13 +21,12 @@ extension FilmicStudioControllerHardwareCaptureX on FilmicStudioController {
   CaptureOrientation _resolveEffectiveCaptureOrientation(
     CaptureOrientation gravityOrientation,
     int? displayRotationDegrees,
-  ) =>
-      switch (displayRotationDegrees) {
-        _quarterTurn90 => CaptureOrientation.deg270,
-        _halfTurn180 => CaptureOrientation.deg180,
-        _threeQuarterTurn270 => CaptureOrientation.deg90,
-        _ => gravityOrientation,
-      };
+  ) => switch (displayRotationDegrees) {
+    _quarterTurn90 => CaptureOrientation.deg270,
+    _halfTurn180 => CaptureOrientation.deg180,
+    _threeQuarterTurn270 => CaptureOrientation.deg90,
+    _ => gravityOrientation,
+  };
 
   rust_orientation.LensFacing _toRustLensFacing(CameraLensFacing facing) =>
       switch (facing) {
@@ -41,29 +40,30 @@ extension FilmicStudioControllerHardwareCaptureX on FilmicStudioController {
     required FilmRecipe recipe,
     required FilmRecipe? baseRecipe,
   }) {
-    final baseForMode =
-        _currentState.applySoftwareManualExposureFallback(recipe);
+    final baseForMode = _currentState.applySoftwareManualExposureFallback(
+      recipe,
+    );
     final effectiveRecipe = switch (mode) {
       CaptureMode.bracketHdr3x => baseForMode.copyWith(
-          hdrIntensity: baseForMode.hdrIntensity > AppConstants.hdrMinThreshold
-              ? baseForMode.hdrIntensity
-              : AppConstants.hdrDefaultIntensity,
-          localTonemapStrength:
-              baseForMode.localTonemapStrength > AppConstants.hdrMinThreshold
-                  ? baseForMode.localTonemapStrength
-                  : AppConstants.hdrDefaultLocalTonemapStrength,
-        ),
-      CaptureMode.multiExposure2x =>
-        _resolveHardwareMultiExposureRecipe(baseForMode),
+        hdrIntensity: baseForMode.hdrIntensity > AppConstants.hdrMinThreshold
+            ? baseForMode.hdrIntensity
+            : AppConstants.hdrDefaultIntensity,
+        localTonemapStrength:
+            baseForMode.localTonemapStrength > AppConstants.hdrMinThreshold
+            ? baseForMode.localTonemapStrength
+            : AppConstants.hdrDefaultLocalTonemapStrength,
+      ),
+      CaptureMode.multiExposure2x => _resolveHardwareMultiExposureRecipe(
+        baseForMode,
+      ),
       CaptureMode.singleRawDng ||
       CaptureMode.singleFilmJpeg ||
       CaptureMode.burstStack4x ||
       CaptureMode.photo ||
-      CaptureMode.video =>
-        baseForMode,
+      CaptureMode.video => baseForMode,
     };
-    final effectiveBaseRecipe =
-        _currentState.applySoftwareManualExposureFallback(baseRecipe ?? recipe);
+    final effectiveBaseRecipe = _currentState
+        .applySoftwareManualExposureFallback(baseRecipe ?? recipe);
     return (effectiveRecipe, effectiveBaseRecipe);
   }
 
@@ -76,7 +76,8 @@ extension FilmicStudioControllerHardwareCaptureX on FilmicStudioController {
     final payloadAperture = payload.apertureFNumber;
     return (
       focalMm: snapshottedOptics.focalMm,
-      apertureF: (payloadAperture != null &&
+      apertureF:
+          (payloadAperture != null &&
                   payloadAperture.isFinite &&
                   payloadAperture > 0.0
               ? payloadAperture
@@ -153,8 +154,10 @@ extension FilmicStudioControllerHardwareCaptureX on FilmicStudioController {
     int? preallocatedFrameNumber,
     VoidCallback? onHardwareCaptured,
   }) async {
-    final (effectiveRecipe, effectiveBaseRecipe) =
-        _resolveHardwareCaptureRecipes(
+    final (
+      effectiveRecipe,
+      effectiveBaseRecipe,
+    ) = _resolveHardwareCaptureRecipes(
       mode: mode,
       recipe: recipe,
       baseRecipe: baseRecipe,
@@ -189,7 +192,8 @@ extension FilmicStudioControllerHardwareCaptureX on FilmicStudioController {
       payload.displayRotationDegrees,
     );
 
-    final isLatentMultiExposurePass = mode == CaptureMode.multiExposure2x &&
+    final isLatentMultiExposurePass =
+        mode == CaptureMode.multiExposure2x &&
         _isHardwareLatentMultiExposurePass;
     if (isLatentMultiExposurePass) {
       _completeActiveHardwareGrabForLatentPass();
@@ -266,7 +270,8 @@ extension FilmicStudioControllerHardwareCaptureX on FilmicStudioController {
       captureOrientation: snapshottedOrientation,
     );
 
-    final effectiveGps = _currentState.gpsTaggingMode == GpsTaggingMode.on &&
+    final effectiveGps =
+        _currentState.gpsTaggingMode == GpsTaggingMode.on &&
             _currentState.gpsFixStatus == GpsFixStatus.locked
         ? _currentState.lastGpsCoordinates
         : null;
@@ -275,8 +280,9 @@ extension FilmicStudioControllerHardwareCaptureX on FilmicStudioController {
     final resolvedPayloadCameraId =
         payload.activePhysicalCameraId ?? payload.cameraId;
     if (resolvedPayloadCameraId != null && snapshottedFocalMm > 0.0) {
-      final payloadSensorEquivMm =
-          _currentState.equivalentFocalMmForCamera(resolvedPayloadCameraId);
+      final payloadSensorEquivMm = _currentState.equivalentFocalMmForCamera(
+        resolvedPayloadCameraId,
+      );
       if (payloadSensorEquivMm != null && payloadSensorEquivMm > 0.0) {
         resolvedCropFactor = (snapshottedFocalMm / payloadSensorEquivMm).clamp(
           LayoutConstants.unscaledCropFactor,
@@ -295,10 +301,12 @@ extension FilmicStudioControllerHardwareCaptureX on FilmicStudioController {
       gps: effectiveGps,
     );
 
-    final effectiveSensorWidth =
-        payload.width > 0 ? payload.width : initialCaps.sensorWidth;
-    final effectiveSensorHeight =
-        payload.height > 0 ? payload.height : initialCaps.sensorHeight;
+    final effectiveSensorWidth = payload.width > 0
+        ? payload.width
+        : initialCaps.sensorWidth;
+    final effectiveSensorHeight = payload.height > 0
+        ? payload.height
+        : initialCaps.sensorHeight;
     if (effectiveSensorWidth > 0 && effectiveSensorHeight > 0) {
       final framingPlan = _bridge.planCaptureFraming(
         sensorWidth: effectiveSensorWidth,
@@ -454,16 +462,16 @@ extension FilmicStudioControllerHardwareCaptureX on FilmicStudioController {
   }) {
     final latentDngPaths =
         (mode == CaptureMode.multiExposure2x && !isLatentPass)
-            ? <String>[
-                for (final frame
-                    in _currentState.multiExposureSession.latentFrames)
-                  if (frame.rawNegativePath != null) frame.rawNegativePath!,
-                path,
-              ]
-            : const <String>[];
+        ? <String>[
+            for (final frame in _currentState.multiExposureSession.latentFrames)
+              if (frame.rawNegativePath != null) frame.rawNegativePath!,
+            path,
+          ]
+        : const <String>[];
     final shouldMergeLatentDngs = latentDngPaths.length >= 2;
-    final effectiveNegativePath =
-        shouldMergeLatentDngs ? '$path.merged.dng' : path;
+    final effectiveNegativePath = shouldMergeLatentDngs
+        ? '$path.merged.dng'
+        : path;
     return (shouldMergeLatentDngs, latentDngPaths, effectiveNegativePath);
   }
 
@@ -490,15 +498,20 @@ extension FilmicStudioControllerHardwareCaptureX on FilmicStudioController {
     final photoFormat = _currentState.photoFileFormat;
     final photoQuality = _currentState.photoCompressionQuality;
     final outputPhotoPath = _developedOutputPath(path);
-    final isLatentPass = mode == CaptureMode.multiExposure2x &&
+    final isLatentPass =
+        mode == CaptureMode.multiExposure2x &&
         _isHardwareLatentMultiExposurePass;
-    final (shouldMergeLatentDngs, latentDngPaths, effectiveNegativePath) =
-        _resolveFileNegativeLatentMerge(
+    final (
+      shouldMergeLatentDngs,
+      latentDngPaths,
+      effectiveNegativePath,
+    ) = _resolveFileNegativeLatentMerge(
       mode: mode,
       isLatentPass: isLatentPass,
       path: path,
     );
-    final frameNumber = preallocatedFrameNumber ??
+    final frameNumber =
+        preallocatedFrameNumber ??
         (isLatentPass ? _captureCounter : _allocateProvisionalFrameNumber());
     final frameId = formatRollFrameId(frameNumber);
     final matchedFinishing = _withPreviewExposureMatch(
@@ -512,8 +525,9 @@ extension FilmicStudioControllerHardwareCaptureX on FilmicStudioController {
       frameNumber: frameNumber,
       frameId: frameId,
       isLatentPass: isLatentPass,
-      orderedInputPaths:
-          shouldMergeLatentDngs ? latentDngPaths : <String>[path],
+      orderedInputPaths: shouldMergeLatentDngs
+          ? latentDngPaths
+          : <String>[path],
       mergeInputs: shouldMergeLatentDngs,
       outputJpegPath: outputPhotoPath,
       mode: mode,
@@ -580,10 +594,8 @@ extension FilmicStudioControllerHardwareCaptureX on FilmicStudioController {
     }
     final double? targetLumaStdIre =
         RustLib.instance.initialized && previewScopes.lumaHistogram.isNotEmpty
-            ? computeHistogramLumaStdIre(
-                lumaHistogram: previewScopes.lumaHistogram,
-              )
-            : null;
+        ? computeHistogramLumaStdIre(lumaHistogram: previewScopes.lumaHistogram)
+        : null;
     return CaptureFinishing(
       framing: finishing.framing,
       orientation: finishing.orientation,
@@ -591,7 +603,8 @@ extension FilmicStudioControllerHardwareCaptureX on FilmicStudioController {
       gps: finishing.gps,
       previewExposureMatch: PreviewExposureMatch(
         targetMeanLumaIre: previewScopes.meanLumaIre,
-        previewRecipeOffsetEv: baseRecipe.exposureCompensation -
+        previewRecipeOffsetEv:
+            baseRecipe.exposureCompensation -
             effectiveRecipe.exposureCompensation,
         targetLumaStdIre: targetLumaStdIre,
       ),
@@ -631,7 +644,8 @@ extension FilmicStudioControllerHardwareCaptureX on FilmicStudioController {
     final isTiff = _isTiffHeader(bytes);
     final photoFormat = _currentState.photoFileFormat;
     final photoQuality = _currentState.photoCompressionQuality;
-    final isLatentPass = mode == CaptureMode.multiExposure2x &&
+    final isLatentPass =
+        mode == CaptureMode.multiExposure2x &&
         _isHardwareLatentMultiExposurePass;
     final frameNumber = !isLatentPass
         ? (preallocatedFrameNumber ?? _allocateProvisionalFrameNumber())
@@ -642,7 +656,7 @@ extension FilmicStudioControllerHardwareCaptureX on FilmicStudioController {
           f.rawNegativeBytes!,
     ];
     Future<({DevelopedPhotoResult developed, RawMetadataInfo metadata})>
-        developTask() async {
+    developTask() async {
       final output = await _captureWorker.developInMemoryRawOrDngCropped(
         bytes: bytes,
         isTiff: isTiff,
@@ -653,7 +667,8 @@ extension FilmicStudioControllerHardwareCaptureX on FilmicStudioController {
         recipe: effectiveRecipe,
         stockId: stockId,
         cropFactor: snapshottedOptics.cropFactor,
-        includeDng: mode == CaptureMode.singleRawDng ||
+        includeDng:
+            mode == CaptureMode.singleRawDng ||
             mode == CaptureMode.photo ||
             mode == CaptureMode.multiExposure2x,
         format: photoFormat.toRust,
@@ -710,8 +725,9 @@ extension FilmicStudioControllerHardwareCaptureX on FilmicStudioController {
         mode == CaptureMode.multiExposure2x && latentRawBytes.isNotEmpty;
     final pendingJobId = await _stageInMemoryCaptureIntoPendingJournal(
       frameNumber: frameNumber,
-      orderedBlobs:
-          isMerge ? <Uint8List>[...latentRawBytes, bytes] : <Uint8List>[bytes],
+      orderedBlobs: isMerge
+          ? <Uint8List>[...latentRawBytes, bytes]
+          : <Uint8List>[bytes],
       mergeInputs: isMerge,
       mode: mode,
       recordedMode: mode,

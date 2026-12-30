@@ -20,11 +20,7 @@ class WaveformPainter extends CustomPainter {
 
   static const double _ireMax = 100.0;
   static const double _graticuleStrokeWidth = 1.0;
-  static const List<double> _ireGraticuleLevels = <double>[
-    25.0,
-    50.0,
-    75.0,
-  ];
+  static const List<double> _ireGraticuleLevels = <double>[25.0, 50.0, 75.0];
   static const List<(double, String)> _ireScaleLabels = <(double, String)>[
     (95.0, '100'),
     (50.0, '50'),

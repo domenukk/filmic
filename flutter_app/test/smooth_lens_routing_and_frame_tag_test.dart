@@ -63,22 +63,22 @@ class ControllableCameraService extends CrossPlatformCameraService {
 
   HardwareCameraCapabilities capabilitiesToReturn =
       const HardwareCameraCapabilities(
-    hasCameraHardware: true,
-    supportsRawSensor: true,
-    cameraId: 'cam_main',
-    deviceMake: 'Apple',
-    deviceModel: 'iPhone 16 Pro',
-    cfaPattern: 'RGGB',
-    sensorWidth: 8000,
-    sensorHeight: 6000,
-    lensFacing: CameraLensFacing.back,
-    sensorOrientation: SensorMountOrientation.deg90,
-    rawResolutionMode: RawResolutionMode.maximumResolution,
-    supportsFocusRegions: true,
-    supportsExposureRegions: true,
-    supportsAeLock: true,
-    supportsAfLock: true,
-  );
+        hasCameraHardware: true,
+        supportsRawSensor: true,
+        cameraId: 'cam_main',
+        deviceMake: 'Apple',
+        deviceModel: 'iPhone 16 Pro',
+        cfaPattern: 'RGGB',
+        sensorWidth: 8000,
+        sensorHeight: 6000,
+        lensFacing: CameraLensFacing.back,
+        sensorOrientation: SensorMountOrientation.deg90,
+        rawResolutionMode: RawResolutionMode.maximumResolution,
+        supportsFocusRegions: true,
+        supportsExposureRegions: true,
+        supportsAeLock: true,
+        supportsAfLock: true,
+      );
 
   @override
   HardwareCameraCapabilities get capabilities => capabilitiesToReturn;
@@ -88,9 +88,9 @@ class ControllableCameraService extends CrossPlatformCameraService {
 
   @override
   LiveStreamState get liveStreamState => const LiveStreamState(
-        started: true,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
+    started: true,
+    previewRenderMode: PreviewRenderMode.engineFrameStream,
+  );
 
   @override
   Stream<CapturedRgbCameraFrame> get previewFrames =>
@@ -99,16 +99,14 @@ class ControllableCameraService extends CrossPlatformCameraService {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      capabilitiesToReturn;
+  }) async => capabilitiesToReturn;
 
   @override
   Future<bool> enableLiveCamera({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   Future<bool> selectPhysicalCamera(String cameraId) async {
@@ -208,17 +206,16 @@ class _DelayedLiveFrameCaptureWorker implements FilmicCaptureWorker {
     required double focusDistanceM,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticRawDng(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticRawDng(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<DevelopedPhotoResult> captureSyntheticFilmJpeg({
@@ -231,18 +228,17 @@ class _DelayedLiveFrameCaptureWorker implements FilmicCaptureWorker {
     required double timeSec,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticFilmJpeg(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        timeSec: timeSec,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticFilmJpeg(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    timeSec: timeSec,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticBurstStack({
@@ -254,17 +250,16 @@ class _DelayedLiveFrameCaptureWorker implements FilmicCaptureWorker {
     required double focusDistanceM,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticBurstStack(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticBurstStack(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticBracketHdr({
@@ -275,16 +270,15 @@ class _DelayedLiveFrameCaptureWorker implements FilmicCaptureWorker {
     required double focusDistanceM,
     required FilmRecipe hdrRecipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticBracketHdr(
-        scene: scene,
-        width: width,
-        height: height,
-        baseShutterSpeedS: baseShutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        hdrRecipe: hdrRecipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticBracketHdr(
+    scene: scene,
+    width: width,
+    height: height,
+    baseShutterSpeedS: baseShutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    hdrRecipe: hdrRecipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticMultiExposurePass2({
@@ -298,19 +292,18 @@ class _DelayedLiveFrameCaptureWorker implements FilmicCaptureWorker {
     required double focusDistanceM,
     required FilmRecipe compositeRecipe,
     required FilmStockId? stockId,
-  }) =>
-      _delegate.captureSyntheticMultiExposurePass2(
-        scene: scene,
-        width: width,
-        height: height,
-        pass1Iso: pass1Iso,
-        pass1ShutterSpeedS: pass1ShutterSpeedS,
-        pass2Iso: pass2Iso,
-        pass2ShutterSpeedS: pass2ShutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        compositeRecipe: compositeRecipe,
-        stockId: stockId,
-      );
+  }) => _delegate.captureSyntheticMultiExposurePass2(
+    scene: scene,
+    width: width,
+    height: height,
+    pass1Iso: pass1Iso,
+    pass1ShutterSpeedS: pass1ShutterSpeedS,
+    pass2Iso: pass2Iso,
+    pass2ShutterSpeedS: pass2ShutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    compositeRecipe: compositeRecipe,
+    stockId: stockId,
+  );
 
   @override
   Future<InMemoryRawCaptureOutput> developInMemoryRawOrDng({
@@ -323,18 +316,17 @@ class _DelayedLiveFrameCaptureWorker implements FilmicCaptureWorker {
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     required bool includeDng,
-  }) =>
-      _delegate.developInMemoryRawOrDng(
-        bytes: bytes,
-        isTiff: isTiff,
-        sensorWidth: sensorWidth,
-        sensorHeight: sensorHeight,
-        deviceMake: deviceMake,
-        deviceModel: deviceModel,
-        recipe: recipe,
-        stockId: stockId,
-        includeDng: includeDng,
-      );
+  }) => _delegate.developInMemoryRawOrDng(
+    bytes: bytes,
+    isTiff: isTiff,
+    sensorWidth: sensorWidth,
+    sensorHeight: sensorHeight,
+    deviceMake: deviceMake,
+    deviceModel: deviceModel,
+    recipe: recipe,
+    stockId: stockId,
+    includeDng: includeDng,
+  );
 
   @override
   Future<DevelopedPhotoResult> developEncodedPhoto({
@@ -342,13 +334,12 @@ class _DelayedLiveFrameCaptureWorker implements FilmicCaptureWorker {
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     int jpegQuality = AppConstants.defaultJpegQuality,
-  }) =>
-      _delegate.developEncodedPhoto(
-        encodedBytes: encodedBytes,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-      );
+  }) => _delegate.developEncodedPhoto(
+    encodedBytes: encodedBytes,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+  );
 
   @override
   Future<DevelopedPhotoResult> developDngFileBytes({
@@ -356,13 +347,12 @@ class _DelayedLiveFrameCaptureWorker implements FilmicCaptureWorker {
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     int jpegQuality = AppConstants.defaultJpegQuality,
-  }) =>
-      _delegate.developDngFileBytes(
-        dngBytes: dngBytes,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-      );
+  }) => _delegate.developDngFileBytes(
+    dngBytes: dngBytes,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+  );
 }
 
 void main() {
@@ -387,8 +377,9 @@ void main() {
             filmicCaptureWorkerProvider.overrideWithValue(delayedWorker),
           ],
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.setAvailablePhysicalCameras(flagshipThreeCameras);
 
         final mainNative = container
@@ -421,13 +412,11 @@ void main() {
           teleNative,
         );
         var main2xSettled = false;
-        final main2xFuture = controller
-            .selectFocalStopWithRouting(
-          main2x,
-        )
-            .then((_) {
-          main2xSettled = true;
-        });
+        final main2xFuture = controller.selectFocalStopWithRouting(main2x).then(
+          (_) {
+            main2xSettled = true;
+          },
+        );
         await Future<void>.delayed(Duration.zero);
         expect(main2xSettled, isFalse);
         expect(
@@ -463,9 +452,7 @@ void main() {
 
         // Switch physical camera to 'cam_tele3x' (increments _cameraSwitchEpoch to N+1):
         cameraService.switchGatesByCameraId.remove('cam_tele3x');
-        await controller.selectFocalStopWithRouting(
-          teleNative,
-        );
+        await controller.selectFocalStopWithRouting(teleNative);
 
         // Release the stale pre-switch red frame from the worker isolate:
         delayedWorker.liveFrameGate = null;
@@ -501,8 +488,9 @@ void main() {
             crossPlatformCameraServiceProvider.overrideWithValue(cameraService),
           ],
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.setAvailablePhysicalCameras(_flagshipFourCameras);
 
         // Start at widest stop ('cam_uw'):
@@ -546,10 +534,7 @@ void main() {
               cameraService.callLog[1],
               equals('selectPhysicalCamera:$nextCam'),
             );
-            expect(
-              cameraService.callLog[2],
-              startsWith('setZoomFactor:'),
-            );
+            expect(cameraService.callLog[2], startsWith('setZoomFactor:'));
           }
         }
 
@@ -591,8 +576,9 @@ void main() {
             crossPlatformCameraServiceProvider.overrideWithValue(cameraService),
           ],
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.setAvailablePhysicalCameras(flagshipThreeCameras);
 
         final mainNative = container
@@ -626,22 +612,22 @@ void main() {
         // Gate 'cam_tele3x' and switch to teleNative:
         final teleGate = Completer<bool>();
         cameraService.switchGatesByCameraId['cam_tele3x'] = teleGate;
-        final switchTo85 = controller.selectFocalStopWithRouting(
-          teleNative,
-        );
+        final switchTo85 = controller.selectFocalStopWithRouting(teleNative);
 
         // While 'cam_tele3x' switch is in flight, WebGPU gpuViewfinderView.cropScale
         // must use the streaming 'cam_main' sensor (85 / ~24 > 2.8x), NOT 1.10x!
-        final inFlightGpuView =
-            container.read(filmicStudioControllerProvider).gpuViewfinderView;
+        final inFlightGpuView = container
+            .read(filmicStudioControllerProvider)
+            .gpuViewfinderView;
         expect(inFlightGpuView.cropScale, greaterThan(2.5));
 
         teleGate.complete(true);
         cameraService.switchGatesByCameraId.remove('cam_tele3x');
         await switchTo85;
 
-        final settledGpuView =
-            container.read(filmicStudioControllerProvider).gpuViewfinderView;
+        final settledGpuView = container
+            .read(filmicStudioControllerProvider)
+            .gpuViewfinderView;
         expect(settledGpuView.cropScale, closeTo(teleNative.cropFactor, 1e-4));
 
         // From teleNative ('cam_tele3x'), double-tap zoom returns to mainNative ('cam_main'):

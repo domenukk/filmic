@@ -17,118 +17,119 @@ const Duration _doubleClickGap = Duration(milliseconds: 50);
 void main() {
   group('DialReadoutInputParser', () {
     test(
-        'seeds and parses fractional percent, native percent, EV, degrees, multiplier, kelvin, and aperture',
-        () {
-      expect(
-        DialReadoutInputParser.formatEditableSeed(
-          value: 0.35,
-          formatted: '35%',
-          min: 0.0,
-          max: 1.0,
-          step: 0.01,
-        ),
-        equals('35'),
-      );
-      expect(
-        DialReadoutInputParser.parseUserInput(
-          '42%',
-          formatted: '35%',
-          min: 0.0,
-          max: 1.0,
-        ),
-        closeTo(0.42, _eps),
-      );
-      expect(
-        DialReadoutInputParser.parseUserInput(
-          '−25',
-          formatted: '+20%',
-          min: -1.0,
-          max: 1.0,
-        ),
-        closeTo(-0.25, _eps),
-      );
-      expect(
-        DialReadoutInputParser.parseUserInput(
-          '150',
-          formatted: '35%',
-          min: 0.0,
-          max: 1.0,
-        ),
-        closeTo(1.0, _eps),
-      );
-      expect(
-        DialReadoutInputParser.parseUserInput(
-          '62.5%',
-          formatted: '50.0%',
-          min: 0.0,
-          max: 100.0,
-        ),
-        closeTo(62.5, _eps),
-      );
-      expect(
-        DialReadoutInputParser.parseUserInput(
-          '-0,7 EV',
-          formatted: '+0.0 EV',
-          min: -4.0,
-          max: 4.0,
-        ),
-        closeTo(-0.7, _eps),
-      );
-      expect(
-        DialReadoutInputParser.parseUserInput(
-          '215°',
-          formatted: '180°',
-          min: 0.0,
-          max: 360.0,
-        ),
-        closeTo(215.0, _eps),
-      );
-      expect(
-        DialReadoutInputParser.parseUserInput(
-          '1.25x',
-          formatted: '1.00×',
-          min: 0.5,
-          max: 2.0,
-        ),
-        closeTo(1.25, _eps),
-      );
-      expect(
-        DialReadoutInputParser.parseUserInput(
-          '5600K',
-          formatted: '5500K',
-          min: 2000.0,
-          max: 10000.0,
-        ),
-        closeTo(5600.0, _eps),
-      );
-      expect(
-        DialReadoutInputParser.parseUserInput(
-          'f/2.8',
-          formatted: 'ƒ/1.8',
-          min: 1.2,
-          max: 16.0,
-        ),
-        closeTo(2.8, _eps),
-      );
-      expect(
-        DialReadoutInputParser.parseUserInput(
-          'abc',
-          formatted: '35%',
-          min: 0.0,
-          max: 1.0,
-        ),
-        isNull,
-      );
-      expect(
-        DialReadoutInputParser.parseUserInput(
-          '   ',
-          formatted: '35%',
-          min: 0.0,
-          max: 1.0,
-        ),
-        isNull,
-      );
-    });
+      'seeds and parses fractional percent, native percent, EV, degrees, multiplier, kelvin, and aperture',
+      () {
+        expect(
+          DialReadoutInputParser.formatEditableSeed(
+            value: 0.35,
+            formatted: '35%',
+            min: 0.0,
+            max: 1.0,
+            step: 0.01,
+          ),
+          equals('35'),
+        );
+        expect(
+          DialReadoutInputParser.parseUserInput(
+            '42%',
+            formatted: '35%',
+            min: 0.0,
+            max: 1.0,
+          ),
+          closeTo(0.42, _eps),
+        );
+        expect(
+          DialReadoutInputParser.parseUserInput(
+            '−25',
+            formatted: '+20%',
+            min: -1.0,
+            max: 1.0,
+          ),
+          closeTo(-0.25, _eps),
+        );
+        expect(
+          DialReadoutInputParser.parseUserInput(
+            '150',
+            formatted: '35%',
+            min: 0.0,
+            max: 1.0,
+          ),
+          closeTo(1.0, _eps),
+        );
+        expect(
+          DialReadoutInputParser.parseUserInput(
+            '62.5%',
+            formatted: '50.0%',
+            min: 0.0,
+            max: 100.0,
+          ),
+          closeTo(62.5, _eps),
+        );
+        expect(
+          DialReadoutInputParser.parseUserInput(
+            '-0,7 EV',
+            formatted: '+0.0 EV',
+            min: -4.0,
+            max: 4.0,
+          ),
+          closeTo(-0.7, _eps),
+        );
+        expect(
+          DialReadoutInputParser.parseUserInput(
+            '215°',
+            formatted: '180°',
+            min: 0.0,
+            max: 360.0,
+          ),
+          closeTo(215.0, _eps),
+        );
+        expect(
+          DialReadoutInputParser.parseUserInput(
+            '1.25x',
+            formatted: '1.00×',
+            min: 0.5,
+            max: 2.0,
+          ),
+          closeTo(1.25, _eps),
+        );
+        expect(
+          DialReadoutInputParser.parseUserInput(
+            '5600K',
+            formatted: '5500K',
+            min: 2000.0,
+            max: 10000.0,
+          ),
+          closeTo(5600.0, _eps),
+        );
+        expect(
+          DialReadoutInputParser.parseUserInput(
+            'f/2.8',
+            formatted: 'ƒ/1.8',
+            min: 1.2,
+            max: 16.0,
+          ),
+          closeTo(2.8, _eps),
+        );
+        expect(
+          DialReadoutInputParser.parseUserInput(
+            'abc',
+            formatted: '35%',
+            min: 0.0,
+            max: 1.0,
+          ),
+          isNull,
+        );
+        expect(
+          DialReadoutInputParser.parseUserInput(
+            '   ',
+            formatted: '35%',
+            min: 0.0,
+            max: 1.0,
+          ),
+          isNull,
+        );
+      },
+    );
   });
 
   group('TactileDialRow desktop mouse & inline keyboard editing', () {
@@ -172,8 +173,9 @@ void main() {
 
         // Double-click readout -> speculative first-click step is reverted,
         // track width never shifts (0.0px jitter), and field opens with '215' selected.
-        final trackWidthBeforeEdit =
-            tester.getSize(find.byType(VernierTrackControl)).width;
+        final trackWidthBeforeEdit = tester
+            .getSize(find.byType(VernierTrackControl))
+            .width;
         await tester.tapAt(readoutCenter, kind: PointerDeviceKind.mouse);
         await tester.pump(_doubleClickGap);
         await tester.tapAt(readoutCenter, kind: PointerDeviceKind.mouse);
@@ -308,7 +310,9 @@ void main() {
         expect(
           (beforeFineDrag - amount),
           closeTo(
-              0.50 * LayoutConstants.tactileDialMouseFinePrecisionScale, 0.02),
+            0.50 * LayoutConstants.tactileDialMouseFinePrecisionScale,
+            0.02,
+          ),
         );
         await fineDrag.up();
         await tester.pump();
@@ -327,96 +331,95 @@ void main() {
         expect(
           amount - beforeFineWheel,
           closeTo(
-              0.05 * LayoutConstants.tactileDialMouseWheelFineStepScale, _eps),
-        );
-      },
-    );
-
-    testWidgets(
-      'interactive controls expose context-accurate mouse cursors',
-      (tester) async {
-        const grabberKey = Key('cursor_test_grabber');
-        const zoomPillKey = Key('cursor_test_zoom_pill');
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: FilmicTheme.buildDarkTheme(),
-            home: Scaffold(
-              body: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  SizedBox(
-                    width: 380.0,
-                    child: TactileDialRow(
-                      label: 'Contrast',
-                      value: 1.0,
-                      min: 0.5,
-                      max: 2.0,
-                      formatted: '1.00×',
-                      onChanged: (_) {},
-                    ),
-                  ),
-                  SizedBox(
-                    width: 320.0,
-                    child: RotaryDialWheel(
-                      parameterLabel: 'ISO',
-                      parameterCode: 'ISO',
-                      formattedValue: '400',
-                      normalizedPosition: 0.5,
-                      onStepDelta: (_) {},
-                    ),
-                  ),
-                  DeckPanelSheet(
-                    title: 'Tools',
-                    grabberKey: grabberKey,
-                    onDismiss: () {},
-                    child: const SizedBox(height: 40.0),
-                  ),
-                  DarkroomZoomHudPill(
-                    pillKey: zoomPillKey,
-                    scale: 2.0,
-                    viewportRect: const Rect.fromLTWH(0.25, 0.25, 0.5, 0.5),
-                    leftContact: false,
-                    rightContact: false,
-                    topContact: false,
-                    bottomContact: false,
-                    onTapReset: () {},
-                  ),
-                ],
-              ),
-            ),
+            0.05 * LayoutConstants.tactileDialMouseWheelFineStepScale,
+            _eps,
           ),
         );
-        await tester.pumpAndSettle();
-
-        MouseRegion closestMouseRegion(Finder target) =>
-            tester.widget<MouseRegion>(
-              find
-                  .ancestor(of: target, matching: find.byType(MouseRegion))
-                  .first,
-            );
-
-        expect(
-          closestMouseRegion(
-            find.byKey(FilmicFilmLabKeys.dialReadoutTapTarget('Contrast')),
-          ).cursor,
-          equals(SystemMouseCursors.text),
-        );
-        expect(
-          closestMouseRegion(
-            find.byKey(FilmicViewfinderKeys.rotaryDialGestureArea),
-          ).cursor,
-          equals(SystemMouseCursors.resizeLeftRight),
-        );
-        expect(
-          closestMouseRegion(find.byKey(grabberKey)).cursor,
-          equals(SystemMouseCursors.resizeUpDown),
-        );
-        expect(
-          closestMouseRegion(find.byKey(zoomPillKey)).cursor,
-          equals(SystemMouseCursors.click),
-        );
       },
     );
+
+    testWidgets('interactive controls expose context-accurate mouse cursors', (
+      tester,
+    ) async {
+      const grabberKey = Key('cursor_test_grabber');
+      const zoomPillKey = Key('cursor_test_zoom_pill');
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: FilmicTheme.buildDarkTheme(),
+          home: Scaffold(
+            body: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                SizedBox(
+                  width: 380.0,
+                  child: TactileDialRow(
+                    label: 'Contrast',
+                    value: 1.0,
+                    min: 0.5,
+                    max: 2.0,
+                    formatted: '1.00×',
+                    onChanged: (_) {},
+                  ),
+                ),
+                SizedBox(
+                  width: 320.0,
+                  child: RotaryDialWheel(
+                    parameterLabel: 'ISO',
+                    parameterCode: 'ISO',
+                    formattedValue: '400',
+                    normalizedPosition: 0.5,
+                    onStepDelta: (_) {},
+                  ),
+                ),
+                DeckPanelSheet(
+                  title: 'Tools',
+                  grabberKey: grabberKey,
+                  onDismiss: () {},
+                  child: const SizedBox(height: 40.0),
+                ),
+                DarkroomZoomHudPill(
+                  pillKey: zoomPillKey,
+                  scale: 2.0,
+                  viewportRect: const Rect.fromLTWH(0.25, 0.25, 0.5, 0.5),
+                  leftContact: false,
+                  rightContact: false,
+                  topContact: false,
+                  bottomContact: false,
+                  onTapReset: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      MouseRegion closestMouseRegion(Finder target) =>
+          tester.widget<MouseRegion>(
+            find.ancestor(of: target, matching: find.byType(MouseRegion)).first,
+          );
+
+      expect(
+        closestMouseRegion(
+          find.byKey(FilmicFilmLabKeys.dialReadoutTapTarget('Contrast')),
+        ).cursor,
+        equals(SystemMouseCursors.text),
+      );
+      expect(
+        closestMouseRegion(
+          find.byKey(FilmicViewfinderKeys.rotaryDialGestureArea),
+        ).cursor,
+        equals(SystemMouseCursors.resizeLeftRight),
+      );
+      expect(
+        closestMouseRegion(find.byKey(grabberKey)).cursor,
+        equals(SystemMouseCursors.resizeUpDown),
+      );
+      expect(
+        closestMouseRegion(find.byKey(zoomPillKey)).cursor,
+        equals(SystemMouseCursors.click),
+      );
+    });
 
     testWidgets(
       'rapid scroll-wheel bursts coalesce under one currentDialScrubSessionId + active LOD and release after idle window',

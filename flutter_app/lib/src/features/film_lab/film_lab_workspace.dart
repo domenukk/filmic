@@ -117,9 +117,9 @@ class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace>
   final GlobalKey _tabletSideDockInteriorKey = GlobalKey();
   late final Map<FilmLabSection, ScrollController> _sectionScrollControllers =
       <FilmLabSection, ScrollController>{
-    for (final section in FilmLabSection.values)
-      section: _PersistingScrollController(),
-  };
+        for (final section in FilmLabSection.values)
+          section: _PersistingScrollController(),
+      };
   final ScrollController _historyPanelScrollController =
       _PersistingScrollController();
   double _sheetDragOffset = 0.0;
@@ -206,8 +206,9 @@ class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace>
     final selectedId = studioState.selectedCapture?.id;
     final loupeActive =
         studioState.focusExposureHud.darkroomOneToOneLoupeActive &&
-            studioState.filmLabGradesSelectedPhoto;
-    final wantsUngraded = studioState.filmLabGradesSelectedPhoto &&
+        studioState.filmLabGradesSelectedPhoto;
+    final wantsUngraded =
+        studioState.filmLabGradesSelectedPhoto &&
         (studioState.effectiveSplitCompareEnabled ||
             studioState.holdingOriginalCompare);
     var changed = false;
@@ -283,10 +284,7 @@ class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace>
     );
   }
 
-  void _stepFilmStockWithBanner(
-    FilmicStudioController controller,
-    int delta,
-  ) {
+  void _stepFilmStockWithBanner(FilmicStudioController controller, int delta) {
     controller.stepFilmStock(delta);
     if (mounted) {
       _flashStockBanner(ref.read(filmicStudioControllerProvider));
@@ -340,9 +338,11 @@ class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace>
       setState(() => _isChromeHidden = false);
       return;
     }
-    final activeSection =
-        ref.read(filmicStudioControllerProvider).activeFilmLabSection;
-    final hasOpenShelf = activeSection == FilmLabSection.filmStocks &&
+    final activeSection = ref
+        .read(filmicStudioControllerProvider)
+        .activeFilmLabSection;
+    final hasOpenShelf =
+        activeSection == FilmLabSection.filmStocks &&
         _activeStockShelf != FilmStockActiveShelf.none;
     if (_showHistoryPanel || hasOpenShelf) {
       setState(() {
@@ -439,7 +439,7 @@ class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace>
     final photo = clip == null ? studioState.selectedCapture : null;
     final canSaveCopy =
         (clip != null && !clip.isLogOnly && !clip.isDeveloping) ||
-            (photo != null && !photo.isRawOnly && !photo.isDeveloping);
+        (photo != null && !photo.isRawOnly && !photo.isDeveloping);
     _exitSheetOpen = true;
     final FilmLabExitDecision decision;
     try {
@@ -514,7 +514,8 @@ class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace>
       ),
       (_, nextPos) {
         final latest = ref.read(filmicStudioControllerProvider);
-        final active = latest.focusExposureHud.darkroomOneToOneLoupeActive &&
+        final active =
+            latest.focusExposureHud.darkroomOneToOneLoupeActive &&
             latest.filmLabGradesSelectedPhoto;
         if (!active) {
           return;
@@ -545,7 +546,8 @@ class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace>
         !selectedCapture.isDeveloping) {
       unawaited(controller.ensureCapturePreviewLoaded(selectedCapture.id));
     }
-    final wantsUngradedCompare = studioState.filmLabGradesSelectedPhoto &&
+    final wantsUngradedCompare =
+        studioState.filmLabGradesSelectedPhoto &&
         (studioState.effectiveSplitCompareEnabled ||
             studioState.holdingOriginalCompare);
     if (_evictedUngradedFrameId != null &&
@@ -566,8 +568,9 @@ class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace>
     }
     final loupeActive =
         studioState.focusExposureHud.darkroomOneToOneLoupeActive &&
-            studioState.filmLabGradesSelectedPhoto;
-    final hasLivePhotoEdits = selectedCapture != null &&
+        studioState.filmLabGradesSelectedPhoto;
+    final hasLivePhotoEdits =
+        selectedCapture != null &&
         (controller.hasUncommittedFilmLabEdits(selectedCapture) ||
             studioState.editHistory.canUndo ||
             studioState.activeRecipe != selectedCapture.recipeSnapshot ||
@@ -614,16 +617,18 @@ class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace>
         builder: (context, hostConstraints) {
           final sidewaysQuarterTurns =
               StudioSidewaysRotationStage.resolveSidewaysQuarterTurns(
-            hostConstraints: hostConstraints,
-            captureOrientation: studioState.captureOrientation,
-          );
+                hostConstraints: hostConstraints,
+                captureOrientation: studioState.captureOrientation,
+              );
           _sidewaysQuarterTurns = sidewaysQuarterTurns;
           return StudioSidewaysRotationStage(
             quarterTurns: sidewaysQuarterTurns,
             child: LayoutBuilder(
               builder: (context, studioConstraints) {
-                final displayPosture =
-                    watchEffectiveDisplayPosture(context, ref);
+                final displayPosture = watchEffectiveDisplayPosture(
+                  context,
+                  ref,
+                );
                 final safeInsets = displayPosture.mergeOcclusionInsets(
                   MediaQuery.paddingOf(context),
                   studioConstraints.biggest,
@@ -636,8 +641,9 @@ class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace>
                   studioConstraints.biggest,
                 );
                 if (foldMode == DisplayFoldLayoutMode.tabletop) {
-                  final crease = displayPosture
-                      .primaryHorizontalCrease(studioConstraints.biggest);
+                  final crease = displayPosture.primaryHorizontalCrease(
+                    studioConstraints.biggest,
+                  );
                   if (crease != null) {
                     return _buildTabletopLayout(
                       studioState,
@@ -650,8 +656,9 @@ class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace>
                   }
                 }
                 if (foldMode == DisplayFoldLayoutMode.book) {
-                  final crease = displayPosture
-                      .primaryVerticalCrease(studioConstraints.biggest);
+                  final crease = displayPosture.primaryVerticalCrease(
+                    studioConstraints.biggest,
+                  );
                   if (crease != null) {
                     return _buildBookLayout(
                       studioState,
@@ -663,13 +670,11 @@ class _FilmLabWorkspaceState extends ConsumerState<FilmLabWorkspace>
                     );
                   }
                 }
-                if (StudioLayoutGeometry.isLandscapeStudio(
-                  studioConstraints,
-                )) {
+                if (StudioLayoutGeometry.isLandscapeStudio(studioConstraints)) {
                   final defaultDockWidth =
                       StudioLayoutGeometry.resolveSideDockWidth(
-                    studioConstraints.maxWidth,
-                  );
+                        studioConstraints.maxWidth,
+                      );
                   final sideDockWidth = _resolveEffectiveSideDockWidth(
                     defaultWidth: defaultDockWidth,
                     viewportWidth: studioConstraints.maxWidth,

@@ -553,9 +553,9 @@ class _RecipeQrShareSheetState extends State<RecipeQrShareSheet> {
                                     .shareRecipeQrCardButton,
                                 label: _isRenderingCard
                                     ? FilmicQrAndExposureStrings
-                                        .shareSheetRenderingCardLabel
+                                          .shareSheetRenderingCardLabel
                                     : FilmicQrAndExposureStrings
-                                        .shareSheetRecipeCardLabel,
+                                          .shareSheetRecipeCardLabel,
                                 icon: const ExportShareVectorIcon(
                                   size: _qrActionIconSizeDp,
                                   color: FilmicColors.silverHalidePrimary,

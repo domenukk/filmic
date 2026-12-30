@@ -160,8 +160,9 @@ void main() {
         addTearDown(container.dispose);
 
         const bridge = FilmicBridgeService();
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final hlgClip = _buildMultiFrameLogClip(
           bridge: bridge,
           id: _hlgClipId,
@@ -184,10 +185,10 @@ void main() {
         );
 
         controller
-          ..seedVideoRollItemsForTest(
-            <VideoRollItem>[hlgClip, appleClip],
-            selectedClipId: _hlgClipId,
-          )
+          ..seedVideoRollItemsForTest(<VideoRollItem>[
+            hlgClip,
+            appleClip,
+          ], selectedClipId: _hlgClipId)
           ..selectWorkspace(WorkspaceTab.darkroom)
           ..openSelectedPhotoInFilmLab()
           ..selectFilmLabSection(FilmLabSection.rawSensorPreDemosaic);
@@ -207,8 +208,9 @@ void main() {
           find.byKey(S92UiPolishKeys.sensorCalibrationDisclosure),
           findsNothing,
         );
-        final pipelineDisclosure =
-            find.byKey(S92UiPolishKeys.sensorColorPipelineDisclosure);
+        final pipelineDisclosure = find.byKey(
+          S92UiPolishKeys.sensorColorPipelineDisclosure,
+        );
         await tester.ensureVisible(pipelineDisclosure);
         await tester.tap(pipelineDisclosure);
         await tester.pump(_pumpStep);
@@ -218,8 +220,9 @@ void main() {
           find.byKey(FilmicFilmLabKeys.videoLogAndMotionHeader),
           findsOneWidget,
         );
-        final shutterReadout = tester
-            .widget<Text>(find.byKey(FilmicFilmLabKeys.videoLogShutterReadout));
+        final shutterReadout = tester.widget<Text>(
+          find.byKey(FilmicFilmLabKeys.videoLogShutterReadout),
+        );
         expect(shutterReadout.data, equals('10-BIT HLG10 · 1/60s (180°)'));
 
         // Enable visible grain, then step Motion Grain via UI button -> advances recipe.time & poster!
@@ -230,15 +233,18 @@ void main() {
               .copyWith(grainAmount: _motionGrainAmount),
         );
         await tester.pump(_pumpStep);
-        final timeBeforeGrainStep =
-            container.read(filmicStudioControllerProvider).activeRecipe.time;
+        final timeBeforeGrainStep = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe
+            .time;
         final posterBeforeGrainStep = container
             .read(filmicStudioControllerProvider)
             .selectedVideoClip!
             .posterBmpBytes;
 
-        final motionGrainBtn =
-            find.byKey(FilmicFilmLabKeys.videoStepMotionGrainButton);
+        final motionGrainBtn = find.byKey(
+          FilmicFilmLabKeys.videoStepMotionGrainButton,
+        );
         await tester.ensureVisible(motionGrainBtn);
         await tester.tap(motionGrainBtn);
         await tester.pump(_pumpStep);
@@ -255,9 +261,13 @@ void main() {
 
         // Video Frame Scrubber is thumb-docked inside the sheet and steps from frame 0 ('F 1/3') to frame 1 ('F 2/3')!
         expect(
-            find.byKey(FilmicFilmLabKeys.videoFrameScrubber), findsOneWidget);
-        expect(find.byKey(FilmicFilmLabKeys.videoTimelineScrubRuler),
-            findsOneWidget);
+          find.byKey(FilmicFilmLabKeys.videoFrameScrubber),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(FilmicFilmLabKeys.videoTimelineScrubRuler),
+          findsOneWidget,
+        );
         expect(
           tester
               .widget<Text>(
@@ -266,8 +276,9 @@ void main() {
               .data,
           equals('F 1/3'),
         );
-        final clipFrame0 =
-            container.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final clipFrame0 = container
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         expect(clipFrame0.scopes, isNotNull);
 
         await tester.tap(
@@ -283,8 +294,9 @@ void main() {
               .data,
           equals('F 2/3'),
         );
-        final clipFrame1 =
-            container.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final clipFrame1 = container
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         expect(clipFrame1.selectedPreviewFrameIndex, equals(1));
         expect(
           clipFrame1.posterBmpBytes,
@@ -299,11 +311,13 @@ void main() {
 
         // A/B Split Compare computes & renders the Display-Neutral Log baseline
         // on demand when enabled (neither flat raw Log source nor Vivid 400 grade)!
-        await tester
-            .tap(find.byKey(FilmicFilmLabKeys.filmLabToggleSplitButton));
+        await tester.tap(
+          find.byKey(FilmicFilmLabKeys.filmLabToggleSplitButton),
+        );
         await tester.pump(_pumpStep);
-        final splitClipFrame1 =
-            container.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final splitClipFrame1 = container
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         final canvas = tester.widget<ViewfinderCanvas>(
           find.byKey(FilmicFilmLabKeys.filmLabPhotoGradingCanvas),
         );
@@ -356,8 +370,9 @@ void main() {
         addTearDown(container.dispose);
 
         const bridge = FilmicBridgeService();
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final logClip = _buildMultiFrameLogClip(
           bridge: bridge,
           id: _hlgClipId,
@@ -377,14 +392,16 @@ void main() {
         await tester.pump(_pumpStep);
 
         // Open (i) Overview Info sheet on the selected VideoRollItem.
-        await tester
-            .tap(find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton));
+        await tester.tap(
+          find.byKey(FilmicDarkroomKeys.darkroomToggleInfoButton),
+        );
         await tester.pumpAndSettle();
 
         expect(find.byType(DarkroomOverviewInfoSheet), findsOneWidget);
         expect(find.byType(ScopesHudPanel), findsOneWidget);
-        final hydratedClip =
-            container.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final hydratedClip = container
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         expect(hydratedClip.scopes, isNotNull);
         expect(
           FilmicStudioController.hasHydratedScopes(hydratedClip.scopes!),
@@ -393,8 +410,9 @@ void main() {
 
         // Cycle through all 4 distinct compact scope pills (Histogram, Waveform, Parade, Vectorscope) on video!
         for (final mode in ScopesHudPanel.compactDetailModes) {
-          final pill =
-              find.byKey(FilmicViewfinderKeys.scopeModePill(mode.name));
+          final pill = find.byKey(
+            FilmicViewfinderKeys.scopeModePill(mode.name),
+          );
           await tester.ensureVisible(pill);
           await tester.tap(pill);
           await tester.pump(_pumpStep);
@@ -414,8 +432,9 @@ void main() {
         await tester.tap(monochromePill);
         await tester.pumpAndSettle();
 
-        final switchedClip =
-            container.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final switchedClip = container
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         expect(switchedClip.stockId, equals(FilmStockId.classicBw));
         expect(
           switchedClip.posterBmpBytes,
@@ -434,8 +453,9 @@ void main() {
         // QuickUndo restores Nostalgic Sun poster & scopes!
         await tester.runAsync(controller.undoLastQuickAction);
         await tester.pumpAndSettle();
-        final undoneClip =
-            container.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final undoneClip = container
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         expect(undoneClip.stockId, equals(FilmStockId.nostalgicSun));
         expect(undoneClip.posterBmpBytes, equals(posterBeforeQuickStock));
         expect(tester.takeException(), isNull);
@@ -455,8 +475,9 @@ void main() {
         addTearDown(container.dispose);
 
         const bridge = FilmicBridgeService();
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         const clipGps = GpsCoordinates(
           latitudeDeg: _testGpsLat,
           longitudeDeg: _testGpsLon,
@@ -497,8 +518,9 @@ void main() {
         await tester.runAsync(controller.applyCameraLookToSelectedVideoClip);
         await tester.pumpAndSettle();
 
-        final appliedClip =
-            container.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final appliedClip = container
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         expect(appliedClip.stockId, equals(FilmStockId.tungsten800T));
         expect(appliedClip.pushPullStop, equals(FilmPushPullStop.push1));
         expect(
@@ -539,8 +561,9 @@ void main() {
         );
         await tester.tap(find.byKey(FilmicDarkroomKeys.darkroomMoreButton));
         await tester.pumpAndSettle();
-        final extractBtn =
-            find.byKey(FilmicDarkroomKeys.darkroomExtractVideoStillButton);
+        final extractBtn = find.byKey(
+          FilmicDarkroomKeys.darkroomExtractVideoStillButton,
+        );
         expect(extractBtn, findsOneWidget);
         await tester.tap(extractBtn);
         await tester.runAsync(controller.waitForPendingCaptureFlushes);
@@ -569,7 +592,9 @@ void main() {
         expect(extracted.gps, isNotNull);
         expect(extracted.gps!.latitudeDeg, closeTo(_testGpsLat, _gpsTolerance));
         expect(
-            extracted.gps!.longitudeDeg, closeTo(_testGpsLon, _gpsTolerance));
+          extracted.gps!.longitudeDeg,
+          closeTo(_testGpsLon, _gpsTolerance),
+        );
         expect(
           FilmicStudioController.hasHydratedScopes(extracted.summary.scopes),
           isTrue,

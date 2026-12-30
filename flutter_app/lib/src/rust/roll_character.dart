@@ -19,7 +19,6 @@ enum FilmExpiry {
 
   /// 30 years past expiry: heavy base fog, compressed contrast, strong dye shift, pronounced grain.
   expired30Y,
-  ;
 }
 
 /// Lab development push/pull process chosen when developing a roll (`S10`).
@@ -35,7 +34,6 @@ enum PushPull {
 
   /// Push 2 stops (`+2 EV` development): strong exposure lift, punchy contrast, gritty grain.
   push2,
-  ;
 }
 
 /// Complete character specification for a loaded film roll (`S10`).

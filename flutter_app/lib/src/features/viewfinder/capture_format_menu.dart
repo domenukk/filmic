@@ -48,24 +48,23 @@ class CaptureFormatMenuButton extends StatelessWidget {
 
   /// Formats the active capture format / drive badge for [studioState].
   static String formatBadgeFor(FilmicStudioState studioState) {
-    final supportsRaw = studioState.hardwareCapabilities.supportsRawSensor ||
+    final supportsRaw =
+        studioState.hardwareCapabilities.supportsRawSensor ||
         studioState.feedSourceMode == CameraFeedSourceMode.calibrationBench;
     final photoCode = studioState.photoFileFormat.code;
     final mode = studioState.captureMode;
     final base = switch (mode) {
       CaptureMode.photo ||
-      CaptureMode.singleRawDng =>
-        supportsRaw ? '$photoCode+DNG' : photoCode,
+      CaptureMode.singleRawDng => supportsRaw ? '$photoCode+DNG' : photoCode,
       CaptureMode.singleFilmJpeg => photoCode,
       CaptureMode.burstStack4x ||
       CaptureMode.bracketHdr3x ||
       CaptureMode.multiExposure2x ||
-      CaptureMode.video =>
-        mode.effectiveBadge(
-          supportsRawSensor: studioState.hardwareCapabilities.supportsRawSensor,
-          isCalibrationBench: studioState.feedSourceMode ==
-              CameraFeedSourceMode.calibrationBench,
-        ),
+      CaptureMode.video => mode.effectiveBadge(
+        supportsRawSensor: studioState.hardwareCapabilities.supportsRawSensor,
+        isCalibrationBench:
+            studioState.feedSourceMode == CameraFeedSourceMode.calibrationBench,
+      ),
     };
     if (studioState.effectiveMaxResolutionCapture) {
       final caps = studioState.hardwareCapabilities;
@@ -114,8 +113,8 @@ class CaptureFormatMenuButton extends StatelessWidget {
     final tooltipMessage = isVideo && hasSheet
         ? StringConstants.formatBadgeVideoMenuTooltip
         : (showsQuickReturnToSingle
-            ? StringConstants.formatBadgeReturnTooltip
-            : StringConstants.formatBadgeMenuTooltip);
+              ? StringConstants.formatBadgeReturnTooltip
+              : StringConstants.formatBadgeMenuTooltip);
 
     return Semantics(
       label: badgeText,
@@ -242,26 +241,29 @@ class CaptureFormatSheet extends StatefulWidget {
       return false;
     }
     final caps = studioState.hardwareCapabilities;
-    final maxMp = (caps.maxSensorWidth * caps.maxSensorHeight) /
+    final maxMp =
+        (caps.maxSensorWidth * caps.maxSensorHeight) /
         CaptureFormatSheet._pixelsPerMegapixel;
     return caps.supportsMaxResolutionCapture && maxMp >= 1.0;
   }
 
   /// Estimated total height (excluding the outer `DeckPanelSheet` grab bar).
   static double estimateHeightFor(FilmicStudioState studioState) {
-    final showFormatRow = studioState.captureMode != CaptureMode.video &&
+    final showFormatRow =
+        studioState.captureMode != CaptureMode.video &&
         (hasRawSupportFor(studioState) || hasMaxResToggleFor(studioState));
     final baseHeight = showFormatRow
         ? LayoutConstants.formatSheetFormatRowHeight +
-            LayoutConstants.fineHairlineThickness +
-            LayoutConstants.proToolsLabeledRowHeight
+              LayoutConstants.fineHairlineThickness +
+              LayoutConstants.proToolsLabeledRowHeight
         : LayoutConstants.proToolsLabeledRowHeight;
-    final hasProVideoRow = studioState.captureMode == CaptureMode.video &&
+    final hasProVideoRow =
+        studioState.captureMode == CaptureMode.video &&
         ProVideoHudControlRow.hasVisibleControlsFor(studioState);
     return baseHeight +
         (hasProVideoRow
             ? LayoutConstants.fineHairlineThickness +
-                LayoutConstants.formatSheetFormatRowHeight
+                  LayoutConstants.formatSheetFormatRowHeight
             : 0.0);
   }
 
@@ -297,9 +299,9 @@ class _CaptureFormatSheetState extends State<CaptureFormatSheet> {
   bool get _hasRawSupport => CaptureFormatSheet.hasRawSupportFor(studioState);
 
   bool get _canToggleMaxResolution => CaptureFormatSheet.hasMaxResToggleFor(
-        studioState,
-        hasToggleCallback: onToggleMaxResolution != null,
-      );
+    studioState,
+    hasToggleCallback: onToggleMaxResolution != null,
+  );
 
   bool get _showPhotoFormatRow =>
       studioState.captureMode != CaptureMode.video &&
@@ -336,8 +338,9 @@ class _CaptureFormatSheetState extends State<CaptureFormatSheet> {
             alpha: LayoutConstants.frostedOverlayBorderAlpha,
           )
         : FilmicColors.hairlineDivider;
-    final bgColor =
-        transparentSurface ? Colors.transparent : FilmicColors.dialDeckSurface;
+    final bgColor = transparentSurface
+        ? Colors.transparent
+        : FilmicColors.dialDeckSurface;
     final showFormatRow = _showPhotoFormatRow;
 
     return Semantics(
@@ -384,13 +387,15 @@ class _CaptureFormatSheetState extends State<CaptureFormatSheet> {
     return SizedBox(
       height: LayoutConstants.formatSheetFormatRowHeight,
       child: Padding(
-        padding:
-            const EdgeInsets.symmetric(horizontal: LayoutConstants.space12),
+        padding: const EdgeInsets.symmetric(
+          horizontal: LayoutConstants.space12,
+        ),
         child: Row(
           children: <Widget>[
             Padding(
               padding: const EdgeInsets.only(
-                bottom: LayoutConstants.proToolsTallyGap +
+                bottom:
+                    LayoutConstants.proToolsTallyGap +
                     LayoutConstants.proToolsTallyThickness,
               ),
               child: Text(
@@ -434,31 +439,36 @@ class _CaptureFormatSheetState extends State<CaptureFormatSheet> {
     final mode = studioState.captureMode;
     final isSingle = mode.isSingleShotPhoto;
     final preferred = studioState.preferredSinglePhotoMode;
-    final isPhotoOnlySelected = !hasRaw ||
+    final isPhotoOnlySelected =
+        !hasRaw ||
         (isSingle
             ? mode == CaptureMode.singleFilmJpeg
             : preferred == CaptureMode.singleFilmJpeg);
     final isDngPlusPhotoSelected = hasRaw && !isPhotoOnlySelected;
     final photoLabel = studioState.photoFileFormat.label;
     final caps = studioState.hardwareCapabilities;
-    final maxMp = (caps.maxSensorWidth * caps.maxSensorHeight) /
+    final maxMp =
+        (caps.maxSensorWidth * caps.maxSensorHeight) /
         CaptureFormatSheet._pixelsPerMegapixel;
-    final canToggleMaxRes = onToggleMaxResolution != null &&
+    final canToggleMaxRes =
+        onToggleMaxResolution != null &&
         caps.supportsMaxResolutionCapture &&
         maxMp >= 1.0;
 
     return SizedBox(
       height: LayoutConstants.formatSheetFormatRowHeight,
       child: Padding(
-        padding:
-            const EdgeInsets.symmetric(horizontal: LayoutConstants.space12),
+        padding: const EdgeInsets.symmetric(
+          horizontal: LayoutConstants.space12,
+        ),
         child: Row(
           children: <Widget>[
             Padding(
               // Match the reserved FilmicBrassTally slot beneath the choice text
               // so the `FORMAT` row label aligns on the same vertical centerline.
               padding: const EdgeInsets.only(
-                bottom: LayoutConstants.proToolsTallyGap +
+                bottom:
+                    LayoutConstants.proToolsTallyGap +
                     LayoutConstants.proToolsTallyThickness,
               ),
               child: Text(

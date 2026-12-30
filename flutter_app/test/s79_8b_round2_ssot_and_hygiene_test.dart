@@ -58,8 +58,7 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group('S79.8b-ui Round 2 — SSOT EditDoc, LOD, Fresh-Install LUT & Hygiene',
-      () {
+  group('S79.8b-ui Round 2 — SSOT EditDoc, LOD, Fresh-Install LUT & Hygiene', () {
     testWidgets(
       'runLayer1AutoSolve(negativeDmin) & FrbPhotoEditDocument round-trip preserve 100% of S79.5b fields and sample film border Dmin',
       (tester) async {
@@ -76,8 +75,9 @@ void main() {
         addTearDown(container.dispose);
 
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
-        final base =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final base = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         final curves = ColorCurvesConfig(
           masterLuma: const FreeformSplineCurve(
             points: <SplineControlPoint>[
@@ -87,12 +87,26 @@ void main() {
               SplineControlPoint(x: 1.0, y: 1.0),
             ],
           ),
-          chromaByLuma: makeF32Array8(
-            <double>[1.0, 1.0, 1.15, 1.25, 1.1, 1.0, 0.95, 0.9],
-          ),
-          chromaByChroma: makeF32Array8(
-            <double>[1.0, 1.12, 1.2, 1.0, 1.0, 0.9, 0.85, 0.8],
-          ),
+          chromaByLuma: makeF32Array8(<double>[
+            1.0,
+            1.0,
+            1.15,
+            1.25,
+            1.1,
+            1.0,
+            0.95,
+            0.9,
+          ]),
+          chromaByChroma: makeF32Array8(<double>[
+            1.0,
+            1.12,
+            1.2,
+            1.0,
+            1.0,
+            0.9,
+            0.85,
+            0.8,
+          ]),
           guidedOklabChromaSmooth: 0.45,
         );
         final gradNd = GraduatedNdRecipeCopyX.neutralDefault().copyWith(
@@ -125,10 +139,7 @@ void main() {
           compiled.localContrastMode,
           equals(LocalContrastMode.fastLocalLaplacian),
         );
-        expect(
-          compiled.localLaplacianConfig?.detailFine,
-          closeTo(0.38, 1e-3),
-        );
+        expect(compiled.localLaplacianConfig?.detailFine, closeTo(0.38, 1e-3));
         expect(
           compiled.colorCurves?.guidedOklabChromaSmooth,
           closeTo(0.45, 1e-2),
@@ -145,8 +156,9 @@ void main() {
           solveRes = await ctrl.runLayer1AutoSolve(AutoSolveKind.negativeDmin);
         });
         expect(solveRes, isNotNull);
-        final solved =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final solved = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(solved.negativeScanInversion, isTrue);
         expect(solved.negativeScanConfig?.enabled, isTrue);
         expect(solved.negativeScanConfig!.dminRgb[0], greaterThan(0.0));
@@ -192,8 +204,9 @@ void main() {
             FilmLabInteractiveEditKind.toneCurve,
           );
           try {
-            final r0 =
-                container.read(filmicStudioControllerProvider).activeRecipe;
+            final r0 = container
+                .read(filmicStudioControllerProvider)
+                .activeRecipe;
             ctrl.updateRecipe(r0.copyWith(dpcThreshold: 0.08));
             await Future<void>.delayed(const Duration(milliseconds: 50));
             // Second RAW calibration change forces mid-scrub DNG session reopen.
@@ -215,8 +228,9 @@ void main() {
             FilmLabInteractiveEditKind.toneCurve,
           );
           try {
-            final r1 =
-                container.read(filmicStudioControllerProvider).activeRecipe;
+            final r1 = container
+                .read(filmicStudioControllerProvider)
+                .activeRecipe;
             ctrl.updateRecipe(r1.copyWith(exposureCompensation: 0.6));
             await Future<void>.delayed(const Duration(milliseconds: 50));
             midEvScrubSessionId = ctrl.debugActiveDngPreviewSessionId;
@@ -293,8 +307,9 @@ void main() {
         });
         await tester.pumpAndSettle();
 
-        final savedPath =
-            container.read(filmicStudioControllerProvider).lastSavedFilmicPath;
+        final savedPath = container
+            .read(filmicStudioControllerProvider)
+            .lastSavedFilmicPath;
         expect(savedPath, isNotNull);
         final cubeText = File(savedPath!).readAsStringSync();
         expect(cubeText, contains('LUT_3D_SIZE $_cubeDim'));
@@ -333,8 +348,9 @@ void main() {
 
         expect(report, isNotNull);
         final expectedBytes = report!.archivedBytes.toInt();
-        final roll =
-            container.read(filmicStudioControllerProvider).capturedRoll;
+        final roll = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(roll.length, equals(2));
         for (final item in roll) {
           expect(item.developed.negativeSizeBytes, equals(expectedBytes));
@@ -362,8 +378,9 @@ void main() {
             .editHistory
             .entries
             .length;
-        final base =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final base = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
 
         ctrl
           ..updateRecipe(
@@ -389,8 +406,9 @@ void main() {
             spectralGlassFilter: SpectralGlassFilter.didymiumSodiumNotch,
           ),
         );
-        final historyAfter =
-            container.read(filmicStudioControllerProvider).editHistory;
+        final historyAfter = container
+            .read(filmicStudioControllerProvider)
+            .editHistory;
         expect(historyAfter.entries.length, equals(initialLen + 1));
         expect(
           historyAfter.entries.last.label,
@@ -493,9 +511,7 @@ void main() {
     );
   });
 
-  group(
-      'S79.8b-ui Round 3 — EditDoc Resync, Deep History Delta & Single LUT Export',
-      () {
+  group('S79.8b-ui Round 3 — EditDoc Resync, Deep History Delta & Single LUT Export', () {
     testWidgets(
       'updateRecipe resyncs activeEditDocument so subsequent modifier toggles and negativeDmin auto-solve preserve all 5 S79.5b edits and bypassed StripToZero modifiers',
       (tester) async {
@@ -530,12 +546,26 @@ void main() {
               SplineControlPoint(x: 1.0, y: 1.0),
             ],
           ),
-          chromaByLuma: makeF32Array8(
-            <double>[1.0, 1.05, 1.15, 1.2, 1.05, 1.0, 0.95, 0.9],
-          ),
-          chromaByChroma: makeF32Array8(
-            <double>[1.0, 1.08, 1.12, 1.0, 1.0, 0.92, 0.88, 0.82],
-          ),
+          chromaByLuma: makeF32Array8(<double>[
+            1.0,
+            1.05,
+            1.15,
+            1.2,
+            1.05,
+            1.0,
+            0.95,
+            0.9,
+          ]),
+          chromaByChroma: makeF32Array8(<double>[
+            1.0,
+            1.08,
+            1.12,
+            1.0,
+            1.0,
+            0.92,
+            0.88,
+            0.82,
+          ]),
           guidedOklabChromaSmooth: 0.45,
         );
         final gradNd = GraduatedNdRecipeCopyX.neutralDefault().copyWith(
@@ -564,8 +594,9 @@ void main() {
 
         // Step 3: Toggle FilmGrain modifier again -> all 5 S79.5b edits survive!
         expect(ctrl.toggleOrAddModifierKind(ModifierKind.filmGrain), isTrue);
-        final afterToggle =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final afterToggle = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(afterToggle.dehazeMode, equals(DehazeMode.darkChannelGuided));
         expect(afterToggle.graduatedNd?.densityStops, closeTo(2.4, 1e-3));
         expect(
@@ -588,8 +619,9 @@ void main() {
           solveRes = await ctrl.runLayer1AutoSolve(AutoSolveKind.negativeDmin);
         });
         expect(solveRes, isNotNull);
-        final afterSolve =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final afterSolve = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(afterSolve.negativeScanInversion, isTrue);
         expect(afterSolve.negativeScanConfig?.enabled, isTrue);
         expect(afterSolve.dehazeMode, equals(DehazeMode.darkChannelGuided));
@@ -615,12 +647,11 @@ void main() {
             .activeModifiers
             .singleWhere((m) => m.kind == ModifierKind.filmGrain);
         expect(ctrl.toggleModifierById(stripMod.id), isTrue);
-        final beforeFlatDial =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final beforeFlatDial = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         ctrl.updateRecipe(
-          beforeFlatDial.copyWith(
-            gamutWarningSpace: GamutWarningSpace.rec2020,
-          ),
+          beforeFlatDial.copyWith(gamutWarningSpace: GamutWarningSpace.rec2020),
         );
         final preservedBypassed = container
             .read(filmicStudioControllerProvider)
@@ -651,8 +682,9 @@ void main() {
 
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
         expect(ctrl.toggleOrAddModifierKind(ModifierKind.filmGrain), isTrue);
-        final beforePush =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final beforePush = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(
           container.read(filmicStudioControllerProvider).activeEditDocument,
           isNotNull,
@@ -661,8 +693,9 @@ void main() {
         // Push +1 must update activeEditDocument so a follow-up modifier toggle
         // does not rewind exposure/contrast back to boxSpeed.
         ctrl.selectPushPullStop(FilmPushPullStop.push1);
-        final afterPush =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final afterPush = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(
           afterPush.exposureCompensation,
           greaterThan(beforePush.exposureCompensation + 0.1),
@@ -680,8 +713,9 @@ void main() {
 
         // Undo Push +1 must resync activeEditDocument back to beforePush.
         expect(ctrl.undoEdit(), isTrue);
-        final afterUndo =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final afterUndo = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(
           afterUndo.exposureCompensation,
           closeTo(beforePush.exposureCompensation, 1e-3),
@@ -701,8 +735,9 @@ void main() {
         // subsequent modifier toggle must keep the pushed exposure.
         expect(ctrl.redoEdit(), isTrue);
         expect(ctrl.toggleOrAddModifierKind(ModifierKind.vignette), isTrue);
-        final afterRedoAndToggle =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final afterRedoAndToggle = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         expect(
           afterRedoAndToggle.exposureCompensation,
           closeTo(afterPush.exposureCompensation, 1e-3),
@@ -720,8 +755,9 @@ void main() {
         addTearDown(container.dispose);
 
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
-        final base =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final base = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         final curves = ColorCurvesConfig(
           masterLuma: const FreeformSplineCurve(
             points: <SplineControlPoint>[
@@ -738,12 +774,26 @@ void main() {
               SplineControlPoint(x: 1.0, y: 1.0),
             ],
           ),
-          chromaByLuma: makeF32Array8(
-            <double>[1.0, 1.02, 1.10, 1.18, 1.06, 1.0, 0.96, 0.92],
-          ),
-          chromaByChroma: makeF32Array8(
-            <double>[1.0, 1.06, 1.10, 1.0, 1.0, 0.94, 0.90, 0.84],
-          ),
+          chromaByLuma: makeF32Array8(<double>[
+            1.0,
+            1.02,
+            1.10,
+            1.18,
+            1.06,
+            1.0,
+            0.96,
+            0.92,
+          ]),
+          chromaByChroma: makeF32Array8(<double>[
+            1.0,
+            1.06,
+            1.10,
+            1.0,
+            1.0,
+            0.94,
+            0.90,
+            0.84,
+          ]),
           guidedOklabChromaSmooth: 0.35,
         );
         final gradNd = GraduatedNdRecipeCopyX.neutralDefault().copyWith(
@@ -752,14 +802,15 @@ void main() {
           tintRgb: makeF32Array3(0.85, 0.62, 0.36),
         );
         final negScan = NegativeScanConfigCopyX.defaultC41(enabled: true);
-        final localLayer = LocalAdjustmentLayerCopyX.defaultForKind(
-          LocalMaskKind.magicSelect,
-        ).copyWith(
-          exposureEv: 0.4,
-          seeds: const <MagicMaskSeed>[
-            MagicMaskSeed(x: 0.45, y: 0.55, isPositive: true),
-          ],
-        );
+        final localLayer =
+            LocalAdjustmentLayerCopyX.defaultForKind(
+              LocalMaskKind.magicSelect,
+            ).copyWith(
+              exposureEv: 0.4,
+              seeds: const <MagicMaskSeed>[
+                MagicMaskSeed(x: 0.45, y: 0.55, isPositive: true),
+              ],
+            );
 
         ctrl.updateRecipe(
           base.copyWith(
@@ -778,13 +829,15 @@ void main() {
 
         // Toggling monitoring-only overlays must NOT grow editHistory even with
         // non-null FRB arrays/lists crossing _bridge.sanitize() FFI copies.
-        final current1 =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final current1 = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         ctrl.updateRecipe(
           current1.copyWith(gamutWarningSpace: GamutWarningSpace.rec2020),
         );
-        final current2 =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final current2 = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         ctrl.updateRecipe(
           current2.copyWith(channelIsolationMode: ChannelIsolationMode.red),
         );
@@ -798,8 +851,9 @@ void main() {
         );
 
         // Changing graduatedNd.tintRgb MUST grow editHistory by +1.
-        final current3 =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final current3 = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         ctrl.updateRecipe(
           current3.copyWith(
             graduatedNd: current3.graduatedNd!.copyWith(
@@ -817,8 +871,9 @@ void main() {
         );
 
         // Changing a spline knot in colorCurves.masterLuma MUST grow editHistory by +1.
-        final current4 =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final current4 = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         ctrl.updateRecipe(
           current4.copyWith(
             colorCurves: current4.colorCurves!.copyWith(
@@ -858,10 +913,12 @@ void main() {
         var exportTapCount = 0;
 
         int countVisibleExportCubeButtons() {
-          final footerLabels =
-              find.text(FilmicFilmLabStrings.stocksExportLutLabel).evaluate();
-          final shelfLabels =
-              find.text(S79GradingStrings.exportCubeActionLabel).evaluate();
+          final footerLabels = find
+              .text(FilmicFilmLabStrings.stocksExportLutLabel)
+              .evaluate();
+          final shelfLabels = find
+              .text(S79GradingStrings.exportCubeActionLabel)
+              .evaluate();
           return footerLabels.length + shelfLabels.length;
         }
 

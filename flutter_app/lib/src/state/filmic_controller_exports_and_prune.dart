@@ -53,8 +53,9 @@ extension FilmicStudioControllerExportsAndPruneX on FilmicStudioController {
     if (current == null) {
       return null;
     }
-    final record =
-        current.capturedRoll.where((f) => f.id == trimmed).firstOrNull;
+    final record = current.capturedRoll
+        .where((f) => f.id == trimmed)
+        .firstOrNull;
     if (record == null ||
         record.isDeveloping ||
         !record.developed.hasNegative) {
@@ -66,7 +67,8 @@ extension FilmicStudioControllerExportsAndPruneX on FilmicStudioController {
       hasNegative: true,
       photoFormat: record.photoFormat,
     );
-    final dngPath = savePaths?.dngPath ??
+    final dngPath =
+        savePaths?.dngPath ??
         _fileBackedCapturePaths[ownerId]?.dngPath ??
         _fileBackedCapturePaths[record.id]?.dngPath;
     if (dngPath == null || dngPath.trim().isEmpty) {
@@ -87,8 +89,9 @@ extension FilmicStudioControllerExportsAndPruneX on FilmicStudioController {
       }
       final archivedBytes = report.archivedBytes.toInt();
       final originalBytes = report.originalBytes.toInt();
-      final savedBytes =
-          originalBytes > archivedBytes ? originalBytes - archivedBytes : 0;
+      final savedBytes = originalBytes > archivedBytes
+          ? originalBytes - archivedBytes
+          : 0;
       if (report.outcome == ArchivalDngOutcome.compressed) {
         final siblingIds = <String>{
           ownerId,
@@ -114,41 +117,42 @@ extension FilmicStudioControllerExportsAndPruneX on FilmicStudioController {
       }
       CapturedFrameRecord withArchivedSize(CapturedFrameRecord r) =>
           r.effectiveRawOwnerId == ownerId
-              ? r.copyWith(
-                  developed: DevelopedFrameSummary(
-                    width: r.developed.width,
-                    height: r.developed.height,
-                    previewBmpBytes: r.developed.previewBmpBytes,
-                    ungradedBmpBytes: r.developed.hasInMemoryUngradedPreview
-                        ? r.developed.ungradedBmpBytes
-                        : null,
-                    scopes: r.developed.scopes,
-                    executionBackend: r.developed.executionBackend,
-                    processingTimeMs: r.developed.processingTimeMs,
-                    developedSizeBytes: r.developed.developedSizeBytes,
-                    negativeSizeBytes: archivedBytes,
-                  ),
-                )
-              : r;
+          ? r.copyWith(
+              developed: DevelopedFrameSummary(
+                width: r.developed.width,
+                height: r.developed.height,
+                previewBmpBytes: r.developed.previewBmpBytes,
+                ungradedBmpBytes: r.developed.hasInMemoryUngradedPreview
+                    ? r.developed.ungradedBmpBytes
+                    : null,
+                scopes: r.developed.scopes,
+                executionBackend: r.developed.executionBackend,
+                processingTimeMs: r.developed.processingTimeMs,
+                developedSizeBytes: r.developed.developedSizeBytes,
+                negativeSizeBytes: archivedBytes,
+              ),
+            )
+          : r;
       final latestAfterPersist = _currentStateOrNull;
       if (latestAfterPersist == null) {
         return report;
       }
       final updatedRoll = report.outcome == ArchivalDngOutcome.compressed
           ? latestAfterPersist.capturedRoll
-              .map(withArchivedSize)
-              .toList(growable: false)
+                .map(withArchivedSize)
+                .toList(growable: false)
           : latestAfterPersist.capturedRoll;
       final updatedTrash = report.outcome == ArchivalDngOutcome.compressed
           ? latestAfterPersist.trashedRoll
-              .map(withArchivedSize)
-              .toList(growable: false)
+                .map(withArchivedSize)
+                .toList(growable: false)
           : latestAfterPersist.trashedRoll;
       final summary = switch (report.outcome) {
-        ArchivalDngOutcome.compressed => savedBytes > 0
-            ? '${S79GradingStrings.archiveLosslessSavedPrefix}'
-                '${FmcByteFormat.formatBytes(savedBytes)}'
-            : S79GradingStrings.archiveLosslessCompressedPrefix,
+        ArchivalDngOutcome.compressed =>
+          savedBytes > 0
+              ? '${S79GradingStrings.archiveLosslessSavedPrefix}'
+                    '${FmcByteFormat.formatBytes(savedBytes)}'
+              : S79GradingStrings.archiveLosslessCompressedPrefix,
         ArchivalDngOutcome.alreadyCompressed =>
           S79GradingStrings.archiveLosslessAlreadyCompressedSummary,
         ArchivalDngOutcome.notApplicable =>
@@ -230,8 +234,9 @@ extension FilmicStudioControllerExportsAndPruneX on FilmicStudioController {
     if (postFlush == null) {
       return false;
     }
-    final prunableStats =
-        computeDeduplicatedPrunableRawStats(postFlush.capturedRoll);
+    final prunableStats = computeDeduplicatedPrunableRawStats(
+      postFlush.capturedRoll,
+    );
     if (!prunableStats.prunableRawOwnerIds.contains(ownerId)) {
       return false;
     }
@@ -283,14 +288,15 @@ extension FilmicStudioControllerExportsAndPruneX on FilmicStudioController {
 
     final bannerLabel = reclaimedBytes > 0
         ? '${FilmicDarkroomStrings.undoLabelPrunedRawPrefix}${frame.effectiveStackId} '
-            '(${FmcByteFormat.formatBytes(reclaimedBytes)})'
+              '(${FmcByteFormat.formatBytes(reclaimedBytes)})'
         : '${FilmicDarkroomStrings.undoLabelPrunedRawPrefix}${frame.effectiveStackId}';
     final banner = _pushPruneRawQuickUndo(
       label: bannerLabel,
       actionKind: QuickUndoActionKind.pruneRaw,
       prePruneSnapshots: prePruneSnapshots,
     );
-    final isSelected = latest.selectedVideoClip == null &&
+    final isSelected =
+        latest.selectedVideoClip == null &&
         latest.selectedCapture?.effectiveRawOwnerId == ownerId;
 
     _commitTrashOrUndoState(
@@ -316,8 +322,9 @@ extension FilmicStudioControllerExportsAndPruneX on FilmicStudioController {
   /// `isDeveloping` entries) in a single `roll_index.json` commit, returning
   /// the deduplicated count of pruned RAW negatives (`S61.2`).
   Future<int> pruneAllRollRawNegatives() async {
-    final initialStats =
-        computeDeduplicatedPrunableRawStats(_currentState.capturedRoll);
+    final initialStats = computeDeduplicatedPrunableRawStats(
+      _currentState.capturedRoll,
+    );
     if (initialStats.prunableRawOwnerIds.isEmpty) {
       return 0;
     }
@@ -394,7 +401,8 @@ extension FilmicStudioControllerExportsAndPruneX on FilmicStudioController {
               ? _toPrunedRecordState(f)
               : f,
       ];
-      final clearInspected = latest.selectedVideoClip == null &&
+      final clearInspected =
+          latest.selectedVideoClip == null &&
           latest.selectedCapture != null &&
           (prunedOwnerIds.contains(
                 latest.selectedCapture!.effectiveRawOwnerId,
@@ -480,16 +488,18 @@ extension FilmicStudioControllerExportsAndPruneX on FilmicStudioController {
       if (!entry.isRawPruneAction) {
         return false;
       }
-      supersededIds
-          .addAll(entry.prunedPhotoIds.where((id) => !newIds.contains(id)));
+      supersededIds.addAll(
+        entry.prunedPhotoIds.where((id) => !newIds.contains(id)),
+      );
       return true;
     });
     _purgeSupersededPrunedNegatives(supersededIds);
     return _pushQuickUndoEntry(
       label: label,
       actionKind: actionKind,
-      photoSnapshot:
-          prePruneSnapshots.length == 1 ? prePruneSnapshots.first : null,
+      photoSnapshot: prePruneSnapshots.length == 1
+          ? prePruneSnapshots.first
+          : null,
       batchPrunedPhotos: prePruneSnapshots,
     );
   }
@@ -517,7 +527,8 @@ extension FilmicStudioControllerExportsAndPruneX on FilmicStudioController {
   }
 
   static CapturedFrameRecord _toPrunedRecordState(CapturedFrameRecord record) {
-    final hadCombinedPhotoKitAsset = record.savedDngLibraryUri != null &&
+    final hadCombinedPhotoKitAsset =
+        record.savedDngLibraryUri != null &&
         record.savedDngLibraryUri == record.savedJpegLibraryUri &&
         isPhotoKitUriOrIdentifier(record.savedDngLibraryUri!);
     return record.copyWith(

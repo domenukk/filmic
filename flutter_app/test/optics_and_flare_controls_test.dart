@@ -93,7 +93,9 @@ void main() {
       final recipe = defaultPreset.recipe;
 
       expect(
-          recipe.typedFlareStreakTint, equals(FlareAnamorphicTint.cookeBlue));
+        recipe.typedFlareStreakTint,
+        equals(FlareAnamorphicTint.cookeBlue),
+      );
       expect(recipe.typedApertureBlades, equals(ApertureBladeCount.circular));
 
       final modified = recipe.copyWith(
@@ -105,8 +107,10 @@ void main() {
       );
 
       expect(modified.flareAnamorphicStreak, closeTo(0.65, 1e-4));
-      expect(modified.typedFlareStreakTint,
-          equals(FlareAnamorphicTint.vintageAmber));
+      expect(
+        modified.typedFlareStreakTint,
+        equals(FlareAnamorphicTint.vintageAmber),
+      );
       expect(modified.flareGhostIntensity, closeTo(0.40, 1e-4));
       expect(modified.spectralDispersionAmount, closeTo(0.50, 1e-4));
       expect(modified.typedApertureBlades, equals(ApertureBladeCount.blades7));
@@ -114,178 +118,189 @@ void main() {
   });
 
   group('FilmicStudioController Optical Mutator Tests', () {
-    test('Optical controller mutators update activeRecipe and clamp bounds',
-        () async {
-      final container = createTestContainer();
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
+    test(
+      'Optical controller mutators update activeRecipe and clamp bounds',
+      () async {
+        final container = createTestContainer();
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
-      // Anamorphic Streak
-      controller.setAnamorphicStreak(0.75);
-      expect(
-        container
-            .read(filmicStudioControllerProvider)
-            .activeRecipe
-            .flareAnamorphicStreak,
-        closeTo(0.75, 1e-4),
-      );
+        // Anamorphic Streak
+        controller.setAnamorphicStreak(0.75);
+        expect(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .flareAnamorphicStreak,
+          closeTo(0.75, 1e-4),
+        );
 
-      // Clamping anamorphic streak > 1.0 to 1.0
-      controller.setAnamorphicStreak(1.5);
-      expect(
-        container
-            .read(filmicStudioControllerProvider)
-            .activeRecipe
-            .flareAnamorphicStreak,
-        closeTo(1.0, 1e-4),
-      );
+        // Clamping anamorphic streak > 1.0 to 1.0
+        controller.setAnamorphicStreak(1.5);
+        expect(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .flareAnamorphicStreak,
+          closeTo(1.0, 1e-4),
+        );
 
-      // Streak Tint
-      controller.setFlareAnamorphicTint(FlareAnamorphicTint.magentaSciFi);
-      expect(
-        container
-            .read(filmicStudioControllerProvider)
-            .activeRecipe
-            .typedFlareStreakTint,
-        equals(FlareAnamorphicTint.magentaSciFi),
-      );
+        // Streak Tint
+        controller.setFlareAnamorphicTint(FlareAnamorphicTint.magentaSciFi);
+        expect(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .typedFlareStreakTint,
+          equals(FlareAnamorphicTint.magentaSciFi),
+        );
 
-      // Iris Ghosts
-      controller.setIrisGhosts(0.35);
-      expect(
-        container
-            .read(filmicStudioControllerProvider)
-            .activeRecipe
-            .flareGhostIntensity,
-        closeTo(0.35, 1e-4),
-      );
+        // Iris Ghosts
+        controller.setIrisGhosts(0.35);
+        expect(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .flareGhostIntensity,
+          closeTo(0.35, 1e-4),
+        );
 
-      // Spectral Dispersion
-      controller.setSpectralDispersion(0.42);
-      expect(
-        container
-            .read(filmicStudioControllerProvider)
-            .activeRecipe
-            .spectralDispersionAmount,
-        closeTo(0.42, 1e-4),
-      );
+        // Spectral Dispersion
+        controller.setSpectralDispersion(0.42);
+        expect(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .spectralDispersionAmount,
+          closeTo(0.42, 1e-4),
+        );
 
-      // Aperture Blade Count
-      controller.setApertureBladeCount(ApertureBladeCount.blades6);
-      expect(
-        container
-            .read(filmicStudioControllerProvider)
-            .activeRecipe
-            .typedApertureBlades,
-        equals(ApertureBladeCount.blades6),
-      );
-    });
+        // Aperture Blade Count
+        controller.setApertureBladeCount(ApertureBladeCount.blades6);
+        expect(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .typedApertureBlades,
+          equals(ApertureBladeCount.blades6),
+        );
+      },
+    );
   });
 
   group('GrainAndOpticsPanel Widget Tests', () {
     testWidgets(
-        'Renders all sub-sections and updates optical parameters via UI',
-        (tester) async {
-      const bridge = FilmicBridgeService();
-      final preset = bridge.presetForStock(FilmStockId.chrome64);
-      var currentRecipe = preset.recipe;
+      'Renders all sub-sections and updates optical parameters via UI',
+      (tester) async {
+        const bridge = FilmicBridgeService();
+        final preset = bridge.presetForStock(FilmStockId.chrome64);
+        var currentRecipe = preset.recipe;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: StatefulBuilder(
-                builder: (context, setState) {
-                  return GrainAndOpticsPanel(
-                    recipe: currentRecipe,
-                    onUpdateRecipe: (updated) {
-                      setState(() {
-                        currentRecipe = updated;
-                      });
-                    },
-                  );
-                },
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: StatefulBuilder(
+                  builder: (context, setState) {
+                    return GrainAndOpticsPanel(
+                      recipe: currentRecipe,
+                      onUpdateRecipe: (updated) {
+                        setState(() {
+                          currentRecipe = updated;
+                        });
+                      },
+                    );
+                  },
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
 
-      // Verify Film Format gauge chips exist and can be tapped
-      final super8Gauge = find.byKey(const Key('film_format_gauge_super8'));
-      expect(super8Gauge, findsOneWidget);
-      await tester.ensureVisible(super8Gauge);
-      await tester.tap(super8Gauge);
-      await tester.pumpAndSettle();
-      expect(
-        currentRecipe.typedFilmFormatGauge,
-        equals(FilmFormatGaugeOption.super8),
-      );
+        // Verify Film Format gauge chips exist and can be tapped
+        final super8Gauge = find.byKey(const Key('film_format_gauge_super8'));
+        expect(super8Gauge, findsOneWidget);
+        await tester.ensureVisible(super8Gauge);
+        await tester.tap(super8Gauge);
+        await tester.pumpAndSettle();
+        expect(
+          currentRecipe.typedFilmFormatGauge,
+          equals(FilmFormatGaugeOption.super8),
+        );
 
-      // Verify Flare & Sunstars disclosure opens cleanly and chips can be selected
-      final flareDisclosure = find.byKey(S92UiPolishKeys.opticsFlareDisclosure);
-      await tester.ensureVisible(flareDisclosure);
-      await tester.tap(flareDisclosure);
-      await tester.pumpAndSettle();
-      final amberTintChip = find.byKey(const Key('flare_tint_vintageAmber'));
-      expect(amberTintChip, findsOneWidget);
-      await tester.ensureVisible(amberTintChip);
-      await tester.tap(amberTintChip);
-      await tester.pumpAndSettle();
-      expect(
-        currentRecipe.typedFlareStreakTint,
-        equals(FlareAnamorphicTint.vintageAmber),
-      );
+        // Verify Flare & Sunstars disclosure opens cleanly and chips can be selected
+        final flareDisclosure = find.byKey(
+          S92UiPolishKeys.opticsFlareDisclosure,
+        );
+        await tester.ensureVisible(flareDisclosure);
+        await tester.tap(flareDisclosure);
+        await tester.pumpAndSettle();
+        final amberTintChip = find.byKey(const Key('flare_tint_vintageAmber'));
+        expect(amberTintChip, findsOneWidget);
+        await tester.ensureVisible(amberTintChip);
+        await tester.tap(amberTintChip);
+        await tester.pumpAndSettle();
+        expect(
+          currentRecipe.typedFlareStreakTint,
+          equals(FlareAnamorphicTint.vintageAmber),
+        );
 
-      // Verify Aperture blade chips exist and can be selected
-      final blades8Chip = find.byKey(const Key('aperture_blades_blades8'));
-      expect(blades8Chip, findsOneWidget);
-      await tester.ensureVisible(blades8Chip);
-      await tester.tap(blades8Chip);
-      await tester.pumpAndSettle();
-      expect(
-        currentRecipe.typedApertureBlades,
-        equals(ApertureBladeCount.blades8),
-      );
+        // Verify Aperture blade chips exist and can be selected
+        final blades8Chip = find.byKey(const Key('aperture_blades_blades8'));
+        expect(blades8Chip, findsOneWidget);
+        await tester.ensureVisible(blades8Chip);
+        await tester.tap(blades8Chip);
+        await tester.pumpAndSettle();
+        expect(
+          currentRecipe.typedApertureBlades,
+          equals(ApertureBladeCount.blades8),
+        );
 
-      // Verify optical dials exist
-      expect(find.byKey(const Key('optic_dial_anamorphic_streak')),
-          findsOneWidget);
-      expect(find.byKey(const Key('optic_dial_iris_ghosts')), findsOneWidget);
-      expect(find.byKey(const Key('optic_dial_spectral_dispersion')),
-          findsOneWidget);
-    });
+        // Verify optical dials exist
+        expect(
+          find.byKey(const Key('optic_dial_anamorphic_streak')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('optic_dial_iris_ghosts')), findsOneWidget);
+        expect(
+          find.byKey(const Key('optic_dial_spectral_dispersion')),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets(
-        'Renders cleanly on narrow 360dp phone viewport without overflow',
-        (tester) async {
-      tester.view.physicalSize = const Size(360, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+      'Renders cleanly on narrow 360dp phone viewport without overflow',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
-      const bridge = FilmicBridgeService();
-      final preset = bridge.presetForStock(FilmStockId.chrome64);
+        const bridge = FilmicBridgeService();
+        final preset = bridge.presetForStock(FilmStockId.chrome64);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: GrainAndOpticsPanel(
-                recipe: preset.recipe,
-                onUpdateRecipe: (_) {},
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: GrainAndOpticsPanel(
+                  recipe: preset.recipe,
+                  onUpdateRecipe: (_) {},
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    });
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

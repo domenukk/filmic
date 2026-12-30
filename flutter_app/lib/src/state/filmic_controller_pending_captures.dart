@@ -39,8 +39,9 @@ extension FilmicStudioControllerPendingCapturesX on FilmicStudioController {
   }) {
     final normalized = normalizeStoragePathSeparators(sourcePath);
     final lastSlash = normalized.lastIndexOf(StorageConstants.rollKeySeparator);
-    final fileName =
-        lastSlash >= 0 ? normalized.substring(lastSlash + 1) : normalized;
+    final fileName = lastSlash >= 0
+        ? normalized.substring(lastSlash + 1)
+        : normalized;
     final lastDot = fileName.lastIndexOf('.');
     if (lastDot > 0 && lastDot + 1 < fileName.length) {
       final candidate = fileName.substring(lastDot + 1).toLowerCase();
@@ -102,7 +103,8 @@ extension FilmicStudioControllerPendingCapturesX on FilmicStudioController {
   }) {
     final cur = _currentState;
     final reserved = _reservedRollExposures[frameNumber];
-    final rollNumber = reserved?.rollNumber ??
+    final rollNumber =
+        reserved?.rollNumber ??
         (cur.filmRollSession.rollNumber > 0
             ? cur.filmRollSession.rollNumber
             : null);
@@ -274,8 +276,9 @@ extension FilmicStudioControllerPendingCapturesX on FilmicStudioController {
         stagedInputPaths: List<String>.unmodifiable(stagedInputPaths),
         outputPhotoPath: outputPhotoPath,
         outputDngPath: outputDngPath,
-        negativePath:
-            isJpegTier ? null : (outputDngPath ?? stagedInputPaths.first),
+        negativePath: isJpegTier
+            ? null
+            : (outputDngPath ?? stagedInputPaths.first),
         originalJpegPath: isJpegTier ? stagedInputPaths.first : null,
       );
     } on Object catch (err) {
@@ -454,15 +457,17 @@ extension FilmicStudioControllerPendingCapturesX on FilmicStudioController {
       return SynchronousFuture<void>(null);
     }
     _activePendingPhotoJobIds.remove(jobId);
-    return _rollStore.removePendingPhotoCapture(jobId, deleteFiles: true).then(
-      (_) {},
-      onError: (Object err, StackTrace st) {
-        debugPrint(
-          'FilmicStudioController: discard pending capture $jobId for $frameId '
-          'failed: $err\n$st',
+    return _rollStore
+        .removePendingPhotoCapture(jobId, deleteFiles: true)
+        .then(
+          (_) {},
+          onError: (Object err, StackTrace st) {
+            debugPrint(
+              'FilmicStudioController: discard pending capture $jobId for $frameId '
+              'failed: $err\n$st',
+            );
+          },
         );
-      },
-    );
   }
 
   void _surfacePendingCaptureDamagedEntry(PendingPhotoCaptureEntry entry) {
@@ -485,7 +490,8 @@ extension FilmicStudioControllerPendingCapturesX on FilmicStudioController {
     final damaged = DamagedRollEntry(
       id: targetId,
       kind: RollDamageKind.pendingCaptureFailed,
-      detail: 'Pending photo capture ${entry.jobId} ($targetId) exceeded '
+      detail:
+          'Pending photo capture ${entry.jobId} ($targetId) exceeded '
           '${StorageConstants.maxPendingCaptureRecoveryAttempts} recovery '
           'attempts; raw negative preserved intact.',
       location: location,

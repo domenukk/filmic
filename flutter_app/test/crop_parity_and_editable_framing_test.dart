@@ -46,11 +46,13 @@ void main() {
         await _waitForRollRestored(container);
         await selectCalibrationBench(container);
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final bridge = container.read(filmicBridgeServiceProvider);
-        final baseFocalMm =
-            container.read(filmicStudioControllerProvider).effectiveLensFocalMm;
+        final baseFocalMm = container
+            .read(filmicStudioControllerProvider)
+            .effectiveLensFocalMm;
 
         // Configure 2.0x zoom and 1:1 square framing.
         await controller.updateCameraControlZoom(2.0);
@@ -120,8 +122,9 @@ void main() {
         // Change crop zoom from 2.0x -> 1.5x (=> 320x320 square).
         controller.setFramingCropFactor(1.5);
         await Future<void>.delayed(const Duration(milliseconds: 20));
-        final at15x =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final at15x = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(at15x.cropFactor, closeTo(1.5, 1e-3));
         expect(at15x.lensFocalMm, closeTo(baseFocalMm * 1.5, 1e-2));
         expect(at15x.developed.width, equals(320));
@@ -132,10 +135,7 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 20));
         final atFull = container.read(filmicStudioControllerProvider);
         expect(atFull.selectedCapture!.cropFactor, closeTo(1.0, 1e-3));
-        expect(
-          atFull.selectedCapture!.lensFocalMm,
-          closeTo(baseFocalMm, 1e-2),
-        );
+        expect(atFull.selectedCapture!.lensFocalMm, closeTo(baseFocalMm, 1e-2));
         expect(
           atFull.activeRecipe.typedFramingMask,
           FramingAspectRatio.openGate,
@@ -176,8 +176,10 @@ void main() {
         controller.finishPhotoEdit(keepChanges: true);
         await Future<void>.delayed(const Duration(milliseconds: 60));
 
-        final committed =
-            container.read(filmicStudioControllerProvider).capturedRoll.first;
+        final committed = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll
+            .first;
         expect(committed.cropFactor, closeTo(1.0, 1e-3));
         expect(committed.lensFocalMm, closeTo(baseFocalMm, 1e-2));
         expect(
@@ -201,16 +203,18 @@ void main() {
         await _waitForRollRestored(container);
         await selectCalibrationBench(container);
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await controller.updateCameraControlZoom(2.0);
         controller.setFramingAspectRatio(FramingAspectRatio.openGate);
         controller.selectCaptureMode(CaptureMode.singleRawDng);
         await controller.triggerShutterCapture();
         await _waitForCaptureSettled(container);
 
-        final croppedRecord =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final croppedRecord = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(croppedRecord.cropFactor, closeTo(2.0, 1e-3));
         expect(
           croppedRecord.developed.width * croppedRecord.developed.height,
@@ -218,8 +222,9 @@ void main() {
         );
 
         await controller.toggleSelectedCaptureFullNegative();
-        final fullNegRecord =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final fullNegRecord = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(fullNegRecord.showFullNegative, isTrue);
         expect(
           fullNegRecord.developed.width * fullNegRecord.developed.height,
@@ -230,8 +235,9 @@ void main() {
         );
 
         await controller.toggleSelectedCaptureFullNegative();
-        final restoredCropRecord =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final restoredCropRecord = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(restoredCropRecord.showFullNegative, isFalse);
         expect(
           restoredCropRecord.developed.width *
@@ -242,61 +248,64 @@ void main() {
     );
   });
 
-  group('RollIndexEntry backwards-compatible crop & orientation serialization',
-      () {
-    test(
+  group(
+    'RollIndexEntry backwards-compatible crop & orientation serialization',
+    () {
+      test(
         'omits default 1.0 cropFactor and null orientation, round-trips custom values',
         () {
-      final defaultEntry = RollIndexEntry(
-        id: 'FRM-0001',
-        label: 'RAW · PORTRA · ISO 400',
-        captureMode: CaptureMode.singleRawDng.name,
-        stockId: FilmStockId.golden200.name,
-        shutterSpeedS: 1 / 125,
-        focusDistanceM: 2.0,
-        lensFocalMm: 24.0,
-        lensApertureF: 1.78,
-        captureTier: null,
-        fallbackReason: null,
-        files: RollFrameFiles.forFrame('FRM-0001', hasNegative: true),
-        developedSizeBytes: 1024,
-        negativeSizeBytes: 2048,
-      );
-      final defaultJson = defaultEntry.toJson();
-      expect(defaultJson.containsKey('cropFactor'), isFalse);
-      expect(defaultJson.containsKey('captureOrientation'), isFalse);
-      final parsedDefault = RollIndexEntry.fromJson(defaultJson);
-      expect(parsedDefault.cropFactor, equals(1.0));
-      expect(parsedDefault.captureOrientation, isNull);
+          final defaultEntry = RollIndexEntry(
+            id: 'FRM-0001',
+            label: 'RAW · PORTRA · ISO 400',
+            captureMode: CaptureMode.singleRawDng.name,
+            stockId: FilmStockId.golden200.name,
+            shutterSpeedS: 1 / 125,
+            focusDistanceM: 2.0,
+            lensFocalMm: 24.0,
+            lensApertureF: 1.78,
+            captureTier: null,
+            fallbackReason: null,
+            files: RollFrameFiles.forFrame('FRM-0001', hasNegative: true),
+            developedSizeBytes: 1024,
+            negativeSizeBytes: 2048,
+          );
+          final defaultJson = defaultEntry.toJson();
+          expect(defaultJson.containsKey('cropFactor'), isFalse);
+          expect(defaultJson.containsKey('captureOrientation'), isFalse);
+          final parsedDefault = RollIndexEntry.fromJson(defaultJson);
+          expect(parsedDefault.cropFactor, equals(1.0));
+          expect(parsedDefault.captureOrientation, isNull);
 
-      final zoomedEntry = RollIndexEntry(
-        id: 'FRM-0002',
-        label: 'RAW · PORTRA · ISO 400',
-        captureMode: CaptureMode.singleRawDng.name,
-        stockId: FilmStockId.golden200.name,
-        shutterSpeedS: 1 / 125,
-        focusDistanceM: 2.0,
-        lensFocalMm: 60.0,
-        lensApertureF: 1.78,
-        cropFactor: 2.5,
-        captureOrientation: CaptureOrientation.deg90.name,
-        captureTier: null,
-        fallbackReason: null,
-        files: RollFrameFiles.forFrame('FRM-0002', hasNegative: true),
-        developedSizeBytes: 1024,
-        negativeSizeBytes: 2048,
+          final zoomedEntry = RollIndexEntry(
+            id: 'FRM-0002',
+            label: 'RAW · PORTRA · ISO 400',
+            captureMode: CaptureMode.singleRawDng.name,
+            stockId: FilmStockId.golden200.name,
+            shutterSpeedS: 1 / 125,
+            focusDistanceM: 2.0,
+            lensFocalMm: 60.0,
+            lensApertureF: 1.78,
+            cropFactor: 2.5,
+            captureOrientation: CaptureOrientation.deg90.name,
+            captureTier: null,
+            fallbackReason: null,
+            files: RollFrameFiles.forFrame('FRM-0002', hasNegative: true),
+            developedSizeBytes: 1024,
+            negativeSizeBytes: 2048,
+          );
+          final zoomedJson = zoomedEntry.toJson();
+          expect(zoomedJson['cropFactor'], closeTo(2.5, 1e-6));
+          expect(zoomedJson['captureOrientation'], equals('deg90'));
+          final parsedZoomed = RollIndexEntry.fromJson(zoomedJson);
+          expect(parsedZoomed.cropFactor, closeTo(2.5, 1e-6));
+          expect(
+            parsedZoomed.captureOrientation,
+            equals(CaptureOrientation.deg90.name),
+          );
+        },
       );
-      final zoomedJson = zoomedEntry.toJson();
-      expect(zoomedJson['cropFactor'], closeTo(2.5, 1e-6));
-      expect(zoomedJson['captureOrientation'], equals('deg90'));
-      final parsedZoomed = RollIndexEntry.fromJson(zoomedJson);
-      expect(parsedZoomed.cropFactor, closeTo(2.5, 1e-6));
-      expect(
-        parsedZoomed.captureOrientation,
-        equals(CaptureOrientation.deg90.name),
-      );
-    });
-  });
+    },
+  );
 
   group('Viewfinder & Film Lab aspect-ratio framing parity', () {
     test(
@@ -308,33 +317,33 @@ void main() {
         );
         final landscapePhotoAspect =
             ViewfinderCanvas.effectiveFrameAspectRatioForConstraints(
-          constraints: portraitPhoneViewport,
-          framingViewMode: FramingViewMode.cropView,
-          framingAspectRatio: FramingAspectRatio.ratio3x2,
-          frameWidth: 4032,
-          frameHeight: 3024,
-        );
+              constraints: portraitPhoneViewport,
+              framingViewMode: FramingViewMode.cropView,
+              framingAspectRatio: FramingAspectRatio.ratio3x2,
+              frameWidth: 4032,
+              frameHeight: 3024,
+            );
         expect(landscapePhotoAspect, closeTo(1.5, 1e-4));
 
         final portraitPhotoAspect =
             ViewfinderCanvas.effectiveFrameAspectRatioForConstraints(
-          constraints: portraitPhoneViewport,
-          framingViewMode: FramingViewMode.cropView,
-          framingAspectRatio: FramingAspectRatio.ratio3x2,
-          frameWidth: 3024,
-          frameHeight: 4032,
-        );
+              constraints: portraitPhoneViewport,
+              framingViewMode: FramingViewMode.cropView,
+              framingAspectRatio: FramingAspectRatio.ratio3x2,
+              frameWidth: 3024,
+              frameHeight: 4032,
+            );
         expect(portraitPhotoAspect, closeTo(2.0 / 3.0, 1e-4));
 
         // Scope ratios (>= 2.0:1) stay horizontal cinema letterboxes even on portrait frames.
         final portraitScopeAspect =
             ViewfinderCanvas.effectiveFrameAspectRatioForConstraints(
-          constraints: portraitPhoneViewport,
-          framingViewMode: FramingViewMode.cropView,
-          framingAspectRatio: FramingAspectRatio.ratio2_39x1,
-          frameWidth: 3024,
-          frameHeight: 4032,
-        );
+              constraints: portraitPhoneViewport,
+              framingViewMode: FramingViewMode.cropView,
+              framingAspectRatio: FramingAspectRatio.ratio2_39x1,
+              frameWidth: 3024,
+              frameHeight: 4032,
+            );
         expect(portraitScopeAspect, closeTo(2.39, 1e-3));
       },
     );
@@ -428,7 +437,9 @@ void main() {
       final cropDial = find.byKey(FilmicFilmLabKeys.opticDialCropZoom);
       expect(cropDial, findsOneWidget);
       expect(
-          find.text(FilmicFilmLabStrings.opticsCropZoomLabel), findsOneWidget);
+        find.text(FilmicFilmLabStrings.opticsCropZoomLabel),
+        findsOneWidget,
+      );
 
       await tester.ensureVisible(cropDial);
       await tester.pumpAndSettle();

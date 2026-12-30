@@ -46,10 +46,7 @@ const Duration _disclosureAnimDuration = Duration(milliseconds: 180);
 /// lights up as a crisp warm-brass machined bar when engaged and recedes to a
 /// quiet engraved hairline slot when off (zero rounded-square form-checkbox box).
 class FilmicCheckWell extends StatelessWidget {
-  const FilmicCheckWell({
-    super.key,
-    required this.isChecked,
-  });
+  const FilmicCheckWell({super.key, required this.isChecked});
 
   final bool isChecked;
 
@@ -130,9 +127,7 @@ class FilmicInlineCheckToggleRow extends StatelessWidget {
                 child: ColoredBox(
                   color: Colors.transparent,
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: _rowHeight,
-                    ),
+                    constraints: const BoxConstraints(minHeight: _rowHeight),
                     child: Row(
                       children: <Widget>[
                         FilmicHairlineSvgGlyph(
@@ -151,8 +146,9 @@ class FilmicInlineCheckToggleRow extends StatelessWidget {
                               color: isChecked
                                   ? FilmicColors.silverHalidePrimary
                                   : FilmicColors.seleniumSecondary,
-                              fontWeight:
-                                  isChecked ? FontWeight.w600 : FontWeight.w500,
+                              fontWeight: isChecked
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
                             ),
                           ),
                         ),
@@ -163,8 +159,8 @@ class FilmicInlineCheckToggleRow extends StatelessWidget {
               ),
             ),
           ),
-          if (infoButton != null) infoButton!,
-          if (trailingAction != null) trailingAction!,
+          ?infoButton,
+          ?trailingAction,
           ExcludeSemantics(
             child: InkWell(
               canRequestFocus: false,
@@ -173,9 +169,7 @@ class FilmicInlineCheckToggleRow extends StatelessWidget {
               child: SizedBox(
                 width: _trailingSlotWidth,
                 height: _rowHeight,
-                child: Center(
-                  child: FilmicCheckWell(isChecked: isChecked),
-                ),
+                child: Center(child: FilmicCheckWell(isChecked: isChecked)),
               ),
             ),
           ),
@@ -262,11 +256,10 @@ class _FilmicAdvancedDisclosureState extends State<FilmicAdvancedDisclosure> {
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.end,
       style: FilmicTheme.microEngravedStyle.copyWith(
-        color:
-            active ? FilmicColors.brassDialAccent : FilmicColors.engravingMuted,
-        fontFeatures: const <FontFeature>[
-          FontFeature.tabularFigures(),
-        ],
+        color: active
+            ? FilmicColors.brassDialAccent
+            : FilmicColors.engravingMuted,
+        fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
       ),
     );
   }
@@ -330,15 +323,16 @@ class _FilmicAdvancedDisclosureState extends State<FilmicAdvancedDisclosure> {
                                               style: FilmicTheme
                                                   .captionMonoStyle
                                                   .copyWith(
-                                                color: active || _expanded
-                                                    ? FilmicColors
-                                                        .silverHalidePrimary
-                                                    : FilmicColors
-                                                        .seleniumSecondary,
-                                                fontWeight: active || _expanded
-                                                    ? FontWeight.w600
-                                                    : FontWeight.w500,
-                                              ),
+                                                    color: active || _expanded
+                                                        ? FilmicColors
+                                                              .silverHalidePrimary
+                                                        : FilmicColors
+                                                              .seleniumSecondary,
+                                                    fontWeight:
+                                                        active || _expanded
+                                                        ? FontWeight.w600
+                                                        : FontWeight.w500,
+                                                  ),
                                             ),
                                           ),
                                           if (widget.summary
@@ -350,7 +344,8 @@ class _FilmicAdvancedDisclosureState extends State<FilmicAdvancedDisclosure> {
                                             ),
                                             ConstrainedBox(
                                               constraints: BoxConstraints(
-                                                maxWidth: constraints.maxWidth *
+                                                maxWidth:
+                                                    constraints.maxWidth *
                                                     _summaryMaxWidthFraction,
                                               ),
                                               child: _buildSummaryText(
@@ -414,16 +409,16 @@ class _FilmicAdvancedDisclosureState extends State<FilmicAdvancedDisclosure> {
                                               canRequestFocus: false,
                                               borderRadius:
                                                   BorderRadius.circular(
-                                                LayoutConstants.radiusPill,
-                                              ),
+                                                    LayoutConstants.radiusPill,
+                                                  ),
                                               onTap: _toggle,
                                               child: ColoredBox(
                                                 color: Colors.transparent,
                                                 child: ConstrainedBox(
                                                   constraints:
                                                       const BoxConstraints(
-                                                    minHeight: _rowHeight,
-                                                  ),
+                                                        minHeight: _rowHeight,
+                                                      ),
                                                   child: Row(
                                                     mainAxisSize:
                                                         MainAxisSize.min,
@@ -432,12 +427,12 @@ class _FilmicAdvancedDisclosureState extends State<FilmicAdvancedDisclosure> {
                                                         svgPathData:
                                                             widget.svgPathData,
                                                         size: _rowIconSize,
-                                                        color: active ||
-                                                                _expanded
+                                                        color:
+                                                            active || _expanded
                                                             ? FilmicColors
-                                                                .brassDialAccent
+                                                                  .brassDialAccent
                                                             : FilmicColors
-                                                                .seleniumSecondary,
+                                                                  .seleniumSecondary,
                                                       ),
                                                       const SizedBox(
                                                         width: LayoutConstants
@@ -453,19 +448,21 @@ class _FilmicAdvancedDisclosureState extends State<FilmicAdvancedDisclosure> {
                                                           style: FilmicTheme
                                                               .captionMonoStyle
                                                               .copyWith(
-                                                            color: active ||
-                                                                    _expanded
-                                                                ? FilmicColors
-                                                                    .silverHalidePrimary
-                                                                : FilmicColors
-                                                                    .seleniumSecondary,
-                                                            fontWeight: active ||
-                                                                    _expanded
-                                                                ? FontWeight
-                                                                    .w600
-                                                                : FontWeight
-                                                                    .w500,
-                                                          ),
+                                                                color:
+                                                                    active ||
+                                                                        _expanded
+                                                                    ? FilmicColors
+                                                                          .silverHalidePrimary
+                                                                    : FilmicColors
+                                                                          .seleniumSecondary,
+                                                                fontWeight:
+                                                                    active ||
+                                                                        _expanded
+                                                                    ? FontWeight
+                                                                          .w600
+                                                                    : FontWeight
+                                                                          .w500,
+                                                              ),
                                                         ),
                                                       ),
                                                     ],
@@ -485,7 +482,8 @@ class _FilmicAdvancedDisclosureState extends State<FilmicAdvancedDisclosure> {
                                 const SizedBox(width: LayoutConstants.space6),
                                 ConstrainedBox(
                                   constraints: BoxConstraints(
-                                    maxWidth: constraints.maxWidth *
+                                    maxWidth:
+                                        constraints.maxWidth *
                                         _summaryMaxWidthFraction,
                                   ),
                                   child: ExcludeSemantics(
@@ -643,8 +641,9 @@ Future<void> showFilmicConceptGuideSheet<T>({
       final topClearance = hasHorizontalHinge
           ? LayoutConstants.topTelemetryPlateHeight + LayoutConstants.space8
           : 0.0;
-      final bottomInset =
-          hasHorizontalHinge ? 0.0 : MediaQuery.paddingOf(sheetCtx).bottom;
+      final bottomInset = hasHorizontalHinge
+          ? 0.0
+          : MediaQuery.paddingOf(sheetCtx).bottom;
       return Padding(
         padding: EdgeInsets.only(top: topClearance),
         child: Center(

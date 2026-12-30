@@ -21,9 +21,10 @@ const String _timecodePadChar = '0';
 String formatDarkroomVideoTimecode(Duration duration) {
   final clampedSeconds = duration.inSeconds < 0 ? 0 : duration.inSeconds;
   final minutes = clampedSeconds ~/ _secondsPerMinute;
-  final seconds = (clampedSeconds % _secondsPerMinute)
-      .toString()
-      .padLeft(_timecodeSecondsWidth, _timecodePadChar);
+  final seconds = (clampedSeconds % _secondsPerMinute).toString().padLeft(
+    _timecodeSecondsWidth,
+    _timecodePadChar,
+  );
   return '$minutes:$seconds';
 }
 
@@ -33,12 +34,15 @@ String formatDarkroomVideoTimecodePrecise(Duration duration) {
   final clampedMs = duration.inMilliseconds < 0 ? 0 : duration.inMilliseconds;
   final totalSeconds = clampedMs ~/ Duration.millisecondsPerSecond;
   final minutes = totalSeconds ~/ _secondsPerMinute;
-  final seconds = (totalSeconds % _secondsPerMinute)
-      .toString()
-      .padLeft(_timecodeSecondsWidth, _timecodePadChar);
+  final seconds = (totalSeconds % _secondsPerMinute).toString().padLeft(
+    _timecodeSecondsWidth,
+    _timecodePadChar,
+  );
   final tenths =
-      ((clampedMs % Duration.millisecondsPerSecond) ~/ _millisPerTenth)
-          .clamp(0, _tenthsPerSecond - 1);
+      ((clampedMs % Duration.millisecondsPerSecond) ~/ _millisPerTenth).clamp(
+        0,
+        _tenthsPerSecond - 1,
+      );
   return '$minutes:$seconds.$tenths';
 }
 
@@ -91,8 +95,9 @@ class DarkroomVideoCenterPlayOverlay extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: FilmicColors.obsidianChassis
-                          .withValues(alpha: _centerPlayScrimAlpha),
+                      color: FilmicColors.obsidianChassis.withValues(
+                        alpha: _centerPlayScrimAlpha,
+                      ),
                     ),
                     child: VideoTransportVectorIcon(
                       kind: iconKind,
@@ -237,9 +242,9 @@ class _DarkroomVideoTransportCapsuleState
   }
 
   TextStyle _tabularTimecodeStyle() => FilmicTheme.captionMonoStyle.copyWith(
-        color: FilmicColors.silverHalidePrimary,
-        fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-      );
+    color: FilmicColors.silverHalidePrimary,
+    fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+  );
 
   void _handleTrackWheelSignal(PointerSignalEvent event) {
     final handler = widget.onScrubFraction;
@@ -268,11 +273,8 @@ class _DarkroomVideoTransportCapsuleState
       final step = HardwareKeyboard.instance.isShiftPressed
           ? DarkroomVideoTransportCapsule._wheelFineStepFraction
           : DarkroomVideoTransportCapsule._wheelCoarseStepFraction;
-      final next =
-          (widget.progressFraction + (delta > 0.0 ? step : -step)).clamp(
-        0.0,
-        1.0,
-      );
+      final next = (widget.progressFraction + (delta > 0.0 ? step : -step))
+          .clamp(0.0, 1.0);
       activeHandler(next);
       widget.onScrubEnd?.call();
     });
@@ -303,17 +305,21 @@ class _DarkroomVideoTransportCapsuleState
                   ? null
                   : (d) {
                       _lastDragDx = d.localPosition.dx;
-                      _dragFraction =
-                          (d.localPosition.dx / width).clamp(0.0, 1.0);
+                      _dragFraction = (d.localPosition.dx / width).clamp(
+                        0.0,
+                        1.0,
+                      );
                       handler(_dragFraction);
                     },
               onHorizontalDragUpdate: handler == null
                   ? null
                   : (d) {
-                      final dyFromCenter = (d.localPosition.dy -
-                              LayoutConstants.minTouchTargetSize * 0.5)
-                          .abs();
-                      final scale = dyFromCenter >
+                      final dyFromCenter =
+                          (d.localPosition.dy -
+                                  LayoutConstants.minTouchTargetSize * 0.5)
+                              .abs();
+                      final scale =
+                          dyFromCenter >
                               DarkroomVideoTransportCapsule
                                   ._fineScrubVerticalThresholdPx
                           ? DarkroomVideoTransportCapsule._fineScrubSensitivity
@@ -322,15 +328,17 @@ class _DarkroomVideoTransportCapsuleState
                       _lastDragDx = d.localPosition.dx;
                       _dragFraction =
                           (_dragFraction + (deltaDx / width) * scale).clamp(
-                        0.0,
-                        1.0,
-                      );
+                            0.0,
+                            1.0,
+                          );
                       handler(_dragFraction);
                     },
-              onHorizontalDragEnd:
-                  handler == null ? null : (_) => widget.onScrubEnd?.call(),
-              onHorizontalDragCancel:
-                  handler == null ? null : () => widget.onScrubEnd?.call(),
+              onHorizontalDragEnd: handler == null
+                  ? null
+                  : (_) => widget.onScrubEnd?.call(),
+              onHorizontalDragCancel: handler == null
+                  ? null
+                  : () => widget.onScrubEnd?.call(),
               child: SizedBox(
                 height: LayoutConstants.minTouchTargetSize,
                 child: CustomPaint(
@@ -599,8 +607,10 @@ class AnalogVideoTransportTrackPainter extends CustomPainter {
       return;
     }
     final midY = size.height * 0.5;
-    final playX =
-        (size.width * fraction.clamp(0.0, 1.0)).clamp(0.0, size.width);
+    final playX = (size.width * fraction.clamp(0.0, 1.0)).clamp(
+      0.0,
+      size.width,
+    );
     final trimIn = trimStartFraction.clamp(0.0, 1.0);
     final trimOut = trimEndFraction.clamp(trimIn, 1.0);
 

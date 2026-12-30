@@ -24,28 +24,28 @@ final class _GateableBurstCameraService extends CrossPlatformCameraService {
 
   @override
   HardwareCameraCapabilities get capabilities => HardwareCameraCapabilities(
-        hasCameraHardware: true,
-        supportsRawSensor: true,
-        cameraId: activeCameraId,
-        activePhysicalCameraId: activeCameraId,
-        deviceMake: 'Generic',
-        deviceModel: 'BurstTestRig',
-        cfaPattern: 'RGGB',
-        sensorWidth: 64,
-        sensorHeight: 48,
-        lensFacing: CameraLensFacing.back,
-        sensorOrientation: SensorMountOrientation.deg90,
-        rawResolutionMode: RawResolutionMode.maximumResolution,
-      );
+    hasCameraHardware: true,
+    supportsRawSensor: true,
+    cameraId: activeCameraId,
+    activePhysicalCameraId: activeCameraId,
+    deviceMake: 'Generic',
+    deviceModel: 'BurstTestRig',
+    cfaPattern: 'RGGB',
+    sensorWidth: 64,
+    sensorHeight: 48,
+    lensFacing: CameraLensFacing.back,
+    sensorOrientation: SensorMountOrientation.deg90,
+    rawResolutionMode: RawResolutionMode.maximumResolution,
+  );
 
   @override
   bool get isLiveCameraStreaming => streaming;
 
   @override
   LiveStreamState get liveStreamState => LiveStreamState(
-        started: streaming,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
+    started: streaming,
+    previewRenderMode: PreviewRenderMode.engineFrameStream,
+  );
 
   @override
   Stream<CapturedRgbCameraFrame> get previewFrames =>
@@ -54,16 +54,14 @@ final class _GateableBurstCameraService extends CrossPlatformCameraService {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      capabilities;
+  }) async => capabilities;
 
   @override
   Future<bool> enableLiveCamera({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      streaming;
+  }) async => streaming;
 
   @override
   Future<bool> setZoomFactor(double zoomFactor) async => true;
@@ -91,15 +89,12 @@ List<File> _stageTempDngBatch(
   String prefix,
   int count, {
   Uint8List? validDngBytes,
-}) =>
-    <File>[
-      for (var i = 0; i < count; i++)
-        File(joinStoragePath(capturesCacheDir, '${prefix}_$i.dng'))
-          ..createSync(recursive: true)
-          ..writeAsBytesSync(
-            validDngBytes ?? <int>[0x49, 0x49, 0x2A, 0x00, i],
-          ),
-    ];
+}) => <File>[
+  for (var i = 0; i < count; i++)
+    File(joinStoragePath(capturesCacheDir, '${prefix}_$i.dng'))
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(validDngBytes ?? <int>[0x49, 0x49, 0x2A, 0x00, i]),
+];
 
 void main() {
   const bridge = FilmicBridgeService();
@@ -130,9 +125,9 @@ void main() {
           StorageConstants.capturesCacheSubdir,
         );
         final burstFiles = _stageTempDngBatch(capturesCacheDir, 'burst', 4);
-        final orphanFile =
-            File(joinStoragePath(capturesCacheDir, 'stale_orphan.dng'))
-              ..writeAsBytesSync(<int>[1, 2, 3, 4]);
+        final orphanFile = File(
+          joinStoragePath(capturesCacheDir, 'stale_orphan.dng'),
+        )..writeAsBytesSync(<int>[1, 2, 3, 4]);
 
         mockCam.nextStillPayload = HardwareCameraPhotoPayload(
           tier: HardwareCameraCaptureTier.hardwareBayerBurst16,
@@ -217,8 +212,9 @@ void main() {
             crossPlatformCameraServiceProvider.overrideWithValue(preCancelCam),
           ],
         );
-        final preCancelCtrl =
-            preCancelContainer.read(filmicStudioControllerProvider.notifier);
+        final preCancelCtrl = preCancelContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await preCancelCtrl.connectLiveCamera();
         preCancelCtrl.selectCaptureMode(CaptureMode.burstStack4x);
 
@@ -226,11 +222,15 @@ void main() {
           Directory(preCancelLocs.rollDir).parent.path,
           StorageConstants.capturesCacheSubdir,
         );
-        final preCancelFiles =
-            _stageTempDngBatch(preCancelCacheDir, 'burst_precancel', 4);
+        final preCancelFiles = _stageTempDngBatch(
+          preCancelCacheDir,
+          'burst_precancel',
+          4,
+        );
 
-        final preCancelFuture =
-            unawaitedLogged(preCancelCtrl.triggerShutterCapture());
+        final preCancelFuture = unawaitedLogged(
+          preCancelCtrl.triggerShutterCapture(),
+        );
         await Future<void>.delayed(Duration.zero);
 
         final inFlightId = preCancelContainer
@@ -267,8 +267,11 @@ void main() {
 
         // --- Case B: pre-enqueue early-error (burst + multi-exposure Pass 2) ---
         preCancelCam.stillCaptureGate = null;
-        final earlyBurstFiles =
-            _stageTempDngBatch(preCancelCacheDir, 'burst_early_err', 2);
+        final earlyBurstFiles = _stageTempDngBatch(
+          preCancelCacheDir,
+          'burst_early_err',
+          2,
+        );
         preCancelCam.nextStillPayload = HardwareCameraPhotoPayload(
           tier: HardwareCameraCaptureTier.hardwareBayerBurst16,
           negatives: <CapturedNegative>[
@@ -335,8 +338,11 @@ void main() {
         );
         expect(pass1File.existsSync(), isTrue);
 
-        final pass2ErrFiles =
-            _stageTempDngBatch(preCancelCacheDir, 'multiexp_pass2_err', 2);
+        final pass2ErrFiles = _stageTempDngBatch(
+          preCancelCacheDir,
+          'multiexp_pass2_err',
+          2,
+        );
         preCancelCam.nextStillPayload = HardwareCameraPhotoPayload(
           tier: HardwareCameraCaptureTier.hardwareRaw16Dng,
           negatives: <CapturedNegative>[
@@ -373,8 +379,9 @@ void main() {
             crossPlatformCameraServiceProvider.overrideWithValue(disposeCam),
           ],
         );
-        final disposeCtrl =
-            disposeContainer.read(filmicStudioControllerProvider.notifier);
+        final disposeCtrl = disposeContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await disposeCtrl.connectLiveCamera();
 
         final disposeCacheDir = joinStoragePath(
@@ -404,8 +411,9 @@ void main() {
 
         disposeCtrl.captureQueue.pause();
         disposeCtrl.selectCaptureMode(CaptureMode.burstStack4x);
-        final disposedShotFuture =
-            unawaitedLogged(disposeCtrl.triggerShutterCapture());
+        final disposedShotFuture = unawaitedLogged(
+          disposeCtrl.triggerShutterCapture(),
+        );
         await Future<void>.delayed(const Duration(milliseconds: 20));
         for (final f in disposeFiles) {
           expect(f.existsSync(), isFalse);
@@ -437,11 +445,13 @@ void main() {
 
         // Reopening on the same storage automatically finishes & persists the 4x burst.
         final reopenedContainer = createTestContainer(locations: disposeLocs);
-        final reopenedCtrl =
-            reopenedContainer.read(filmicStudioControllerProvider.notifier);
+        final reopenedCtrl = reopenedContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await reopenedCtrl.waitForPendingCaptureFlushes();
-        final recoveredRoll =
-            reopenedContainer.read(filmicStudioControllerProvider).capturedRoll;
+        final recoveredRoll = reopenedContainer
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(recoveredRoll, hasLength(1));
         expect(recoveredRoll.single.isDeveloping, isFalse);
         expect(recoveredRoll.single.developed.hasNegative, isTrue);
@@ -451,91 +461,100 @@ void main() {
   });
 
   group(
-      '7. [P2] Self-timer disposed-notifier safety & fresh post-countdown state',
-      () {
-    testWidgets(
-      'disposing controller mid self-timer countdown never throws StateError',
-      (tester) async {
-        final locations = createTestStorageLocations();
-        final container = ProviderContainer(
-          overrides: <Override>[...testStorageOverrides(locations)],
-        );
-        final ctrl = container.read(filmicStudioControllerProvider.notifier)
-          ..debugRunSelfTimerInTests = true;
-        await ctrl.selectFeedSourceMode(CameraFeedSourceMode.calibrationBench);
+    '7. [P2] Self-timer disposed-notifier safety & fresh post-countdown state',
+    () {
+      testWidgets(
+        'disposing controller mid self-timer countdown never throws StateError',
+        (tester) async {
+          final locations = createTestStorageLocations();
+          final container = ProviderContainer(
+            overrides: <Override>[...testStorageOverrides(locations)],
+          );
+          final ctrl = container.read(filmicStudioControllerProvider.notifier)
+            ..debugRunSelfTimerInTests = true;
+          await ctrl.selectFeedSourceMode(
+            CameraFeedSourceMode.calibrationBench,
+          );
 
-        ctrl.cycleSelfTimer();
-        expect(
-          container.read(filmicStudioControllerProvider).selfTimer,
-          equals(SelfTimerDuration.sec3),
-        );
-        Object? caughtError;
-        unawaited(
-          ctrl.triggerShutterCapture().catchError((Object err) {
-            caughtError = err;
-          }),
-        );
-        await tester.pump(const Duration(seconds: 1));
-        expect(
-          container.read(filmicStudioControllerProvider).captureStatus,
-          isA<CaptureStatusInProgress>(),
-        );
+          ctrl.cycleSelfTimer();
+          expect(
+            container.read(filmicStudioControllerProvider).selfTimer,
+            equals(SelfTimerDuration.sec3),
+          );
+          Object? caughtError;
+          unawaited(
+            ctrl.triggerShutterCapture().catchError((Object err) {
+              caughtError = err;
+            }),
+          );
+          await tester.pump(const Duration(seconds: 1));
+          expect(
+            container.read(filmicStudioControllerProvider).captureStatus,
+            isA<CaptureStatusInProgress>(),
+          );
 
-        container.dispose();
-        await tester.pump(const Duration(seconds: 5));
-        expect(caughtError, isNull);
-        expect(tester.takeException(), isNull);
-      },
-    );
+          container.dispose();
+          await tester.pump(const Duration(seconds: 5));
+          expect(caughtError, isNull);
+          expect(tester.takeException(), isNull);
+        },
+      );
 
-    testWidgets(
-      'self-timer re-reads fresh post-countdown state and aborts cleanly if !canReleaseShutter',
-      (tester) async {
-        final locations = createTestStorageLocations();
-        final mockCam = _GateableBurstCameraService();
-        final container = ProviderContainer(
-          overrides: <Override>[
-            ...testStorageOverrides(locations),
-            crossPlatformCameraServiceProvider.overrideWithValue(mockCam),
-          ],
-        );
-        addTearDown(container.dispose);
+      testWidgets(
+        'self-timer re-reads fresh post-countdown state and aborts cleanly if !canReleaseShutter',
+        (tester) async {
+          final locations = createTestStorageLocations();
+          final mockCam = _GateableBurstCameraService();
+          final container = ProviderContainer(
+            overrides: <Override>[
+              ...testStorageOverrides(locations),
+              crossPlatformCameraServiceProvider.overrideWithValue(mockCam),
+            ],
+          );
+          addTearDown(container.dispose);
 
-        final ctrl = container.read(filmicStudioControllerProvider.notifier)
-          ..debugRunSelfTimerInTests = true;
-        await ctrl.selectFeedSourceMode(CameraFeedSourceMode.calibrationBench);
+          final ctrl = container.read(filmicStudioControllerProvider.notifier)
+            ..debugRunSelfTimerInTests = true;
+          await ctrl.selectFeedSourceMode(
+            CameraFeedSourceMode.calibrationBench,
+          );
 
-        ctrl.selectFilmStock(FilmStockId.chrome64);
-        ctrl.cycleSelfTimer();
-        final benchShotFuture = ctrl.triggerShutterCapture();
-        await tester.pump(const Duration(seconds: 1));
+          ctrl.selectFilmStock(FilmStockId.chrome64);
+          ctrl.cycleSelfTimer();
+          final benchShotFuture = ctrl.triggerShutterCapture();
+          await tester.pump(const Duration(seconds: 1));
 
-        ctrl.selectFilmStock(FilmStockId.classicBw);
-        await tester.pump(const Duration(seconds: 3));
-        await benchShotFuture;
+          ctrl.selectFilmStock(FilmStockId.classicBw);
+          await tester.pump(const Duration(seconds: 3));
+          await benchShotFuture;
 
-        final captured =
-            container.read(filmicStudioControllerProvider).capturedRoll.first;
-        expect(captured.stockPreset.id, equals(FilmStockId.classicBw));
+          final captured = container
+              .read(filmicStudioControllerProvider)
+              .capturedRoll
+              .first;
+          expect(captured.stockPreset.id, equals(FilmStockId.classicBw));
 
-        await ctrl.connectLiveCamera();
-        final countBeforeAbort =
-            container.read(filmicStudioControllerProvider).capturedRoll.length;
+          await ctrl.connectLiveCamera();
+          final countBeforeAbort = container
+              .read(filmicStudioControllerProvider)
+              .capturedRoll
+              .length;
 
-        final abortedFuture = ctrl.triggerShutterCapture();
-        await tester.pump(const Duration(seconds: 1));
-        mockCam.streaming = false;
-        await ctrl.connectLiveCamera();
-        await tester.pump(const Duration(seconds: 3));
-        await abortedFuture;
+          final abortedFuture = ctrl.triggerShutterCapture();
+          await tester.pump(const Duration(seconds: 1));
+          mockCam.streaming = false;
+          await ctrl.connectLiveCamera();
+          await tester.pump(const Duration(seconds: 3));
+          await abortedFuture;
 
-        final postAbort = container.read(filmicStudioControllerProvider);
-        expect(postAbort.capturedRoll.length, equals(countBeforeAbort));
-        expect(postAbort.inFlightCaptureFrameId, isNull);
-        expect(postAbort.captureStatus, isA<CaptureStatusIdle>());
-      },
-    );
-  });
+          final postAbort = container.read(filmicStudioControllerProvider);
+          expect(postAbort.capturedRoll.length, equals(countBeforeAbort));
+          expect(postAbort.inFlightCaptureFrameId, isNull);
+          expect(postAbort.captureStatus, isA<CaptureStatusIdle>());
+        },
+      );
+    },
+  );
 
   group('8. [P2] Brand-free UI enums & app icon tooling scripts', () {
     test(
@@ -598,8 +617,7 @@ void main() {
   });
 }
 
-Future<void> unawaitedLogged(Future<void> future) => future.catchError((
-      Object err,
-    ) {
+Future<void> unawaitedLogged(Future<void> future) =>
+    future.catchError((Object err) {
       debugPrint('s68_step4_burst_and_hygiene_test: observed error: $err');
     });

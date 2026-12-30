@@ -89,11 +89,11 @@ class FilmRollModeControls extends StatelessWidget {
   }
 
   static String _shortPushPullLabel(FilmPushPullStop stop) => switch (stop) {
-        FilmPushPullStop.pull1 => StringConstants.pushPullPull1Short,
-        FilmPushPullStop.boxSpeed => StringConstants.pushPullNormalShort,
-        FilmPushPullStop.push1 => StringConstants.pushPullPush1Short,
-        FilmPushPullStop.push2 => StringConstants.pushPullPush2Short,
-      };
+    FilmPushPullStop.pull1 => StringConstants.pushPullPull1Short,
+    FilmPushPullStop.boxSpeed => StringConstants.pushPullNormalShort,
+    FilmPushPullStop.push1 => StringConstants.pushPullPush1Short,
+    FilmPushPullStop.push2 => StringConstants.pushPullPush2Short,
+  };
 
   List<Widget> _buildRollLoadButtons(FilmRollSession session) {
     return <Widget>[
@@ -143,9 +143,7 @@ class FilmRollModeControls extends StatelessWidget {
               ? FilmicColors.silverHalidePrimary
               : FilmicColors.seleniumSecondary,
         ),
-        onTap: () => unawaited(
-          controller.setRollNoPeeking(!session.noPeeking),
-        ),
+        onTap: () => unawaited(controller.setRollNoPeeking(!session.noPeeking)),
       ),
       DarkroomActionPill(
         buttonKey: FilmicDarkroomKeys.darkroomRewindRollButton,
@@ -187,9 +185,7 @@ class FilmRollModeControls extends StatelessWidget {
               : FilmicColors.seleniumSecondary,
         ),
         onTap: () => unawaited(
-          controller.developRewoundRoll(
-            pushPull: session.character.pushPull,
-          ),
+          controller.developRewoundRoll(pushPull: session.character.pushPull),
         ),
       ),
     ];
@@ -215,9 +211,7 @@ class FilmRollModeControls extends StatelessWidget {
         onTap: () {
           if (selectedCapture != null) {
             unawaited(
-              controller.toggleCaptureRollCharacterFresh(
-                selectedCapture.id,
-              ),
+              controller.toggleCaptureRollCharacterFresh(selectedCapture.id),
             );
           }
         },
@@ -229,10 +223,7 @@ class FilmRollModeControls extends StatelessWidget {
 /// Hidden preview placeholder card shown in Darkroom when S10 "No peeking" mode
 /// is active and the roll has not yet been rewound and developed.
 class NoPeekingHiddenPreviewCard extends StatelessWidget {
-  const NoPeekingHiddenPreviewCard({
-    super.key,
-    required this.session,
-  });
+  const NoPeekingHiddenPreviewCard({super.key, required this.session});
 
   final FilmRollSession session;
 
@@ -327,13 +318,14 @@ class ContactSheetRollCard extends StatelessWidget {
   BoxDecoration _buildDecoration() {
     return BoxDecoration(
       color: isCompositeSelected
-          ? FilmicColors.brassDialAccent
-              .withValues(alpha: LayoutConstants.badgeBgAlpha)
+          ? FilmicColors.brassDialAccent.withValues(
+              alpha: LayoutConstants.badgeBgAlpha,
+            )
           : (isSelected
-              ? FilmicColors.brassDialAccent.withValues(
-                  alpha: LayoutConstants.borderlessActionChipRestingAlpha,
-                )
-              : Colors.transparent),
+                ? FilmicColors.brassDialAccent.withValues(
+                    alpha: LayoutConstants.borderlessActionChipRestingAlpha,
+                  )
+                : Colors.transparent),
       borderRadius: BorderRadius.circular(LayoutConstants.radiusSmall),
       border: isCompositeSelected
           ? Border.all(
@@ -425,8 +417,9 @@ class ContactSheetRollCard extends StatelessWidget {
           height: _videoPlayBadgeDiameter,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: FilmicColors.obsidianChassis
-                .withValues(alpha: _videoPlayBadgeBgAlpha),
+            color: FilmicColors.obsidianChassis.withValues(
+              alpha: _videoPlayBadgeBgAlpha,
+            ),
           ),
           alignment: Alignment.center,
           child: const VideoTransportVectorIcon(
@@ -464,9 +457,7 @@ class ContactSheetRollCard extends StatelessWidget {
           else
             const IgnorePointer(
               child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: _ContactStripSprocketPainter(),
-                ),
+                child: CustomPaint(painter: _ContactStripSprocketPainter()),
               ),
             ),
         ],
@@ -588,8 +579,9 @@ class ContactSheetRollCard extends StatelessWidget {
               height: constraints.hasBoundedHeight ? null : _defaultCardHeight,
               decoration: _buildDecoration(),
               child: ClipRRect(
-                borderRadius:
-                    BorderRadius.circular(LayoutConstants.radiusSmall),
+                borderRadius: BorderRadius.circular(
+                  LayoutConstants.radiusSmall,
+                ),
                 child: Stack(
                   fit: StackFit.expand,
                   children: <Widget>[
@@ -600,7 +592,7 @@ class ContactSheetRollCard extends StatelessWidget {
                         top: isVideoClip
                             ? LayoutConstants.space4
                             : LayoutConstants.contactStripSprocketHeight +
-                                LayoutConstants.space2,
+                                  LayoutConstants.space2,
                         left: LayoutConstants.space4,
                         child: IgnorePointer(
                           child: Container(
@@ -717,9 +709,11 @@ class _ContactStripSprocketPainter extends CustomPainter {
     );
     const topHoleY = (stripH - holeH) * LayoutConstants.verticalCenterRatio;
     final bottomHoleY = size.height - stripH + topHoleY;
-    for (double x = LayoutConstants.sprocketHoleStartMargin;
-        x + holeW <= size.width - LayoutConstants.sprocketHoleEndMargin;
-        x += pitch) {
+    for (
+      double x = LayoutConstants.sprocketHoleStartMargin;
+      x + holeW <= size.width - LayoutConstants.sprocketHoleEndMargin;
+      x += pitch
+    ) {
       canvas
         ..drawRRect(
           RRect.fromRectAndRadius(

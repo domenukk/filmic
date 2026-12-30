@@ -130,8 +130,9 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
           HardwareFaceRect(
             centerXNorm:
                 FilmicStudioControllerAfAndManualExposureX._mirrorXForFrontRgb(
-                    face.centerXNorm,
-                    isFront: true),
+                  face.centerXNorm,
+                  isFront: true,
+                ),
             centerYNorm: face.centerYNorm,
             widthNorm: face.widthNorm,
             heightNorm: face.heightNorm,
@@ -141,14 +142,16 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
       hasAnchorPoint: screenRequest.hasAnchorPoint,
       anchorXNorm:
           FilmicStudioControllerAfAndManualExposureX._mirrorXForFrontRgb(
-              screenRequest.anchorXNorm,
-              isFront: true),
+            screenRequest.anchorXNorm,
+            isFront: true,
+          ),
       anchorYNorm: screenRequest.anchorYNorm,
       hasPreviousTrack: screenRequest.hasPreviousTrack,
       prevCenterXNorm:
           FilmicStudioControllerAfAndManualExposureX._mirrorXForFrontRgb(
-              screenRequest.prevCenterXNorm,
-              isFront: true),
+            screenRequest.prevCenterXNorm,
+            isFront: true,
+          ),
       prevCenterYNorm: screenRequest.prevCenterYNorm,
       prevWidthNorm: screenRequest.prevWidthNorm,
       prevHeightNorm: screenRequest.prevHeightNorm,
@@ -160,7 +163,8 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
     double? lensFocalMm,
     Map<String, double> cameraApertureFNumbers,
     double? liveApertureFNumber,
-  }) _resolveLiveConstituentOptics({
+  })
+  _resolveLiveConstituentOptics({
     required CapturedRgbCameraFrame cameraFrame,
     required FocusExposureHudState hud,
     required double nextFocusDistanceM,
@@ -183,30 +187,37 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
     var nextFocalMm = _currentState.lensFocalMm;
     final sessionCamId = _currentState.hardwareCapabilities.cameraId;
     final frameCamId = cameraFrame.cameraId;
-    final isLogicalParentConstituentFrame = frameCamId != null &&
+    final isLogicalParentConstituentFrame =
+        frameCamId != null &&
         cameraFrame.activePhysicalCameraId != null &&
         cameraFrame.activePhysicalCameraId != frameCamId &&
-        !_currentState.availablePhysicalCameras
-            .any((c) => c.cameraId == frameCamId);
-    final isFromCurrentSessionDevice = sessionCamId == null ||
+        !_currentState.availablePhysicalCameras.any(
+          (c) => c.cameraId == frameCamId,
+        );
+    final isFromCurrentSessionDevice =
+        sessionCamId == null ||
         frameCamId == null ||
         frameCamId == sessionCamId ||
         isLogicalParentConstituentFrame;
-    final canTrackConstituentSwitch = isFromCurrentSessionDevice &&
+    final canTrackConstituentSwitch =
+        isFromCurrentSessionDevice &&
         framePhysId != null &&
         _activeCameraSwitchFuture == null &&
         !_isRoutingLens &&
         !_isPinchGestureActive;
-    final didSwitchConstituent = canTrackConstituentSwitch &&
+    final didSwitchConstituent =
+        canTrackConstituentSwitch &&
         framePhysId != resolvedActiveId &&
-        _currentState.availablePhysicalCameras
-            .any((c) => c.cameraId == framePhysId);
+        _currentState.availablePhysicalCameras.any(
+          (c) => c.cameraId == framePhysId,
+        );
     if (didSwitchConstituent) {
       resolvedActiveId = framePhysId;
       if (cameraFrame.cropFactor <= 1.05 &&
           _macroHandoffReturnFocalMm == null) {
-        final constituentEquiv =
-            _currentState.equivalentFocalMmForCamera(framePhysId);
+        final constituentEquiv = _currentState.equivalentFocalMmForCamera(
+          framePhysId,
+        );
         if (constituentEquiv != null && constituentEquiv > 0.0) {
           nextFocalMm = constituentEquiv;
         }
@@ -214,10 +225,10 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
     }
     final resolvedLiveAperture =
         (frameAperture != null && frameAperture.isFinite && frameAperture > 0.0)
-            ? frameAperture
-            : (didSwitchConstituent
-                ? apertures[resolvedActiveId]
-                : _currentState.liveApertureFNumber);
+        ? frameAperture
+        : (didSwitchConstituent
+              ? apertures[resolvedActiveId]
+              : _currentState.liveApertureFNumber);
     var resolvedHud = resolvedActiveId != hud.activePhysicalCameraId
         ? hud.copyWith(activePhysicalCameraId: resolvedActiveId)
         : hud;
@@ -262,7 +273,8 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
     final now = _clockNow();
     final switchedAt = _macroHandoffSwitchedAt;
     final hud = _currentState.focusExposureHud;
-    final activeCamId = hud.activePhysicalCameraId ??
+    final activeCamId =
+        hud.activePhysicalCameraId ??
         _currentState.activeLensRoute?.physicalCameraId;
     final frameCamId =
         cameraFrame.activePhysicalCameraId ?? cameraFrame.cameraId;
@@ -307,20 +319,23 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
     }
     final returnFocalMm = _macroHandoffReturnFocalMm;
     if (returnFocalMm != null) {
-      final exitDistanceM = _macroHandoffExitDistanceM ??
+      final exitDistanceM =
+          _macroHandoffExitDistanceM ??
           AppConstants.macroAutoHandoffExitDistanceM;
       if (sustained(focusDistanceM >= exitDistanceM)) {
         final returnCameraId = _macroHandoffReturnCameraId;
         _macroHandoffReturnFocalMm = null;
         _macroHandoffReturnCameraId = null;
         _macroHandoffExitDistanceM = null;
-        final bounced = switchedAt != null &&
+        final bounced =
+            switchedAt != null &&
             now.difference(switchedAt).inMilliseconds <
                 AppConstants.macroAutoHandoffBounceWindowMs;
         _macroHandoffBounceCount = bounced ? _macroHandoffBounceCount + 1 : 0;
         _macroHandoffSwitchedAt = now;
         _macroHandoffConditionSince = null;
-        final restoreRoute = _currentState.continuousRouteFor(
+        final restoreRoute =
+            _currentState.continuousRouteFor(
               returnFocalMm,
               preferredCameraId: returnCameraId,
             ) ??
@@ -328,10 +343,7 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
             sessionDefaultFocalStop;
         if (restoreRoute != null) {
           unawaited(
-            _routeLensCoalesced(
-              restoreRoute,
-              isManualUserSelection: false,
-            ),
+            _routeLensCoalesced(restoreRoute, isManualUserSelection: false),
           );
         }
       }
@@ -363,8 +375,8 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
         LayoutConstants.unscaledCropFactor,
         maxHardwareSafeCropFactor,
       );
-      final macroRoute = (macroCrop - LayoutConstants.unscaledCropFactor)
-                  .abs() <=
+      final macroRoute =
+          (macroCrop - LayoutConstants.unscaledCropFactor).abs() <=
               LayoutConstants.fineFloatComparisonEpsilon
           ? targetNative
           : LensRoute(
@@ -379,12 +391,7 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
       _macroHandoffExitDistanceM = plan.exitDistanceM;
       _macroHandoffSwitchedAt = now;
       _macroHandoffConditionSince = null;
-      unawaited(
-        _routeLensCoalesced(
-          macroRoute,
-          isManualUserSelection: false,
-        ),
-      );
+      unawaited(_routeLensCoalesced(macroRoute, isManualUserSelection: false));
     }
   }
 
@@ -451,13 +458,14 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
       rgbBytes: readback.ungradedRgb,
       sensorFocusDistanceDiopters:
           _cameraService.latestSensorFocusDistanceDiopters ??
-              _lastLiveCameraFrame?.sensorFocusDistanceDiopters,
+          _lastLiveCameraFrame?.sensorFocusDistanceDiopters,
     );
     _lastLiveCameraFrame = liveCameraFrame;
     final synced = _syncSensorExposureAndFocus(liveCameraFrame);
     final nextFocusDistanceM = synced.focusDistanceM;
     final nextHud = synced.hud;
-    final nextLiveStatus = _currentState.feedSourceMode ==
+    final nextLiveStatus =
+        _currentState.feedSourceMode ==
                 CameraFeedSourceMode.webOrDeviceCamera &&
             _currentState.liveCameraStatus is! LiveCameraStreaming
         ? const LiveCameraStreaming()
@@ -506,8 +514,8 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
           : readback.gradedBmp,
       highResWebSampler: kIsWeb
           ? () => _cameraService.captureQrScanRgbFrame(
-                maxLongEdge: _webQrScanMaxLongEdgePx,
-              )
+              maxLongEdge: _webQrScanMaxLongEdgePx,
+            )
           : null,
     );
   }
@@ -528,10 +536,12 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
   /// Android zero-copy Vulkan `FlutterTexture` swapchain; also toggles
   /// `EngineFrameStreamPump` offscreen pause and texture-scope throttling.
   void _syncGpuViewfinder(FilmicStudioState? previous, FilmicStudioState next) {
-    final recordingNeedsDartFrames = (next.recordingState is RecordingActive ||
+    final recordingNeedsDartFrames =
+        (next.recordingState is RecordingActive ||
             next.recordingState is RecordingArming) &&
         next.livePreviewSurface != LivePreviewSurface.flutterTexture;
-    EngineFrameStreamPump.pausedOffscreen = !recordingNeedsDartFrames &&
+    EngineFrameStreamPump.pausedOffscreen =
+        !recordingNeedsDartFrames &&
         (next.activeWorkspace == WorkspaceTab.darkroom ||
             next.activeWorkspace == WorkspaceTab.diagnostics ||
             (next.activeWorkspace == WorkspaceTab.filmLab &&
@@ -547,7 +557,8 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
     );
     _syncVulkanLivePreviewRecipe(previous, next, needsBitmapOverlay);
     if (next.livePreviewSurface != LivePreviewSurface.gpuCanvas) return;
-    final surfaceJustStarted = previous == null ||
+    final surfaceJustStarted =
+        previous == null ||
         previous.livePreviewSurface != LivePreviewSurface.gpuCanvas;
     final nextEffectiveRecipe = next.effectiveLivePreviewGradingRecipe;
     if (surfaceJustStarted ||
@@ -578,10 +589,11 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
     }
     final isVulkanTextureLive =
         next.livePreviewSurface == LivePreviewSurface.flutterTexture &&
-            next.feedSourceMode == CameraFeedSourceMode.webOrDeviceCamera;
+        next.feedSourceMode == CameraFeedSourceMode.webOrDeviceCamera;
     if (!isVulkanTextureLive) {
       final nonTextureTarget = next.activeRecipe;
-      final switchedFromTextureOrPhoto = previous == null ||
+      final switchedFromTextureOrPhoto =
+          previous == null ||
           previous.livePreviewSurface == LivePreviewSurface.flutterTexture ||
           previous.filmLabGradesSelectedPhoto;
       if (switchedFromTextureOrPhoto ||
@@ -599,7 +611,8 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
       logMode: SensorLogMode.linearScene.toRust(),
       filmStock: next.activeStockId,
     );
-    final surfaceJustActivated = previous == null ||
+    final surfaceJustActivated =
+        previous == null ||
         previous.livePreviewSurface != LivePreviewSurface.flutterTexture ||
         previous.feedSourceMode != CameraFeedSourceMode.webOrDeviceCamera ||
         previous.filmLabGradesSelectedPhoto;
@@ -608,7 +621,8 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
       _lastSyncedVulkanLiveRecipe[this] = liveRecipe;
       _bridge.syncActiveRecipe(liveRecipe);
     }
-    final enteredBitmapOverlay = needsBitmapOverlay &&
+    final enteredBitmapOverlay =
+        needsBitmapOverlay &&
         (previous == null ||
             !FilmicStudioControllerLivePipelineX.needsLiveBitmapOverlay(
               previous,
@@ -617,7 +631,8 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
       final liveFrame = next.liveFrame;
       final needsUngraded =
           FilmicStudioControllerLivePipelineX.needsUngradedLiveBmp(next);
-      final missingCompareBmps = liveFrame == null ||
+      final missingCompareBmps =
+          liveFrame == null ||
           liveFrame.gradedBmpBytes.isEmpty ||
           (needsUngraded &&
               (liveFrame.ungradedBmpBytes.isEmpty ||
@@ -651,7 +666,8 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
               enabled: postConnect.qrScannerEnabled,
             ),
           );
-          shouldInitStartupGps = _cameraService.isLiveCameraStreaming ||
+          shouldInitStartupGps =
+              _cameraService.isLiveCameraStreaming ||
               postConnect.liveCameraStatus is LiveCameraStreaming;
         }
       }
@@ -732,7 +748,8 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
     }
     final afTrackingUpdate = output.afTrackingUpdate;
     if (afTrackingUpdate != null) {
-      final isFront = _currentState.hardwareCapabilities.lensFacing ==
+      final isFront =
+          _currentState.hardwareCapabilities.lensFacing ==
           CameraLensFacing.front;
       unawaited(
         _applyAfTrackingUpdate(
@@ -799,53 +816,57 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
     unawaited(
       _captureWorker
           .renderSimulatedViewfinderFrameAndPatch(
-        scene: _currentState.scenePreset,
-        width: benchSize.width,
-        height: benchSize.height,
-        recipe: effectiveRecipe,
-        stockId: _currentState.activeStockId,
-        iso: _currentState.activeRecipe.iso,
-        shutterSpeedS: _currentState.shutterSpeedS,
-        focusDistanceM: _currentState.focusDistanceM,
-        timeSec: nextTime,
-        useBayerRawPipeline: _currentState.useBayerRawPipeline,
-        prevPeakSharpness: _runningPeakSharpness,
-        prevSharpness: _lastSharpness,
-        dialDeltaM: _currentState.focusDistanceM - _lastFocusM,
-        afTrackingRequest: afTrackingRequest,
-      )
+            scene: _currentState.scenePreset,
+            width: benchSize.width,
+            height: benchSize.height,
+            recipe: effectiveRecipe,
+            stockId: _currentState.activeStockId,
+            iso: _currentState.activeRecipe.iso,
+            shutterSpeedS: _currentState.shutterSpeedS,
+            focusDistanceM: _currentState.focusDistanceM,
+            timeSec: nextTime,
+            useBayerRawPipeline: _currentState.useBayerRawPipeline,
+            prevPeakSharpness: _runningPeakSharpness,
+            prevSharpness: _lastSharpness,
+            dialDeltaM: _currentState.focusDistanceM - _lastFocusM,
+            afTrackingRequest: afTrackingRequest,
+          )
           .then(
-        (output) {
-          if (_session == null ||
-              _currentState.feedSourceMode !=
-                  CameraFeedSourceMode.calibrationBench) {
-            return;
-          }
-          final outputIsLandscape =
-              output.liveFrame.width > output.liveFrame.height;
-          if (_pendingSimulatedRefresh &&
-              outputIsLandscape != _currentState.isLandscape) {
-            return;
-          }
-          _applySimulatedViewfinderOutput(output: output, nextTime: nextTime);
-        },
-        onError: (Object error, StackTrace stack) {
-          debugPrint(
-            'FilmicStudioController: simulated viewfinder refresh failed: $error\n$stack',
-          );
-        },
-      ).whenComplete(() {
-        _isDevelopingSimulatedFrame = false;
-        if (_pendingSimulatedRefresh &&
-            _session != null &&
-            _currentState.feedSourceMode ==
-                CameraFeedSourceMode.calibrationBench) {
-          _pendingSimulatedRefresh = false;
-          _scheduleSimulatedViewfinderRefresh();
-        } else {
-          _pendingSimulatedRefresh = false;
-        }
-      }),
+            (output) {
+              if (_session == null ||
+                  _currentState.feedSourceMode !=
+                      CameraFeedSourceMode.calibrationBench) {
+                return;
+              }
+              final outputIsLandscape =
+                  output.liveFrame.width > output.liveFrame.height;
+              if (_pendingSimulatedRefresh &&
+                  outputIsLandscape != _currentState.isLandscape) {
+                return;
+              }
+              _applySimulatedViewfinderOutput(
+                output: output,
+                nextTime: nextTime,
+              );
+            },
+            onError: (Object error, StackTrace stack) {
+              debugPrint(
+                'FilmicStudioController: simulated viewfinder refresh failed: $error\n$stack',
+              );
+            },
+          )
+          .whenComplete(() {
+            _isDevelopingSimulatedFrame = false;
+            if (_pendingSimulatedRefresh &&
+                _session != null &&
+                _currentState.feedSourceMode ==
+                    CameraFeedSourceMode.calibrationBench) {
+              _pendingSimulatedRefresh = false;
+              _scheduleSimulatedViewfinderRefresh();
+            } else {
+              _pendingSimulatedRefresh = false;
+            }
+          }),
     );
   }
 
@@ -891,7 +912,8 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
     bool isIsoBounded,
     int? displayedAutoIso,
     double? displayedAutoShutterSpeedS,
-  }) _syncSensorExposureAndFocus(CapturedRgbCameraFrame cameraFrame) {
+  })
+  _syncSensorExposureAndFocus(CapturedRgbCameraFrame cameraFrame) {
     var nextShutterSpeedS = _currentState.shutterSpeedS;
     var nextRecipe = _currentState.activeRecipe;
     var nextBounded = _currentState.isAutoExposureBounded;
@@ -941,15 +963,15 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
         final elapsedIsoMs = _lastDisplayAutoIsoChangedAt == null
             ? 0
             : now
-                .difference(_lastDisplayAutoIsoChangedAt!)
-                .inMilliseconds
-                .clamp(0, _maxAutoExposureHoldElapsedMs);
+                  .difference(_lastDisplayAutoIsoChangedAt!)
+                  .inMilliseconds
+                  .clamp(0, _maxAutoExposureHoldElapsedMs);
         final elapsedShutterMs = _lastDisplayAutoShutterChangedAt == null
             ? 0
             : now
-                .difference(_lastDisplayAutoShutterChangedAt!)
-                .inMilliseconds
-                .clamp(0, _maxAutoExposureHoldElapsedMs);
+                  .difference(_lastDisplayAutoShutterChangedAt!)
+                  .inMilliseconds
+                  .clamp(0, _maxAutoExposureHoldElapsedMs);
         final stabilized = _bridge.stabilizeAutoExposureReadout(
           rawIso: bounded.iso,
           rawShutterS: bounded.shutterSpeedS,
@@ -997,7 +1019,8 @@ extension FilmicStudioControllerLiveSyncX on FilmicStudioController {
               AppConstants.minSensorFocusDistanceM,
               AppConstants.maxFocusDistanceM,
             );
-      focusChangedMeaningfully = nextHud.halFocusDistanceM == null ||
+      focusChangedMeaningfully =
+          nextHud.halFocusDistanceM == null ||
           (rawFocusDistanceM - prevFocusM).abs() > prevFocusM * 0.005;
       if (focusChangedMeaningfully) {
         nextFocusDistanceM = rawFocusDistanceM;

@@ -32,7 +32,8 @@ class _FloatingSideControlsStack extends StatefulWidget {
     bool externalBelowFrameChrome,
     double overlayBottomInset,
     EdgeInsets overlaySafeInsets,
-  ) viewfinderBuilder;
+  )
+  viewfinderBuilder;
   final Widget sideShutter;
   final Widget? sideZoomDock;
   final Widget sideControls;
@@ -80,8 +81,10 @@ class _FloatingSideControlsStackState
     if (context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
             null ||
         context.findAncestorWidgetOfExactType<ProviderScope>() != null) {
-      return ProviderScope.containerOf(context, listen: false)
-          .read(filmicStudioControllerProvider.notifier);
+      return ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(filmicStudioControllerProvider.notifier);
     }
     return null;
   }
@@ -134,8 +137,9 @@ class _FloatingSideControlsStackState
         milliseconds: LayoutConstants.tooltipWaitDurationMs,
       ),
       child: MouseRegion(
-        cursor:
-            _isDragging ? SystemMouseCursors.grabbing : SystemMouseCursors.grab,
+        cursor: _isDragging
+            ? SystemMouseCursors.grabbing
+            : SystemMouseCursors.grab,
         onEnter: (_) => setState(() => _isHoveringHandle = true),
         onExit: (_) => setState(() => _isHoveringHandle = false),
         child: GestureDetector(
@@ -146,10 +150,14 @@ class _FloatingSideControlsStackState
           onPanUpdate: (details) {
             final spanX = math.max(0.0, maxLeft - minLeft);
             final spanBottom = math.max(0.0, maxBottom - minBottom);
-            final nextLeft =
-                (currentLeft + details.delta.dx).clamp(minLeft, maxLeft);
-            final nextBottom =
-                (currentBottom - details.delta.dy).clamp(minBottom, maxBottom);
+            final nextLeft = (currentLeft + details.delta.dx).clamp(
+              minLeft,
+              maxLeft,
+            );
+            final nextBottom = (currentBottom - details.delta.dy).clamp(
+              minBottom,
+              maxBottom,
+            );
             final nextPos = (
               spanX > 0.0 ? (nextLeft - minLeft) / spanX : 0.0,
               spanBottom > 0.0 ? (nextBottom - minBottom) / spanBottom : 0.0,
@@ -199,10 +207,12 @@ class _FloatingSideControlsStackState
             sensorPortraitAspect: dockAspect,
             sensorLandscapeAspect: dockAspect,
           );
-    final isLeftSide = !widget.isPhoneLandscapeDock &&
+    final isLeftSide =
+        !widget.isPhoneLandscapeDock &&
         widget.studioState.tabletShutterPlacement ==
             TabletShutterPlacement.leftSide;
-    final isRestingCluster = !widget.showLiveScopes &&
+    final isRestingCluster =
+        !widget.showLiveScopes &&
         !widget.showToolsBar &&
         !widget.showManualDials &&
         !widget.showFormatSheet;
@@ -218,7 +228,8 @@ class _FloatingSideControlsStackState
       shutterBarHeight: 0.0,
       compactGrabber: !widget.isPhoneLandscapeDock,
     );
-    const restingHeightDelta = (LayoutConstants.topTelemetryPlateHeight -
+    const restingHeightDelta =
+        (LayoutConstants.topTelemetryPlateHeight -
             LayoutConstants.floatingRestingTelemetryHeight) +
         (LayoutConstants.filmStockStripHeight -
             LayoutConstants.floatingRestingStockStripHeight);
@@ -226,7 +237,8 @@ class _FloatingSideControlsStackState
         ? math.max(0.0, rawBaseHeight - restingHeightDelta)
         : rawBaseHeight;
     final showDragHandle = !widget.isPhoneLandscapeDock;
-    final controlsHeight = baseControlsHeight +
+    final controlsHeight =
+        baseControlsHeight +
         (showDragHandle ? LayoutConstants.floatingHudDragBarHeight : 0.0);
     final safeInsets = widget.safeInsets;
     const edgeMargin = LayoutConstants.space12;
@@ -242,8 +254,9 @@ class _FloatingSideControlsStackState
     final hasSideZoomDock = widget.sideZoomDock != null;
     final stageLeft = dockStage.sensorStageRect.left;
     final stageRight = dockStage.sensorStageRect.right;
-    var shutterLeft =
-        isLeftSide ? leftMargin : viewport.width - rightMargin - shutterW;
+    var shutterLeft = isLeftSide
+        ? leftMargin
+        : viewport.width - rightMargin - shutterW;
     double? zoomLeft;
     var usesOverlappingRailGap = false;
     if (isLeftSide) {
@@ -286,7 +299,8 @@ class _FloatingSideControlsStackState
         shutterLeft = stageRight + (rightGutter - shutterW) * 0.5;
       }
     }
-    final effectiveRailWidth = shutterW +
+    final effectiveRailWidth =
+        shutterW +
         (widget.showSideZoomDock
             ? zoomSlotW + (usesOverlappingRailGap ? overlappingRailGap : 0.0)
             : 0.0);
@@ -294,17 +308,20 @@ class _FloatingSideControlsStackState
       0.0,
       viewport.width - leftMargin - rightMargin - effectiveRailWidth - railGap,
     );
-    final clearLeft =
-        isLeftSide ? leftMargin + effectiveRailWidth + railGap : leftMargin;
+    final clearLeft = isLeftSide
+        ? leftMargin + effectiveRailWidth + railGap
+        : leftMargin;
     final oppositeGutterWidth = !isLeftSide
         ? math.max(0.0, dockStage.sensorStageRect.left - leftMargin)
         : math.max(
             0.0,
             viewport.width - dockStage.sensorStageRect.right - rightMargin,
           );
-    final isWidescreenViewport = viewport.height > 0.0 &&
+    final isWidescreenViewport =
+        viewport.height > 0.0 &&
         (viewport.width / viewport.height) >= _minWidescreenGutterAspect;
-    final useOppositeSideGutter = isWidescreenViewport &&
+    final useOppositeSideGutter =
+        isWidescreenViewport &&
         oppositeGutterWidth >=
             LayoutConstants.sideGutterCompactControlsMinWidth +
                 LayoutConstants.space4;
@@ -314,7 +331,8 @@ class _FloatingSideControlsStackState
         widget.showToolsBar || widget.showFormatSheet || widget.showManualDials;
     final clearRight = clearLeft + clearWidth;
     final stageCenterX = stage.sensorStageRect.center.dx;
-    final symmetricStageSpan = 2.0 *
+    final symmetricStageSpan =
+        2.0 *
         math.min(
           math.max(0.0, clearRight - stageCenterX),
           math.max(0.0, stageCenterX - clearLeft),
@@ -341,10 +359,10 @@ class _FloatingSideControlsStackState
     } else {
       desiredControlsWidth =
           viewport.width > LayoutConstants.tabletMaxViewportWidth
-              ? LayoutConstants.desktopSideControlsMaxWidth
-              : (isRestingCluster
-                  ? LayoutConstants.tabletRestingControlsMaxWidth
-                  : LayoutConstants.tabletSideControlsMaxWidth);
+          ? LayoutConstants.desktopSideControlsMaxWidth
+          : (isRestingCluster
+                ? LayoutConstants.tabletRestingControlsMaxWidth
+                : LayoutConstants.tabletSideControlsMaxWidth);
     }
     final controlsWidth = math.min(desiredControlsWidth, clearWidth);
     final minLeft = clearLeft;
@@ -365,12 +383,16 @@ class _FloatingSideControlsStackState
       viewport.height - topMargin - controlsHeight,
     );
 
-    final safeAvailHeight =
-        math.max(0.0, viewport.height - safeInsets.top - safeInsets.bottom);
-    final estimatedSideRailBottom = safeInsets.top +
+    final safeAvailHeight = math.max(
+      0.0,
+      viewport.height - safeInsets.top - safeInsets.bottom,
+    );
+    final estimatedSideRailBottom =
+        safeInsets.top +
         (safeAvailHeight + _sideShutterDockEstimatedHeight) * 0.5;
     final restingControlsTop = viewport.height - minBottom - controlsHeight;
-    final clearsSideRailsVertically = isRestingCluster &&
+    final clearsSideRailsVertically =
+        isRestingCluster &&
         restingControlsTop >= estimatedSideRailBottom + LayoutConstants.space8;
     final centeredMinLeft = clearsSideRailsVertically ? leftMargin : minLeft;
     final centeredMaxLeft = clearsSideRailsVertically
@@ -382,7 +404,8 @@ class _FloatingSideControlsStackState
         ? effectiveRailWidth + railGap + (isLeftSide ? leftMargin : rightMargin)
         : 0.0;
     final hasPillarboxStage = oppositeGutterWidth > LayoutConstants.space24;
-    final centerOverStageAtRest = !widget.isPhoneLandscapeDock &&
+    final centerOverStageAtRest =
+        !widget.isPhoneLandscapeDock &&
         !useOppositeSideGutter &&
         (isEmptyPlate ||
             isWidescreenViewport ||
@@ -394,8 +417,10 @@ class _FloatingSideControlsStackState
           stage.sensorStageRect.left + (isLeftSide ? emptyDockReserve : 0.0);
       final plateRight =
           stage.sensorStageRect.right - (isLeftSide ? 0.0 : emptyDockReserve);
-      smartDefaultLeft = ((plateLeft + plateRight - controlsWidth) * 0.5)
-          .clamp(minLeft, maxLeft);
+      smartDefaultLeft = ((plateLeft + plateRight - controlsWidth) * 0.5).clamp(
+        minLeft,
+        maxLeft,
+      );
     } else if (isWidePanel || centerOverStageAtRest) {
       smartDefaultLeft = (stage.sensorStageRect.center.dx - controlsWidth * 0.5)
           .clamp(centeredMinLeft, centeredMaxLeft);
@@ -406,12 +431,16 @@ class _FloatingSideControlsStackState
     }
 
     final double controlsLeft = activeCustomPos != null
-        ? (minLeft + (maxLeft - minLeft) * activeCustomPos.$1)
-            .clamp(minLeft, maxLeft)
+        ? (minLeft + (maxLeft - minLeft) * activeCustomPos.$1).clamp(
+            minLeft,
+            maxLeft,
+          )
         : smartDefaultLeft;
     final double controlsBottom = activeCustomPos != null
-        ? (minBottom + (maxBottom - minBottom) * activeCustomPos.$2)
-            .clamp(minBottom, maxBottom)
+        ? (minBottom + (maxBottom - minBottom) * activeCustomPos.$2).clamp(
+            minBottom,
+            maxBottom,
+          )
         : minBottom;
     final controlsTop = math.max(
       topMargin,
@@ -425,17 +454,21 @@ class _FloatingSideControlsStackState
     );
     final double overlapBottom = stage.sensorStageRect.overlaps(controlsRect)
         ? (stage.sensorStageRect.bottom - controlsTop + LayoutConstants.space8)
-            .clamp(
-              0.0,
-              stage.sensorStageRect.height * _maxStageOverlayFraction,
-            )
-            .toDouble()
+              .clamp(
+                0.0,
+                stage.sensorStageRect.height * _maxStageOverlayFraction,
+              )
+              .toDouble()
         : 0.0;
 
-    final maxAvailableHeight =
-        math.max(0.0, viewport.height - controlsBottom - topMargin);
-    final baseSideControls =
-        SizedBox(width: controlsWidth, child: widget.sideControls);
+    final maxAvailableHeight = math.max(
+      0.0,
+      viewport.height - controlsBottom - topMargin,
+    );
+    final baseSideControls = SizedBox(
+      width: controlsWidth,
+      child: widget.sideControls,
+    );
     final scopedControls = showDragHandle
         ? ViewfinderFloatingDragHandleScope(
             dragHandle: _buildDragHandle(
@@ -488,24 +521,27 @@ class _FloatingSideControlsStackState
       ),
     );
 
-    final zoomOverlapsStage = zoomLeft != null &&
+    final zoomOverlapsStage =
+        zoomLeft != null &&
         zoomLeft < stageRight - 1.0 &&
         zoomLeft + zoomSlotW > stageLeft + 1.0;
-    final shutterOverlapsStage = shutterLeft < stageRight - 1.0 &&
+    final shutterOverlapsStage =
+        shutterLeft < stageRight - 1.0 &&
         shutterLeft + shutterW > stageLeft + 1.0;
-    final estimatedSideRailTop = safeInsets.top +
+    final estimatedSideRailTop =
+        safeInsets.top +
         (safeAvailHeight - _sideShutterDockEstimatedHeight) * 0.5;
     final sideDockOcclusion = shutterOverlapsStage
         ? ViewfinderSideOverlayOcclusion(
             leftInset: isLeftSide
                 ? (shutterLeft + shutterW - stage.sensorStageRect.left)
-                    .clamp(0.0, stage.sensorStageRect.width)
-                    .toDouble()
+                      .clamp(0.0, stage.sensorStageRect.width)
+                      .toDouble()
                 : 0.0,
             rightInset: !isLeftSide
                 ? (stage.sensorStageRect.right - shutterLeft)
-                    .clamp(0.0, stage.sensorStageRect.width)
-                    .toDouble()
+                      .clamp(0.0, stage.sensorStageRect.width)
+                      .toDouble()
                 : 0.0,
             bandTop: estimatedSideRailTop - stage.sensorStageRect.top,
             bandBottom: estimatedSideRailBottom - stage.sensorStageRect.top,

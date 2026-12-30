@@ -185,8 +185,9 @@ void main() {
         );
 
         final rawMp4 = _buildSyntheticMp4WithGpsAndXmp();
-        final scrubbedMp4 =
-            MediaMetadataScrubber.scrubMp4OrMovBytesForShare(rawMp4);
+        final scrubbedMp4 = MediaMetadataScrubber.scrubMp4OrMovBytesForShare(
+          rawMp4,
+        );
         expect(scrubbedMp4.length, equals(rawMp4.length));
         final mp4Text = latin1.decode(scrubbedMp4);
         expect(mp4Text, isNot(contains(_sampleGpsIso6709)));
@@ -221,8 +222,9 @@ void main() {
         // Apply a camera-level warm LUT and capture its saved entry ID.
         final warmSummary = await ctrl.saveAndApplyCustomCubeLut(_warmTestCube);
         expect(warmSummary, isNotNull);
-        final warmId =
-            container.read(filmicStudioControllerProvider).activeSavedCubeLutId;
+        final warmId = container
+            .read(filmicStudioControllerProvider)
+            .activeSavedCubeLutId;
         expect(warmId, isNotNull);
 
         // Open existing un-LUTted photo in Film Lab: camera LUT must not leak in.
@@ -235,8 +237,9 @@ void main() {
         // Apply a cool LUT only and discard: camera warm LUT restores cleanly.
         final coolSummary = await ctrl.saveAndApplyCustomCubeLut(_coolTestCube);
         expect(coolSummary, isNotNull);
-        final coolId =
-            container.read(filmicStudioControllerProvider).activeSavedCubeLutId;
+        final coolId = container
+            .read(filmicStudioControllerProvider)
+            .activeSavedCubeLutId;
         expect(coolId, isNotNull);
         final coolEntry = container
             .read(filmicStudioControllerProvider)
@@ -296,8 +299,9 @@ void main() {
         await ctrl.triggerShutterCapture();
         await ctrl.waitForPendingCaptureFlushes();
 
-        final initialRoll =
-            container.read(filmicStudioControllerProvider).capturedRoll;
+        final initialRoll = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         final firstId = initialRoll[0].id;
         final secondId = initialRoll[1].id;
 
@@ -312,10 +316,12 @@ void main() {
           equals(PhotoFramePreset.off),
           reason: 'Global camera default frame stays Off',
         );
-        final firstAfter =
-            afterState.capturedRoll.firstWhere((r) => r.id == firstId);
-        final secondAfter =
-            afterState.capturedRoll.firstWhere((r) => r.id == secondId);
+        final firstAfter = afterState.capturedRoll.firstWhere(
+          (r) => r.id == firstId,
+        );
+        final secondAfter = afterState.capturedRoll.firstWhere(
+          (r) => r.id == secondId,
+        );
         expect(
           ctrl.frameConfigForCapture(firstAfter).preset,
           equals(PhotoFramePreset.instantCaption),
@@ -396,10 +402,7 @@ void main() {
           ),
         );
         expect(grainDial.defaultValue, closeTo(goldenGrain, _floatTol));
-        expect(
-          find.text('Monochrome Mix'),
-          findsNothing,
-        );
+        expect(find.text('Monochrome Mix'), findsNothing);
 
         // Calm Title Case on Chemistry enums & AspectFrameVectorIcon on Viewfinder.
         expect(CrossProcessMode.lumaSkinPro.shortLabel, equals('Portrait'));
@@ -432,8 +435,9 @@ void main() {
         await tester.pump(_settleDuration);
 
         // Aspect selector renders proportional AspectFrameVectorIcon per preset.
-        await tester
-            .tap(find.byKey(FilmicViewfinderKeys.topAspectSelectorButton));
+        await tester.tap(
+          find.byKey(FilmicViewfinderKeys.topAspectSelectorButton),
+        );
         await tester.pump(_settleDuration);
         expect(
           find.descendant(
@@ -450,8 +454,9 @@ void main() {
           find.byKey(FilmicViewfinderKeys.toggleViewfinderToolsButton),
         );
         await tester.pump(_settleDuration);
-        await tester
-            .tap(find.byKey(FilmicViewfinderKeys.captureModeToggleButton));
+        await tester.tap(
+          find.byKey(FilmicViewfinderKeys.captureModeToggleButton),
+        );
         await tester.pump(_settleDuration);
         expect(find.byType(CaptureFormatSheet), findsOneWidget);
         expect(
@@ -611,10 +616,7 @@ void main() {
           platform: HostCameraPlatform.windows,
           gps: invalidLatGps,
         ).buildCommandArgsForTesting(srcWidth: 1920, srcHeight: 1080);
-        expect(
-          noGpsArgs.any((arg) => arg.startsWith('location=')),
-          isFalse,
-        );
+        expect(noGpsArgs.any((arg) => arg.startsWith('location=')), isFalse);
 
         // 4. encodeConfigureVideoMode + live PlatformWebCameraController dispatch on Android & iOS.
         final cfgMap = encodeConfigureVideoMode(
@@ -628,8 +630,10 @@ void main() {
         );
         expect(cfgMap[HardwareCameraArg.record10BitLog], isFalse);
         expect(cfgMap[HardwareCameraArg.fps], equals(25));
-        expect(cfgMap[HardwareCameraArg.videoStabilizationMode],
-            equals('optical'));
+        expect(
+          cfgMap[HardwareCameraArg.videoStabilizationMode],
+          equals('optical'),
+        );
         expect(cfgMap[HardwareCameraArg.exposureTimeNs], equals(20000000));
         expect(cfgMap[HardwareCameraArg.lock180ShutterAngle], isTrue);
 
@@ -660,30 +664,27 @@ void main() {
           };
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
               .setMockMethodCallHandler(hwChannel, (call) async {
-            final args = call.arguments is Map
-                ? Map<String, Object?>.from(call.arguments as Map)
-                : const <String, Object?>{};
-            if (call.method == HardwareCameraMethod.probeCapabilities.wire ||
-                call.method == HardwareCameraMethod.startLiveStream.wire) {
-              return capsReply;
-            }
-            if (call.method == HardwareCameraMethod.configureVideoMode.wire) {
-              configureCalls.add(args);
-              return capsReply;
-            }
-            if (call.method == HardwareCameraMethod.stopLiveStream.wire) {
-              return true;
-            }
-            return null;
-          });
+                final args = call.arguments is Map
+                    ? Map<String, Object?>.from(call.arguments as Map)
+                    : const <String, Object?>{};
+                if (call.method ==
+                        HardwareCameraMethod.probeCapabilities.wire ||
+                    call.method == HardwareCameraMethod.startLiveStream.wire) {
+                  return capsReply;
+                }
+                if (call.method ==
+                    HardwareCameraMethod.configureVideoMode.wire) {
+                  configureCalls.add(args);
+                  return capsReply;
+                }
+                if (call.method == HardwareCameraMethod.stopLiveStream.wire) {
+                  return true;
+                }
+                return null;
+              });
 
-          final cam = PlatformWebCameraController(
-            platformOverride: host,
-          );
-          await cam.startLiveStream(
-            targetWidth: 1920,
-            targetHeight: 1080,
-          );
+          final cam = PlatformWebCameraController(platformOverride: host);
+          await cam.startLiveStream(targetWidth: 1920, targetHeight: 1080);
 
           // Photo-mode idle check does not spam configureVideoMode.
           expect(
@@ -742,8 +743,9 @@ void main() {
           );
           expect(configureCalls, hasLength(2));
           expect(
-            configureCalls.last
-                .containsKey(HardwareCameraArg.videoStabilizationMode),
+            configureCalls.last.containsKey(
+              HardwareCameraArg.videoStabilizationMode,
+            ),
             isFalse,
           );
           expect(
@@ -751,8 +753,9 @@ void main() {
             isFalse,
           );
           expect(
-            configureCalls.last
-                .containsKey(HardwareCameraArg.lock180ShutterAngle),
+            configureCalls.last.containsKey(
+              HardwareCameraArg.lock180ShutterAngle,
+            ),
             isFalse,
           );
           expect(
@@ -778,7 +781,9 @@ void main() {
           stockId: ' golden200 ',
         );
         expect(
-            logArgsWithStock[HardwareCameraArg.stockId], equals('golden200'));
+          logArgsWithStock[HardwareCameraArg.stockId],
+          equals('golden200'),
+        );
         expect(
           logArgsWithStock[HardwareCameraArg.logSource],
           equals(HardwareLogSource.appleLog.wire),
@@ -806,28 +811,39 @@ void main() {
         Map<String, Object?>? capturedLogDevCall;
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(hwChannel, (call) async {
-          if (call.method == HardwareCameraMethod.developLogVideoClip.wire) {
-            capturedLogDevCall =
-                Map<String, Object?>.from(call.arguments as Map);
-            final outFile = File(
-              capturedLogDevCall![HardwareCameraArg.outputClipPath]
-                      as String? ??
-                  expectedOutPath,
-            )..writeAsBytesSync(
-                const <int>[0, 0, 0, 8, 0x6D, 0x64, 0x61, 0x74]);
-            return <String, Object?>{
-              HardwareCameraKey.videoFilePath: outFile.path,
-              HardwareCameraKey.width: 1920,
-              HardwareCameraKey.height: 1080,
-              HardwareCameraKey.fps: 24,
-              HardwareCameraKey.durationMs: 1500,
-              HardwareCameraKey.droppedFrames: 0,
-              HardwareCameraKey.is10BitLog: false,
-              HardwareCameraKey.logSource: HardwareLogSource.none.wire,
-            };
-          }
-          return null;
-        });
+              if (call.method ==
+                  HardwareCameraMethod.developLogVideoClip.wire) {
+                capturedLogDevCall = Map<String, Object?>.from(
+                  call.arguments as Map,
+                );
+                final outFile =
+                    File(
+                      capturedLogDevCall![HardwareCameraArg.outputClipPath]
+                              as String? ??
+                          expectedOutPath,
+                    )..writeAsBytesSync(const <int>[
+                      0,
+                      0,
+                      0,
+                      8,
+                      0x6D,
+                      0x64,
+                      0x61,
+                      0x74,
+                    ]);
+                return <String, Object?>{
+                  HardwareCameraKey.videoFilePath: outFile.path,
+                  HardwareCameraKey.width: 1920,
+                  HardwareCameraKey.height: 1080,
+                  HardwareCameraKey.fps: 24,
+                  HardwareCameraKey.durationMs: 1500,
+                  HardwareCameraKey.droppedFrames: 0,
+                  HardwareCameraKey.is10BitLog: false,
+                  HardwareCameraKey.logSource: HardwareLogSource.none.wire,
+                };
+              }
+              return null;
+            });
         final iosCam = PlatformWebCameraController(
           platformOverride: HostCameraPlatform.ios,
         );
@@ -867,7 +883,9 @@ void main() {
           registeredPackages.addAll(entry.packages);
         }
         expect(
-            registeredPackages, containsAll(<String>['Roboto', 'Roboto Mono']));
+          registeredPackages,
+          containsAll(<String>['Roboto', 'Roboto Mono']),
+        );
       },
     );
   });

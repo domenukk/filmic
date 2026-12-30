@@ -31,10 +31,9 @@ class DeckPanelSheet extends StatefulWidget {
   static double headerHeight({
     required bool showGrabberPill,
     bool hasTitle = false,
-  }) =>
-      showGrabberPill
-          ? LayoutConstants.deckPanelGrabberHeight
-          : LayoutConstants.deckPanelCompactGrabberHitHeight;
+  }) => showGrabberPill
+      ? LayoutConstants.deckPanelGrabberHeight
+      : LayoutConstants.deckPanelCompactGrabberHitHeight;
 
   final Widget child;
   final VoidCallback onDismiss;
@@ -73,7 +72,7 @@ class _DeckPanelSheetState extends State<DeckPanelSheet> {
     final velocity = details.primaryVelocity ?? 0.0;
     final shouldDismiss =
         _dragOffset >= LayoutConstants.deckPanelDismissDistance ||
-            velocity >= LayoutConstants.deckPanelDismissVelocity;
+        velocity >= LayoutConstants.deckPanelDismissVelocity;
     setState(() => _dragOffset = 0.0);
     if (shouldDismiss) {
       widget.onDismiss();
@@ -107,10 +106,7 @@ class _DeckPanelSheetState extends State<DeckPanelSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              _buildGrabber(),
-              widget.child,
-            ],
+            children: <Widget>[_buildGrabber(), widget.child],
           ),
         ),
       ),
@@ -127,7 +123,7 @@ class _DeckPanelSheetState extends State<DeckPanelSheet> {
       label: title == null
           ? StringConstants.deckPanelDismissHint
           : '$title${StringConstants.settingToastSeparator}'
-              '${StringConstants.deckPanelDismissHint}',
+                '${StringConstants.deckPanelDismissHint}',
       excludeSemantics: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.resizeUpDown,

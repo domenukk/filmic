@@ -20,7 +20,6 @@ enum CaptureOrientation {
 
   /// Rotated 270° clockwise: the top edge points left (landscape).
   deg270,
-  ;
 }
 
 /// Where a gravity sample came from.
@@ -33,7 +32,6 @@ enum GravitySource {
 
   /// Fixed orientation reported by a desktop or a device without motion sensors.
   fixed,
-  ;
 }
 
 /// Gravity vector in units of g, in device axes (see the module docs for the convention).
@@ -92,7 +90,6 @@ enum HorizonLevelMode {
 
   /// Overhead / flat-lay 2D bullseye plumb level when the screen is nearly horizontal.
   plumb,
-  ;
 }
 
 /// Complete resolved device orientation and electronic horizon / plumb level state.
@@ -166,5 +163,4 @@ enum LensFacing {
 
   /// External camera (USB/tethered): does not rotate with the device.
   external_,
-  ;
 }

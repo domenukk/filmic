@@ -45,27 +45,25 @@ class _SelectivePasteLookDialog extends StatefulWidget {
 }
 
 class _SelectivePasteLookDialogState extends State<_SelectivePasteLookDialog> {
-  late final Set<RecipeCopyCategory> _selected =
-      Set<RecipeCopyCategory>.of(widget.initialSelection);
+  late final Set<RecipeCopyCategory> _selected = Set<RecipeCopyCategory>.of(
+    widget.initialSelection,
+  );
 
   String _labelFor(RecipeCopyCategory category) => switch (category) {
-        RecipeCopyCategory.filmStockAndColor =>
-          GradingToolsStrings.copyCategoryFilmStockAndColor,
-        RecipeCopyCategory.filtersAndEffects =>
-          GradingToolsStrings.copyCategoryFiltersAndEffects,
-        RecipeCopyCategory.exposureAndWb =>
-          GradingToolsStrings.copyCategoryExposureAndWb,
-        RecipeCopyCategory.denoiseAndSharpening =>
-          GradingToolsStrings.copyCategoryDenoiseAndSharpening,
-        RecipeCopyCategory.pointColor =>
-          GradingToolsStrings.copyCategoryPointColor,
-        RecipeCopyCategory.geometryAndCrop =>
-          GradingToolsStrings.copyCategoryGeometryAndCrop,
-        RecipeCopyCategory.localMasks =>
-          GradingToolsStrings.copyCategoryLocalMasks,
-        RecipeCopyCategory.spotHeals =>
-          GradingToolsStrings.copyCategorySpotHeals,
-      };
+    RecipeCopyCategory.filmStockAndColor =>
+      GradingToolsStrings.copyCategoryFilmStockAndColor,
+    RecipeCopyCategory.filtersAndEffects =>
+      GradingToolsStrings.copyCategoryFiltersAndEffects,
+    RecipeCopyCategory.exposureAndWb =>
+      GradingToolsStrings.copyCategoryExposureAndWb,
+    RecipeCopyCategory.denoiseAndSharpening =>
+      GradingToolsStrings.copyCategoryDenoiseAndSharpening,
+    RecipeCopyCategory.pointColor => GradingToolsStrings.copyCategoryPointColor,
+    RecipeCopyCategory.geometryAndCrop =>
+      GradingToolsStrings.copyCategoryGeometryAndCrop,
+    RecipeCopyCategory.localMasks => GradingToolsStrings.copyCategoryLocalMasks,
+    RecipeCopyCategory.spotHeals => GradingToolsStrings.copyCategorySpotHeals,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -145,8 +143,8 @@ class _SelectivePasteLookDialogState extends State<_SelectivePasteLookDialog> {
                     onPressed: _selected.isEmpty
                         ? null
                         : () => Navigator.of(context).pop(
-                              Set<RecipeCopyCategory>.unmodifiable(_selected),
-                            ),
+                            Set<RecipeCopyCategory>.unmodifiable(_selected),
+                          ),
                     child: Text(
                       GradingToolsStrings.selectivePasteAction,
                       style: FilmicTheme.captionMonoStyle.copyWith(

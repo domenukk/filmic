@@ -37,46 +37,53 @@ export '../capture/photo_frame.dart';
 
 /// Resolves effective [`AutoExposureLimits`] for [`ExposureControlMode`] (`Auto`,
 /// `ShutterPriority`, `IsoPriority`, `Manual`) layered over the user's baseline AE guardrails.
-AutoExposureLimits resolveExposurePriorityLimits(
-        {required ExposureControlMode mode,
-        required double lockedShutterS,
-        required int lockedIso,
-        required AutoExposureLimits guardrails}) =>
+AutoExposureLimits resolveExposurePriorityLimits({
+  required ExposureControlMode mode,
+  required double lockedShutterS,
+  required int lockedIso,
+  required AutoExposureLimits guardrails,
+}) =>
     RustLib.instance.api.crateApiFramingAndLimitsResolveExposurePriorityLimits(
-        mode: mode,
-        lockedShutterS: lockedShutterS,
-        lockedIso: lockedIso,
-        guardrails: guardrails);
+      mode: mode,
+      lockedShutterS: lockedShutterS,
+      lockedIso: lockedIso,
+      guardrails: guardrails,
+    );
 
 /// Solves for `(shutter_speed_s, iso)` preserving metered scene exposure while enforcing
 /// [`AutoExposureLimits`] (`min_iso`, `max_iso`, `min_shutter_speed_s`, `1/f`, `max_shutter_speed_s`).
-BoundedExposureResult solveBoundedAutoExposure(
-        {required MeteredExposureInput metered,
-        required SensorExposureCapabilities sensor,
-        required AutoExposureLimits limits}) =>
-    RustLib.instance.api.crateApiFramingAndLimitsSolveBoundedAutoExposure(
-        metered: metered, sensor: sensor, limits: limits);
+BoundedExposureResult solveBoundedAutoExposure({
+  required MeteredExposureInput metered,
+  required SensorExposureCapabilities sensor,
+  required AutoExposureLimits limits,
+}) => RustLib.instance.api.crateApiFramingAndLimitsSolveBoundedAutoExposure(
+  metered: metered,
+  sensor: sensor,
+  limits: limits,
+);
 
 /// Computes scene-metered auto-exposure for a synthetic Calibration Bench scene with
 /// `exposure_bias_ev` and [`AutoExposureLimits`].
-BoundedExposureResult meteredBenchAutoExposure(
-        {required SyntheticScenePreset scene,
-        required double exposureBiasEv,
-        required double focalLengthMm,
-        required AutoExposureLimits limits}) =>
-    RustLib.instance.api.crateApiFramingAndLimitsMeteredBenchAutoExposure(
-        scene: scene,
-        exposureBiasEv: exposureBiasEv,
-        focalLengthMm: focalLengthMm,
-        limits: limits);
+BoundedExposureResult meteredBenchAutoExposure({
+  required SyntheticScenePreset scene,
+  required double exposureBiasEv,
+  required double focalLengthMm,
+  required AutoExposureLimits limits,
+}) => RustLib.instance.api.crateApiFramingAndLimitsMeteredBenchAutoExposure(
+  scene: scene,
+  exposureBiasEv: exposureBiasEv,
+  focalLengthMm: focalLengthMm,
+  limits: limits,
+);
 
 /// Stabilizes live Auto-Exposure ISO and shutter speed readouts onto classic 1/3-stop
 /// photographic scales with EV hysteresis, dwell-time damping, fast-pan response, and
 /// strict [`AutoExposureLimits`] clamping.
-StabilizedExposureReadout stabilizeAutoExposureReadout(
-        {required AutoExposureReadoutInput input}) =>
-    RustLib.instance.api
-        .crateApiFramingAndLimitsStabilizeAutoExposureReadout(input: input);
+StabilizedExposureReadout stabilizeAutoExposureReadout({
+  required AutoExposureReadoutInput input,
+}) => RustLib.instance.api.crateApiFramingAndLimitsStabilizeAutoExposureReadout(
+  input: input,
+);
 
 /// Renders a photographic border (`GalleryWhite`, `ObsidianMatte`, `InstantCaption`, or
 /// `FilmRebate35mm`) with Film Simulation & EXIF metadata around an encoded JPEG/`WebP`/JPEG XL/PNG/BMP
@@ -87,20 +94,21 @@ StabilizedExposureReadout stabilizeAutoExposureReadout(
 /// # Errors
 ///
 /// Returns [`CaptureError`] if `quality` is invalid, decoding fails, or photo encoding fails.
-Uint8List renderFramedPhoto(
-        {required List<int> photoBytes,
-        required PhotoFrameSpec spec,
-        required FilmRecipe recipe,
-        FilmStockId? stockId,
-        required PhotoDeliveryFormat format,
-        required int quality}) =>
-    RustLib.instance.api.crateApiFramingAndLimitsRenderFramedPhoto(
-        photoBytes: photoBytes,
-        spec: spec,
-        recipe: recipe,
-        stockId: stockId,
-        format: format,
-        quality: quality);
+Uint8List renderFramedPhoto({
+  required List<int> photoBytes,
+  required PhotoFrameSpec spec,
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  required PhotoDeliveryFormat format,
+  required int quality,
+}) => RustLib.instance.api.crateApiFramingAndLimitsRenderFramedPhoto(
+  photoBytes: photoBytes,
+  spec: spec,
+  recipe: recipe,
+  stockId: stockId,
+  format: format,
+  quality: quality,
+);
 
 /// Renders a photographic border (`GalleryWhite`, `ObsidianMatte`, `InstantCaption`, or
 /// `FilmRebate35mm`) with Film Simulation & EXIF metadata around an encoded JPEG/PNG/BMP image,
@@ -109,18 +117,19 @@ Uint8List renderFramedPhoto(
 /// # Errors
 ///
 /// Returns [`CaptureError`] if `jpeg_quality` is invalid, decoding fails, or JPEG encoding fails.
-Uint8List renderFramedJpeg(
-        {required List<int> jpegBytes,
-        required PhotoFrameSpec spec,
-        required FilmRecipe recipe,
-        FilmStockId? stockId,
-        required int jpegQuality}) =>
-    RustLib.instance.api.crateApiFramingAndLimitsRenderFramedJpeg(
-        jpegBytes: jpegBytes,
-        spec: spec,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality);
+Uint8List renderFramedJpeg({
+  required List<int> jpegBytes,
+  required PhotoFrameSpec spec,
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  required int jpegQuality,
+}) => RustLib.instance.api.crateApiFramingAndLimitsRenderFramedJpeg(
+  jpegBytes: jpegBytes,
+  spec: spec,
+  recipe: recipe,
+  stockId: stockId,
+  jpegQuality: jpegQuality,
+);
 
 /// Renders a photographic border (`GalleryWhite`, `ObsidianMatte`, `InstantCaption`, or
 /// `FilmRebate35mm`) around a preview BMP or JPEG buffer and returns uncompressed 24-bit BMP bytes
@@ -129,49 +138,58 @@ Uint8List renderFramedJpeg(
 /// # Errors
 ///
 /// Returns [`CaptureError`] if `preview_bytes` is empty or cannot be decoded.
-Uint8List renderFramedPreviewBmp(
-        {required List<int> previewBytes, required PhotoFrameSpec spec}) =>
-    RustLib.instance.api.crateApiFramingAndLimitsRenderFramedPreviewBmp(
-        previewBytes: previewBytes, spec: spec);
+Uint8List renderFramedPreviewBmp({
+  required List<int> previewBytes,
+  required PhotoFrameSpec spec,
+}) => RustLib.instance.api.crateApiFramingAndLimitsRenderFramedPreviewBmp(
+  previewBytes: previewBytes,
+  spec: spec,
+);
 
 /// Sets the active Darkroom / Film Lab non-destructive digital crop factor (`1.0..=8.0`) for
 /// subsequent `develop_dng_bytes` and `develop_encoded_image_bytes` calls on the calling thread.
 double setActiveEditCropFactor({required double cropFactor}) => RustLib
-    .instance.api
+    .instance
+    .api
     .crateApiFramingAndLimitsSetActiveEditCropFactor(cropFactor: cropFactor);
 
 /// Splices a `FILMIC-BORDER:<stock>|ROLL #<n>|<dx>` JPEG `COM` (`0xFFFE`) segment in Rust.
-Uint8List injectJpegBorderCommentForFrame(
-        {required List<int> jpegBytes,
-        required String stockName,
-        required int rollNumber,
-        required String dxFrameLabel}) =>
-    RustLib.instance.api
-        .crateApiFramingAndLimitsInjectJpegBorderCommentForFrame(
-            jpegBytes: jpegBytes,
-            stockName: stockName,
-            rollNumber: rollNumber,
-            dxFrameLabel: dxFrameLabel);
+Uint8List injectJpegBorderCommentForFrame({
+  required List<int> jpegBytes,
+  required String stockName,
+  required int rollNumber,
+  required String dxFrameLabel,
+}) => RustLib.instance.api
+    .crateApiFramingAndLimitsInjectJpegBorderCommentForFrame(
+      jpegBytes: jpegBytes,
+      stockName: stockName,
+      rollNumber: rollNumber,
+      dxFrameLabel: dxFrameLabel,
+    );
 
 /// Applies software shutter/ISO EV and high-ISO grain compensation in Rust when camera hardware
 /// lacks manual control over one or both exposure axes.
-FilmRecipe applySoftwareManualExposure(
-        {required FilmRecipe target,
-        required bool hwHandlesShutter,
-        required bool hwHandlesIso,
-        required int nativeStockIso,
-        required double shutterSpeedS}) =>
-    RustLib.instance.api.crateApiFramingAndLimitsApplySoftwareManualExposure(
-        target: target,
-        hwHandlesShutter: hwHandlesShutter,
-        hwHandlesIso: hwHandlesIso,
-        nativeStockIso: nativeStockIso,
-        shutterSpeedS: shutterSpeedS);
+FilmRecipe applySoftwareManualExposure({
+  required FilmRecipe target,
+  required bool hwHandlesShutter,
+  required bool hwHandlesIso,
+  required int nativeStockIso,
+  required double shutterSpeedS,
+}) => RustLib.instance.api.crateApiFramingAndLimitsApplySoftwareManualExposure(
+  target: target,
+  hwHandlesShutter: hwHandlesShutter,
+  hwHandlesIso: hwHandlesIso,
+  nativeStockIso: nativeStockIso,
+  shutterSpeedS: shutterSpeedS,
+);
 
 /// Computes the EV energy-conservation offset for a `frame_count` multi-exposure stack in Rust.
-double multiExposureEvOffset(
-        {required int frameCount,
-        required bool autoEv,
-        required MultiExposureBlendMode blendMode}) =>
-    RustLib.instance.api.crateApiFramingAndLimitsMultiExposureEvOffset(
-        frameCount: frameCount, autoEv: autoEv, blendMode: blendMode);
+double multiExposureEvOffset({
+  required int frameCount,
+  required bool autoEv,
+  required MultiExposureBlendMode blendMode,
+}) => RustLib.instance.api.crateApiFramingAndLimitsMultiExposureEvOffset(
+  frameCount: frameCount,
+  autoEv: autoEv,
+  blendMode: blendMode,
+);

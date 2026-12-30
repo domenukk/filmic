@@ -14,9 +14,7 @@ class F32Array3 extends NonGrowableListView<double> {
   Float32List get inner => _inner;
   final Float32List _inner;
 
-  F32Array3(this._inner)
-      : assert(_inner.length == arraySize),
-        super(_inner);
+  F32Array3(this._inner) : assert(_inner.length == arraySize), super(_inner);
 
   F32Array3.init() : this(Float32List(arraySize));
 }
@@ -28,9 +26,7 @@ class F32Array4 extends NonGrowableListView<double> {
   Float32List get inner => _inner;
   final Float32List _inner;
 
-  F32Array4(this._inner)
-      : assert(_inner.length == arraySize),
-        super(_inner);
+  F32Array4(this._inner) : assert(_inner.length == arraySize), super(_inner);
 
   F32Array4.init() : this(Float32List(arraySize));
 }
@@ -42,9 +38,7 @@ class F32Array8 extends NonGrowableListView<double> {
   Float32List get inner => _inner;
   final Float32List _inner;
 
-  F32Array8(this._inner)
-      : assert(_inner.length == arraySize),
-        super(_inner);
+  F32Array8(this._inner) : assert(_inner.length == arraySize), super(_inner);
 
   F32Array8.init() : this(Float32List(arraySize));
 }

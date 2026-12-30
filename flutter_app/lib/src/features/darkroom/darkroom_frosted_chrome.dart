@@ -36,10 +36,7 @@ enum DarkroomActiveDrawer {
 
 /// Shared `44x44dp` close (`×`) button mounted on every open Darkroom drawer card.
 class DarkroomCloseDrawerButton extends StatelessWidget {
-  const DarkroomCloseDrawerButton({
-    super.key,
-    required this.onClose,
-  });
+  const DarkroomCloseDrawerButton({super.key, required this.onClose});
 
   static const Key closeButtonKey =
       FilmicDarkroomKeys.darkroomCloseActiveDrawerButton;
@@ -187,7 +184,7 @@ class _DarkroomInfoInspectorHeaderAndBodyState
       if (_startedExpanded) {
         final collapse =
             velocityY >= LayoutConstants.sheetExpandFlingVelocity ||
-                cur <= LayoutConstants.sheetCollapseSnapFraction;
+            cur <= LayoutConstants.sheetCollapseSnapFraction;
         onExpand(collapse ? 0.0 : 1.0);
         _accumulatedDownwardDy = 0.0;
         return;
@@ -202,9 +199,11 @@ class _DarkroomInfoInspectorHeaderAndBodyState
         onExpand(0.0);
       }
     }
-    final draggedDownEnough = _accumulatedDownwardDy >=
+    final draggedDownEnough =
+        _accumulatedDownwardDy >=
         LayoutConstants.darkroomSheetDragCloseMinDistance;
-    final flungDownEnough = cur <= 0.0 &&
+    final flungDownEnough =
+        cur <= 0.0 &&
         velocityY >= LayoutConstants.darkroomSheetDragCloseMinVelocity;
     _accumulatedDownwardDy = 0.0;
     if (draggedDownEnough || flungDownEnough) {
@@ -239,8 +238,9 @@ class _DarkroomInfoInspectorHeaderAndBodyState
                           color: FilmicColors.silverHalidePrimary.withValues(
                             alpha: LayoutConstants.darkroomSheetDragHandleAlpha,
                           ),
-                          borderRadius:
-                              BorderRadius.circular(LayoutConstants.radiusPill),
+                          borderRadius: BorderRadius.circular(
+                            LayoutConstants.radiusPill,
+                          ),
                         ),
                         child: const SizedBox(
                           width: LayoutConstants.darkroomSheetDragHandleWidth,
@@ -253,8 +253,9 @@ class _DarkroomInfoInspectorHeaderAndBodyState
                   padding: EdgeInsets.only(
                     left: LayoutConstants.space12,
                     right: LayoutConstants.space4,
-                    top:
-                        widget.showTopDragHandle ? 0.0 : LayoutConstants.space8,
+                    top: widget.showTopDragHandle
+                        ? 0.0
+                        : LayoutConstants.space8,
                   ),
                   child: Row(
                     children: <Widget>[
@@ -300,10 +301,12 @@ class DarkroomFloatingContactRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final totalCount = studioState.unifiedRollItems.length +
+    final totalCount =
+        studioState.unifiedRollItems.length +
         studioState.damagedRollEntries.length;
-    final intrinsicHeight =
-        FilmRollContactSheet.computeIntrinsicVerticalExtent(totalCount);
+    final intrinsicHeight = FilmRollContactSheet.computeIntrinsicVerticalExtent(
+      totalCount,
+    );
     final upperBound = math.max(
       LayoutConstants.darkroomContactRailMinHeight,
       maxAvailableHeight,
@@ -315,8 +318,9 @@ class DarkroomFloatingContactRail extends StatelessWidget {
 
     return FilmicFrostedOverlaySurface(
       surfaceAlpha: LayoutConstants.frostedOverlayRailAlpha,
-      borderRadius:
-          BorderRadius.circular(LayoutConstants.frostedOverlayCompactRadius),
+      borderRadius: BorderRadius.circular(
+        LayoutConstants.frostedOverlayCompactRadius,
+      ),
       child: contactSheetBuilder(railHeight),
     );
   }
@@ -371,25 +375,24 @@ class DarkroomLandscapeFloatingDrawer extends StatelessWidget {
     if (activeDrawer.isTallInspector) {
       final Widget tallBody = switch (activeDrawer) {
         DarkroomActiveDrawer.info => DarkroomInfoInspectorHeaderAndBody(
-            infoInspectorColumn: infoInspectorColumn,
-            onClose: onCloseDrawer,
-            onTogglePhotoFrame: onTogglePhotoFrame,
-            isPhotoFrameEnabled: studioState.photoFrameConfig.isEnabled,
-            showTopDragHandle: false,
-          ),
+          infoInspectorColumn: infoInspectorColumn,
+          onClose: onCloseDrawer,
+          onTogglePhotoFrame: onTogglePhotoFrame,
+          isPhotoFrameEnabled: studioState.photoFrameConfig.isEnabled,
+          showTopDragHandle: false,
+        ),
         DarkroomActiveDrawer.trashBin => SingleChildScrollView(
-            primary: false,
-            child: DarkroomTrashSheet(
-              studioState: studioState,
-              controller: controller,
-              onClose: onCloseDrawer,
-            ),
+          primary: false,
+          child: DarkroomTrashSheet(
+            studioState: studioState,
+            controller: controller,
+            onClose: onCloseDrawer,
           ),
+        ),
         DarkroomActiveDrawer.none ||
         DarkroomActiveDrawer.photoFrame ||
         DarkroomActiveDrawer.composite ||
-        DarkroomActiveDrawer.filmRoll =>
-          const SizedBox.shrink(),
+        DarkroomActiveDrawer.filmRoll => const SizedBox.shrink(),
       };
       return Positioned(
         top: safeInsets.top + LayoutConstants.studioFloatingEdgeMargin,
@@ -432,18 +435,17 @@ class DarkroomLandscapeFloatingDrawer extends StatelessWidget {
 
     final Widget compactBody = switch (activeDrawer) {
       DarkroomActiveDrawer.photoFrame => DarkroomFrameStyleBar(
-          studioState: studioState,
-          controller: controller,
-        ),
+        studioState: studioState,
+        controller: controller,
+      ),
       DarkroomActiveDrawer.filmRoll => FilmRollModeControls(
-          studioState: studioState,
-          controller: controller,
-        ),
+        studioState: studioState,
+        controller: controller,
+      ),
       DarkroomActiveDrawer.composite => compositeBarBuilder(),
       DarkroomActiveDrawer.none ||
       DarkroomActiveDrawer.info ||
-      DarkroomActiveDrawer.trashBin =>
-        const SizedBox.shrink(),
+      DarkroomActiveDrawer.trashBin => const SizedBox.shrink(),
     };
 
     return Positioned(
@@ -511,7 +513,7 @@ class DarkroomPortraitFrostedBottomStack extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          if (topIntegratedRows != null) topIntegratedRows!,
+          ?topIntegratedRows,
           collapsibleDrawers,
           exifAndActionsBar,
           horizontalContactSheet,
@@ -538,11 +540,13 @@ Widget? buildDarkroomFoldableSplitIfActive({
   required Widget bottomControls,
   bool hasOpenDrawer = false,
 }) {
-  final foldMode =
-      displayPosture.resolveFoldLayoutMode(studioConstraints.biggest);
+  final foldMode = displayPosture.resolveFoldLayoutMode(
+    studioConstraints.biggest,
+  );
   if (foldMode == DisplayFoldLayoutMode.tabletop) {
-    final crease =
-        displayPosture.primaryHorizontalCrease(studioConstraints.biggest);
+    final crease = displayPosture.primaryHorizontalCrease(
+      studioConstraints.biggest,
+    );
     if (crease != null) {
       return DarkroomTabletopSplitLayout(
         viewportHeight: studioConstraints.maxHeight,
@@ -557,8 +561,9 @@ Widget? buildDarkroomFoldableSplitIfActive({
     }
   }
   if (foldMode == DisplayFoldLayoutMode.book) {
-    final crease =
-        displayPosture.primaryVerticalCrease(studioConstraints.biggest);
+    final crease = displayPosture.primaryVerticalCrease(
+      studioConstraints.biggest,
+    );
     if (crease != null) {
       return DarkroomBookSplitLayout(
         viewportWidth: studioConstraints.maxWidth,

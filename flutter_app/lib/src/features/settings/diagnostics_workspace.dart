@@ -49,11 +49,11 @@ class DiagnosticsWorkspace extends ConsumerStatefulWidget {
   /// Canonical framing-grid choice order with `Off` first (matching `Frame`).
   static const List<ViewfinderGridMode> _orderedGridModes =
       <ViewfinderGridMode>[
-    ViewfinderGridMode.none,
-    ViewfinderGridMode.ruleOfThirds,
-    ViewfinderGridMode.goldenRatio,
-    ViewfinderGridMode.crosshairLevel,
-  ];
+        ViewfinderGridMode.none,
+        ViewfinderGridMode.ruleOfThirds,
+        ViewfinderGridMode.goldenRatio,
+        ViewfinderGridMode.crosshairLevel,
+      ];
 
   @override
   ConsumerState<DiagnosticsWorkspace> createState() =>
@@ -91,8 +91,10 @@ class _DiagnosticsWorkspaceState extends ConsumerState<DiagnosticsWorkspace> {
     final displayPosture = watchEffectiveDisplayPosture(context, ref);
     final viewportSize = MediaQuery.sizeOf(context);
     final mediaPadding = MediaQuery.paddingOf(context);
-    final effectiveInsets =
-        displayPosture.mergeOcclusionInsets(mediaPadding, viewportSize);
+    final effectiveInsets = displayPosture.mergeOcclusionInsets(
+      mediaPadding,
+      viewportSize,
+    );
     final extraOcclusionPadding = EdgeInsets.fromLTRB(
       math.max(0.0, effectiveInsets.left - mediaPadding.left),
       math.max(0.0, effectiveInsets.top - mediaPadding.top),
@@ -101,7 +103,7 @@ class _DiagnosticsWorkspaceState extends ConsumerState<DiagnosticsWorkspace> {
     );
     final showTabletShutter =
         viewportSize.shortestSide >= LayoutConstants.tabletViewportBreakpoint ||
-            displayPosture.isFoldableDevice;
+        displayPosture.isFoldableDevice;
     final showCameraSourceSection =
         kDebugMode || studioState.lastCaptureFailureMessage != null;
 
@@ -118,9 +120,9 @@ class _DiagnosticsWorkspaceState extends ConsumerState<DiagnosticsWorkspace> {
           builder: (context, hostConstraints) {
             final sidewaysQuarterTurns =
                 StudioSidewaysRotationStage.resolveSidewaysQuarterTurns(
-              hostConstraints: hostConstraints,
-              captureOrientation: studioState.captureOrientation,
-            );
+                  hostConstraints: hostConstraints,
+                  captureOrientation: studioState.captureOrientation,
+                );
             return StudioSidewaysRotationStage(
               quarterTurns: sidewaysQuarterTurns,
               child: Column(
@@ -214,7 +216,8 @@ class _DiagnosticsWorkspaceState extends ConsumerState<DiagnosticsWorkspace> {
                                 ),
                                 if (showCameraSourceSection) ...<Widget>[
                                   const SizedBox(
-                                      height: LayoutConstants.space16),
+                                    height: LayoutConstants.space16,
+                                  ),
                                   _buildCameraSourceSection(
                                     studioState,
                                     controller,
@@ -389,8 +392,9 @@ class _DiagnosticsWorkspaceState extends ConsumerState<DiagnosticsWorkspace> {
           if (studioState.feedSourceMode ==
               CameraFeedSourceMode.calibrationBench)
             _buildBenchScenePillRow(studioState, controller),
-          if (studioState.liveCameraStatus
-              case LiveCameraUnavailable(:final reason))
+          if (studioState.liveCameraStatus case LiveCameraUnavailable(
+            :final reason,
+          ))
             DiagnosticsSummaryRow(
               label: StringConstants.settingsLiveStatusLabel,
               value: formatDiagnosticsUnavailableReason(reason),
@@ -502,9 +506,9 @@ class _DiagnosticsWorkspaceState extends ConsumerState<DiagnosticsWorkspace> {
     final caps = studioState.hardwareCapabilities;
     final isLive =
         studioState.feedSourceMode == CameraFeedSourceMode.webOrDeviceCamera &&
-            caps.hasCameraHardware &&
-            caps.sensorWidth > 0 &&
-            caps.sensorHeight > 0;
+        caps.hasCameraHardware &&
+        caps.sensorWidth > 0 &&
+        caps.sensorHeight > 0;
     if (!isLive) {
       return null;
     }
@@ -516,8 +520,8 @@ class _DiagnosticsWorkspaceState extends ConsumerState<DiagnosticsWorkspace> {
     final caps = studioState.hardwareCapabilities;
     final isLive =
         studioState.feedSourceMode == CameraFeedSourceMode.webOrDeviceCamera &&
-            caps.hasCameraHardware &&
-            caps.supportsMaxResolutionCapture;
+        caps.hasCameraHardware &&
+        caps.supportsMaxResolutionCapture;
     if (!isLive) {
       return null;
     }
@@ -578,14 +582,15 @@ class _DiagnosticsWorkspaceState extends ConsumerState<DiagnosticsWorkspace> {
     final caps = studioState.hardwareCapabilities;
     final supportsRaw =
         studioState.feedSourceMode == CameraFeedSourceMode.calibrationBench ||
-            !caps.hasCameraHardware ||
-            caps.supportsRawSensor;
+        !caps.hasCameraHardware ||
+        caps.supportsRawSensor;
     final isSingleShot = studioState.captureMode.isSingleShotPhoto;
-    final isJpgOnly = !supportsRaw ||
+    final isJpgOnly =
+        !supportsRaw ||
         (isSingleShot
             ? studioState.captureMode == CaptureMode.singleFilmJpeg
             : studioState.preferredSinglePhotoMode ==
-                CaptureMode.singleFilmJpeg);
+                  CaptureMode.singleFilmJpeg);
     final resolutions = _supportedResolutions(studioState);
 
     final photoFormatLabel = studioState.photoFileFormat.label;
@@ -595,7 +600,8 @@ class _DiagnosticsWorkspaceState extends ConsumerState<DiagnosticsWorkspace> {
         '$photoFormatLabel${StringConstants.formatPhotoOnlySuffix}';
 
     final maxSensorMp = _liveMaxSensorMegapixels(studioState);
-    final supportsMaxSensor = maxSensorMp != null &&
+    final supportsMaxSensor =
+        maxSensorMp != null &&
         maxSensorMp >= DiagnosticsWorkspace._minDisplayableSensorMp;
     final totalResolutionOptions =
         resolutions.length + (supportsMaxSensor ? 1 : 0);
@@ -610,11 +616,13 @@ class _DiagnosticsWorkspaceState extends ConsumerState<DiagnosticsWorkspace> {
           children: <Widget>[
             SettingsChoiceButton(
               pillKey: FilmicSettingsKeys.captureFormat(
-                  CaptureMode.singleRawDng.name),
+                CaptureMode.singleRawDng.name,
+              ),
               label: dngPlusPhotoLabel,
               isSelected: !isJpgOnly,
-              onTap: () => controller
-                  .setPreferredSinglePhotoFormat(CaptureMode.singleRawDng),
+              onTap: () => controller.setPreferredSinglePhotoFormat(
+                CaptureMode.singleRawDng,
+              ),
             ),
             SettingsChoiceButton(
               pillKey: FilmicSettingsKeys.captureFormat(
@@ -622,8 +630,9 @@ class _DiagnosticsWorkspaceState extends ConsumerState<DiagnosticsWorkspace> {
               ),
               label: photoOnlyLabel,
               isSelected: isJpgOnly,
-              onTap: () => controller
-                  .setPreferredSinglePhotoFormat(CaptureMode.singleFilmJpeg),
+              onTap: () => controller.setPreferredSinglePhotoFormat(
+                CaptureMode.singleFilmJpeg,
+              ),
             ),
           ],
         ),

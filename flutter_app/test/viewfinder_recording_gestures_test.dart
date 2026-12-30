@@ -62,8 +62,9 @@ void main() {
     addTearDown(tester.view.reset);
     final container = await _benchContainer(tester);
     final controller = container.read(filmicStudioControllerProvider.notifier);
-    final home =
-        container.read(filmicStudioControllerProvider).defaultFocalStop!;
+    final home = container
+        .read(filmicStudioControllerProvider)
+        .defaultFocalStop!;
     controller.selectFocalStop(home);
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -83,8 +84,10 @@ void main() {
 
     // A still taken mid-recording (as on device) must not leave the
     // viewfinder gestures disabled.
-    final photosBefore =
-        container.read(filmicStudioControllerProvider).capturedRoll.length;
+    final photosBefore = container
+        .read(filmicStudioControllerProvider)
+        .capturedRoll
+        .length;
     await tester.tap(find.byKey(_shutterKey));
     for (var i = 0; i < _stillPollLimit; i++) {
       await tester.runAsync(() => Future<void>.delayed(_settlePump));
@@ -99,12 +102,14 @@ void main() {
       greaterThan(photosBefore),
     );
 
-    final before =
-        container.read(filmicStudioControllerProvider).effectiveLensFocalMm;
+    final before = container
+        .read(filmicStudioControllerProvider)
+        .effectiveLensFocalMm;
     await _pinchOut(tester, find.byKey(_hudGestureAreaKey));
     await tester.pump(_settlePump);
-    final after =
-        container.read(filmicStudioControllerProvider).effectiveLensFocalMm;
+    final after = container
+        .read(filmicStudioControllerProvider)
+        .effectiveLensFocalMm;
     expect(after, greaterThan(before * _minZoomGain));
     expect(
       container.read(filmicStudioControllerProvider).recordingState,

@@ -76,14 +76,16 @@ void main() {
         'B&W, IR, and Tools Bar on $viewport never bury lens/filter chrome and never swap deck rows',
         (tester) async {
           final container = await _pumpBenchApp(tester, viewport);
-          final controller =
-              container.read(filmicStudioControllerProvider.notifier);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
 
           controller.selectFilmStock(FilmStockId.chrome64);
           await tester.pump(_settleDelay);
 
-          final baseTopPlateRect =
-              tester.getRect(find.byType(TopTelemetryPlate));
+          final baseTopPlateRect = tester.getRect(
+            find.byType(TopTelemetryPlate),
+          );
           final baseStockStripRect = tester.getRect(find.byKey(_stockStripKey));
           expect(
             baseTopPlateRect.bottom,
@@ -124,8 +126,9 @@ void main() {
             controller.selectFilmStock(bwStock);
             await tester.pump(_settleDelay);
 
-            final bwTopPlateRect =
-                tester.getRect(find.byType(TopTelemetryPlate));
+            final bwTopPlateRect = tester.getRect(
+              find.byType(TopTelemetryPlate),
+            );
             final bwStockStripRect = tester.getRect(find.byKey(_stockStripKey));
             expect(
               bwTopPlateRect.top,
@@ -139,8 +142,9 @@ void main() {
             );
 
             final bwLensRect = tester.getRect(find.byKey(_lensPill24Key));
-            final monoStripRect =
-                tester.getRect(find.byKey(_monoFilterStripKey));
+            final monoStripRect = tester.getRect(
+              find.byKey(_monoFilterStripKey),
+            );
             expect(
               bwLensRect.top,
               closeTo(colorLensRect.top, _geomTolerance),
@@ -161,13 +165,15 @@ void main() {
           await tester.pump(_settleDelay);
           expect(find.byType(ProToolsHudBar), findsOneWidget);
 
-          final expandedDeckTop =
-              tester.getRect(find.byType(TopTelemetryPlate)).top;
+          final expandedDeckTop = tester
+              .getRect(find.byType(TopTelemetryPlate))
+              .top;
           final toolsRect = tester.getRect(find.byType(ProToolsHudBar));
           final toolsLensRect = tester.getRect(find.byKey(_lensPill24Key));
           final irStripRect = tester.getRect(find.byKey(_irFilterStripKey));
-          final monoWithToolsRect =
-              tester.getRect(find.byKey(_monoFilterStripKey));
+          final monoWithToolsRect = tester.getRect(
+            find.byKey(_monoFilterStripKey),
+          );
           expect(
             toolsLensRect.top,
             greaterThanOrEqualTo(toolsRect.bottom - _geomTolerance),
@@ -231,8 +237,9 @@ void main() {
       (tester) async {
         for (final viewport in const <Size>[_desktopWide, _phoneLandscape]) {
           final container = await _pumpBenchApp(tester, viewport);
-          final controller =
-              container.read(filmicStudioControllerProvider.notifier);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
 
           await tester.runAsync(() async {
             await controller.triggerShutterCapture();
@@ -256,8 +263,9 @@ void main() {
             find.byType(FilmLabWorkspacePreviewStack),
           );
           final splitRect = tester.getRect(find.byKey(_filmLabSplitKey));
-          final rightClearance =
-              StudioLayoutGeometry.resolveSideDockWidth(viewport.width);
+          final rightClearance = StudioLayoutGeometry.resolveSideDockWidth(
+            viewport.width,
+          );
           expect(previewRect.left, closeTo(0.0, _geomTolerance));
           expect(
             previewRect.right,
@@ -285,7 +293,8 @@ void main() {
             matching: find.byType(FilmicFrostedOverlaySurface),
           );
           expect(frostedSidebarFinder, findsWidgets);
-          final expectedSidebarLeft = splitRect.right -
+          final expectedSidebarLeft =
+              splitRect.right -
               LayoutConstants.studioFloatingEdgeMargin -
               LayoutConstants.tabletFloatingPanelWidth;
 
@@ -352,8 +361,9 @@ void main() {
           _narrowPhonePortrait,
         ]) {
           final container = await _pumpBenchApp(tester, viewport);
-          final controller =
-              container.read(filmicStudioControllerProvider.notifier);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
 
           await tester.runAsync(() async {
             await controller.triggerShutterCapture();
@@ -363,9 +373,7 @@ void main() {
           controller.selectWorkspace(WorkspaceTab.filmLab);
           await tester.pump(_settleDelay);
 
-          for (final key in const <Key>[
-            Key('film_lab_toggle_split_button'),
-          ]) {
+          for (final key in const <Key>[Key('film_lab_toggle_split_button')]) {
             final rect = tester.getRect(find.byKey(key));
             expect(rect.left, greaterThanOrEqualTo(0.0), reason: '$key left');
             expect(

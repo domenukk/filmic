@@ -13,12 +13,55 @@ abstract class RustLibApiImplDco2 extends RustLibApiImplDco
   });
 
   @protected
+  double dco_decode_f_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
+  F32Array3 dco_decode_f_32_array_3(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return F32Array3(dco_decode_list_prim_f_32_strict(raw));
+  }
+
+  @protected
+  F32Array4 dco_decode_f_32_array_4(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return F32Array4(dco_decode_list_prim_f_32_strict(raw));
+  }
+
+  @protected
+  F32Array8 dco_decode_f_32_array_8(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return F32Array8(dco_decode_list_prim_f_32_strict(raw));
+  }
+
+  @protected
+  double dco_decode_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
+  FilmExpiry dco_decode_film_expiry(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return FilmExpiry.values[raw as int];
+  }
+
+  @protected
+  FilmFormatGauge dco_decode_film_format_gauge(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return FilmFormatGauge.values[raw as int];
+  }
+
+  @protected
   FilmRecipe dco_decode_film_recipe(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 149)
       throw Exception(
-          'unexpected arr length: expect 149 but see ${arr.length}');
+        'unexpected arr length: expect 149 but see ${arr.length}',
+      );
     return FilmRecipe(
       smartAwb: dco_decode_bool(arr[0]),
       temperature: dco_decode_f_32(arr[1]),
@@ -151,10 +194,12 @@ abstract class RustLibApiImplDco2 extends RustLibApiImplDco
       opticalMistScale: dco_decode_f_32(arr[128]),
       opticalMistWarmth: dco_decode_f_32(arr[129]),
       spectralGlassFilter: dco_decode_spectral_glass_filter(arr[130]),
-      spectralCustomFilter:
-          dco_decode_opt_box_autoadd_spectral_custom_filter(arr[131]),
-      negativeScanConfig:
-          dco_decode_opt_box_autoadd_negative_scan_config(arr[132]),
+      spectralCustomFilter: dco_decode_opt_box_autoadd_spectral_custom_filter(
+        arr[131],
+      ),
+      negativeScanConfig: dco_decode_opt_box_autoadd_negative_scan_config(
+        arr[132],
+      ),
       dirCouplerMode: dco_decode_dir_coupler_mode(arr[133]),
       spectralEmulsionMode: dco_decode_spectral_emulsion_mode(arr[134]),
       spectralEnlargerConfig:
@@ -168,8 +213,9 @@ abstract class RustLibApiImplDco2 extends RustLibApiImplDco
       dehazeMode: dco_decode_dehaze_mode(arr[142]),
       graduatedNd: dco_decode_opt_box_autoadd_graduated_nd_recipe(arr[143]),
       localContrastMode: dco_decode_local_contrast_mode(arr[144]),
-      localLaplacianConfig:
-          dco_decode_opt_box_autoadd_local_laplacian_config(arr[145]),
+      localLaplacianConfig: dco_decode_opt_box_autoadd_local_laplacian_config(
+        arr[145],
+      ),
       highlightReconstruct: dco_decode_highlight_reconstruct_config(arr[146]),
       vignetteMidpoint: dco_decode_f_32(arr[147]),
       vignetteFeather: dco_decode_f_32(arr[148]),
@@ -196,8 +242,9 @@ abstract class RustLibApiImplDco2 extends RustLibApiImplDco
       spectralEmulsionMode: dco_decode_spectral_emulsion_mode(arr[10]),
       spectralEnlargerConfig:
           dco_decode_opt_box_autoadd_spectral_enlarger_config(arr[11]),
-      spectralCustomFilter:
-          dco_decode_opt_box_autoadd_spectral_custom_filter(arr[12]),
+      spectralCustomFilter: dco_decode_opt_box_autoadd_spectral_custom_filter(
+        arr[12],
+      ),
       defaultExposureEv: dco_decode_f_32(arr[13]),
       awbShiftKelvin: dco_decode_f_32(arr[14]),
       awbShiftTint: dco_decode_f_32(arr[15]),
@@ -500,8 +547,9 @@ abstract class RustLibApiImplDco2 extends RustLibApiImplDco
       dehazeMode: dco_decode_dehaze_mode(arr[9]),
       graduatedNd: dco_decode_opt_box_autoadd_graduated_nd_recipe(arr[10]),
       localContrastMode: dco_decode_local_contrast_mode(arr[11]),
-      localLaplacianConfig:
-          dco_decode_opt_box_autoadd_local_laplacian_config(arr[12]),
+      localLaplacianConfig: dco_decode_opt_box_autoadd_local_laplacian_config(
+        arr[12],
+      ),
     );
   }
 
@@ -569,7 +617,8 @@ abstract class RustLibApiImplDco2 extends RustLibApiImplDco
 
   @protected
   FrbSavedFilterStackDocument dco_decode_frb_saved_filter_stack_document(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 5)
@@ -729,7 +778,8 @@ abstract class RustLibApiImplDco2 extends RustLibApiImplDco
 
   @protected
   HighlightReconstructConfig dco_decode_highlight_reconstruct_config(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 4)
@@ -868,6 +918,15 @@ abstract class RustLibApiImplDco2 extends RustLibApiImplDco
   }
 
   @protected
+  List<CameraLensRoutingCandidate>
+  dco_decode_list_camera_lens_routing_candidate(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_camera_lens_routing_candidate)
+        .toList();
+  }
+
+  @protected
   List<FilmRecipe> dco_decode_list_film_recipe(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_film_recipe).toList();
@@ -881,7 +940,8 @@ abstract class RustLibApiImplDco2 extends RustLibApiImplDco
 
   @protected
   List<FrbLutExportArtifact> dco_decode_list_frb_lut_export_artifact(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>)
         .map(dco_decode_frb_lut_export_artifact)
@@ -896,7 +956,8 @@ abstract class RustLibApiImplDco2 extends RustLibApiImplDco
 
   @protected
   List<FrbVideoGradeKeyframe> dco_decode_list_frb_video_grade_keyframe(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>)
         .map(dco_decode_frb_video_grade_keyframe)
@@ -905,7 +966,8 @@ abstract class RustLibApiImplDco2 extends RustLibApiImplDco
 
   @protected
   List<FrbWindowsCameraDevice> dco_decode_list_frb_windows_camera_device(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>)
         .map(dco_decode_frb_windows_camera_device)
@@ -914,7 +976,8 @@ abstract class RustLibApiImplDco2 extends RustLibApiImplDco
 
   @protected
   List<FrbWindowsCameraFormat> dco_decode_list_frb_windows_camera_format(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>)
         .map(dco_decode_frb_windows_camera_format)
@@ -945,68 +1008,5 @@ abstract class RustLibApiImplDco2 extends RustLibApiImplDco
   List<Uint8List> dco_decode_list_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_list_prim_u_8_strict).toList();
-  }
-
-  @protected
-  List<LocalAdjustmentLayer> dco_decode_list_local_adjustment_layer(
-      dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>)
-        .map(dco_decode_local_adjustment_layer)
-        .toList();
-  }
-
-  @protected
-  List<MagicMaskSeed> dco_decode_list_magic_mask_seed(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_magic_mask_seed).toList();
-  }
-
-  @protected
-  List<ModifierKind> dco_decode_list_modifier_kind(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_modifier_kind).toList();
-  }
-
-  @protected
-  List<PhysicalCamera> dco_decode_list_physical_camera(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_physical_camera).toList();
-  }
-
-  @protected
-  List<double> dco_decode_list_prim_f_32_loose(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as List<double>;
-  }
-
-  @protected
-  Float32List dco_decode_list_prim_f_32_strict(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as Float32List;
-  }
-
-  @protected
-  List<int> dco_decode_list_prim_u_16_loose(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as List<int>;
-  }
-
-  @protected
-  Uint16List dco_decode_list_prim_u_16_strict(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as Uint16List;
-  }
-
-  @protected
-  List<int> dco_decode_list_prim_u_32_loose(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as List<int>;
-  }
-
-  @protected
-  Uint32List dco_decode_list_prim_u_32_strict(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as Uint32List;
   }
 }

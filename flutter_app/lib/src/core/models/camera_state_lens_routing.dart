@@ -80,14 +80,13 @@ extension FilmicStudioStateLensRoutingX on FilmicStudioState {
     double? focalMm, {
     String? preferredCameraId,
     double? minAllowedFocalMm,
-  }) =>
-      resolveContinuousLensRoute(
-        focalStops: focalStops,
-        defaultStop: defaultFocalStop,
-        focalMm: focalMm,
-        preferredCameraId: preferredCameraId,
-        minAllowedFocalMm: minAllowedFocalMm,
-      );
+  }) => resolveContinuousLensRoute(
+    focalStops: focalStops,
+    defaultStop: defaultFocalStop,
+    focalMm: focalMm,
+    preferredCameraId: preferredCameraId,
+    minAllowedFocalMm: minAllowedFocalMm,
+  );
 
   /// Camera and crop delivering [lensFocalMm] (continuous or discrete stop).
   LensRoute? get activeLensRoute => continuousRouteFor(lensFocalMm);
@@ -100,7 +99,8 @@ extension FilmicStudioStateLensRoutingX on FilmicStudioState {
 
   /// 35 mm-equivalent focal length currently framed.
   double get effectiveLensFocalMm {
-    final route = activeLensRoute ??
+    final route =
+        activeLensRoute ??
         FilmicStudioState.focalStopsFor(
           FilmicStudioState.defaultPhysicalCameras,
         ).firstOrNull;
@@ -117,7 +117,8 @@ extension FilmicStudioStateLensRoutingX on FilmicStudioState {
     if (specs.isEmpty) {
       return !hardwareCapabilities.hasCameraHardware;
     }
-    final activeId = activeLensRoute?.physicalCameraId ??
+    final activeId =
+        activeLensRoute?.physicalCameraId ??
         focusExposureHud.activePhysicalCameraId ??
         hardwareCapabilities.activePhysicalCameraId ??
         hardwareCapabilities.cameraId;

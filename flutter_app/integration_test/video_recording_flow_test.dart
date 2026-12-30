@@ -105,9 +105,9 @@ void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
-  testWidgets(
-      'quick video: flip + still mid-recording, full duration, real posters',
-      (tester) async {
+  testWidgets('quick video: flip + still mid-recording, full duration, real posters', (
+    tester,
+  ) async {
     await FilmicBridgeService.ensureInitialized();
     final sandbox = DeviceSandbox.create();
     await tester.pumpWidget(
@@ -116,8 +116,9 @@ void main() {
         child: const FilmicCameraApp(),
       ),
     );
-    final container =
-        ProviderScope.containerOf(tester.element(find.byType(FilmicCameraApp)));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(FilmicCameraApp)),
+    );
     final controller = container.read(filmicStudioControllerProvider.notifier);
     FilmicStudioState state() => container.read(filmicStudioControllerProvider);
     addTearDown(() async {
@@ -131,7 +132,8 @@ void main() {
       () =>
           state().liveFrame != null &&
           state().hardwareCapabilities.hasCameraHardware,
-      what: 'the first live camera frame (tap Allow if iOS asks for camera '
+      what:
+          'the first live camera frame (tap Allow if iOS asks for camera '
           'access — the app reconnects as soon as the alert closes)',
       timeout: _permissionGraceTimeout,
     );
@@ -233,8 +235,11 @@ void main() {
         what: 'the mid-recording still capture to queue in the roll',
         timeout: const Duration(seconds: 60),
       );
-      expect(state().recordingState, isA<RecordingActive>(),
-          reason: 'a still must not stop the recording');
+      expect(
+        state().recordingState,
+        isA<RecordingActive>(),
+        reason: 'a still must not stop the recording',
+      );
     }
 
     if (activeCanSwitch) {
@@ -245,8 +250,11 @@ void main() {
         () => state().hardwareCapabilities.lensFacing != facing,
         what: 'the camera flip while recording',
       );
-      expect(state().recordingState, isA<RecordingActive>(),
-          reason: 'flipping must not stop the recording');
+      expect(
+        state().recordingState,
+        isA<RecordingActive>(),
+        reason: 'flipping must not stop the recording',
+      );
       await _pumpFor(tester, _recordSegment);
     }
 
@@ -270,16 +278,21 @@ void main() {
         timeout: const Duration(seconds: 60),
       );
       final still = state().capturedRoll.first;
-      final stillStats =
-          await _imageStats(tester, still.developed.previewBmpBytes);
+      final stillStats = await _imageStats(
+        tester,
+        still.developed.previewBmpBytes,
+      );
       debugPrint(
         'VIDEO_FLOW still ${stillStats.width}x${stillStats.height} '
         'luma=${stillStats.meanLuma.toStringAsFixed(1)} tier=${still.captureTier} '
         'orientation=${midRecordingStillOrientation.name} '
         'sensorOrientation=${midRecordingStillCaps.sensorOrientation.degrees}',
       );
-      expect(stillStats.meanLuma, greaterThan(_minMeanLuma),
-          reason: 'the still taken while recording must not be black');
+      expect(
+        stillStats.meanLuma,
+        greaterThan(_minMeanLuma),
+        reason: 'the still taken while recording must not be black',
+      );
       expect(
         stillStats.height > stillStats.width,
         expectPortraitStill,
@@ -310,8 +323,11 @@ void main() {
       'luma=${posterStats.meanLuma.toStringAsFixed(1)}',
     );
     expect(posterStats.meanLuma, greaterThan(_minMeanLuma));
-    expect(posterStats.height > posterStats.width, expectPortraitClip,
-        reason: 'the poster must be upright for the capture orientation');
+    expect(
+      posterStats.height > posterStats.width,
+      expectPortraitClip,
+      reason: 'the poster must be upright for the capture orientation',
+    );
 
     // The recorded clip is developed (graded) automatically after recording. Background
     // video development yields to the live viewfinder, so wait for it in the Darkroom (where
@@ -320,8 +336,9 @@ void main() {
     await _waitFor(
       tester,
       () {
-        final current =
-            state().capturedVideoClips.firstWhere((c) => c.id == clip.id);
+        final current = state().capturedVideoClips.firstWhere(
+          (c) => c.id == clip.id,
+        );
         return current.developedVideoPath != null &&
             current.developProgress == null;
       },
@@ -335,8 +352,9 @@ void main() {
     );
     controller.selectWorkspace(WorkspaceTab.viewfinder);
     await _pumpFor(tester, const Duration(seconds: 2));
-    final developed =
-        state().capturedVideoClips.firstWhere((c) => c.id == clip.id);
+    final developed = state().capturedVideoClips.firstWhere(
+      (c) => c.id == clip.id,
+    );
     final developedStats = await _imageStats(tester, developed.posterBmpBytes);
     debugPrint(
       'VIDEO_FLOW developed ${developed.developedVideoPath} '
@@ -344,13 +362,17 @@ void main() {
       'luma=${developedStats.meanLuma.toStringAsFixed(1)}',
     );
     expect(developedStats.meanLuma, greaterThan(_minMeanLuma));
-    expect(developedStats.height > developedStats.width, expectPortraitClip,
-        reason: 'the graded clip must be upright');
+    expect(
+      developedStats.height > developedStats.width,
+      expectPortraitClip,
+      reason: 'the graded clip must be upright',
+    );
 
     // Verify crop stop routing (~2x crop stop on rear multi-lens system) and
     // preview-vs-final still capture parity (colors, exposure, and crop geometry).
-    final cropStop =
-        state().focalStops.where((s) => s.cropFactor > 1.25).firstOrNull;
+    final cropStop = state().focalStops
+        .where((s) => s.cropFactor > 1.25)
+        .firstOrNull;
     if (cropStop != null) {
       await tester.runAsync(
         () => controller.selectFocalStopWithRouting(cropStop),
@@ -386,8 +408,10 @@ void main() {
       what: 'a settled live viewfinder frame before still parity capture',
     );
     final preCaptureLiveFrame = state().liveFrame!;
-    final previewStats =
-        await _imageStats(tester, preCaptureLiveFrame.gradedBmpBytes);
+    final previewStats = await _imageStats(
+      tester,
+      preCaptureLiveFrame.gradedBmpBytes,
+    );
     final rollBeforeParityShot = state().capturedRoll.length;
     await tester.runAsync(controller.triggerShutterCapture);
     await _waitFor(
@@ -399,8 +423,10 @@ void main() {
       timeout: const Duration(seconds: 60),
     );
     final parityRecord = state().capturedRoll.first;
-    final finalPreviewStats =
-        await _imageStats(tester, parityRecord.developed.previewBmpBytes);
+    final finalPreviewStats = await _imageStats(
+      tester,
+      parityRecord.developed.previewBmpBytes,
+    );
     final fullJpegBytes = await tester.runAsync(
       () => controller.loadDevelopedJpeg(parityRecord.id),
     );

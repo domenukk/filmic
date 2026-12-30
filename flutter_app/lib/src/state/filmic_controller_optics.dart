@@ -27,8 +27,9 @@ extension FilmicStudioControllerOpticsX on FilmicStudioController {
   void setMaxResolutionCaptureEnabled(bool enabled) {
     _setState(
       _currentState.copyWith(
-        outputResolution:
-            enabled ? OutputResolution.native : _currentState.outputResolution,
+        outputResolution: enabled
+            ? OutputResolution.native
+            : _currentState.outputResolution,
         maxResolutionCaptureEnabled: enabled,
       ),
     );
@@ -115,8 +116,9 @@ extension FilmicStudioControllerOpticsX on FilmicStudioController {
     }
     final updatedRecord = current.copyWith(
       showFullNegative: !current.showFullNegative,
-      hasUnsavedEdits:
-          current.isSavedToLibrary ? true : current.hasUnsavedEdits,
+      hasUnsavedEdits: current.isSavedToLibrary
+          ? true
+          : current.hasUnsavedEdits,
     );
     _replaceRollRecord(updatedRecord);
     if (_currentState.filmLabGradesSelectedPhoto) {
@@ -156,8 +158,9 @@ extension FilmicStudioControllerOpticsX on FilmicStudioController {
           !current.showFullNegative) {
         return;
       }
-      final idx =
-          _currentState.capturedRoll.indexWhere((r) => r.id == current.id);
+      final idx = _currentState.capturedRoll.indexWhere(
+        (r) => r.id == current.id,
+      );
       if (idx < 0) {
         return;
       }
@@ -188,13 +191,13 @@ extension FilmicStudioControllerOpticsX on FilmicStudioController {
             '${StringConstants.opticsCropStopsLabel} ${clamped.toStringAsFixed(2)}×',
         scrubSessionId: currentDialScrubSessionId,
       );
-      final updatedRoll = List<CapturedFrameRecord>.of(
-        _currentState.capturedRoll,
-      )..[idx] = current.copyWith(
-          cropFactor: clamped,
-          lensFocalMm: baseFocalMm * clamped,
-          showFullNegative: false,
-        );
+      final updatedRoll =
+          List<CapturedFrameRecord>.of(_currentState.capturedRoll)
+            ..[idx] = current.copyWith(
+              cropFactor: clamped,
+              lensFocalMm: baseFocalMm * clamped,
+              showFullNegative: false,
+            );
       _setState(
         _currentState.copyWith(
           capturedRoll: updatedRoll,
@@ -215,8 +218,9 @@ extension FilmicStudioControllerOpticsX on FilmicStudioController {
         _currentState.selectedVideoClip == null) {
       final current = _currentState.selectedCapture;
       if (current != null) {
-        final idx =
-            _currentState.capturedRoll.indexWhere((r) => r.id == current.id);
+        final idx = _currentState.capturedRoll.indexWhere(
+          (r) => r.id == current.id,
+        );
         if (idx >= 0) {
           final prevCrop = current.cropFactor > 0.0
               ? current.cropFactor
@@ -236,13 +240,13 @@ extension FilmicStudioControllerOpticsX on FilmicStudioController {
                   ),
                 )
               : _currentState.editHistory;
-          final updatedRoll = List<CapturedFrameRecord>.of(
-            _currentState.capturedRoll,
-          )..[idx] = current.copyWith(
-              cropFactor: LayoutConstants.unscaledCropFactor,
-              lensFocalMm: baseFocalMm,
-              showFullNegative: false,
-            );
+          final updatedRoll =
+              List<CapturedFrameRecord>.of(_currentState.capturedRoll)
+                ..[idx] = current.copyWith(
+                  cropFactor: LayoutConstants.unscaledCropFactor,
+                  lensFocalMm: baseFocalMm,
+                  showFullNegative: false,
+                );
           _setState(
             _currentState.copyWith(
               capturedRoll: updatedRoll,
@@ -284,10 +288,7 @@ extension FilmicStudioControllerOpticsX on FilmicStudioController {
   /// plumb spirit-level state in Rust (`evaluate_horizon_level`), applying micro-tremor
   /// EMA smoothing on raw accelerometer streams, level-lock tactile detents, and
   /// 900 ms settled auto-dimming (S4).
-  void updateGravity(
-    GravityVector gravity, {
-    int? displayRotationDegrees,
-  }) {
+  void updateGravity(GravityVector gravity, {int? displayRotationDegrees}) {
     final nextDisplayRotation = displayRotationDegrees != null
         ? normalizeDisplayRotationDegrees(displayRotationDegrees)
         : _currentState.displayRotationDegrees;
@@ -338,7 +339,8 @@ extension FilmicStudioControllerOpticsX on FilmicStudioController {
       }
       return;
     }
-    final isActiveLevelMode = nextLevel.mode == HorizonLevelMode.horizon ||
+    final isActiveLevelMode =
+        nextLevel.mode == HorizonLevelMode.horizon ||
         nextLevel.mode == HorizonLevelMode.plumb;
     _maybeTriggerHorizonLevelDetent(
       prevLevel: prevLevel,
@@ -350,7 +352,8 @@ extension FilmicStudioControllerOpticsX on FilmicStudioController {
       nextLevel: nextLevel,
       isActiveLevelMode: isActiveLevelMode,
     );
-    final changed = nextLevel.orientation != _currentState.captureOrientation ||
+    final changed =
+        nextLevel.orientation != _currentState.captureOrientation ||
         displayRotationChanged ||
         nextLevel.mode != prevLevel.mode ||
         nextLevel.isLevel != prevLevel.isLevel ||
@@ -479,7 +482,8 @@ extension FilmicStudioControllerOpticsX on FilmicStudioController {
         if (cur.activeWorkspace != WorkspaceTab.viewfinder) {
           return;
         }
-        final stillActiveLevel = cur.horizonLevel.isLevel &&
+        final stillActiveLevel =
+            cur.horizonLevel.isLevel &&
             (cur.horizonLevel.mode == HorizonLevelMode.horizon ||
                 cur.horizonLevel.mode == HorizonLevelMode.plumb);
         if (stillActiveLevel && !cur.isHorizonLevelSettled) {

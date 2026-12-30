@@ -192,7 +192,6 @@ enum ExposureControlMode {
 
   /// Both shutter speed and ISO are locked to manual values.
   manual,
-  ;
 }
 
 /// Metered scene exposure and active lens focal length input to bounded AE solving.

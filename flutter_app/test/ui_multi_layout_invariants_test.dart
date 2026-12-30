@@ -37,10 +37,7 @@ const List<Size> _sideDockViewports = <Size>[
   Size(1440, 900),
 ];
 
-const List<Size> _narrowPhoneViewports = <Size>[
-  Size(360, 640),
-  Size(390, 844),
-];
+const List<Size> _narrowPhoneViewports = <Size>[Size(360, 640), Size(390, 844)];
 
 Future<ProviderContainer> _pumpPopulatedStudio(
   WidgetTester tester,
@@ -112,16 +109,18 @@ void main() {
           Size(1440, 900),
         ]) {
           final container = await _pumpPopulatedStudio(tester, viewport);
-          final controller =
-              container.read(filmicStudioControllerProvider.notifier);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
 
           controller
             ..openSelectedPhotoInFilmLab()
             ..selectFilmStock(FilmStockId.tungsten800T);
           await tester.pump(_settlePump);
 
-          final splitFinder =
-              find.byKey(const Key('film_lab_tablet_split_layout'));
+          final splitFinder = find.byKey(
+            const Key('film_lab_tablet_split_layout'),
+          );
           expect(
             splitFinder,
             findsOneWidget,
@@ -225,8 +224,9 @@ void main() {
       (tester) async {
         for (final viewport in _sideDockViewports) {
           final container = await _pumpPopulatedStudio(tester, viewport);
-          final controller =
-              container.read(filmicStudioControllerProvider.notifier);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
 
           controller
             ..setTabletShutterPlacement(TabletShutterPlacement.rightSide)
@@ -237,18 +237,18 @@ void main() {
             find.byKey(const Key('toggle_viewfinder_tools_button')),
           );
           await tester.pump(_settlePump);
-          await tester.tap(
-            find.byKey(const Key('toggle_manual_dials_button')),
-          );
+          await tester.tap(find.byKey(const Key('toggle_manual_dials_button')));
           await tester.pump(_settlePump);
           // Close scopes so sideZoomDock is active alongside ManualDialsStrip + ProToolsHudBar!
           controller.setShowLiveScopes(false);
           await tester.pump(_settlePump);
 
-          final controlDeck =
-              find.byKey(const Key('viewfinder_tablet_control_deck'));
-          final zoomDock =
-              find.byKey(const Key('viewfinder_tablet_side_zoom_dock'));
+          final controlDeck = find.byKey(
+            const Key('viewfinder_tablet_control_deck'),
+          );
+          final zoomDock = find.byKey(
+            const Key('viewfinder_tablet_side_zoom_dock'),
+          );
           expect(controlDeck, findsOneWidget, reason: 'controlDeck $viewport');
           expect(zoomDock, findsOneWidget, reason: 'zoomDock $viewport');
 
@@ -262,9 +262,7 @@ void main() {
           );
 
           // Also verify ScopesHudPanel + ProToolsHudBar non-collision!
-          await tester.tap(
-            find.byKey(const Key('toggle_manual_dials_button')),
-          );
+          await tester.tap(find.byKey(const Key('toggle_manual_dials_button')));
           controller.setShowLiveScopes(true);
           await tester.pump(_settlePump);
           expect(
@@ -283,8 +281,9 @@ void main() {
       (tester) async {
         for (final viewport in _canonicalViewports) {
           final container = await _pumpPopulatedStudio(tester, viewport);
-          final controller =
-              container.read(filmicStudioControllerProvider.notifier);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
 
           // Trash one frame so Trash drawer has a real item row to render at narrow widths.
           controller.selectWorkspace(WorkspaceTab.darkroom);
@@ -294,7 +293,8 @@ void main() {
           await tester.pump(_settlePump);
 
           expect(_countVisibleDarkroomDrawers(tester), equals(0));
-          final isLandscape = viewport.width > viewport.height &&
+          final isLandscape =
+              viewport.width > viewport.height &&
               viewport.width >= AppConstants.landscapeStudioMinWidth;
           if (isLandscape) {
             // Vertical 100dp contact-sheet rail on the right when drawers are closed!
@@ -361,8 +361,9 @@ void main() {
       (tester) async {
         for (final viewport in _narrowPhoneViewports) {
           final container = await _pumpPopulatedStudio(tester, viewport);
-          final controller =
-              container.read(filmicStudioControllerProvider.notifier);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
 
           controller.selectWorkspace(WorkspaceTab.darkroom);
           await tester.pump(_settlePump);

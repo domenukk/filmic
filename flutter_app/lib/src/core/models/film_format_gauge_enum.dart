@@ -71,15 +71,14 @@ enum FilmFormatGaugeOption {
 
   /// Whether this option delegates physical gate sizing to the active film stock.
   bool get isStockDefault => switch (this) {
-        FilmFormatGaugeOption.stockDefault => true,
-        FilmFormatGaugeOption.super8 ||
-        FilmFormatGaugeOption.halfFrame18x24 ||
-        FilmFormatGaugeOption.fullFrame35mm ||
-        FilmFormatGaugeOption.medium6x45 ||
-        FilmFormatGaugeOption.medium6x7 ||
-        FilmFormatGaugeOption.large4x5 =>
-          false,
-      };
+    FilmFormatGaugeOption.stockDefault => true,
+    FilmFormatGaugeOption.super8 ||
+    FilmFormatGaugeOption.halfFrame18x24 ||
+    FilmFormatGaugeOption.fullFrame35mm ||
+    FilmFormatGaugeOption.medium6x45 ||
+    FilmFormatGaugeOption.medium6x7 ||
+    FilmFormatGaugeOption.large4x5 => false,
+  };
 
   /// Resolves a `FilmRecipe.filmFormatGauge` code (`0..=6`) to its strongly-typed
   /// [FilmFormatGaugeOption], mapping out-of-range codes to [stockDefault] to match
@@ -94,33 +93,30 @@ enum FilmFormatGaugeOption {
   }
 
   rust_presets.FilmFormatGauge toRust() => switch (this) {
-        FilmFormatGaugeOption.stockDefault =>
-          rust_presets.FilmFormatGauge.stockDefault,
-        FilmFormatGaugeOption.super8 => rust_presets.FilmFormatGauge.super8,
-        FilmFormatGaugeOption.halfFrame18x24 =>
-          rust_presets.FilmFormatGauge.halfFrame18X24,
-        FilmFormatGaugeOption.fullFrame35mm =>
-          rust_presets.FilmFormatGauge.fullFrame35Mm,
-        FilmFormatGaugeOption.medium6x45 =>
-          rust_presets.FilmFormatGauge.medium6X45,
-        FilmFormatGaugeOption.medium6x7 =>
-          rust_presets.FilmFormatGauge.medium6X7,
-        FilmFormatGaugeOption.large4x5 => rust_presets.FilmFormatGauge.large4X5,
-      };
+    FilmFormatGaugeOption.stockDefault =>
+      rust_presets.FilmFormatGauge.stockDefault,
+    FilmFormatGaugeOption.super8 => rust_presets.FilmFormatGauge.super8,
+    FilmFormatGaugeOption.halfFrame18x24 =>
+      rust_presets.FilmFormatGauge.halfFrame18X24,
+    FilmFormatGaugeOption.fullFrame35mm =>
+      rust_presets.FilmFormatGauge.fullFrame35Mm,
+    FilmFormatGaugeOption.medium6x45 => rust_presets.FilmFormatGauge.medium6X45,
+    FilmFormatGaugeOption.medium6x7 => rust_presets.FilmFormatGauge.medium6X7,
+    FilmFormatGaugeOption.large4x5 => rust_presets.FilmFormatGauge.large4X5,
+  };
 
-  static FilmFormatGaugeOption fromRust(rust_presets.FilmFormatGauge gauge) =>
-      switch (gauge) {
-        rust_presets.FilmFormatGauge.stockDefault =>
-          FilmFormatGaugeOption.stockDefault,
-        rust_presets.FilmFormatGauge.super8 => FilmFormatGaugeOption.super8,
-        rust_presets.FilmFormatGauge.halfFrame18X24 =>
-          FilmFormatGaugeOption.halfFrame18x24,
-        rust_presets.FilmFormatGauge.fullFrame35Mm =>
-          FilmFormatGaugeOption.fullFrame35mm,
-        rust_presets.FilmFormatGauge.medium6X45 =>
-          FilmFormatGaugeOption.medium6x45,
-        rust_presets.FilmFormatGauge.medium6X7 =>
-          FilmFormatGaugeOption.medium6x7,
-        rust_presets.FilmFormatGauge.large4X5 => FilmFormatGaugeOption.large4x5,
-      };
+  static FilmFormatGaugeOption fromRust(
+    rust_presets.FilmFormatGauge gauge,
+  ) => switch (gauge) {
+    rust_presets.FilmFormatGauge.stockDefault =>
+      FilmFormatGaugeOption.stockDefault,
+    rust_presets.FilmFormatGauge.super8 => FilmFormatGaugeOption.super8,
+    rust_presets.FilmFormatGauge.halfFrame18X24 =>
+      FilmFormatGaugeOption.halfFrame18x24,
+    rust_presets.FilmFormatGauge.fullFrame35Mm =>
+      FilmFormatGaugeOption.fullFrame35mm,
+    rust_presets.FilmFormatGauge.medium6X45 => FilmFormatGaugeOption.medium6x45,
+    rust_presets.FilmFormatGauge.medium6X7 => FilmFormatGaugeOption.medium6x7,
+    rust_presets.FilmFormatGauge.large4X5 => FilmFormatGaugeOption.large4x5,
+  };
 }

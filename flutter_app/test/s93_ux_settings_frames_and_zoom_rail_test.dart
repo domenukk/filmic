@@ -210,52 +210,55 @@ void main() {
           child: const DiagnosticsWorkspace(),
         );
 
-        final specs = <({
-          Key buttonKey,
-          String expectedTitle,
-          List<String> expectedSnippets,
-        })>[
-          (
-            buttonKey: FilmicSettingsKeys.settingsInfoPhotoFormat,
-            expectedTitle: StringConstants.settingsPhotoDeliveryFormatLabel,
-            expectedSnippets: <String>[
-              StringConstants.settingsInfoPhotoFormatJpegBody,
-              StringConstants.settingsInfoPhotoFormatWebpBody,
-              StringConstants.settingsInfoPhotoFormatJxlBody,
-            ],
-          ),
-          (
-            buttonKey: FilmicSettingsKeys.settingsInfoPhotoQuality,
-            expectedTitle: StringConstants.settingsPhotoQualityLabel,
-            expectedSnippets: <String>[
-              StringConstants.settingsInfoPhotoQualityStandardHeading,
-              StringConstants.settingsInfoPhotoQualityStandardBody,
-              StringConstants.settingsInfoPhotoQualityMaximumHeading,
-              StringConstants.settingsInfoPhotoQualityMaximumBody,
-              StringConstants.settingsInfoPhotoQualityFootnote,
-            ],
-          ),
-          (
-            buttonKey: FilmicSettingsKeys.settingsInfoCaptureMode,
-            expectedTitle: StringConstants.settingsCaptureModeLabel,
-            expectedSnippets: <String>[
-              StringConstants.settingsInfoCaptureModeSingleBody,
-              StringConstants.settingsInfoCaptureModeLowLightHeading,
-              StringConstants.settingsInfoCaptureModeLowLightBody,
-              StringConstants.settingsInfoCaptureModeHdrHeading,
-              StringConstants.settingsInfoCaptureModeHdrBody,
-              StringConstants.settingsInfoCaptureModeDoubleBody,
-            ],
-          ),
-          (
-            buttonKey: FilmicSettingsKeys.settingsInfoSaveRaw,
-            expectedTitle: StringConstants.settingsSaveRawDngLabel,
-            expectedSnippets: <String>[
-              StringConstants.settingsInfoSaveRawOffBody,
-              StringConstants.settingsInfoSaveRawOnBody,
-            ],
-          ),
-        ];
+        final specs =
+            <
+              ({
+                Key buttonKey,
+                String expectedTitle,
+                List<String> expectedSnippets,
+              })
+            >[
+              (
+                buttonKey: FilmicSettingsKeys.settingsInfoPhotoFormat,
+                expectedTitle: StringConstants.settingsPhotoDeliveryFormatLabel,
+                expectedSnippets: <String>[
+                  StringConstants.settingsInfoPhotoFormatJpegBody,
+                  StringConstants.settingsInfoPhotoFormatWebpBody,
+                  StringConstants.settingsInfoPhotoFormatJxlBody,
+                ],
+              ),
+              (
+                buttonKey: FilmicSettingsKeys.settingsInfoPhotoQuality,
+                expectedTitle: StringConstants.settingsPhotoQualityLabel,
+                expectedSnippets: <String>[
+                  StringConstants.settingsInfoPhotoQualityStandardHeading,
+                  StringConstants.settingsInfoPhotoQualityStandardBody,
+                  StringConstants.settingsInfoPhotoQualityMaximumHeading,
+                  StringConstants.settingsInfoPhotoQualityMaximumBody,
+                  StringConstants.settingsInfoPhotoQualityFootnote,
+                ],
+              ),
+              (
+                buttonKey: FilmicSettingsKeys.settingsInfoCaptureMode,
+                expectedTitle: StringConstants.settingsCaptureModeLabel,
+                expectedSnippets: <String>[
+                  StringConstants.settingsInfoCaptureModeSingleBody,
+                  StringConstants.settingsInfoCaptureModeLowLightHeading,
+                  StringConstants.settingsInfoCaptureModeLowLightBody,
+                  StringConstants.settingsInfoCaptureModeHdrHeading,
+                  StringConstants.settingsInfoCaptureModeHdrBody,
+                  StringConstants.settingsInfoCaptureModeDoubleBody,
+                ],
+              ),
+              (
+                buttonKey: FilmicSettingsKeys.settingsInfoSaveRaw,
+                expectedTitle: StringConstants.settingsSaveRawDngLabel,
+                expectedSnippets: <String>[
+                  StringConstants.settingsInfoSaveRawOffBody,
+                  StringConstants.settingsInfoSaveRawOnBody,
+                ],
+              ),
+            ];
 
         for (final spec in specs) {
           final btn = find.byKey(spec.buttonKey);
@@ -517,8 +520,9 @@ void main() {
         expect(state.pinchZoomMode, equals(PinchZoomMode.continuous));
         expect(find.text(_retiredPinchZoomText), findsNothing);
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.setAvailablePhysicalCameras(_dualPhysicalCameras);
         final mainStop = container
             .read(filmicStudioControllerProvider)

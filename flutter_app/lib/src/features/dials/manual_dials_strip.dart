@@ -80,13 +80,13 @@ class ManualDialsStrip extends StatefulWidget {
 class _ManualDialsStripState extends State<ManualDialsStrip> {
   static const List<ManualDialParameter> _primaryOrderedDials =
       <ManualDialParameter>[
-    ManualDialParameter.shutterSpeed,
-    ManualDialParameter.isoSensitivity,
-    ManualDialParameter.exposureComp,
-    ManualDialParameter.focusDistance,
-    ManualDialParameter.whiteBalanceK,
-    ManualDialParameter.whiteBalanceTint,
-  ];
+        ManualDialParameter.shutterSpeed,
+        ManualDialParameter.isoSensitivity,
+        ManualDialParameter.exposureComp,
+        ManualDialParameter.focusDistance,
+        ManualDialParameter.whiteBalanceK,
+        ManualDialParameter.whiteBalanceTint,
+      ];
 
   static const double _dialTabLeftFadeStop = 0.025;
   static const double _dialTabRightFadeStop = 0.90;
@@ -95,8 +95,8 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
   final ScrollController _tabScrollController = ScrollController();
   final Map<ManualDialParameter, GlobalKey> _tabKeys =
       <ManualDialParameter, GlobalKey>{
-    for (final dial in _primaryOrderedDials) dial: GlobalKey(),
-  };
+        for (final dial in _primaryOrderedDials) dial: GlobalKey(),
+      };
 
   @override
   void initState() {
@@ -184,8 +184,10 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
     final vw = scrollBox.size.width;
     final leftFadePx = vw * _dialTabLeftFadeStop + LayoutConstants.space4;
     final maxAllowedRight = vw - LayoutConstants.space4;
-    var offset =
-        (((targetLeft + targetRight) * 0.5) - vw * 0.5).clamp(0.0, maxExtent);
+    var offset = (((targetLeft + targetRight) * 0.5) - vw * 0.5).clamp(
+      0.0,
+      maxExtent,
+    );
     if (targetRight > offset + maxAllowedRight) {
       offset = (targetRight - maxAllowedRight).clamp(0.0, maxExtent);
     }
@@ -236,8 +238,9 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
     final activeIndex = available.indexOf(widget.studioState.activeDial);
     final effectivePos = activeIndex < 0 ? 0 : activeIndex;
     final currentOffset = _tabScrollController.offset;
-    final scrollBox = _tabScrollController.position.context.storageContext
-        .findRenderObject() as RenderBox?;
+    final scrollBox =
+        _tabScrollController.position.context.storageContext.findRenderObject()
+            as RenderBox?;
     if (scrollBox == null || !scrollBox.hasSize) {
       return;
     }
@@ -248,10 +251,10 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
     );
     final fitsFromOrigin =
         effectivePos <= AppConstants.initialExposureDialMaxIndex &&
-            (effectivePos == 0 ||
-                (activeSpan != null &&
-                    activeSpan.$2 <=
-                        scrollBox.size.width - LayoutConstants.space4));
+        (effectivePos == 0 ||
+            (activeSpan != null &&
+                activeSpan.$2 <=
+                    scrollBox.size.width - LayoutConstants.space4));
     final double targetOffset = fitsFromOrigin
         ? 0.0
         : _computeSnappedTabScrollOffset(
@@ -306,29 +309,31 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
     final recipe = studioState.activeRecipe;
     return switch (dial) {
       ManualDialParameter.shutterSpeed => AppConstants.formatShutterSpeed(
-          shutterSpeedOverride ?? studioState.displayedShutterSpeedS,
-        ),
+        shutterSpeedOverride ?? studioState.displayedShutterSpeedS,
+      ),
       ManualDialParameter.isoSensitivity =>
         '${isoOverride ?? studioState.displayedExposureIso}',
       ManualDialParameter.exposureComp => AppConstants.formatSignedEv(
-          recipe.exposureCompensation,
-        ),
-      ManualDialParameter.whiteBalanceK => recipe.smartAwb
-          ? _formatSmartAwbShift(recipe.awbShiftKelvin)
-          : '${recipe.temperature.round()}K',
-      ManualDialParameter.whiteBalanceTint => recipe.smartAwb
-          ? _formatSignedTint(recipe.awbShiftTint)
-          : _formatSignedTint(recipe.tint),
-      ManualDialParameter.focusDistance => studioState.isAutoFocus
-          ? StringConstants.modeAutoFocusShort
-          : AppConstants.formatFocusDistance(studioState.focusDistanceM),
+        recipe.exposureCompensation,
+      ),
+      ManualDialParameter.whiteBalanceK =>
+        recipe.smartAwb
+            ? _formatSmartAwbShift(recipe.awbShiftKelvin)
+            : '${recipe.temperature.round()}K',
+      ManualDialParameter.whiteBalanceTint =>
+        recipe.smartAwb
+            ? _formatSignedTint(recipe.awbShiftTint)
+            : _formatSignedTint(recipe.tint),
+      ManualDialParameter.focusDistance =>
+        studioState.isAutoFocus
+            ? StringConstants.modeAutoFocusShort
+            : AppConstants.formatFocusDistance(studioState.focusDistanceM),
       ManualDialParameter.grainAmount ||
       ManualDialParameter.grainRoughness ||
       ManualDialParameter.halationAmount ||
       ManualDialParameter.contrast ||
       ManualDialParameter.saturation ||
-      ManualDialParameter.vignetteAmount =>
-        '',
+      ManualDialParameter.vignetteAmount => '',
     };
   }
 
@@ -341,41 +346,45 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
     final recipe = studioState.activeRecipe;
     return switch (dial) {
       ManualDialParameter.shutterSpeed => _shutterNormalized(
-          shutterSpeedOverride ?? studioState.displayedShutterSpeedS,
-          studioState
-              .hardwareCapabilities.exposureTimeRangeNs.effectiveStopsSeconds,
-        ),
+        shutterSpeedOverride ?? studioState.displayedShutterSpeedS,
+        studioState
+            .hardwareCapabilities
+            .exposureTimeRangeNs
+            .effectiveStopsSeconds,
+      ),
       ManualDialParameter.isoSensitivity => _isoNormalized(
-          isoOverride ?? studioState.displayedExposureIso,
-          studioState.hardwareCapabilities.isoRange.effectiveStops,
-        ),
+        isoOverride ?? studioState.displayedExposureIso,
+        studioState.hardwareCapabilities.isoRange.effectiveStops,
+      ),
       ManualDialParameter.exposureComp => _normalizeRange(
-          recipe.exposureCompensation,
-          AppConstants.minExposureCompEv,
-          AppConstants.maxExposureCompEv,
-        ),
-      ManualDialParameter.whiteBalanceK => recipe.smartAwb
-          ? _normalizeRange(
-              recipe.awbShiftKelvin,
-              AppConstants.minAwbShiftKelvin,
-              AppConstants.maxAwbShiftKelvin,
-            )
-          : _normalizeRange(
-              recipe.temperature,
-              AppConstants.minTemperatureK,
-              AppConstants.maxTemperatureK,
-            ),
-      ManualDialParameter.whiteBalanceTint => recipe.smartAwb
-          ? _normalizeRange(
-              recipe.awbShiftTint,
-              AppConstants.minAwbShiftTint,
-              AppConstants.maxAwbShiftTint,
-            )
-          : _normalizeRange(
-              recipe.tint,
-              AppConstants.minTint,
-              AppConstants.maxTint,
-            ),
+        recipe.exposureCompensation,
+        AppConstants.minExposureCompEv,
+        AppConstants.maxExposureCompEv,
+      ),
+      ManualDialParameter.whiteBalanceK =>
+        recipe.smartAwb
+            ? _normalizeRange(
+                recipe.awbShiftKelvin,
+                AppConstants.minAwbShiftKelvin,
+                AppConstants.maxAwbShiftKelvin,
+              )
+            : _normalizeRange(
+                recipe.temperature,
+                AppConstants.minTemperatureK,
+                AppConstants.maxTemperatureK,
+              ),
+      ManualDialParameter.whiteBalanceTint =>
+        recipe.smartAwb
+            ? _normalizeRange(
+                recipe.awbShiftTint,
+                AppConstants.minAwbShiftTint,
+                AppConstants.maxAwbShiftTint,
+              )
+            : _normalizeRange(
+                recipe.tint,
+                AppConstants.minTint,
+                AppConstants.maxTint,
+              ),
       ManualDialParameter.focusDistance =>
         AppConstants.focusDistanceToNormalized(studioState.focusDistanceM),
       ManualDialParameter.grainAmount ||
@@ -383,8 +392,7 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
       ManualDialParameter.halationAmount ||
       ManualDialParameter.contrast ||
       ManualDialParameter.saturation ||
-      ManualDialParameter.vignetteAmount =>
-        0.0,
+      ManualDialParameter.vignetteAmount => 0.0,
     };
   }
 
@@ -394,29 +402,31 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
     final stockBase = studioState.activeStockPreset.recipe;
     return switch (dial) {
       ManualDialParameter.exposureComp => _normalizeRange(
-          recipe.defaultExposureEv +
-              studioState.activePushPullStop.exposureEvOffset,
-          AppConstants.minExposureCompEv,
-          AppConstants.maxExposureCompEv,
-        ),
-      ManualDialParameter.whiteBalanceK => recipe.smartAwb
-          ? _normalizeRange(
-              stockBase.awbShiftKelvin,
-              AppConstants.minAwbShiftKelvin,
-              AppConstants.maxAwbShiftKelvin,
-            )
-          : _normalizeRange(
-              AppConstants.defaultTemperatureK,
-              AppConstants.minTemperatureK,
-              AppConstants.maxTemperatureK,
-            ),
-      ManualDialParameter.whiteBalanceTint => recipe.smartAwb
-          ? _normalizeRange(
-              stockBase.awbShiftTint,
-              AppConstants.minAwbShiftTint,
-              AppConstants.maxAwbShiftTint,
-            )
-          : _normalizeRange(0.0, AppConstants.minTint, AppConstants.maxTint),
+        recipe.defaultExposureEv +
+            studioState.activePushPullStop.exposureEvOffset,
+        AppConstants.minExposureCompEv,
+        AppConstants.maxExposureCompEv,
+      ),
+      ManualDialParameter.whiteBalanceK =>
+        recipe.smartAwb
+            ? _normalizeRange(
+                stockBase.awbShiftKelvin,
+                AppConstants.minAwbShiftKelvin,
+                AppConstants.maxAwbShiftKelvin,
+              )
+            : _normalizeRange(
+                AppConstants.defaultTemperatureK,
+                AppConstants.minTemperatureK,
+                AppConstants.maxTemperatureK,
+              ),
+      ManualDialParameter.whiteBalanceTint =>
+        recipe.smartAwb
+            ? _normalizeRange(
+                stockBase.awbShiftTint,
+                AppConstants.minAwbShiftTint,
+                AppConstants.maxAwbShiftTint,
+              )
+            : _normalizeRange(0.0, AppConstants.minTint, AppConstants.maxTint),
       ManualDialParameter.shutterSpeed ||
       ManualDialParameter.isoSensitivity ||
       ManualDialParameter.grainAmount ||
@@ -425,8 +435,7 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
       ManualDialParameter.contrast ||
       ManualDialParameter.saturation ||
       ManualDialParameter.vignetteAmount ||
-      ManualDialParameter.focusDistance =>
-        null,
+      ManualDialParameter.focusDistance => null,
     };
   }
 
@@ -476,8 +485,9 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
   Widget build(BuildContext context) {
     final studioState = widget.studioState;
     final availableDials = _availableDials(studioState);
-    final hasShutter =
-        availableDials.contains(ManualDialParameter.shutterSpeed);
+    final hasShutter = availableDials.contains(
+      ManualDialParameter.shutterSpeed,
+    );
     final hasIso = availableDials.contains(ManualDialParameter.isoSensitivity);
     final activeDial = availableDials.contains(studioState.activeDial)
         ? studioState.activeDial
@@ -504,9 +514,7 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          if (_buildGuardrailRow(studioState, activeDial)
-              case final guardrailRow?)
-            guardrailRow,
+          ?_buildGuardrailRow(studioState, activeDial),
           _buildDialSelectorRow(
             studioState: studioState,
             availableDials: availableDials,
@@ -527,27 +535,27 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
     ManualDialParameter activeDial,
   ) {
     Widget buildWheel({double? shutterS, int? iso}) => RotaryDialWheel(
-          parameterCode: activeDial.code,
-          parameterLabel: activeDial.label,
-          formattedValue: _formatDialValue(
-            activeDial,
-            shutterSpeedOverride: shutterS,
-            isoOverride: iso,
-          ),
-          normalizedPosition: _normalizedDialPosition(
-            activeDial,
-            shutterSpeedOverride: shutterS,
-            isoOverride: iso,
-          ),
-          defaultNormalizedPosition: _defaultNormalizedPosition(activeDial),
-          onStepDelta: widget.onStepDial,
-          onChangedNormalized: widget.onChangedNormalized,
-          onResetDefault: widget.onResetActiveDial,
-        );
+      parameterCode: activeDial.code,
+      parameterLabel: activeDial.label,
+      formattedValue: _formatDialValue(
+        activeDial,
+        shutterSpeedOverride: shutterS,
+        isoOverride: iso,
+      ),
+      normalizedPosition: _normalizedDialPosition(
+        activeDial,
+        shutterSpeedOverride: shutterS,
+        isoOverride: iso,
+      ),
+      defaultNormalizedPosition: _defaultNormalizedPosition(activeDial),
+      onStepDelta: widget.onStepDial,
+      onChangedNormalized: widget.onChangedNormalized,
+      onResetDefault: widget.onResetActiveDial,
+    );
 
     final hasScope =
         context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
-            null;
+        null;
     if (!hasScope) {
       return buildWheel();
     }
@@ -555,8 +563,9 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
       return Consumer(
         builder: (context, ref, _) => buildWheel(
           shutterS: ref.watch(
-            filmicStudioControllerProvider
-                .select((s) => s.displayedShutterSpeedS),
+            filmicStudioControllerProvider.select(
+              (s) => s.displayedShutterSpeedS,
+            ),
           ),
         ),
       );
@@ -565,8 +574,9 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
       return Consumer(
         builder: (context, ref, _) => buildWheel(
           iso: ref.watch(
-            filmicStudioControllerProvider
-                .select((s) => s.displayedExposureIso),
+            filmicStudioControllerProvider.select(
+              (s) => s.displayedExposureIso,
+            ),
           ),
         ),
       );
@@ -600,12 +610,13 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
           keyBuilder: (preset) =>
               FilmicViewfinderKeys.dialsMaxIsoChip(preset.name),
           onSelect: widget.onSelectMaxIsoPreset!,
-          leadingControl: modeSelector != null &&
-                  studioState.canControlShutterSpeed
+          leadingControl:
+              modeSelector != null && studioState.canControlShutterSpeed
               ? DialExposurePriorityLockButton(
                   buttonKey: FilmicQrAndExposureKeys.dialExposureModeIsoChip,
                   label: FilmicQrAndExposureStrings.exposureModeIsoPriorityCode,
-                  isLocked: studioState.exposureControlMode ==
+                  isLocked:
+                      studioState.exposureControlMode ==
                       ExposureControlMode.isoPriority,
                   onTap: () => modeSelector(ExposureControlMode.isoPriority),
                 )
@@ -650,7 +661,8 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
                   buttonKey: FilmicQrAndExposureKeys.dialExposureModeTvChip,
                   label: FilmicQrAndExposureStrings
                       .exposureModeShutterPriorityCode,
-                  isLocked: studioState.exposureControlMode ==
+                  isLocked:
+                      studioState.exposureControlMode ==
                       ExposureControlMode.shutterPriority,
                   onTap: () =>
                       modeSelector(ExposureControlMode.shutterPriority),
@@ -684,22 +696,22 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
     }
     final guardrails = studioState.autoExposureGuardrails;
     return switch (dial) {
-      ManualDialParameter.isoSensitivity => studioState.exposureControlMode ==
-              ExposureControlMode.isoPriority
-          ? FilmicQrAndExposureStrings.exposureAxisLockLabel
-          : (guardrails.maxIso != MaxIsoPreset.off
-              ? '${StringConstants.dialIsoLimitPrefix}${guardrails.maxIso.label}'
-              : (guardrails.minIso != MinIsoPreset.off
-                  ? '${StringConstants.dialShutterLimitPrefix}${guardrails.minIso.label}'
-                  : null)),
-      ManualDialParameter.shutterSpeed => studioState.exposureControlMode ==
-              ExposureControlMode.shutterPriority
-          ? FilmicQrAndExposureStrings.exposureAxisLockLabel
-          : (guardrails.minShutter != MinShutterPreset.off
-              ? '${StringConstants.dialShutterLimitPrefix}${guardrails.minShutter.label}'
-              : (guardrails.maxShutter != MaxShutterPreset.off
-                  ? '${StringConstants.dialIsoLimitPrefix}${guardrails.maxShutter.label}'
-                  : null)),
+      ManualDialParameter.isoSensitivity =>
+        studioState.exposureControlMode == ExposureControlMode.isoPriority
+            ? FilmicQrAndExposureStrings.exposureAxisLockLabel
+            : (guardrails.maxIso != MaxIsoPreset.off
+                  ? '${StringConstants.dialIsoLimitPrefix}${guardrails.maxIso.label}'
+                  : (guardrails.minIso != MinIsoPreset.off
+                        ? '${StringConstants.dialShutterLimitPrefix}${guardrails.minIso.label}'
+                        : null)),
+      ManualDialParameter.shutterSpeed =>
+        studioState.exposureControlMode == ExposureControlMode.shutterPriority
+            ? FilmicQrAndExposureStrings.exposureAxisLockLabel
+            : (guardrails.minShutter != MinShutterPreset.off
+                  ? '${StringConstants.dialShutterLimitPrefix}${guardrails.minShutter.label}'
+                  : (guardrails.maxShutter != MaxShutterPreset.off
+                        ? '${StringConstants.dialIsoLimitPrefix}${guardrails.maxShutter.label}'
+                        : null)),
       ManualDialParameter.exposureComp ||
       ManualDialParameter.grainAmount ||
       ManualDialParameter.grainRoughness ||
@@ -709,8 +721,7 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
       ManualDialParameter.vignetteAmount ||
       ManualDialParameter.whiteBalanceK ||
       ManualDialParameter.whiteBalanceTint ||
-      ManualDialParameter.focusDistance =>
-        null,
+      ManualDialParameter.focusDistance => null,
     };
   }
 
@@ -756,58 +767,60 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
   }) {
     final hasWbToggle = wbToggle != null;
     Widget buildCell({double? shutterS, int? iso}) => DialSelectorCell(
-          dial: dial,
-          valueText: _formatDialValue(
-            dial,
-            shutterSpeedOverride: shutterS,
-            isoOverride: iso,
-          ),
-          isSelected: dial == activeDial,
-          limitTag: _activeGuardrailTagForDial(studioState, dial),
-          toggleModeCue: _toggleModeCueForDial(
-            studioState,
-            dial,
-            hasWbToggle: hasWbToggle,
-          ),
-          toggleSemanticsHint: _toggleSemanticsHintForDial(
-            dial,
-            hasWbToggle: hasWbToggle,
-          ),
-          isBounded: studioState.isAutoExposure &&
-              ((dial == ManualDialParameter.shutterSpeed &&
-                      studioState.isAutoExposureShutterBounded) ||
-                  (dial == ManualDialParameter.isoSensitivity &&
-                      studioState.isAutoExposureIsoBounded)),
-          hasManualOverride: (dial == ManualDialParameter.exposureComp &&
-                  studioState.hasManualEvOverride) ||
-              ((dial == ManualDialParameter.whiteBalanceK ||
-                      dial == ManualDialParameter.whiteBalanceTint) &&
-                  studioState.hasManualWbOverride),
-          onTap: () {
-            // Tapping the already-selected focus / white-balance tab
-            // flips its auto mode (AF ↔ MF, AWB ↔ Kelvin).
-            if (dial == ManualDialParameter.focusDistance &&
-                dial == activeDial &&
-                widget.onToggleAutoFocus != null) {
-              widget.onToggleAutoFocus!();
-              return;
-            }
-            if (dial == ManualDialParameter.whiteBalanceK &&
-                dial == activeDial &&
-                wbToggle != null) {
-              wbToggle();
-              return;
-            }
-            widget.onSelectDial(dial);
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              _scrollToActiveDial(animate: true);
-            });
-          },
-        );
+      dial: dial,
+      valueText: _formatDialValue(
+        dial,
+        shutterSpeedOverride: shutterS,
+        isoOverride: iso,
+      ),
+      isSelected: dial == activeDial,
+      limitTag: _activeGuardrailTagForDial(studioState, dial),
+      toggleModeCue: _toggleModeCueForDial(
+        studioState,
+        dial,
+        hasWbToggle: hasWbToggle,
+      ),
+      toggleSemanticsHint: _toggleSemanticsHintForDial(
+        dial,
+        hasWbToggle: hasWbToggle,
+      ),
+      isBounded:
+          studioState.isAutoExposure &&
+          ((dial == ManualDialParameter.shutterSpeed &&
+                  studioState.isAutoExposureShutterBounded) ||
+              (dial == ManualDialParameter.isoSensitivity &&
+                  studioState.isAutoExposureIsoBounded)),
+      hasManualOverride:
+          (dial == ManualDialParameter.exposureComp &&
+              studioState.hasManualEvOverride) ||
+          ((dial == ManualDialParameter.whiteBalanceK ||
+                  dial == ManualDialParameter.whiteBalanceTint) &&
+              studioState.hasManualWbOverride),
+      onTap: () {
+        // Tapping the already-selected focus / white-balance tab
+        // flips its auto mode (AF ↔ MF, AWB ↔ Kelvin).
+        if (dial == ManualDialParameter.focusDistance &&
+            dial == activeDial &&
+            widget.onToggleAutoFocus != null) {
+          widget.onToggleAutoFocus!();
+          return;
+        }
+        if (dial == ManualDialParameter.whiteBalanceK &&
+            dial == activeDial &&
+            wbToggle != null) {
+          wbToggle();
+          return;
+        }
+        widget.onSelectDial(dial);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _scrollToActiveDial(animate: true);
+        });
+      },
+    );
 
     final hasScope =
         context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
-            null;
+        null;
     if (!hasScope) {
       return buildCell();
     }
@@ -815,8 +828,9 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
       return Consumer(
         builder: (context, ref, _) => buildCell(
           shutterS: ref.watch(
-            filmicStudioControllerProvider
-                .select((s) => s.displayedShutterSpeedS),
+            filmicStudioControllerProvider.select(
+              (s) => s.displayedShutterSpeedS,
+            ),
           ),
         ),
       );
@@ -825,8 +839,9 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
       return Consumer(
         builder: (context, ref, _) => buildCell(
           iso: ref.watch(
-            filmicStudioControllerProvider
-                .select((s) => s.displayedExposureIso),
+            filmicStudioControllerProvider.select(
+              (s) => s.displayedExposureIso,
+            ),
           ),
         ),
       );
@@ -848,9 +863,7 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
         controller: _tabScrollController,
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(
-          horizontal: LayoutConstants.space4,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: LayoutConstants.space4),
         child: Row(
           children: <Widget>[
             for (final dial in availableDials) ...<Widget>[
@@ -880,12 +893,15 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
         listenable: _tabScrollController,
         child: scrollChild,
         builder: (context, child) {
-          final hasClients = _tabScrollController.hasClients &&
+          final hasClients =
+              _tabScrollController.hasClients &&
               _tabScrollController.position.hasContentDimensions;
-          final fadeLeft = hasClients &&
+          final fadeLeft =
+              hasClients &&
               _tabScrollController.offset >
                   LayoutConstants.floatComparisonEpsilon;
-          final fadeRight = hasClients &&
+          final fadeRight =
+              hasClients &&
               (_tabScrollController.position.maxScrollExtent -
                       _tabScrollController.offset) >
                   LayoutConstants.floatComparisonEpsilon;
@@ -915,9 +931,7 @@ class _ManualDialsStripState extends State<ManualDialsStrip> {
         minHeight: LayoutConstants.minTouchTargetSize,
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: LayoutConstants.space4,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: LayoutConstants.space4),
         child: Row(
           children: <Widget>[
             if (widget.onToggleAutoExposure != null &&

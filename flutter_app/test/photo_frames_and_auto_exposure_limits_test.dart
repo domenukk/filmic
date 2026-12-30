@@ -67,8 +67,9 @@ Future<void> maybeSaveFrameTestScreenshot(
       }
       final selectedCapture = state.selectedCapture;
       if (selectedCapture != null) {
-        final displayPreview =
-            controller.resolveDarkroomDisplayPreviewBytes(selectedCapture);
+        final displayPreview = controller.resolveDarkroomDisplayPreviewBytes(
+          selectedCapture,
+        );
         if (displayPreview.isNotEmpty) {
           await GaplessBmpImage.prewarmCache(displayPreview);
           await precacheImage(MemoryImage(displayPreview), shellContext);
@@ -110,14 +111,15 @@ Future<void> maybeSaveFrameTestScreenshot(
       if (!outDir.existsSync()) {
         outDir.createSync(recursive: true);
       }
-      File('${outDir.path}/$filename')
-          .writeAsBytesSync(byteData.buffer.asUint8List());
+      File(
+        '${outDir.path}/$filename',
+      ).writeAsBytesSync(byteData.buffer.asUint8List());
     }
   });
 }
 
 Future<(ProviderContainer, FilmicStudioController, GlobalKey, Directory?)>
-    mountFilmicFrameTestApp(
+mountFilmicFrameTestApp(
   WidgetTester tester,
   StorageLocations locations, {
   Size surfaceSize = _phoneViewportSize,
@@ -133,10 +135,7 @@ Future<(ProviderContainer, FilmicStudioController, GlobalKey, Directory?)>
   await tester.pumpWidget(
     ProviderScope(
       overrides: <Override>[storageOverride(locations)],
-      child: RepaintBoundary(
-        key: boundaryKey,
-        child: const FilmicCameraApp(),
-      ),
+      child: RepaintBoundary(key: boundaryKey, child: const FilmicCameraApp()),
     ),
   );
   await tester.pump();
@@ -159,8 +158,9 @@ Future<void> _verifyDarkroomPresetLoop(
 }) async {
   await tester.tap(find.byKey(FilmicDarkroomKeys.darkroomMoreButton));
   await tester.pumpAndSettle();
-  final toggleFrameBtn =
-      find.byKey(const Key('darkroom_toggle_photo_frame_button'));
+  final toggleFrameBtn = find.byKey(
+    const Key('darkroom_toggle_photo_frame_button'),
+  );
   await tester.ensureVisible(toggleFrameBtn);
   await tester.pump();
   await tester.tap(toggleFrameBtn);
@@ -176,8 +176,9 @@ Future<void> _verifyDarkroomPresetLoop(
     PhotoFramePreset.instantCaption,
     PhotoFramePreset.filmRebate35mm,
   ]) {
-    final presetFinder =
-        find.byKey(Key('darkroom_frame_preset_${preset.name}'));
+    final presetFinder = find.byKey(
+      Key('darkroom_frame_preset_${preset.name}'),
+    );
     await tester.ensureVisible(presetFinder);
     await tester.pumpAndSettle();
     await tester.tap(presetFinder);
@@ -194,8 +195,9 @@ Future<void> _verifyDarkroomPresetLoop(
       state.selectedCapture!,
     );
     expect(framedPreview.length, greaterThan(unframedPreviewLen));
-    await tester
-        .runAsync(() => Future<void>.delayed(photoFrameShortSettleDelay));
+    await tester.runAsync(
+      () => Future<void>.delayed(photoFrameShortSettleDelay),
+    );
     await tester.pump();
 
     final exportDir = Directory('${locations.exportsDir}/${preset.name}')
@@ -215,8 +217,9 @@ Future<void> _verifyDarkroomPresetLoop(
       if (!outDir.existsSync()) {
         outDir.createSync(recursive: true);
       }
-      File('${outDir.path}/exported_${preset.name}.jpg')
-          .writeAsBytesSync(exportedBytes);
+      File(
+        '${outDir.path}/exported_${preset.name}.jpg',
+      ).writeAsBytesSync(exportedBytes);
     }
     await maybeSaveFrameTestScreenshot(
       tester,
@@ -248,26 +251,31 @@ Future<void> _verifyRecipeInvalidationAndFramedCameraRollAutoSave(
     capturedAt: DateTime.utc(_testUtcYear, _testUtcMonth, _testUtcDay),
     rollFrameNumber: _testRollFrameNumber,
   );
-  final fallbackSpec = const PhotoFrameConfig(
-    preset: PhotoFramePreset.galleryWhite,
-    showCaptionLabel: true,
-  ).buildSpecForCapture(
-    recordWithoutRoll,
-    defaultRollNumber: _testDefaultRollNumber,
-  );
+  final fallbackSpec =
+      const PhotoFrameConfig(
+        preset: PhotoFramePreset.galleryWhite,
+        showCaptionLabel: true,
+      ).buildSpecForCapture(
+        recordWithoutRoll,
+        defaultRollNumber: _testDefaultRollNumber,
+      );
   expect(fallbackSpec.captionLabel, equals('ROLL #7 · 4A'));
 
   controller.setPhotoFramePreset(PhotoFramePreset.galleryWhite);
   await tester.pumpAndSettle();
 
-  final beforeEditCapture =
-      container.read(filmicStudioControllerProvider).selectedCapture!;
+  final beforeEditCapture = container
+      .read(filmicStudioControllerProvider)
+      .selectedCapture!;
   final framedBeforeEdit = Uint8List.fromList(
     controller.resolveDarkroomDisplayPreviewBytes(beforeEditCapture),
   );
   controller.openSelectedPhotoInFilmLab();
   controller.updateRecipe(
-    container.read(filmicStudioControllerProvider).activeRecipe.copyWith(
+    container
+        .read(filmicStudioControllerProvider)
+        .activeRecipe
+        .copyWith(
           exposureCompensation: _editedExposureComp,
           contrast: _editedContrast,
         ),
@@ -275,8 +283,9 @@ Future<void> _verifyRecipeInvalidationAndFramedCameraRollAutoSave(
   await tester.runAsync(() => Future<void>.delayed(_recipeEditDelay));
   await tester.pumpAndSettle();
 
-  final afterEditCapture =
-      container.read(filmicStudioControllerProvider).selectedCapture!;
+  final afterEditCapture = container
+      .read(filmicStudioControllerProvider)
+      .selectedCapture!;
   final framedAfterEdit = Uint8List.fromList(
     controller.resolveDarkroomDisplayPreviewBytes(afterEditCapture),
   );
@@ -286,7 +295,10 @@ Future<void> _verifyRecipeInvalidationAndFramedCameraRollAutoSave(
   controller.finishPhotoEdit(keepChanges: true);
   await tester.pumpAndSettle();
   controller.updateRecipe(
-    container.read(filmicStudioControllerProvider).activeRecipe.copyWith(
+    container
+        .read(filmicStudioControllerProvider)
+        .activeRecipe
+        .copyWith(
           exposureCompensation: _redevelopExposureComp,
           saturation: _redevelopSaturation,
         ),
@@ -296,8 +308,9 @@ Future<void> _verifyRecipeInvalidationAndFramedCameraRollAutoSave(
     await controller.waitForPendingCaptureFlushes();
   });
   await tester.pumpAndSettle();
-  final afterRedevelopCapture =
-      container.read(filmicStudioControllerProvider).selectedCapture!;
+  final afterRedevelopCapture = container
+      .read(filmicStudioControllerProvider)
+      .selectedCapture!;
   final framedAfterRedevelop = controller.resolveDarkroomDisplayPreviewBytes(
     afterRedevelopCapture,
   );
@@ -342,8 +355,10 @@ Future<void> _verifySecondCaptureFramedCameraRollAutoSave(
   await controller.waitForPendingCaptureFlushes();
   await tester.runAsync(() => Future<void>.delayed(photoFrameShortSettleDelay));
 
-  final secondCapture =
-      container.read(filmicStudioControllerProvider).capturedRoll.first;
+  final secondCapture = container
+      .read(filmicStudioControllerProvider)
+      .capturedRoll
+      .first;
   expect(secondCapture.id, equals('FRM-0002'));
   expect(
     secondCapture.effectiveExportBasename,
@@ -377,8 +392,10 @@ Future<void> _verifySecondCaptureFramedCameraRollAutoSave(
 
 Future<void> _testViewfinderAndFilmLabFrameBadges(WidgetTester tester) async {
   final locations = createTestStorageLocations();
-  final (container, controller, _, _) =
-      await mountFilmicFrameTestApp(tester, locations);
+  final (container, controller, _, _) = await mountFilmicFrameTestApp(
+    tester,
+    locations,
+  );
 
   await controller.selectFeedSourceMode(CameraFeedSourceMode.calibrationBench);
   await tester.pumpAndSettle();
@@ -571,8 +588,10 @@ Future<void> _verifyRewoundRollFramedAutoSave(
   await tester.pumpAndSettle();
   await controller.waitForPendingCaptureFlushes();
 
-  final firstRollCapture =
-      container.read(filmicStudioControllerProvider).capturedRoll.first;
+  final firstRollCapture = container
+      .read(filmicStudioControllerProvider)
+      .capturedRoll
+      .first;
   expect(firstRollCapture.id, equals('FRM-0001'));
   expect(
     firstRollCapture.effectiveExportBasename,
@@ -634,8 +653,9 @@ void main() {
         controller.selectWorkspace(WorkspaceTab.darkroom);
         await tester.pumpAndSettle();
 
-        final unframedCapture =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final unframedCapture = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         await _verifyDarkroomPresetLoop(
           tester,
           container: container,
@@ -682,8 +702,10 @@ void main() {
       'marks selected photo hasUnsavedEdits when changing active frame preset or metadata toggles in Darkroom and Film Lab photo edit',
       (tester) async {
         final locations = createTestStorageLocations();
-        final (container, controller, _, _) =
-            await mountFilmicFrameTestApp(tester, locations);
+        final (container, controller, _, _) = await mountFilmicFrameTestApp(
+          tester,
+          locations,
+        );
 
         await controller.selectFeedSourceMode(
           CameraFeedSourceMode.calibrationBench,

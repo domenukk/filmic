@@ -189,71 +189,71 @@ final class PersistedStudioSettings {
     bool? hapticsEnabled,
     (double, double)? floatingHudPosition,
     bool clearFloatingHudPosition = false,
-  }) =>
-      PersistedStudioSettings(
-        activeStockId: activeStockId ?? this.activeStockId,
-        activePushPullStop: activePushPullStop ?? this.activePushPullStop,
-        activeRecipe: activeRecipe ?? this.activeRecipe,
-        activeRecipeJson: activeRecipeJson ?? this.activeRecipeJson,
-        exposureBiasEv: exposureBiasEv ?? this.exposureBiasEv,
-        captureMode: captureMode ?? this.captureMode,
-        preferredSinglePhotoMode:
-            preferredSinglePhotoMode ?? this.preferredSinglePhotoMode,
-        lensFocalMm: lensFocalMm ?? this.lensFocalMm,
-        gridMode: gridMode ?? this.gridMode,
-        framingViewMode: framingViewMode ?? this.framingViewMode,
-        pinchZoomMode: pinchZoomMode ?? this.pinchZoomMode,
-        outputResolution: outputResolution ?? this.outputResolution,
-        maxResolutionCaptureEnabled:
-            maxResolutionCaptureEnabled ?? this.maxResolutionCaptureEnabled,
-        autoMacroEnabled: autoMacroEnabled ?? this.autoMacroEnabled,
-        qrScannerEnabled: qrScannerEnabled ?? this.qrScannerEnabled,
-        useBayerRawPipeline: useBayerRawPipeline ?? this.useBayerRawPipeline,
-        tabletShutterPlacement:
-            tabletShutterPlacement ?? this.tabletShutterPlacement,
-        afTrackingMode: afTrackingMode ?? this.afTrackingMode,
-        gpsTaggingMode: gpsTaggingMode ?? this.gpsTaggingMode,
-        logRecordingEnabled: logRecordingEnabled ?? this.logRecordingEnabled,
-        showLevelIndicator: showLevelIndicator ?? this.showLevelIndicator,
-        showMiniHistogram: showMiniHistogram ?? this.showMiniHistogram,
-        showLiveScopes: showLiveScopes ?? this.showLiveScopes,
-        showRangefinderHistogram:
-            showRangefinderHistogram ?? this.showRangefinderHistogram,
-        scopeDisplayMode: scopeDisplayMode ?? this.scopeDisplayMode,
-        awbAlgorithm: awbAlgorithm ?? this.awbAlgorithm,
-        monoContrastFilter: monoContrastFilter ?? this.monoContrastFilter,
-        selfTimer: selfTimer ?? this.selfTimer,
-        splitCompareEnabled: splitCompareEnabled ?? this.splitCompareEnabled,
-        splitCompareRatio: splitCompareRatio ?? this.splitCompareRatio,
-        flashMode: flashMode ?? this.flashMode,
-        afAssistLightMode: afAssistLightMode ?? this.afAssistLightMode,
-        photoFileFormat: photoFileFormat ?? this.photoFileFormat,
-        photoCompressionQuality:
-            photoCompressionQuality ?? this.photoCompressionQuality,
-        saveRawDngToLibrary: saveRawDngToLibrary ?? this.saveRawDngToLibrary,
-        webAutoDownloadCaptures:
-            webAutoDownloadCaptures ?? this.webAutoDownloadCaptures,
-        shareMetadataPolicy: shareMetadataPolicy ?? this.shareMetadataPolicy,
-        proVideoFrameRate: proVideoFrameRate ?? this.proVideoFrameRate,
-        proVideoShutterAngle: proVideoShutterAngle ?? this.proVideoShutterAngle,
-        videoStabilizationMode:
-            videoStabilizationMode ?? this.videoStabilizationMode,
-        proAudioInputMode: proAudioInputMode ?? this.proAudioInputMode,
-        customLutMixStrength: customLutMixStrength ?? this.customLutMixStrength,
-        activeSavedCubeLutId: clearActiveSavedCubeLutId
-            ? null
-            : (activeSavedCubeLutId ?? this.activeSavedCubeLutId),
-        hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
-        floatingHudPosition: clearFloatingHudPosition
-            ? null
-            : (floatingHudPosition ?? this.floatingHudPosition),
-      );
+  }) => PersistedStudioSettings(
+    activeStockId: activeStockId ?? this.activeStockId,
+    activePushPullStop: activePushPullStop ?? this.activePushPullStop,
+    activeRecipe: activeRecipe ?? this.activeRecipe,
+    activeRecipeJson: activeRecipeJson ?? this.activeRecipeJson,
+    exposureBiasEv: exposureBiasEv ?? this.exposureBiasEv,
+    captureMode: captureMode ?? this.captureMode,
+    preferredSinglePhotoMode:
+        preferredSinglePhotoMode ?? this.preferredSinglePhotoMode,
+    lensFocalMm: lensFocalMm ?? this.lensFocalMm,
+    gridMode: gridMode ?? this.gridMode,
+    framingViewMode: framingViewMode ?? this.framingViewMode,
+    pinchZoomMode: pinchZoomMode ?? this.pinchZoomMode,
+    outputResolution: outputResolution ?? this.outputResolution,
+    maxResolutionCaptureEnabled:
+        maxResolutionCaptureEnabled ?? this.maxResolutionCaptureEnabled,
+    autoMacroEnabled: autoMacroEnabled ?? this.autoMacroEnabled,
+    qrScannerEnabled: qrScannerEnabled ?? this.qrScannerEnabled,
+    useBayerRawPipeline: useBayerRawPipeline ?? this.useBayerRawPipeline,
+    tabletShutterPlacement:
+        tabletShutterPlacement ?? this.tabletShutterPlacement,
+    afTrackingMode: afTrackingMode ?? this.afTrackingMode,
+    gpsTaggingMode: gpsTaggingMode ?? this.gpsTaggingMode,
+    logRecordingEnabled: logRecordingEnabled ?? this.logRecordingEnabled,
+    showLevelIndicator: showLevelIndicator ?? this.showLevelIndicator,
+    showMiniHistogram: showMiniHistogram ?? this.showMiniHistogram,
+    showLiveScopes: showLiveScopes ?? this.showLiveScopes,
+    showRangefinderHistogram:
+        showRangefinderHistogram ?? this.showRangefinderHistogram,
+    scopeDisplayMode: scopeDisplayMode ?? this.scopeDisplayMode,
+    awbAlgorithm: awbAlgorithm ?? this.awbAlgorithm,
+    monoContrastFilter: monoContrastFilter ?? this.monoContrastFilter,
+    selfTimer: selfTimer ?? this.selfTimer,
+    splitCompareEnabled: splitCompareEnabled ?? this.splitCompareEnabled,
+    splitCompareRatio: splitCompareRatio ?? this.splitCompareRatio,
+    flashMode: flashMode ?? this.flashMode,
+    afAssistLightMode: afAssistLightMode ?? this.afAssistLightMode,
+    photoFileFormat: photoFileFormat ?? this.photoFileFormat,
+    photoCompressionQuality:
+        photoCompressionQuality ?? this.photoCompressionQuality,
+    saveRawDngToLibrary: saveRawDngToLibrary ?? this.saveRawDngToLibrary,
+    webAutoDownloadCaptures:
+        webAutoDownloadCaptures ?? this.webAutoDownloadCaptures,
+    shareMetadataPolicy: shareMetadataPolicy ?? this.shareMetadataPolicy,
+    proVideoFrameRate: proVideoFrameRate ?? this.proVideoFrameRate,
+    proVideoShutterAngle: proVideoShutterAngle ?? this.proVideoShutterAngle,
+    videoStabilizationMode:
+        videoStabilizationMode ?? this.videoStabilizationMode,
+    proAudioInputMode: proAudioInputMode ?? this.proAudioInputMode,
+    customLutMixStrength: customLutMixStrength ?? this.customLutMixStrength,
+    activeSavedCubeLutId: clearActiveSavedCubeLutId
+        ? null
+        : (activeSavedCubeLutId ?? this.activeSavedCubeLutId),
+    hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
+    floatingHudPosition: clearFloatingHudPosition
+        ? null
+        : (floatingHudPosition ?? this.floatingHudPosition),
+  );
 
   /// Encodes non-null fields into a versioned JSON map for `studio_settings.json`.
   Map<String, Object?> toJson({
     String Function(FilmRecipe recipe)? encodeRecipe,
   }) {
-    final serializedRecipe = activeRecipeJson ??
+    final serializedRecipe =
+        activeRecipeJson ??
         (activeRecipe != null && encodeRecipe != null
             ? encodeRecipe(activeRecipe!)
             : null);
@@ -346,8 +346,10 @@ final class PersistedStudioSettings {
         StorageConstants.activeSavedCubeLutIdKey: activeSavedCubeLutId,
       if (hapticsEnabled != null)
         StorageConstants.hapticsEnabledKey: hapticsEnabled,
-      if (floatingHudPosition
-          case (final double hx, final double hy)) ...<String, Object?>{
+      if (floatingHudPosition case (
+        final double hx,
+        final double hy,
+      )) ...<String, Object?>{
         StorageConstants.floatingHudNormXKey: hx.clamp(0.0, 1.0),
         StorageConstants.floatingHudNormYKey: hy.clamp(0.0, 1.0),
       },
@@ -388,13 +390,15 @@ final class PersistedStudioSettings {
       ),
       activeRecipe: decodedRecipe,
       activeRecipeJson: validRecipeJson,
-      exposureBiasEv:
-          _finiteDoubleOrNull(raw[StorageConstants.exposureBiasEvKey]),
+      exposureBiasEv: _finiteDoubleOrNull(
+        raw[StorageConstants.exposureBiasEvKey],
+      ),
       captureMode: _enumByNameOrNull(
         CaptureMode.values,
         raw[StorageConstants.captureModeKey],
       ),
-      preferredSinglePhotoMode: decodedPreferredSingle != null &&
+      preferredSinglePhotoMode:
+          decodedPreferredSingle != null &&
               decodedPreferredSingle.isSingleShotPhoto
           ? decodedPreferredSingle
           : null,
@@ -414,12 +418,14 @@ final class PersistedStudioSettings {
         OutputResolution.values,
         raw[StorageConstants.outputResolutionKey],
       ),
-      maxResolutionCaptureEnabled:
-          _boolOrNull(raw[StorageConstants.maxResolutionCaptureKey]),
+      maxResolutionCaptureEnabled: _boolOrNull(
+        raw[StorageConstants.maxResolutionCaptureKey],
+      ),
       autoMacroEnabled: _boolOrNull(raw[StorageConstants.autoMacroEnabledKey]),
       qrScannerEnabled: _boolOrNull(raw[StorageConstants.qrScannerEnabledKey]),
-      useBayerRawPipeline:
-          _boolOrNull(raw[StorageConstants.useBayerRawPipelineKey]),
+      useBayerRawPipeline: _boolOrNull(
+        raw[StorageConstants.useBayerRawPipelineKey],
+      ),
       tabletShutterPlacement: _enumByNameOrNull(
         TabletShutterPlacement.values,
         raw[StorageConstants.tabletShutterPlacementKey],
@@ -432,15 +438,19 @@ final class PersistedStudioSettings {
         GpsTaggingMode.values,
         raw[StorageConstants.gpsTaggingModeKey],
       ),
-      logRecordingEnabled:
-          _boolOrNull(raw[StorageConstants.logRecordingEnabledKey]),
-      showLevelIndicator:
-          _boolOrNull(raw[StorageConstants.showLevelIndicatorKey]),
-      showMiniHistogram:
-          _boolOrNull(raw[StorageConstants.showMiniHistogramKey]),
+      logRecordingEnabled: _boolOrNull(
+        raw[StorageConstants.logRecordingEnabledKey],
+      ),
+      showLevelIndicator: _boolOrNull(
+        raw[StorageConstants.showLevelIndicatorKey],
+      ),
+      showMiniHistogram: _boolOrNull(
+        raw[StorageConstants.showMiniHistogramKey],
+      ),
       showLiveScopes: _boolOrNull(raw[StorageConstants.showLiveScopesKey]),
-      showRangefinderHistogram:
-          _boolOrNull(raw[StorageConstants.showRangefinderHistogramKey]),
+      showRangefinderHistogram: _boolOrNull(
+        raw[StorageConstants.showRangefinderHistogramKey],
+      ),
       scopeDisplayMode: _enumByNameOrNull(
         ScopeDisplayMode.values,
         raw[StorageConstants.scopeDisplayModeKey],
@@ -457,10 +467,12 @@ final class PersistedStudioSettings {
         SelfTimerDuration.values,
         raw[StorageConstants.selfTimerKey],
       ),
-      splitCompareEnabled:
-          _boolOrNull(raw[StorageConstants.splitCompareEnabledKey]),
-      splitCompareRatio:
-          _finiteDoubleOrNull(raw[StorageConstants.splitCompareRatioKey]),
+      splitCompareEnabled: _boolOrNull(
+        raw[StorageConstants.splitCompareEnabledKey],
+      ),
+      splitCompareRatio: _finiteDoubleOrNull(
+        raw[StorageConstants.splitCompareRatioKey],
+      ),
       flashMode: _enumByNameOrNull(
         FlashMode.values,
         raw[StorageConstants.flashModeKey],
@@ -475,14 +487,16 @@ final class PersistedStudioSettings {
       ),
       photoCompressionQuality:
           raw[StorageConstants.photoCompressionQualityKey] is int
-              ? PhotoQualityTier.normalizeQuality(
-                  raw[StorageConstants.photoCompressionQualityKey],
-                )
-              : null,
-      saveRawDngToLibrary:
-          _boolOrNull(raw[StorageConstants.saveRawDngToLibraryKey]),
-      webAutoDownloadCaptures:
-          _boolOrNull(raw[StorageConstants.webAutoDownloadCapturesKey]),
+          ? PhotoQualityTier.normalizeQuality(
+              raw[StorageConstants.photoCompressionQualityKey],
+            )
+          : null,
+      saveRawDngToLibrary: _boolOrNull(
+        raw[StorageConstants.saveRawDngToLibraryKey],
+      ),
+      webAutoDownloadCaptures: _boolOrNull(
+        raw[StorageConstants.webAutoDownloadCapturesKey],
+      ),
       shareMetadataPolicy: ShareMetadataPolicy.fromPersistedJson(
         rawPolicy: raw[StorageConstants.shareMetadataPolicyKey],
         legacyStripAllBool: raw[StorageConstants.legacyStripMetadataOnShareKey],
@@ -499,13 +513,14 @@ final class PersistedStudioSettings {
       proAudioInputMode: ProAudioInputMode.fromNameOrNull(
         raw[StorageConstants.proAudioInputModeKey],
       ),
-      customLutMixStrength:
-          _finiteDoubleOrNull(raw[StorageConstants.customLutMixStrengthKey]),
-      activeSavedCubeLutId: switch (
-          raw[StorageConstants.activeSavedCubeLutIdKey]) {
-        final String id when id.trim().isNotEmpty => id.trim(),
-        _ => null,
-      },
+      customLutMixStrength: _finiteDoubleOrNull(
+        raw[StorageConstants.customLutMixStrengthKey],
+      ),
+      activeSavedCubeLutId:
+          switch (raw[StorageConstants.activeSavedCubeLutIdKey]) {
+            final String id when id.trim().isNotEmpty => id.trim(),
+            _ => null,
+          },
       hapticsEnabled: _boolOrNull(raw[StorageConstants.hapticsEnabledKey]),
       floatingHudPosition: decodedHudPos,
     );

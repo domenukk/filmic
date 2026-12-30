@@ -31,18 +31,17 @@ Widget _wrapPanel({
   required FilmRecipe recipe,
   required ValueChanged<FilmRecipe> onUpdate,
   bool hasBayerRawInput = true,
-}) =>
-    MaterialApp(
-      home: Scaffold(
-        body: SingleChildScrollView(
-          child: RawSensorPanel(
-            recipe: recipe,
-            onUpdateRecipe: onUpdate,
-            hasBayerRawInput: hasBayerRawInput,
-          ),
-        ),
+}) => MaterialApp(
+  home: Scaffold(
+    body: SingleChildScrollView(
+      child: RawSensorPanel(
+        recipe: recipe,
+        onUpdateRecipe: onUpdate,
+        hasBayerRawInput: hasBayerRawInput,
       ),
-    );
+    ),
+  ),
+);
 
 void main() {
   setUpAll(() async {
@@ -50,8 +49,7 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group('S80.4b — RawSensorPanel Highlight Reconstruction UI & Layer-1 State',
-      () {
+  group('S80.4b — RawSensorPanel Highlight Reconstruction UI & Layer-1 State', () {
     testWidgets(
       'renders borderless 4-mode selector, hides tuning dials when Off, and hides section on non-RAW',
       (tester) async {
@@ -68,15 +66,17 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final hlDisclosure =
-            find.byKey(S92UiPolishKeys.sensorHighlightRecoveryDisclosure);
+        final hlDisclosure = find.byKey(
+          S92UiPolishKeys.sensorHighlightRecoveryDisclosure,
+        );
         expect(hlDisclosure, findsOneWidget);
         await tester.ensureVisible(hlDisclosure);
         await tester.tap(hlDisclosure);
         await tester.pumpAndSettle();
 
-        final sectionFinder =
-            find.byKey(FilmicFilmLabKeys.rawHighlightReconstructSection);
+        final sectionFinder = find.byKey(
+          FilmicFilmLabKeys.rawHighlightReconstructSection,
+        );
         expect(sectionFinder, findsOneWidget);
         expect(
           find.text(S92UiPolishStrings.sensorHighlightRecoveryTitle),
@@ -93,10 +93,7 @@ void main() {
 
         // Verify zero Border.all / BoxBorder outlines inside RawHighlightReconstructSection.
         final containers = tester.widgetList<Container>(
-          find.descendant(
-            of: sectionFinder,
-            matching: find.byType(Container),
-          ),
+          find.descendant(of: sectionFinder, matching: find.byType(Container)),
         );
         for (final container in containers) {
           final dec = container.decoration;
@@ -186,7 +183,9 @@ void main() {
         whiteDial.onChanged(0.82);
         await tester.pumpAndSettle();
         expect(
-            current.highlightReconstruct.whiteLevelScale, closeTo(0.82, 1e-6));
+          current.highlightReconstruct.whiteLevelScale,
+          closeTo(0.82, 1e-6),
+        );
         expect(
           whiteDial.min,
           equals(S79GradingBounds.hlreconMinWhiteLevelScale),
@@ -248,8 +247,9 @@ void main() {
         addTearDown(container.dispose);
 
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
-        final initial =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final initial = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         const customHl = HighlightReconstructConfig(
           mode: HighlightReconstructMode.forcePyramid,
           whiteLevelScale: 0.75,

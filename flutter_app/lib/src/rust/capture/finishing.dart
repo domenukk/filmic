@@ -50,7 +50,6 @@ enum AspectFrame {
 
   /// 11:8 = 1.375:1 (Academy standard).
   ratio1375X1,
-  ;
 }
 
 /// Everything needed to finish a developed negative into the delivered JPEG.
@@ -160,10 +159,7 @@ class FramingSpec {
   /// Frame aspect ratio.
   final AspectFrame aspect;
 
-  const FramingSpec({
-    required this.cropFactor,
-    required this.aspect,
-  });
+  const FramingSpec({required this.cropFactor, required this.aspect});
 
   @override
   int get hashCode => cropFactor.hashCode ^ aspect.hashCode;
@@ -190,7 +186,6 @@ enum OutputResolution {
 
   /// At most 12 megapixels.
   mp12,
-  ;
 }
 
 /// Viewfinder reference for preview-matched RAW development, shared by every platform.

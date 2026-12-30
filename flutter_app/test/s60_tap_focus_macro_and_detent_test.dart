@@ -106,45 +106,44 @@ Uint8List s60SyntheticRgb() {
 
 List<Map<String, Object?>> s60BuildPixelMultiCamSpecs({
   required double macroMinDiopters,
-}) =>
-    <Map<String, Object?>>[
-      <String, Object?>{
-        HardwareCameraKey.cameraId: s60CamMacroId,
-        HardwareCameraKey.lensFacing: 'back',
-        HardwareCameraKey.focalLengthMm: _macroFocalMm,
-        HardwareCameraKey.sensorWidthMm: _macroSensorWMm,
-        HardwareCameraKey.sensorHeightMm: _macroSensorHMm,
-        HardwareCameraKey.pixelWidth: s60MacroSensorW,
-        HardwareCameraKey.pixelHeight: s60MacroSensorH,
-        HardwareCameraKey.equivalentFocalMm: _macroEquivMm,
-        HardwareCameraKey.apertureFNumber: _macroAperture,
-        HardwareCameraKey.minFocusDistanceDiopters: macroMinDiopters,
-      },
-      <String, Object?>{
-        HardwareCameraKey.cameraId: s60CamMainId,
-        HardwareCameraKey.lensFacing: 'back',
-        HardwareCameraKey.focalLengthMm: _mainFocalMm,
-        HardwareCameraKey.sensorWidthMm: _mainSensorWMm,
-        HardwareCameraKey.sensorHeightMm: _mainSensorHMm,
-        HardwareCameraKey.pixelWidth: s60Sensor4kW,
-        HardwareCameraKey.pixelHeight: s60Sensor4kH,
-        HardwareCameraKey.equivalentFocalMm: s60MainEquivMm,
-        HardwareCameraKey.apertureFNumber: _mainAperture,
-        HardwareCameraKey.minFocusDistanceDiopters: s60MainMinDiopters,
-      },
-      <String, Object?>{
-        HardwareCameraKey.cameraId: _camTeleId,
-        HardwareCameraKey.lensFacing: 'back',
-        HardwareCameraKey.focalLengthMm: _teleFocalMm,
-        HardwareCameraKey.sensorWidthMm: _teleSensorWMm,
-        HardwareCameraKey.sensorHeightMm: _teleSensorHMm,
-        HardwareCameraKey.pixelWidth: s60Sensor4kW,
-        HardwareCameraKey.pixelHeight: s60Sensor4kH,
-        HardwareCameraKey.equivalentFocalMm: _teleEquivMm,
-        HardwareCameraKey.apertureFNumber: _teleAperture,
-        HardwareCameraKey.minFocusDistanceDiopters: _teleMinDiopters,
-      },
-    ];
+}) => <Map<String, Object?>>[
+  <String, Object?>{
+    HardwareCameraKey.cameraId: s60CamMacroId,
+    HardwareCameraKey.lensFacing: 'back',
+    HardwareCameraKey.focalLengthMm: _macroFocalMm,
+    HardwareCameraKey.sensorWidthMm: _macroSensorWMm,
+    HardwareCameraKey.sensorHeightMm: _macroSensorHMm,
+    HardwareCameraKey.pixelWidth: s60MacroSensorW,
+    HardwareCameraKey.pixelHeight: s60MacroSensorH,
+    HardwareCameraKey.equivalentFocalMm: _macroEquivMm,
+    HardwareCameraKey.apertureFNumber: _macroAperture,
+    HardwareCameraKey.minFocusDistanceDiopters: macroMinDiopters,
+  },
+  <String, Object?>{
+    HardwareCameraKey.cameraId: s60CamMainId,
+    HardwareCameraKey.lensFacing: 'back',
+    HardwareCameraKey.focalLengthMm: _mainFocalMm,
+    HardwareCameraKey.sensorWidthMm: _mainSensorWMm,
+    HardwareCameraKey.sensorHeightMm: _mainSensorHMm,
+    HardwareCameraKey.pixelWidth: s60Sensor4kW,
+    HardwareCameraKey.pixelHeight: s60Sensor4kH,
+    HardwareCameraKey.equivalentFocalMm: s60MainEquivMm,
+    HardwareCameraKey.apertureFNumber: _mainAperture,
+    HardwareCameraKey.minFocusDistanceDiopters: s60MainMinDiopters,
+  },
+  <String, Object?>{
+    HardwareCameraKey.cameraId: _camTeleId,
+    HardwareCameraKey.lensFacing: 'back',
+    HardwareCameraKey.focalLengthMm: _teleFocalMm,
+    HardwareCameraKey.sensorWidthMm: _teleSensorWMm,
+    HardwareCameraKey.sensorHeightMm: _teleSensorHMm,
+    HardwareCameraKey.pixelWidth: s60Sensor4kW,
+    HardwareCameraKey.pixelHeight: s60Sensor4kH,
+    HardwareCameraKey.equivalentFocalMm: _teleEquivMm,
+    HardwareCameraKey.apertureFNumber: _teleAperture,
+    HardwareCameraKey.minFocusDistanceDiopters: _teleMinDiopters,
+  },
+];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -157,198 +156,207 @@ void main() {
   setUp(installDefaultMockCameraChannel);
 
   group(
-      '1. Bug E1: opticalAspectMaskInFullSensor Tap-to-Sensor Coordinate Invariance',
-      () {
-    test(
-      'tapping (0.15, 0.50) and (0.50, 0.20) maps to identical sensor AF/AE regions across Open Gate, 1:1, 4:5, 16:9, and 65:24, and honors FrameLines 1.0x uncropped preview',
-      () async {
-        final focusCalls = <Map<String, Object?>>[];
-        var activeCamId = s60CamMainId;
-        final specs = s60BuildPixelMultiCamSpecs(
-          macroMinDiopters: s60MacroCapableMinDiopters,
-        );
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(channel, (call) async {
-          if (call.method == HardwareCameraMethod.probeCapabilities.wire ||
-              call.method == HardwareCameraMethod.selectPhysicalCamera.wire) {
-            if (call.method == HardwareCameraMethod.selectPhysicalCamera.wire) {
-              final args = call.arguments as Map<Object?, Object?>;
-              activeCamId = args[HardwareCameraArg.cameraId]! as String;
-            }
-            return <String, Object?>{
-              HardwareCameraKey.hasCameraHardware: true,
-              HardwareCameraKey.supportsRawSensor: true,
-              HardwareCameraKey.cameraId: activeCamId,
-              HardwareCameraKey.activePhysicalCameraId: activeCamId,
-              HardwareCameraKey.deviceMake: 'Google',
-              HardwareCameraKey.deviceModel: 'Pixel 9 Pro',
-              HardwareCameraKey.cfaPattern: 'RGGB',
-              HardwareCameraKey.sensorWidth: s60Sensor4kW,
-              HardwareCameraKey.sensorHeight: s60Sensor4kH,
-              HardwareCameraKey.lensFacing: 'back',
-              HardwareCameraKey.sensorOrientationDegrees: s60Orient90,
-              HardwareCameraKey.rawResolutionMode: 'standard',
-              HardwareCameraKey.supportsFocusRegions: true,
-              HardwareCameraKey.supportsExposureRegions: true,
-              HardwareCameraKey.supportsAeLock: true,
-              HardwareCameraKey.supportsAfLock: true,
-              HardwareCameraKey.supportsManualFocus: true,
-              HardwareCameraKey.minFocusDistanceDiopters: s60MainMinDiopters,
-              HardwareCameraKey.physicalCameras: specs,
-            };
-          }
-          if (call.method == HardwareCameraMethod.startLiveStream.wire) {
-            return <String, Object?>{
-              HardwareCameraKey.started: true,
-              HardwareCameraKey.previewRenderMode: 'engineFrameStream',
-            };
-          }
-          if (call.method == HardwareCameraMethod.setFocusMeteringPoint.wire) {
-            final rawArgs = call.arguments as Map<Object?, Object?>;
-            focusCalls.add(<String, Object?>{
-              for (final entry in rawArgs.entries)
-                entry.key.toString(): entry.value,
-            });
-            return true;
-          }
-          return true;
-        });
-
-        final cam = PlatformWebCameraController(
-          platformOverride: HostCameraPlatform.android,
-        );
-        addTearDown(cam.dispose);
-        final container = createTestContainer(
-          installCameraMock: false,
-          extraOverrides: <Override>[
-            crossPlatformCameraServiceProvider.overrideWithValue(
-              CrossPlatformCameraService(controllerOverride: cam),
-            ),
-          ],
-        );
-        addTearDown(container.dispose);
-        final ctrl = container.read(filmicStudioControllerProvider.notifier);
-        await ctrl.connectLiveCamera();
-
-        const aspectsToVerify = <FramingAspectRatio>[
-          FramingAspectRatio.openGate,
-          FramingAspectRatio.ratio1x1,
-          FramingAspectRatio.ratio4x5,
-          FramingAspectRatio.ratio16x9,
-          FramingAspectRatio.ratio65x24,
-        ];
-
-        for (final tapPoint in const <Offset>[_leftEdgeTap, _topCenterTap]) {
-          ctrl.setFramingAspectRatio(FramingAspectRatio.openGate);
-          await ctrl.tapFocusAndMeterAt(
-            tapPoint,
-            viewportSize: _portraitViewport,
+    '1. Bug E1: opticalAspectMaskInFullSensor Tap-to-Sensor Coordinate Invariance',
+    () {
+      test(
+        'tapping (0.15, 0.50) and (0.50, 0.20) maps to identical sensor AF/AE regions across Open Gate, 1:1, 4:5, 16:9, and 65:24, and honors FrameLines 1.0x uncropped preview',
+        () async {
+          final focusCalls = <Map<String, Object?>>[];
+          var activeCamId = s60CamMainId;
+          final specs = s60BuildPixelMultiCamSpecs(
+            macroMinDiopters: s60MacroCapableMinDiopters,
           );
-          final openGateRegion = container
-              .read(filmicStudioControllerProvider)
-              .focusExposureHud
-              .lastMappedSensorRegion!;
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(channel, (call) async {
+                if (call.method ==
+                        HardwareCameraMethod.probeCapabilities.wire ||
+                    call.method ==
+                        HardwareCameraMethod.selectPhysicalCamera.wire) {
+                  if (call.method ==
+                      HardwareCameraMethod.selectPhysicalCamera.wire) {
+                    final args = call.arguments as Map<Object?, Object?>;
+                    activeCamId = args[HardwareCameraArg.cameraId]! as String;
+                  }
+                  return <String, Object?>{
+                    HardwareCameraKey.hasCameraHardware: true,
+                    HardwareCameraKey.supportsRawSensor: true,
+                    HardwareCameraKey.cameraId: activeCamId,
+                    HardwareCameraKey.activePhysicalCameraId: activeCamId,
+                    HardwareCameraKey.deviceMake: 'Google',
+                    HardwareCameraKey.deviceModel: 'Pixel 9 Pro',
+                    HardwareCameraKey.cfaPattern: 'RGGB',
+                    HardwareCameraKey.sensorWidth: s60Sensor4kW,
+                    HardwareCameraKey.sensorHeight: s60Sensor4kH,
+                    HardwareCameraKey.lensFacing: 'back',
+                    HardwareCameraKey.sensorOrientationDegrees: s60Orient90,
+                    HardwareCameraKey.rawResolutionMode: 'standard',
+                    HardwareCameraKey.supportsFocusRegions: true,
+                    HardwareCameraKey.supportsExposureRegions: true,
+                    HardwareCameraKey.supportsAeLock: true,
+                    HardwareCameraKey.supportsAfLock: true,
+                    HardwareCameraKey.supportsManualFocus: true,
+                    HardwareCameraKey.minFocusDistanceDiopters:
+                        s60MainMinDiopters,
+                    HardwareCameraKey.physicalCameras: specs,
+                  };
+                }
+                if (call.method == HardwareCameraMethod.startLiveStream.wire) {
+                  return <String, Object?>{
+                    HardwareCameraKey.started: true,
+                    HardwareCameraKey.previewRenderMode: 'engineFrameStream',
+                  };
+                }
+                if (call.method ==
+                    HardwareCameraMethod.setFocusMeteringPoint.wire) {
+                  final rawArgs = call.arguments as Map<Object?, Object?>;
+                  focusCalls.add(<String, Object?>{
+                    for (final entry in rawArgs.entries)
+                      entry.key.toString(): entry.value,
+                  });
+                  return true;
+                }
+                return true;
+              });
 
-          for (final ratio in aspectsToVerify) {
-            ctrl.setFramingAspectRatio(ratio);
-            focusCalls.clear();
+          final cam = PlatformWebCameraController(
+            platformOverride: HostCameraPlatform.android,
+          );
+          addTearDown(cam.dispose);
+          final container = createTestContainer(
+            installCameraMock: false,
+            extraOverrides: <Override>[
+              crossPlatformCameraServiceProvider.overrideWithValue(
+                CrossPlatformCameraService(controllerOverride: cam),
+              ),
+            ],
+          );
+          addTearDown(container.dispose);
+          final ctrl = container.read(filmicStudioControllerProvider.notifier);
+          await ctrl.connectLiveCamera();
+
+          const aspectsToVerify = <FramingAspectRatio>[
+            FramingAspectRatio.openGate,
+            FramingAspectRatio.ratio1x1,
+            FramingAspectRatio.ratio4x5,
+            FramingAspectRatio.ratio16x9,
+            FramingAspectRatio.ratio65x24,
+          ];
+
+          for (final tapPoint in const <Offset>[_leftEdgeTap, _topCenterTap]) {
+            ctrl.setFramingAspectRatio(FramingAspectRatio.openGate);
             await ctrl.tapFocusAndMeterAt(
               tapPoint,
               viewportSize: _portraitViewport,
             );
-            final mapped = container
+            final openGateRegion = container
                 .read(filmicStudioControllerProvider)
                 .focusExposureHud
                 .lastMappedSensorRegion!;
-            expect(
-              mapped.normX,
-              closeTo(openGateRegion.normX, s60Eps),
-              reason: 'normX mismatch for $tapPoint under $ratio',
-            );
-            expect(
-              mapped.normY,
-              closeTo(openGateRegion.normY, s60Eps),
-              reason: 'normY mismatch for $tapPoint under $ratio',
-            );
-            expect(
-              mapped.left,
-              equals(openGateRegion.left),
-              reason: 'sensorLeft mismatch for $tapPoint under $ratio',
-            );
-            expect(
-              mapped.top,
-              equals(openGateRegion.top),
-              reason: 'sensorTop mismatch for $tapPoint under $ratio',
-            );
-            expect(
-              mapped.right,
-              equals(openGateRegion.right),
-              reason: 'sensorRight mismatch for $tapPoint under $ratio',
-            );
-            expect(
-              mapped.bottom,
-              equals(openGateRegion.bottom),
-              reason: 'sensorBottom mismatch for $tapPoint under $ratio',
-            );
-            expect(focusCalls.last[HardwareCameraArg.sensorLeft], mapped.left);
-            expect(focusCalls.last[HardwareCameraArg.sensorTop], mapped.top);
+
+            for (final ratio in aspectsToVerify) {
+              ctrl.setFramingAspectRatio(ratio);
+              focusCalls.clear();
+              await ctrl.tapFocusAndMeterAt(
+                tapPoint,
+                viewportSize: _portraitViewport,
+              );
+              final mapped = container
+                  .read(filmicStudioControllerProvider)
+                  .focusExposureHud
+                  .lastMappedSensorRegion!;
+              expect(
+                mapped.normX,
+                closeTo(openGateRegion.normX, s60Eps),
+                reason: 'normX mismatch for $tapPoint under $ratio',
+              );
+              expect(
+                mapped.normY,
+                closeTo(openGateRegion.normY, s60Eps),
+                reason: 'normY mismatch for $tapPoint under $ratio',
+              );
+              expect(
+                mapped.left,
+                equals(openGateRegion.left),
+                reason: 'sensorLeft mismatch for $tapPoint under $ratio',
+              );
+              expect(
+                mapped.top,
+                equals(openGateRegion.top),
+                reason: 'sensorTop mismatch for $tapPoint under $ratio',
+              );
+              expect(
+                mapped.right,
+                equals(openGateRegion.right),
+                reason: 'sensorRight mismatch for $tapPoint under $ratio',
+              );
+              expect(
+                mapped.bottom,
+                equals(openGateRegion.bottom),
+                reason: 'sensorBottom mismatch for $tapPoint under $ratio',
+              );
+              expect(
+                focusCalls.last[HardwareCameraArg.sensorLeft],
+                mapped.left,
+              );
+              expect(focusCalls.last[HardwareCameraArg.sensorTop], mapped.top);
+            }
           }
-        }
 
-        // Verify `FramingViewMode.frameLines` at 2x (48mm brightlines over 1.0x uncropped preview)
-        // maps taps at unscaled 1.0x sensor coordinates rather than 2x zoomed coordinates!
-        ctrl.setFramingAspectRatio(FramingAspectRatio.openGate);
-        final stops = container.read(filmicStudioControllerProvider).focalStops;
-        final main1x = stops.firstWhere(
-          (s) => s.physicalCameraId == s60CamMainId && s.isNativeStop,
-        );
-        final main2x = stops.firstWhere(
-          (s) => s.physicalCameraId == s60CamMainId && !s.isNativeStop,
-        );
-        await ctrl.selectFocalStopWithRouting(main1x);
-        await ctrl.tapFocusAndMeterAt(
-          _brightlineTap,
-          viewportSize: _portraitViewport,
-        );
-        final regionAt1x = container
-            .read(filmicStudioControllerProvider)
-            .focusExposureHud
-            .lastMappedSensorRegion!;
+          // Verify `FramingViewMode.frameLines` at 2x (48mm brightlines over 1.0x uncropped preview)
+          // maps taps at unscaled 1.0x sensor coordinates rather than 2x zoomed coordinates!
+          ctrl.setFramingAspectRatio(FramingAspectRatio.openGate);
+          final stops = container
+              .read(filmicStudioControllerProvider)
+              .focalStops;
+          final main1x = stops.firstWhere(
+            (s) => s.physicalCameraId == s60CamMainId && s.isNativeStop,
+          );
+          final main2x = stops.firstWhere(
+            (s) => s.physicalCameraId == s60CamMainId && !s.isNativeStop,
+          );
+          await ctrl.selectFocalStopWithRouting(main1x);
+          await ctrl.tapFocusAndMeterAt(
+            _brightlineTap,
+            viewportSize: _portraitViewport,
+          );
+          final regionAt1x = container
+              .read(filmicStudioControllerProvider)
+              .focusExposureHud
+              .lastMappedSensorRegion!;
 
-        ctrl.setFramingViewMode(FramingViewMode.frameLines);
-        await ctrl.selectFocalStopWithRouting(main2x);
-        await ctrl.tapFocusAndMeterAt(
-          _brightlineTap,
-          viewportSize: _portraitViewport,
-        );
-        final regionAt2xFrameLines = container
-            .read(filmicStudioControllerProvider)
-            .focusExposureHud
-            .lastMappedSensorRegion!;
-        expect(regionAt2xFrameLines.normX, closeTo(regionAt1x.normX, s60Eps));
-        expect(regionAt2xFrameLines.normY, closeTo(regionAt1x.normY, s60Eps));
+          ctrl.setFramingViewMode(FramingViewMode.frameLines);
+          await ctrl.selectFocalStopWithRouting(main2x);
+          await ctrl.tapFocusAndMeterAt(
+            _brightlineTap,
+            viewportSize: _portraitViewport,
+          );
+          final regionAt2xFrameLines = container
+              .read(filmicStudioControllerProvider)
+              .focusExposureHud
+              .lastMappedSensorRegion!;
+          expect(regionAt2xFrameLines.normX, closeTo(regionAt1x.normX, s60Eps));
+          expect(regionAt2xFrameLines.normY, closeTo(regionAt1x.normY, s60Eps));
 
-        ctrl.setFramingViewMode(FramingViewMode.cropView);
-        await ctrl.tapFocusAndMeterAt(
-          _brightlineTap,
-          viewportSize: _portraitViewport,
-        );
-        final regionAt2xCropView = container
-            .read(filmicStudioControllerProvider)
-            .focusExposureHud
-            .lastMappedSensorRegion!;
-        expect(
-          (regionAt2xCropView.normX - regionAt1x.normX).abs() +
-              (regionAt2xCropView.normY - regionAt1x.normY).abs(),
-          greaterThan(0.05),
-        );
-      },
-    );
-  });
+          ctrl.setFramingViewMode(FramingViewMode.cropView);
+          await ctrl.tapFocusAndMeterAt(
+            _brightlineTap,
+            viewportSize: _portraitViewport,
+          );
+          final regionAt2xCropView = container
+              .read(filmicStudioControllerProvider)
+              .focusExposureHud
+              .lastMappedSensorRegion!;
+          expect(
+            (regionAt2xCropView.normX - regionAt1x.normX).abs() +
+                (regionAt2xCropView.normY - regionAt1x.normY).abs(),
+            greaterThan(0.05),
+          );
+        },
+      );
+    },
+  );
 
-  group(
-      '2. Bug E2: Discrete Tap-AF & Spot-AE Hold Past 1,800ms When Tracking Off',
-      () {
+  group('2. Bug E2: Discrete Tap-AF & Spot-AE Hold Past 1,800ms When Tracking Off', () {
     testWidgets(
       'keeps single-shot AF & spot-exposure pinned at +3,000ms and +10,000ms when AfTrackingMode.off, releasing only on scene change / pan, while transitioning at 1,800ms when tracking is enabled',
       (tester) async {
@@ -356,41 +364,44 @@ void main() {
         final focusCalls = <bool>[];
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(channel, (call) async {
-          if (call.method == HardwareCameraMethod.probeCapabilities.wire) {
-            return <String, Object?>{
-              HardwareCameraKey.hasCameraHardware: true,
-              HardwareCameraKey.supportsRawSensor: true,
-              HardwareCameraKey.cameraId: s60CamMainId,
-              HardwareCameraKey.deviceMake: 'Google',
-              HardwareCameraKey.deviceModel: 'Pixel 9 Pro',
-              HardwareCameraKey.cfaPattern: 'RGGB',
-              HardwareCameraKey.sensorWidth: s60Sensor4kW,
-              HardwareCameraKey.sensorHeight: s60Sensor4kH,
-              HardwareCameraKey.lensFacing: 'back',
-              HardwareCameraKey.sensorOrientationDegrees: s60Orient90,
-              HardwareCameraKey.rawResolutionMode: 'standard',
-              HardwareCameraKey.supportsFocusRegions: true,
-              HardwareCameraKey.supportsExposureRegions: true,
-              HardwareCameraKey.supportsAeLock: true,
-              HardwareCameraKey.supportsAfLock: true,
-              HardwareCameraKey.minFocusDistanceDiopters: s60MainMinDiopters,
-            };
-          }
-          if (call.method == HardwareCameraMethod.startLiveStream.wire) {
-            return <String, Object?>{
-              HardwareCameraKey.started: true,
-              HardwareCameraKey.previewRenderMode: 'engineFrameStream',
-            };
-          }
-          if (call.method == HardwareCameraMethod.setFocusMeteringPoint.wire) {
-            final args = call.arguments as Map<Object?, Object?>;
-            focusCalls.add(
-              (args[HardwareCameraArg.continuousTracking] as bool?) ?? false,
-            );
-            return true;
-          }
-          return true;
-        });
+              if (call.method == HardwareCameraMethod.probeCapabilities.wire) {
+                return <String, Object?>{
+                  HardwareCameraKey.hasCameraHardware: true,
+                  HardwareCameraKey.supportsRawSensor: true,
+                  HardwareCameraKey.cameraId: s60CamMainId,
+                  HardwareCameraKey.deviceMake: 'Google',
+                  HardwareCameraKey.deviceModel: 'Pixel 9 Pro',
+                  HardwareCameraKey.cfaPattern: 'RGGB',
+                  HardwareCameraKey.sensorWidth: s60Sensor4kW,
+                  HardwareCameraKey.sensorHeight: s60Sensor4kH,
+                  HardwareCameraKey.lensFacing: 'back',
+                  HardwareCameraKey.sensorOrientationDegrees: s60Orient90,
+                  HardwareCameraKey.rawResolutionMode: 'standard',
+                  HardwareCameraKey.supportsFocusRegions: true,
+                  HardwareCameraKey.supportsExposureRegions: true,
+                  HardwareCameraKey.supportsAeLock: true,
+                  HardwareCameraKey.supportsAfLock: true,
+                  HardwareCameraKey.minFocusDistanceDiopters:
+                      s60MainMinDiopters,
+                };
+              }
+              if (call.method == HardwareCameraMethod.startLiveStream.wire) {
+                return <String, Object?>{
+                  HardwareCameraKey.started: true,
+                  HardwareCameraKey.previewRenderMode: 'engineFrameStream',
+                };
+              }
+              if (call.method ==
+                  HardwareCameraMethod.setFocusMeteringPoint.wire) {
+                final args = call.arguments as Map<Object?, Object?>;
+                focusCalls.add(
+                  (args[HardwareCameraArg.continuousTracking] as bool?) ??
+                      false,
+                );
+                return true;
+              }
+              return true;
+            });
 
         final cam = PlatformWebCameraController(
           platformOverride: HostCameraPlatform.android,
@@ -494,9 +505,7 @@ void main() {
     );
   });
 
-  group(
-      '3. Problem C: LiveFrameIsolateWatchdogPolicy Cold GPU Warmup & Stall Guard',
-      () {
+  group('3. Problem C: LiveFrameIsolateWatchdogPolicy Cold GPU Warmup & Stall Guard', () {
     test(
       'holds 15,000ms cold warmup timeout until 3 consecutive <= 250ms frames complete, then uses 5,000ms steady timeout with transient-stall preservation',
       () {
@@ -520,9 +529,11 @@ void main() {
         );
 
         // 3 consecutive fast frames transition the isolate to steady-state 5,000ms timeout:
-        for (var i = 0;
-            i < AppConstants.liveFrameWarmupFastFramesRequired;
-            i++) {
+        for (
+          var i = 0;
+          i < AppConstants.liveFrameWarmupFastFramesRequired;
+          i++
+        ) {
           watchdog.recordLiveFrameCompleted(elapsedMs: _fastFrameMs);
         }
         expect(watchdog.isWarmedUp, isTrue);

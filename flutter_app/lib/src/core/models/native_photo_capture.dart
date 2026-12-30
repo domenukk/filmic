@@ -28,12 +28,11 @@ abstract final class SoftwareManualExposureFallback {
     required bool hwHandlesIso,
     required int nativeStockIso,
     required double shutterSpeedS,
-  }) =>
-      applySoftwareManualExposure(
-        target: target,
-        hwHandlesShutter: hwHandlesShutter,
-        hwHandlesIso: hwHandlesIso,
-        nativeStockIso: nativeStockIso < 0 ? 0 : nativeStockIso,
-        shutterSpeedS: shutterSpeedS,
-      );
+  }) => applySoftwareManualExposure(
+    target: target,
+    hwHandlesShutter: hwHandlesShutter,
+    hwHandlesIso: hwHandlesIso,
+    nativeStockIso: nativeStockIso < 0 ? 0 : nativeStockIso,
+    shutterSpeedS: shutterSpeedS,
+  );
 }

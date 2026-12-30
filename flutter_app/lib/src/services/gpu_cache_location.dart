@@ -1,5 +1,6 @@
 import 'gpu_cache_location_io.dart'
-    if (dart.library.js_interop) 'gpu_cache_location_web.dart' as platform;
+    if (dart.library.js_interop) 'gpu_cache_location_web.dart'
+    as platform;
 
 /// Points the engine's persistent GPU caches (compiled shaders and Vulkan
 /// pipeline caches) at the app's cache directory.

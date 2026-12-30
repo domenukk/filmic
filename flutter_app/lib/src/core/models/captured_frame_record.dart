@@ -89,12 +89,12 @@ class CapturedFrameRecord {
     double? customLutMixStrength,
     this.frameConfigOverride,
     this.editDocument,
-  })  : renderOrdinal = renderOrdinal < _primaryRenderOrdinal
-            ? _primaryRenderOrdinal
-            : renderOrdinal,
-        savedCubeLutId = normalizeUserCaption(savedCubeLutId),
-        customLutMixStrength = _normalizeLutMixStrength(customLutMixStrength),
-        userCaption = normalizeUserCaption(userCaption);
+  }) : renderOrdinal = renderOrdinal < _primaryRenderOrdinal
+           ? _primaryRenderOrdinal
+           : renderOrdinal,
+       savedCubeLutId = normalizeUserCaption(savedCubeLutId),
+       customLutMixStrength = _normalizeLutMixStrength(customLutMixStrength),
+       userCaption = normalizeUserCaption(userCaption);
 
   static const String _rawArchiveFormatCode = 'RAW';
   static const int _primaryRenderOrdinal = 1;
@@ -267,11 +267,11 @@ class CapturedFrameRecord {
   /// Resolved `FMC_YYYYMMDD_HHMMSS` basename, falling back deterministically to [capturedAt] for v1 entries.
   String get effectiveExportBasename =>
       (exportBasename != null && exportBasename!.isNotEmpty)
-          ? exportBasename!
-          : FmcMediaNaming.formatBasename(
-              capturedAt ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-              utcOffsetMinutes: utcOffsetMinutes,
-            );
+      ? exportBasename!
+      : FmcMediaNaming.formatBasename(
+          capturedAt ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+          utcOffsetMinutes: utcOffsetMinutes,
+        );
 
   /// True when a developed copy has been saved to the system photo library / disk.
   bool get isSavedToLibrary =>
@@ -388,8 +388,8 @@ class CapturedFrameRecord {
       userCaption: clearUserCaption
           ? null
           : (userCaption != null
-              ? normalizeUserCaption(userCaption)
-              : this.userCaption),
+                ? normalizeUserCaption(userCaption)
+                : this.userCaption),
       cameraMake: cameraMake ?? this.cameraMake,
       cameraModel: cameraModel ?? this.cameraModel,
       rawMetadata: clearRawMetadata ? null : (rawMetadata ?? this.rawMetadata),
@@ -427,18 +427,19 @@ class CapturedFrameRecord {
       savedCubeLutId: clearSavedCubeLutId
           ? null
           : (savedCubeLutId != null
-              ? normalizeUserCaption(savedCubeLutId)
-              : this.savedCubeLutId),
+                ? normalizeUserCaption(savedCubeLutId)
+                : this.savedCubeLutId),
       customLutMixStrength: clearCustomLutMixStrength
           ? null
           : (customLutMixStrength != null
-              ? _normalizeLutMixStrength(customLutMixStrength)
-              : this.customLutMixStrength),
+                ? _normalizeLutMixStrength(customLutMixStrength)
+                : this.customLutMixStrength),
       frameConfigOverride: clearFrameConfigOverride
           ? null
           : (frameConfigOverride ?? this.frameConfigOverride),
-      editDocument:
-          clearEditDocument ? null : (editDocument ?? this.editDocument),
+      editDocument: clearEditDocument
+          ? null
+          : (editDocument ?? this.editDocument),
     );
   }
 }

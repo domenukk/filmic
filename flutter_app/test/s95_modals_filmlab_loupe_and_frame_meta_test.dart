@@ -182,8 +182,7 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group('Wave S95 — Modal sheets, Film Lab loupe SSoT & live frame metadata',
-      () {
+  group('Wave S95 — Modal sheets, Film Lab loupe SSoT & live frame metadata', () {
     testWidgets(
       '1. showProLutExportSheet rounds all 4 corners with safe breathing room at 378dp tabletop, enforces >=44dp touch targets at 320dp, uses FilmicCheckWell, and ignores flat cutouts',
       (tester) async {
@@ -202,8 +201,7 @@ void main() {
 
         Future<ExportedLutBundleOutcome?> dummyExport(
           ProLutExportSelection _,
-        ) async =>
-            null;
+        ) async => null;
 
         // A. Tabletop foldable: 701x841, top safe area 42dp, fold at 420..440 => 378dp subscreen.
         await _pumpRootMediaWorkspace(
@@ -627,8 +625,9 @@ void main() {
         addTearDown(standaloneContainer.dispose);
         await tester.runAsync(() async {
           await selectCalibrationBench(standaloneContainer);
-          final ctrl =
-              standaloneContainer.read(filmicStudioControllerProvider.notifier);
+          final ctrl = standaloneContainer.read(
+            filmicStudioControllerProvider.notifier,
+          );
           await ctrl.triggerShutterCapture();
           await ctrl.waitForPendingCaptureFlushes();
           ctrl.openSelectedPhotoInFilmLab();
@@ -637,10 +636,12 @@ void main() {
             normalizedPosition: const Offset(0.5, 0.5),
           );
         });
-        final standaloneState =
-            standaloneContainer.read(filmicStudioControllerProvider);
-        final standaloneCtrl =
-            standaloneContainer.read(filmicStudioControllerProvider.notifier);
+        final standaloneState = standaloneContainer.read(
+          filmicStudioControllerProvider,
+        );
+        final standaloneCtrl = standaloneContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         for (final centered in const <bool>[false, true]) {
           await tester.pumpWidget(
@@ -698,8 +699,9 @@ void main() {
           captureSampleFrame: true,
           child: const FilmLabWorkspace(),
         );
-        final tabletopCtrl =
-            tabletopContainer.read(filmicStudioControllerProvider.notifier);
+        final tabletopCtrl = tabletopContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
         tabletopCtrl.openSelectedPhotoInFilmLab();
         await tester.pump(_settleDuration);
         expect(
@@ -748,22 +750,17 @@ void main() {
           captureSampleFrame: true,
           child: const FilmLabWorkspace(),
         );
-        final bookCtrl =
-            bookContainer.read(filmicStudioControllerProvider.notifier);
+        final bookCtrl = bookContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
         bookCtrl.openSelectedPhotoInFilmLab();
         await tester.pump(_settleDuration);
-        expect(
-          find.byKey(FilmicFilmLabKeys.filmLabBookLayout),
-          findsOneWidget,
-        );
+        expect(find.byKey(FilmicFilmLabKeys.filmLabBookLayout), findsOneWidget);
 
         final bookPreviewSize = tester.getSize(
           find.byType(FilmLabWorkspacePreviewStack),
         );
-        expect(
-          bookPreviewSize.width,
-          lessThan(_foldableBookViewport.width),
-        );
+        expect(bookPreviewSize.width, lessThan(_foldableBookViewport.width));
         await tester.runAsync(() async {
           bookCtrl.setDarkroomOneToOneLoupe(
             active: true,
@@ -802,12 +799,18 @@ void main() {
         // A. Empty roll falls back cleanly to sample metadata & null preview bytes.
         final emptyMeta = resolvePhotoFrameSampleMetadata(baseState);
         expect(emptyMeta.previewBytes, isNull);
-        expect(emptyMeta.stockName,
-            equals(StringConstants.photoFrameSampleStockName));
         expect(
-            emptyMeta.exifLine, equals(StringConstants.photoFrameSampleExif));
-        expect(emptyMeta.captionLine,
-            equals(StringConstants.photoFrameSampleCaption));
+          emptyMeta.stockName,
+          equals(StringConstants.photoFrameSampleStockName),
+        );
+        expect(
+          emptyMeta.exifLine,
+          equals(StringConstants.photoFrameSampleExif),
+        );
+        expect(
+          emptyMeta.captionLine,
+          equals(StringConstants.photoFrameSampleCaption),
+        );
         expect(
           emptyMeta.rebateEdgeLabel,
           equals(StringConstants.photoFrameSampleRebateEdge),
@@ -899,7 +902,9 @@ void main() {
           equals(StringConstants.photoFrameSampleStockName),
         );
         expect(
-            hiddenMeta.exifLine, equals(StringConstants.photoFrameSampleExif));
+          hiddenMeta.exifLine,
+          equals(StringConstants.photoFrameSampleExif),
+        );
         expect(
           hiddenMeta.captionLine,
           equals(StringConstants.photoFrameSampleCaption),
@@ -908,8 +913,9 @@ void main() {
 
         // D. Render real PhotoFrameSwipePickerSheet on Gallery & 35mm Rebate and
         //    verify authentic metadata replaces hardcoded sample copy.
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await _pumpRootMediaWorkspace(
           tester,
           viewport: _phonePortraitViewport,
@@ -992,12 +998,10 @@ void main() {
           matching: find.byType(FilmicFrostedOverlaySurface),
         );
         expect(menuSurfaceFinder, findsOneWidget);
-        final menuSurface =
-            tester.widget<FilmicFrostedOverlaySurface>(menuSurfaceFinder);
-        expect(
-          menuSurface.borderRadius,
-          equals(_expectedAllFourCornersRadius),
+        final menuSurface = tester.widget<FilmicFrostedOverlaySurface>(
+          menuSurfaceFinder,
         );
+        expect(menuSurface.borderRadius, equals(_expectedAllFourCornersRadius));
 
         final menuRect = tester.getRect(menuSurfaceFinder);
         expect(

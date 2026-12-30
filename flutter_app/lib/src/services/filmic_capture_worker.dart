@@ -17,7 +17,8 @@ import '../rust/recipe.dart';
 import '../rust/scopes.dart';
 import 'filmic_bridge_service.dart';
 import 'filmic_capture_worker_web.dart'
-    if (dart.library.io) 'filmic_capture_worker_io.dart' as platform_worker;
+    if (dart.library.io) 'filmic_capture_worker_io.dart'
+    as platform_worker;
 
 part 'filmic_capture_worker_sync_helpers.dart';
 part 'filmic_capture_worker_offload.dart';
@@ -94,11 +95,10 @@ abstract interface class FilmicCaptureWorker {
   factory FilmicCaptureWorker({
     required FilmicBridgeService bridge,
     bool forceBackgroundIsolate = false,
-  }) =>
-      platform_worker.createPlatformCaptureWorker(
-        bridge: bridge,
-        forceBackgroundIsolate: forceBackgroundIsolate,
-      );
+  }) => platform_worker.createPlatformCaptureWorker(
+    bridge: bridge,
+    forceBackgroundIsolate: forceBackgroundIsolate,
+  );
 
   /// Whether jobs execute synchronously on the caller isolate (`FLUTTER_TEST` mode).
   bool get runsSynchronouslyInTests;
@@ -337,7 +337,7 @@ abstract interface class PlatformExtendedCaptureWorker
 
   /// Synthesizes and merges a 2-pass multi-exposure composite off the UI thread with [cropFactor].
   Future<SyntheticBurstCaptureOutput>
-      captureSyntheticMultiExposurePass2WithCrop({
+  captureSyntheticMultiExposurePass2WithCrop({
     required SyntheticScenePreset scene,
     required int width,
     required int height,

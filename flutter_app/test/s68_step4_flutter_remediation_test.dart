@@ -140,29 +140,29 @@ final class _GateableMultiCameraService extends CrossPlatformCameraService {
 
   @override
   HardwareCameraCapabilities get capabilities => HardwareCameraCapabilities(
-        hasCameraHardware: true,
-        supportsRawSensor: true,
-        cameraId: activeCameraId,
-        activePhysicalCameraId: activeCameraId,
-        deviceMake: 'Generic',
-        deviceModel: 'DualLensTestRig',
-        cfaPattern: 'RGGB',
-        sensorWidth: 8000,
-        sensorHeight: 6000,
-        lensFacing: CameraLensFacing.back,
-        sensorOrientation: SensorMountOrientation.deg90,
-        rawResolutionMode: RawResolutionMode.maximumResolution,
-        physicalCameras: _physicalSpecs,
-      );
+    hasCameraHardware: true,
+    supportsRawSensor: true,
+    cameraId: activeCameraId,
+    activePhysicalCameraId: activeCameraId,
+    deviceMake: 'Generic',
+    deviceModel: 'DualLensTestRig',
+    cfaPattern: 'RGGB',
+    sensorWidth: 8000,
+    sensorHeight: 6000,
+    lensFacing: CameraLensFacing.back,
+    sensorOrientation: SensorMountOrientation.deg90,
+    rawResolutionMode: RawResolutionMode.maximumResolution,
+    physicalCameras: _physicalSpecs,
+  );
 
   @override
   bool get isLiveCameraStreaming => streaming;
 
   @override
   LiveStreamState get liveStreamState => LiveStreamState(
-        started: streaming,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
+    started: streaming,
+    previewRenderMode: PreviewRenderMode.engineFrameStream,
+  );
 
   @override
   Stream<CapturedRgbCameraFrame> get previewFrames =>
@@ -171,16 +171,14 @@ final class _GateableMultiCameraService extends CrossPlatformCameraService {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      capabilities;
+  }) async => capabilities;
 
   @override
   Future<bool> enableLiveCamera({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      streaming;
+  }) async => streaming;
 
   @override
   Future<bool> selectPhysicalCamera(String cameraId) async {
@@ -252,7 +250,8 @@ void main() {
           queue.tickets.length,
           equals(CaptureQueueService.maxRetainedTerminalTickets),
         );
-        const evicted = _totalStressTickets -
+        const evicted =
+            _totalStressTickets -
             CaptureQueueService.maxRetainedTerminalTickets;
         for (var i = 0; i < evicted; i++) {
           expect(queue.ticketFor(ticketIds[i]), isNull);
@@ -464,8 +463,7 @@ LUT_3D_SIZE 2
     );
   });
 
-  group('3. [P1] _dngDecodeSignature & trashed/pruned DNG session eviction',
-      () {
+  group('3. [P1] _dngDecodeSignature & trashed/pruned DNG session eviction', () {
     test(
       'scrubbing captureSharpening or chromaticAberrationAmount reopens DNG session and trash/prune closes it',
       () async {
@@ -510,8 +508,10 @@ LUT_3D_SIZE 2
         expect(session3, isNotNull);
         expect(session3, isNot(equals(session2)));
 
-        final photoId =
-            container.read(filmicStudioControllerProvider).selectedCapture!.id;
+        final photoId = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!
+            .id;
         await ctrl.trashPhotoById(photoId);
         expect(ctrl.debugActiveDngPreviewSessionId, isNull);
 
@@ -555,8 +555,9 @@ LUT_3D_SIZE 2
         );
         await tester.pump(const Duration(milliseconds: 50));
 
-        final uneditedCapture =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final uneditedCapture = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         final staleDiskRoi = (await ctrl.renderCaptureOneToOneLoupeRoi(
           capture: uneditedCapture,
           normX: 0.5,
@@ -650,10 +651,12 @@ LUT_3D_SIZE 2
         await ctrl.connectLiveCamera();
 
         final stops = container.read(filmicStudioControllerProvider).focalStops;
-        final stopMain =
-            stops.firstWhere((s) => s.physicalCameraId == 'cam_main');
-        final stopTele =
-            stops.firstWhere((s) => s.physicalCameraId == 'cam_tele3x');
+        final stopMain = stops.firstWhere(
+          (s) => s.physicalCameraId == 'cam_main',
+        );
+        final stopTele = stops.firstWhere(
+          (s) => s.physicalCameraId == 'cam_tele3x',
+        );
 
         mockCam.selectedCameraIds.clear();
         final routeToB = ctrl.selectFocalStopWithRouting(stopTele);
@@ -661,8 +664,9 @@ LUT_3D_SIZE 2
         expect(mockCam.selectedCameraIds, equals(<String>['cam_tele3x']));
 
         var routeBackToACompleted = false;
-        final routeBackToA =
-            ctrl.selectFocalStopWithRouting(stopMain).then((_) {
+        final routeBackToA = ctrl.selectFocalStopWithRouting(stopMain).then((
+          _,
+        ) {
           routeBackToACompleted = true;
         });
         await Future<void>.delayed(Duration.zero);

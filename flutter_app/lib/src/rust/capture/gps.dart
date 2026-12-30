@@ -52,5 +52,4 @@ enum GpsTaggingMode {
 
   /// Tag photos and videos with GPS coordinates when an authentic location fix is available.
   on,
-  ;
 }

@@ -29,7 +29,7 @@ class WebPhotoCaptureService {
   const WebPhotoCaptureService({
     WebCameraConstraintsService? constraintsService,
   }) : _constraintsService =
-            constraintsService ?? const WebCameraConstraintsService();
+           constraintsService ?? const WebCameraConstraintsService();
 
   static const String _imageCaptureGlobal = 'ImageCapture';
   static const String _jpegMimeType = 'image/jpeg';
@@ -117,8 +117,11 @@ class WebPhotoCaptureService {
     final vw = video.videoWidth;
     final vh = video.videoHeight;
     if (vw > 0 && vh > 0) {
-      final (scaledW, scaledH) =
-          computeScaledDimensions(vw, vh, maxPreviewDimension);
+      final (scaledW, scaledH) = computeScaledDimensions(
+        vw,
+        vh,
+        maxPreviewDimension,
+      );
       if (w != scaledW || h != scaledH) {
         w = scaledW;
         h = scaledH;
@@ -134,8 +137,9 @@ class WebPhotoCaptureService {
     }
 
     try {
-      final effectiveCrop =
-          cropFactor.isFinite && cropFactor > 1.0 ? cropFactor : 1.0;
+      final effectiveCrop = cropFactor.isFinite && cropFactor > 1.0
+          ? cropFactor
+          : 1.0;
       _renderVideoToCanvas(
         video: video,
         ctx: ctx,
@@ -189,13 +193,9 @@ class WebPhotoCaptureService {
         captureHeight,
       );
     } else {
-      JsCanvasContext2D(ctx as JSObject).drawImageScaled(
-        video,
-        0,
-        0,
-        captureWidth,
-        captureHeight,
-      );
+      JsCanvasContext2D(
+        ctx as JSObject,
+      ).drawImageScaled(video, 0, 0, captureWidth, captureHeight);
     }
   }
 
@@ -247,24 +247,20 @@ class WebPhotoCaptureService {
     required int height,
     required CameraLensFacing lensFacing,
     required String sourceKind,
-  }) =>
-      HardwareCameraPhotoPayload(
-        tier: HardwareCameraCaptureTier.hardwareJpegFallback,
-        width: width,
-        height: height,
-        deviceMake: _deviceMake,
-        deviceModel: _deviceModelForTrack(track),
-        negatives: <CapturedNegative>[
-          InMemoryNegative(
-            bytes: negativeBytes,
-            kind: NegativeKind.jpeg,
-          ),
-        ],
-        sensorOrientation: SensorMountOrientation.deg0,
-        lensFacing: lensFacing,
-        fallbackReason:
-            'Browsers expose no Bayer RAW; captured $sourceKind JPEG at ${width}x$height',
-      );
+  }) => HardwareCameraPhotoPayload(
+    tier: HardwareCameraCaptureTier.hardwareJpegFallback,
+    width: width,
+    height: height,
+    deviceMake: _deviceMake,
+    deviceModel: _deviceModelForTrack(track),
+    negatives: <CapturedNegative>[
+      InMemoryNegative(bytes: negativeBytes, kind: NegativeKind.jpeg),
+    ],
+    sensorOrientation: SensorMountOrientation.deg0,
+    lensFacing: lensFacing,
+    fallbackReason:
+        'Browsers expose no Bayer RAW; captured $sourceKind JPEG at ${width}x$height',
+  );
 
   /// Captures a full-frame uncropped 8-bit sRGB JPEG from [video] (`A1`).
   ///
@@ -281,17 +277,22 @@ class WebPhotoCaptureService {
   }) async {
     final vw = video.videoWidth > 0 ? video.videoWidth : fallbackWidth;
     final vh = video.videoHeight > 0 ? video.videoHeight : fallbackHeight;
-    final (scaledW, scaledH) =
-        computeScaledDimensions(vw, vh, maxStillCaptureDimension);
+    final (scaledW, scaledH) = computeScaledDimensions(
+      vw,
+      vh,
+      maxStillCaptureDimension,
+    );
     final captureWidth = scaledW >= 2 ? (scaledW & ~1) : scaledW;
     final captureHeight = scaledH >= 2 ? (scaledH & ~1) : scaledH;
     final stillCanvas = web.HTMLCanvasElement()
       ..width = captureWidth
       ..height = captureHeight;
-    final stillCtx = stillCanvas.getContext(
-      _canvasContext2d,
-      <String, Object?>{_willReadFrequentlyKey: true}.jsify(),
-    ) as web.CanvasRenderingContext2D?;
+    final stillCtx =
+        stillCanvas.getContext(
+              _canvasContext2d,
+              <String, Object?>{_willReadFrequentlyKey: true}.jsify(),
+            )
+            as web.CanvasRenderingContext2D?;
     if (stillCtx == null) {
       throw const HardwareCaptureUnavailableException(
         'Canvas 2D context unavailable for still capture',
@@ -362,11 +363,11 @@ class WebPhotoCaptureService {
 
   static HardwareCameraException _asImageCaptureException(Object err) =>
       err is HardwareCameraException
-          ? err
-          : HardwareCaptureFailedException(
-              code: _imageCaptureGlobal,
-              message: 'ImageCapture failed: $err',
-            );
+      ? err
+      : HardwareCaptureFailedException(
+          code: _imageCaptureGlobal,
+          message: 'ImageCapture failed: $err',
+        );
 
   static String? _resolveFillLightMode(
     FlashMode flashMode,

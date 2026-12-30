@@ -58,7 +58,8 @@ const int v4l2CapIoMc = 0x20000000;
 const int v4l2CapExtendedDeviceCaps = 0x80000000;
 
 const int _v4l2CaptureMask = v4l2CapVideoCapture | v4l2CapVideoCaptureMplane;
-const int _v4l2RejectMask = v4l2CapVideoOutput |
+const int _v4l2RejectMask =
+    v4l2CapVideoOutput |
     v4l2CapVideoOutputMplane |
     v4l2CapVideoOverlay |
     v4l2CapVideoM2m |
@@ -212,7 +213,8 @@ V4l2CaptureSizes parseV4l2FormatList(String listFormatsExtOutput) {
     }
     final candidate = currentCandidate;
     if (candidate != null) {
-      final intervalMatch = _intervalDiscrete.firstMatch(line) ??
+      final intervalMatch =
+          _intervalDiscrete.firstMatch(line) ??
           _intervalContinuous.firstMatch(line);
       if (intervalMatch != null) {
         final fpsStr = intervalMatch.group(1);
@@ -268,21 +270,31 @@ V4l2FormatSize? _largestOf(Iterable<V4l2FormatSize> formats) {
 
 final RegExp _formatLine = RegExp(r"^\s*\[\d+\]:\s*'([^']+)'");
 final RegExp _discreteSize = RegExp(r'Size:\s*Discrete\s+(\d+)x(\d+)');
-final RegExp _stepwiseMax =
-    RegExp(r'Size:\s*(?:Stepwise|Continuous)\s+\d+x\d+\s*-\s*(\d+)x(\d+)');
-final RegExp _intervalDiscrete =
-    RegExp(r'Interval:\s*Discrete\s+[\d\.]+s\s+\(([\d\.]+)\s*fps\)');
+final RegExp _stepwiseMax = RegExp(
+  r'Size:\s*(?:Stepwise|Continuous)\s+\d+x\d+\s*-\s*(\d+)x(\d+)',
+);
+final RegExp _intervalDiscrete = RegExp(
+  r'Interval:\s*Discrete\s+[\d\.]+s\s+\(([\d\.]+)\s*fps\)',
+);
 final RegExp _intervalContinuous = RegExp(
   r'Interval:\s*(?:Continuous|Stepwise)\s+[\d\.]+s\s*-\s*[\d\.]+s(?:\s+with\s+step\s+[\d\.]+s)?\s+\([\d\.]+\s*-\s*([\d\.]+)\s*fps\)',
 );
-final RegExp _driverNameLine =
-    RegExp(r'Driver name\s*:\s*(.+)$', caseSensitive: false);
-final RegExp _cardNameLine =
-    RegExp(r'Card type\s*:\s*(.+)$', caseSensitive: false);
-final RegExp _busInfoLine =
-    RegExp(r'Bus info\s*:\s*(.+)$', caseSensitive: false);
-final RegExp _deviceCapsHeader =
-    RegExp(r'Device Caps\s*:(?:\s*(0x[0-9a-fA-F]+))?', caseSensitive: false);
+final RegExp _driverNameLine = RegExp(
+  r'Driver name\s*:\s*(.+)$',
+  caseSensitive: false,
+);
+final RegExp _cardNameLine = RegExp(
+  r'Card type\s*:\s*(.+)$',
+  caseSensitive: false,
+);
+final RegExp _busInfoLine = RegExp(
+  r'Bus info\s*:\s*(.+)$',
+  caseSensitive: false,
+);
+final RegExp _deviceCapsHeader = RegExp(
+  r'Device Caps\s*:(?:\s*(0x[0-9a-fA-F]+))?',
+  caseSensitive: false,
+);
 final RegExp _capabilitiesHeader = RegExp(
   r'(?:Driver )?Capabilities\s*:(?:\s*(0x[0-9a-fA-F]+))?',
   caseSensitive: false,
@@ -441,7 +453,8 @@ V4l2DeviceInfo parseV4l2Info(String devicePath, String infoOutput) {
     }
   }
 
-  final isCapture = (hasDeviceCapsSection
+  final isCapture =
+      (hasDeviceCapsSection
           ? deviceCaps.isSupportedCapture()
           : driverCaps.isSupportedCapture()) &&
       !_isExcludedNodeName(cardName, driverName);
@@ -524,10 +537,12 @@ bool _isWritableControl(String spec, {bool allowInactive = false}) {
 }
 
 V4l2IntControlRange? _parseControlRange(String spec) {
-  final minVal =
-      int.tryParse(_v4l2CtrlMinToken.firstMatch(spec)?.group(1) ?? '');
-  final maxVal =
-      int.tryParse(_v4l2CtrlMaxToken.firstMatch(spec)?.group(1) ?? '');
+  final minVal = int.tryParse(
+    _v4l2CtrlMinToken.firstMatch(spec)?.group(1) ?? '',
+  );
+  final maxVal = int.tryParse(
+    _v4l2CtrlMaxToken.firstMatch(spec)?.group(1) ?? '',
+  );
   if (minVal == null || maxVal == null || maxVal <= minVal) {
     return null;
   }

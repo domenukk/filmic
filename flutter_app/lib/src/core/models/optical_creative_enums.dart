@@ -73,43 +73,34 @@ enum CrossProcessMode {
   final String description;
   final Color accentColor;
 
-  static CrossProcessMode fromCode(int code) => _findEnumByInt(
-        values,
-        (v) => v.code,
-        code,
-        CrossProcessMode.none,
-      );
+  static CrossProcessMode fromCode(int code) =>
+      _findEnumByInt(values, (v) => v.code, code, CrossProcessMode.none);
 
   rust_cross_processing.CrossProcessMode toRust() => switch (this) {
-        CrossProcessMode.none => rust_cross_processing.CrossProcessMode.none,
-        CrossProcessMode.e6InC41 =>
-          rust_cross_processing.CrossProcessMode.e6InC41,
-        CrossProcessMode.c41InE6 =>
-          rust_cross_processing.CrossProcessMode.c41InE6,
-        CrossProcessMode.colorChrome =>
-          rust_cross_processing.CrossProcessMode.colorChrome,
-        CrossProcessMode.colorChromeBlue =>
-          rust_cross_processing.CrossProcessMode.colorChromeBlue,
-        CrossProcessMode.lumaSkinPro =>
-          rust_cross_processing.CrossProcessMode.lumaSkinPro,
-      };
+    CrossProcessMode.none => rust_cross_processing.CrossProcessMode.none,
+    CrossProcessMode.e6InC41 => rust_cross_processing.CrossProcessMode.e6InC41,
+    CrossProcessMode.c41InE6 => rust_cross_processing.CrossProcessMode.c41InE6,
+    CrossProcessMode.colorChrome =>
+      rust_cross_processing.CrossProcessMode.colorChrome,
+    CrossProcessMode.colorChromeBlue =>
+      rust_cross_processing.CrossProcessMode.colorChromeBlue,
+    CrossProcessMode.lumaSkinPro =>
+      rust_cross_processing.CrossProcessMode.lumaSkinPro,
+  };
 
   static CrossProcessMode fromRust(
     rust_cross_processing.CrossProcessMode mode,
-  ) =>
-      switch (mode) {
-        rust_cross_processing.CrossProcessMode.none => CrossProcessMode.none,
-        rust_cross_processing.CrossProcessMode.e6InC41 =>
-          CrossProcessMode.e6InC41,
-        rust_cross_processing.CrossProcessMode.c41InE6 =>
-          CrossProcessMode.c41InE6,
-        rust_cross_processing.CrossProcessMode.colorChrome =>
-          CrossProcessMode.colorChrome,
-        rust_cross_processing.CrossProcessMode.colorChromeBlue =>
-          CrossProcessMode.colorChromeBlue,
-        rust_cross_processing.CrossProcessMode.lumaSkinPro =>
-          CrossProcessMode.lumaSkinPro,
-      };
+  ) => switch (mode) {
+    rust_cross_processing.CrossProcessMode.none => CrossProcessMode.none,
+    rust_cross_processing.CrossProcessMode.e6InC41 => CrossProcessMode.e6InC41,
+    rust_cross_processing.CrossProcessMode.c41InE6 => CrossProcessMode.c41InE6,
+    rust_cross_processing.CrossProcessMode.colorChrome =>
+      CrossProcessMode.colorChrome,
+    rust_cross_processing.CrossProcessMode.colorChromeBlue =>
+      CrossProcessMode.colorChromeBlue,
+    rust_cross_processing.CrossProcessMode.lumaSkinPro =>
+      CrossProcessMode.lumaSkinPro,
+  };
 }
 
 /// Sabattier solarization (pseudo-solarization) inflection modes.
@@ -148,19 +139,14 @@ enum SolarizationMode {
   final String shortLabel;
   final String description;
 
-  static SolarizationMode fromCode(int code) => _findEnumByInt(
-        values,
-        (v) => v.code,
-        code,
-        SolarizationMode.none,
-      );
+  static SolarizationMode fromCode(int code) =>
+      _findEnumByInt(values, (v) => v.code, code, SolarizationMode.none);
 
   rust_solarization.SolarizationMode toRust() => switch (this) {
-        SolarizationMode.none => rust_solarization.SolarizationMode.none,
-        SolarizationMode.subtle => rust_solarization.SolarizationMode.subtle,
-        SolarizationMode.dramatic =>
-          rust_solarization.SolarizationMode.dramatic,
-      };
+    SolarizationMode.none => rust_solarization.SolarizationMode.none,
+    SolarizationMode.subtle => rust_solarization.SolarizationMode.subtle,
+    SolarizationMode.dramatic => rust_solarization.SolarizationMode.dramatic,
+  };
 
   static SolarizationMode fromRust(rust_solarization.SolarizationMode mode) =>
       switch (mode) {
@@ -231,21 +217,16 @@ enum BleachBypassMode {
   final double defaultBeta;
   final Color accentColor;
 
-  static BleachBypassMode fromCode(int code) => _findEnumByInt(
-        values,
-        (v) => v.code,
-        code,
-        BleachBypassMode.none,
-      );
+  static BleachBypassMode fromCode(int code) =>
+      _findEnumByInt(values, (v) => v.code, code, BleachBypassMode.none);
 
   rust_bleach_bypass.BleachBypassMode toRust() => switch (this) {
-        BleachBypassMode.none => rust_bleach_bypass.BleachBypassMode.none,
-        BleachBypassMode.subtle25 =>
-          rust_bleach_bypass.BleachBypassMode.subtle25,
-        BleachBypassMode.moderate50 =>
-          rust_bleach_bypass.BleachBypassMode.moderate50,
-        BleachBypassMode.full100 => rust_bleach_bypass.BleachBypassMode.full100,
-      };
+    BleachBypassMode.none => rust_bleach_bypass.BleachBypassMode.none,
+    BleachBypassMode.subtle25 => rust_bleach_bypass.BleachBypassMode.subtle25,
+    BleachBypassMode.moderate50 =>
+      rust_bleach_bypass.BleachBypassMode.moderate50,
+    BleachBypassMode.full100 => rust_bleach_bypass.BleachBypassMode.full100,
+  };
 
   static BleachBypassMode fromRust(rust_bleach_bypass.BleachBypassMode mode) =>
       switch (mode) {
@@ -313,19 +294,15 @@ enum InfraredMode {
   final String description;
   final Color accentColor;
 
-  static InfraredMode fromCode(int code) => _findEnumByInt(
-        values,
-        (v) => v.code,
-        code,
-        InfraredMode.none,
-      );
+  static InfraredMode fromCode(int code) =>
+      _findEnumByInt(values, (v) => v.code, code, InfraredMode.none);
 
   rust_infrared.InfraredMode toRust() => switch (this) {
-        InfraredMode.none => rust_infrared.InfraredMode.none,
-        InfraredMode.aerochromeEir => rust_infrared.InfraredMode.aerochromeEir,
-        InfraredMode.woodEffectBw => rust_infrared.InfraredMode.woodEffectBw,
-        InfraredMode.superColor590 => rust_infrared.InfraredMode.superColor590,
-      };
+    InfraredMode.none => rust_infrared.InfraredMode.none,
+    InfraredMode.aerochromeEir => rust_infrared.InfraredMode.aerochromeEir,
+    InfraredMode.woodEffectBw => rust_infrared.InfraredMode.woodEffectBw,
+    InfraredMode.superColor590 => rust_infrared.InfraredMode.superColor590,
+  };
 
   static InfraredMode fromRust(rust_infrared.InfraredMode mode) =>
       switch (mode) {
@@ -348,10 +325,7 @@ enum PinchZoomMode {
     label: StringConstants.pinchZoomStopsLabel,
   );
 
-  const PinchZoomMode({
-    required this.code,
-    required this.label,
-  });
+  const PinchZoomMode({required this.code, required this.label});
 
   final String code;
   final String label;

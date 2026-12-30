@@ -149,7 +149,8 @@ typedef SpyVideoCall = ({
   SpySystemPhotoLibraryService spyLibrary,
   StagingHardwareCameraService stagingCam,
   ProviderContainer container,
-}) createTempStorageStudioHarness(String prefix) {
+})
+createTempStorageStudioHarness(String prefix) {
   final tempRoot = Directory.systemTemp.createTempSync(prefix);
   addTearDown(() {
     FilmicStudioShell.debugHostPlatformOverride = null;
@@ -192,7 +193,7 @@ typedef SpyVideoCall = ({
 
 final class SpySystemPhotoLibraryService extends SystemPhotoLibraryService {
   SpySystemPhotoLibraryService({required String picturesDirOverride})
-      : super(picturesDirOverride: picturesDirOverride);
+    : super(picturesDirOverride: picturesDirOverride);
 
   final List<SpyCaptureCall> captureCalls = <SpyCaptureCall>[];
   final List<SpyVideoCall> videoCalls = <SpyVideoCall>[];
@@ -293,8 +294,7 @@ final class StagingHardwareCameraService extends CrossPlatformCameraService {
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   void disableLiveCamera() {}
@@ -312,7 +312,8 @@ final class StagingHardwareCameraService extends CrossPlatformCameraService {
   Future<HardwareCameraPhotoPayload?> captureStillPhoto(
     HardwareCaptureRequest request,
   ) async {
-    final isBurst = request.mode == CaptureMode.burstStack4x ||
+    final isBurst =
+        request.mode == CaptureMode.burstStack4x ||
         request.mode == CaptureMode.bracketHdr3x;
     final count = isBurst ? _burstFrames : 1;
     final negatives = <CapturedNegative>[
@@ -420,13 +421,14 @@ void main() {
         NativeShareService.debugForceEnableChannel = true;
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(shareChannel, (call) async {
-          if (call.method == AppConstants.methodShareFiles) {
-            shareChannelCalls
-                .add(Map<Object?, Object?>.from(call.arguments as Map));
-            return true;
-          }
-          return true;
-        });
+              if (call.method == AppConstants.methodShareFiles) {
+                shareChannelCalls.add(
+                  Map<Object?, Object?>.from(call.arguments as Map),
+                );
+                return true;
+              }
+              return true;
+            });
         addTearDown(() {
           NativeShareService.debugForceEnableChannel = false;
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -439,8 +441,9 @@ void main() {
         final stagingCam = harness.stagingCam;
         final container = harness.container;
         const bridge = FilmicBridgeService();
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await controller.connectLiveCamera();
         await controller.waitForPendingCaptureFlushes();
 
@@ -463,8 +466,9 @@ void main() {
         );
         await controller.waitForPendingCaptureFlushes();
         expect(spyLibrary.captureCalls, isEmpty);
-        final imported =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final imported = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(imported.isImported, isTrue);
         expect(imported.hasUnsavedEdits, isTrue);
         expect(imported.savedJpegLibraryUri, isNull);
@@ -509,8 +513,9 @@ void main() {
         controller.finishPhotoEdit(keepChanges: true);
         await controller.waitForPendingCaptureFlushes();
 
-        final edited =
-            container.read(filmicStudioControllerProvider).selectedCapture!;
+        final edited = container
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(edited.hasUnsavedEdits, isTrue);
         expect(edited.needsLibrarySave, isTrue);
 
@@ -560,8 +565,9 @@ void main() {
     testWidgets(
       '(e) end-of-roll auto-advance vs No-Peeking blocked tap, .mp4 video develop + failed-develop guard, and Android volume-key double-capture guard',
       (tester) async {
-        final harness =
-            createTempStorageStudioHarness('filmic_roll_and_video_');
+        final harness = createTempStorageStudioHarness(
+          'filmic_roll_and_video_',
+        );
         final spyLibrary = harness.spyLibrary;
         harness.stagingCam
           ..supportsVideoDevelopFlag = true
@@ -571,8 +577,9 @@ void main() {
         // 1. Universal .mp4 container across all platforms (including iOS/macOS).
         for (final host in HostCameraPlatform.values) {
           expect(
-            FilmicStudioControllerVideoDevelopX
-                .developedVideoContainerExtension(platformOverride: host),
+            FilmicStudioControllerVideoDevelopX.developedVideoContainerExtension(
+              platformOverride: host,
+            ),
             equals('mp4'),
           );
         }
@@ -585,8 +592,9 @@ void main() {
         );
         await tester.pump();
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await tester.runAsync(() async {
           await controller.connectLiveCamera();
           await controller.waitForPendingCaptureFlushes();
@@ -621,7 +629,9 @@ void main() {
         var state = container.read(filmicStudioControllerProvider);
         expect(state.filmRollSession.rollNumber, equals(1));
         expect(
-            state.filmRollSession.phase, equals(FilmRollPhase.readyToRewind));
+          state.filmRollSession.phase,
+          equals(FilmRollPhase.readyToRewind),
+        );
         expect(state.canReleaseShutter, isTrue);
 
         await tester.runAsync(() async {
@@ -677,8 +687,10 @@ void main() {
           await controller.unloadFilmRoll();
         });
         await tester.pump();
-        final countBeforeVolumeKey =
-            container.read(filmicStudioControllerProvider).capturedRoll.length;
+        final countBeforeVolumeKey = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll
+            .length;
         FilmicStudioShell.debugHostPlatformOverride =
             HostCameraPlatform.android;
         await tester.sendKeyDownEvent(LogicalKeyboardKey.audioVolumeUp);

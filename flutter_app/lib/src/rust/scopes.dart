@@ -16,7 +16,6 @@ enum AwbAlgorithm {
 
   /// White-Patch global channel maximum normalization.
   whitePatch,
-  ;
 }
 
 /// Auto white balance channel gains and estimated correlated color temperature / tint.
@@ -218,7 +217,6 @@ enum SyntheticScenePreset {
 
   /// Silver-gelatin darkroom still life with 11-zone tonal scale and metallic highlights.
   monochromeStillLife,
-  ;
 }
 
 /// Single vertical column summary of the IRE luminance & RGB parade waveform monitor.

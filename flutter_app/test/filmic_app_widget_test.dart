@@ -49,18 +49,17 @@ class _TestHardwareCameraDriver implements HardwareCameraDriver {
     required String model,
     required List<CapturedNegative> negatives,
     String? fallbackReason,
-  }) =>
-      HardwareCameraPhotoPayload(
-        tier: tier,
-        width: sampleRgbFrame.width,
-        height: sampleRgbFrame.height,
-        deviceMake: _make,
-        deviceModel: model,
-        negatives: negatives,
-        sensorOrientation: SensorMountOrientation.deg90,
-        lensFacing: CameraLensFacing.back,
-        fallbackReason: fallbackReason,
-      );
+  }) => HardwareCameraPhotoPayload(
+    tier: tier,
+    width: sampleRgbFrame.width,
+    height: sampleRgbFrame.height,
+    deviceMake: _make,
+    deviceModel: model,
+    negatives: negatives,
+    sensorOrientation: SensorMountOrientation.deg90,
+    lensFacing: CameraLensFacing.back,
+    fallbackReason: fallbackReason,
+  );
 
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
@@ -89,8 +88,7 @@ class _TestHardwareCameraDriver implements HardwareCameraDriver {
     required int targetWidth,
     required int targetHeight,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   CapturedRgbCameraFrame? grabCurrentRgbFrame() => sampleRgbFrame;
@@ -104,8 +102,8 @@ class _TestHardwareCameraDriver implements HardwareCameraDriver {
 
   @override
   Stream<GravityVector> gravityVectors() => Stream<GravityVector>.multi(
-        (controller) => controller.add(GravityVector.fixedUpright),
-      );
+    (controller) => controller.add(GravityVector.fixedUpright),
+  );
 
   @override
   Future<HardwareCameraPhotoPayload?> captureStillPhoto(
@@ -211,13 +209,16 @@ void main() {
         await tester.tap(find.byKey(const Key('toggle_manual_dials_button')));
         await tester.pumpAndSettle();
         expect(
-            find.byKey(const Key('dial_tab_isoSensitivity')), findsOneWidget);
+          find.byKey(const Key('dial_tab_isoSensitivity')),
+          findsOneWidget,
+        );
         expect(find.byKey(const Key('dial_tab_whiteBalanceK')), findsOneWidget);
         expect(find.byKey(const Key('dial_tab_focusDistance')), findsOneWidget);
 
         // Select WB dial in Viewfinder and step it up via rotary dial.
-        await tester
-            .ensureVisible(find.byKey(const Key('dial_tab_whiteBalanceK')));
+        await tester.ensureVisible(
+          find.byKey(const Key('dial_tab_whiteBalanceK')),
+        );
         await tester.tap(find.byKey(const Key('dial_tab_whiteBalanceK')));
         await tester.pumpAndSettle();
         await tester.drag(
@@ -246,7 +247,8 @@ void main() {
         );
 
         // Open unified Import shelf, paste custom .cube LUT via 1-tap Paste, and validate in Rust.
-        const warmAmberCube = 'TITLE "Filmic Warm Amber 2x2x2"\n'
+        const warmAmberCube =
+            'TITLE "Filmic Warm Amber 2x2x2"\n'
             'LUT_3D_SIZE 2\n'
             'DOMAIN_MIN 0.0 0.0 0.0\n'
             'DOMAIN_MAX 1.0 1.0 1.0\n'
@@ -260,31 +262,30 @@ void main() {
             '1.00 0.97 0.92\n';
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'Clipboard.getData') {
-            return <String, dynamic>{'text': warmAmberCube};
-          }
-          return null;
-        });
+              if (call.method == 'Clipboard.getData') {
+                return <String, dynamic>{'text': warmAmberCube};
+              }
+              return null;
+            });
         addTearDown(() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
               .setMockMethodCallHandler(SystemChannels.platform, null);
         });
-        final customLutBtn =
-            find.byKey(FilmicFilmLabKeys.stocksQuickImportButton);
+        final customLutBtn = find.byKey(
+          FilmicFilmLabKeys.stocksQuickImportButton,
+        );
         await tester.ensureVisible(customLutBtn);
         await tester.tap(customLutBtn);
         await tester.pumpAndSettle();
-        final pasteLutBtn =
-            find.byKey(FilmicFilmLabKeys.pasteFilmicRecipeButton);
+        final pasteLutBtn = find.byKey(
+          FilmicFilmLabKeys.pasteFilmicRecipeButton,
+        );
         await tester.runAsync(() async {
           await tester.tap(pasteLutBtn);
           await Future<void>.delayed(const Duration(milliseconds: 120));
         });
         await tester.pumpAndSettle();
-        expect(
-          find.text('Filmic Warm Amber'),
-          findsOneWidget,
-        );
+        expect(find.text('Filmic Warm Amber'), findsOneWidget);
         expect(find.textContaining('2x2x2'), findsNothing);
 
         // Switch through all 6 Film Lab sub-panels.
@@ -303,8 +304,9 @@ void main() {
         await tester.tap(find.byKey(const Key('film_lab_section_OPTIC')));
         await tester.pumpAndSettle();
         expect(find.text('Grain Strength'), findsOneWidget);
-        final format35mmFinder =
-            find.byKey(const Key('film_format_gauge_fullFrame35mm'));
+        final format35mmFinder = find.byKey(
+          const Key('film_format_gauge_fullFrame35mm'),
+        );
         await tester.ensureVisible(format35mmFinder);
         await tester.pumpAndSettle();
         await tester.tap(format35mmFinder);
@@ -313,8 +315,9 @@ void main() {
 
         await tester.tap(find.byKey(const Key('film_lab_section_BAYER')));
         await tester.pumpAndSettle();
-        final pipelineRow =
-            find.byKey(const Key('s92_sensor_color_pipeline_disclosure'));
+        final pipelineRow = find.byKey(
+          const Key('s92_sensor_color_pipeline_disclosure'),
+        );
         await tester.ensureVisible(pipelineRow);
         await tester.tap(pipelineRow);
         await tester.pumpAndSettle();
@@ -328,8 +331,9 @@ void main() {
           find.byKey(const Key('toggle_viewfinder_tools_button')),
         );
         await tester.pumpAndSettle();
-        final settingsNav =
-            find.byKey(const Key('assist_open_settings_button'));
+        final settingsNav = find.byKey(
+          const Key('assist_open_settings_button'),
+        );
         await tester.ensureVisible(settingsNav);
         await tester.pumpAndSettle();
         await tester.tap(settingsNav);
@@ -358,7 +362,9 @@ void main() {
 
         // Verify Darkroom UI omits obsolete burst button and displays roll frame.
         expect(
-            find.byKey(const Key('darkroom_burst_stack_button')), findsNothing);
+          find.byKey(const Key('darkroom_burst_stack_button')),
+          findsNothing,
+        );
         expect(find.textContaining('FRM-0001'), findsWidgets);
         container
             .read(filmicStudioControllerProvider.notifier)
@@ -379,8 +385,9 @@ void main() {
         // Load a 24-exp Film Roll and take 1 initial frame on Calibration Bench.
         final container = createTestContainer();
         await selectCalibrationBench(container);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await controller.loadFilmRoll(capacity: FilmRollCapacity.exp24);
         await controller.triggerShutterCapture();
         await tester.pumpWidget(
@@ -395,7 +402,8 @@ void main() {
         expect(
           tester
               .widget<Text>(
-                  find.byKey(const Key('roll_remaining_counter_drum')))
+                find.byKey(const Key('roll_remaining_counter_drum')),
+              )
               .data,
           equals('1'),
         );
@@ -425,7 +433,8 @@ void main() {
         expect(
           tester
               .widget<Text>(
-                  find.byKey(const Key('roll_remaining_counter_drum')))
+                find.byKey(const Key('roll_remaining_counter_drum')),
+              )
               .data,
           equals('2'),
         );
@@ -455,7 +464,8 @@ void main() {
         expect(
           tester
               .widget<Text>(
-                  find.byKey(const Key('roll_remaining_counter_drum')))
+                find.byKey(const Key('roll_remaining_counter_drum')),
+              )
               .data,
           equals('3'),
         );
@@ -491,8 +501,9 @@ void main() {
         final rgbBytes = Uint8List.fromList(
           List<int>.generate(w * h * 3, (i) => (i * 19) & 0xFF),
         );
-        final captureDir =
-            Directory.systemTemp.createTempSync('filmic_fake_capture_');
+        final captureDir = Directory.systemTemp.createTempSync(
+          'filmic_fake_capture_',
+        );
         addTearDown(() => captureDir.deleteSync(recursive: true));
         final fakeDriver = _TestHardwareCameraDriver(
           supportsRawSensor: true,
@@ -516,8 +527,9 @@ void main() {
         );
         addTearDown(container.dispose);
 
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         // 1. Enable live device camera when RAW_SENSOR is supported.
         await controller.selectFeedSourceMode(

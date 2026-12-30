@@ -24,11 +24,7 @@ import 'optics_perspective_and_format_widgets.dart'
 
 part 'video_motion_speed_strip.dart';
 
-enum _TimelineDragTarget {
-  playhead,
-  trimStart,
-  trimEnd,
-}
+enum _TimelineDragTarget { playhead, trimStart, trimEnd }
 
 int _activeVideoReframeGridOwners = 0;
 
@@ -104,7 +100,7 @@ class VideoTimelineScrubberBar extends StatefulWidget {
   final ValueChanged<int>? onDragTrimEndMs;
   final ValueChanged<double>? onSelectSpeed;
   final void Function({double? cropZoom, double? panX, double? panY})?
-      onUpdateReframe;
+  onUpdateReframe;
   final ValueChanged<bool>? onReframeGestureActiveChanged;
   final bool isKeyframeAtCurrentFrame;
   final KeyframeEasing? activeKeyframeEasing;
@@ -219,16 +215,19 @@ class _VideoTimelineScrubberBarState extends State<VideoTimelineScrubberBar> {
     final totalSec = posMs ~/ Duration.millisecondsPerSecond;
     final mins = totalSec ~/ Duration.secondsPerMinute;
     final secs = totalSec % Duration.secondsPerMinute;
-    final paddedSecs =
-        secs.toString().padLeft(_timecodeSecondDigits, _timecodePadZero);
+    final paddedSecs = secs.toString().padLeft(
+      _timecodeSecondDigits,
+      _timecodePadZero,
+    );
     if (clip.fps > 0) {
       final safeFps = clip.fps.clamp(1, _maxDisplayFps);
       final subMs = posMs % Duration.millisecondsPerSecond;
       final frameInSec = ((subMs * safeFps) ~/ Duration.millisecondsPerSecond)
           .clamp(0, safeFps - 1);
-      final paddedFrame = frameInSec
-          .toString()
-          .padLeft(_timecodeSecondDigits, _timecodePadZero);
+      final paddedFrame = frameInSec.toString().padLeft(
+        _timecodeSecondDigits,
+        _timecodePadZero,
+      );
       return '$mins$_timecodeSeparator$paddedSecs$_frameSeparator$paddedFrame';
     }
     return '$mins$_timecodeSeparator$paddedSecs';
@@ -248,8 +247,9 @@ class _VideoTimelineScrubberBarState extends State<VideoTimelineScrubberBar> {
     final useExactStep =
         widget.onStepFrame != null && clip.supportsExactFrameTimecode;
     final canStepPrev = useExactStep ? currentMs > 0 : activeIdx > 0;
-    final canStepNext =
-        useExactStep ? currentMs < totalMs : activeIdx + 1 < frameCount;
+    final canStepNext = useExactStep
+        ? currentMs < totalMs
+        : activeIdx + 1 < frameCount;
     final readoutLabel = _formatReadout(
       activeIdx: activeIdx,
       stopCount: frameCount,
@@ -274,10 +274,12 @@ class _VideoTimelineScrubberBarState extends State<VideoTimelineScrubberBar> {
         final isStacked = maxW.isFinite && maxW < _stackedRulerBreakpointDp;
         final isCompact = maxW.isFinite && maxW < _inlineTrimMinWidthDp;
         final isRoomy = !maxW.isFinite || maxW >= _roomyButtonMinWidthDp;
-        final actionWidth =
-            isRoomy ? LayoutConstants.minTouchTargetSize : _trimButtonWidth;
-        final stepWidth =
-            isRoomy ? LayoutConstants.minTouchTargetSize : _stepperWidth;
+        final actionWidth = isRoomy
+            ? LayoutConstants.minTouchTargetSize
+            : _trimButtonWidth;
+        final stepWidth = isRoomy
+            ? LayoutConstants.minTouchTargetSize
+            : _stepperWidth;
         final canOpenDrawer =
             canShowMotionToggle || (isCompact && hasTrimButtons);
         final trimWidgets = <Widget>[
@@ -301,7 +303,8 @@ class _VideoTimelineScrubberBarState extends State<VideoTimelineScrubberBar> {
                   : FilmicFilmLabStrings.videoTrimEndTooltip,
               isStartBracket: false,
               isAtCurrentFrame: widget.isTrimEndAtCurrentFrame,
-              hasBound: clip.trimEndMs != null &&
+              hasBound:
+                  clip.trimEndMs != null &&
                   totalMs > 0 &&
                   clip.trimEndMs! < totalMs,
               minWidth: actionWidth,
@@ -336,9 +339,7 @@ class _VideoTimelineScrubberBarState extends State<VideoTimelineScrubberBar> {
               style: FilmicTheme.microEngravedStyle.copyWith(
                 color: FilmicColors.silverHalidePrimary,
                 fontWeight: FontWeight.w600,
-                fontFeatures: const <FontFeature>[
-                  FontFeature.tabularFigures(),
-                ],
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
               ),
             ),
           ),
@@ -429,7 +430,7 @@ class _VideoTimelineScrubberBarState extends State<VideoTimelineScrubberBar> {
                     readoutWidget,
                     nextButton,
                     const Spacer(),
-                    if (motionButton != null) motionButton,
+                    ?motionButton,
                     keyframeButton,
                   ],
                 ),
@@ -450,7 +451,7 @@ class _VideoTimelineScrubberBarState extends State<VideoTimelineScrubberBar> {
                     const SizedBox(width: LayoutConstants.space2),
                     nextButton,
                     if (!isCompact) ...trimWidgets,
-                    if (motionButton != null) motionButton,
+                    ?motionButton,
                     keyframeButton,
                   ],
                 ),
@@ -533,8 +534,8 @@ class _VideoTimelineScrubberBarState extends State<VideoTimelineScrubberBar> {
     final color = isAtCurrentFrame
         ? FilmicColors.brassDialAccent
         : (hasBound
-            ? FilmicColors.silverHalidePrimary
-            : FilmicColors.seleniumSecondary);
+              ? FilmicColors.silverHalidePrimary
+              : FilmicColors.seleniumSecondary);
     return Semantics(
       button: true,
       toggled: isAtCurrentFrame || hasBound,
@@ -621,9 +622,9 @@ class _VideoTimelineScrubberBarState extends State<VideoTimelineScrubberBar> {
                 widget.onSeekTimeMs!((clamped * totalMs).round());
               } else {
                 final targetIdx = (clamped * (frameCount - 1)).round().clamp(
-                      0,
-                      frameCount - 1,
-                    );
+                  0,
+                  frameCount - 1,
+                );
                 if (targetIdx != activeIdx) {
                   widget.onSelectFrame(targetIdx);
                 }
@@ -646,7 +647,8 @@ class _VideoTimelineScrubberBarState extends State<VideoTimelineScrubberBar> {
         }
 
         void handleDragStart(Offset local) {
-          final hasTrim = trimStartFraction > _trimEndpointEpsilon ||
+          final hasTrim =
+              trimStartFraction > _trimEndpointEpsilon ||
               trimEndFraction < 1.0 - _trimEndpointEpsilon;
           final inX = trimStartFraction * width;
           final outX = trimEndFraction * width;
@@ -694,8 +696,9 @@ class _VideoTimelineScrubberBarState extends State<VideoTimelineScrubberBar> {
           if (raw == 0.0) return;
           GestureBinding.instance.pointerSignalResolver.register(event, (r) {
             if (!mounted || r is! PointerScrollEvent) return;
-            final d =
-                r.scrollDelta.dy != 0.0 ? -r.scrollDelta.dy : r.scrollDelta.dx;
+            final d = r.scrollDelta.dy != 0.0
+                ? -r.scrollDelta.dy
+                : r.scrollDelta.dx;
             if (d == 0.0) return;
             final dir = d > 0.0 ? 1 : -1;
             final fine = HardwareKeyboard.instance.isShiftPressed;
@@ -705,8 +708,9 @@ class _VideoTimelineScrubberBarState extends State<VideoTimelineScrubberBar> {
                 clip.supportsExactFrameTimecode) {
               widget.onStepFrame!(dir);
             } else if (supportsMsSeek) {
-              final step =
-                  fine ? _wheelFineFractionStep : _wheelCoarseFractionStep;
+              final step = fine
+                  ? _wheelFineFractionStep
+                  : _wheelCoarseFractionStep;
               applyFraction((fraction + dir * step).clamp(0.0, 1.0));
             } else {
               widget.onSelectFrame((activeIdx + dir).clamp(0, frameCount - 1));

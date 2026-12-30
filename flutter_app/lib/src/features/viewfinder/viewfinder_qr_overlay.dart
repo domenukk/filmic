@@ -156,15 +156,14 @@ class ViewfinderQrActionPill extends StatelessWidget {
     return switch (detection.kind) {
       QrPayloadKind.filmicRecipe =>
         '${FilmicQrAndExposureStrings.viewfinderQrApplyPrefix} $base',
-      QrPayloadKind.webUrl ||
-      QrPayloadKind.mailto ||
-      QrPayloadKind.tel =>
+      QrPayloadKind.webUrl || QrPayloadKind.mailto || QrPayloadKind.tel =>
         base.isNotEmpty
             ? base
             : FilmicQrAndExposureStrings.viewfinderQrOpenPrefix,
-      QrPayloadKind.plainText => base.isNotEmpty
-          ? base
-          : FilmicQrAndExposureStrings.viewfinderQrCopyPrefix,
+      QrPayloadKind.plainText =>
+        base.isNotEmpty
+            ? base
+            : FilmicQrAndExposureStrings.viewfinderQrCopyPrefix,
     };
   }
 
@@ -175,22 +174,21 @@ class ViewfinderQrActionPill extends StatelessWidget {
         : FilmicColors.silverHalidePrimary;
     return switch (detection.kind) {
       QrPayloadKind.filmicRecipe => _QrKindGlyph(
-          kind: _QrGlyphKind.qrBadge,
-          size: _qrPillLeadingIconSize,
-          color: color,
-        ),
+        kind: _QrGlyphKind.qrBadge,
+        size: _qrPillLeadingIconSize,
+        color: color,
+      ),
       QrPayloadKind.webUrl ||
       QrPayloadKind.mailto ||
-      QrPayloadKind.tel =>
-        _QrKindGlyph(
-          kind: _QrGlyphKind.externalLink,
-          size: _qrPillLeadingIconSize,
-          color: color,
-        ),
+      QrPayloadKind.tel => _QrKindGlyph(
+        kind: _QrGlyphKind.externalLink,
+        size: _qrPillLeadingIconSize,
+        color: color,
+      ),
       QrPayloadKind.plainText => CopyEditsVectorIcon(
-          size: _qrPillLeadingIconSize,
-          color: color,
-        ),
+        size: _qrPillLeadingIconSize,
+        color: color,
+      ),
     };
   }
 
@@ -215,8 +213,9 @@ class ViewfinderQrActionPill extends StatelessWidget {
                 child: InkWell(
                   key: FilmicQrAndExposureKeys.viewfinderQrActionButton,
                   canRequestFocus: false,
-                  borderRadius:
-                      BorderRadius.circular(LayoutConstants.radiusPill),
+                  borderRadius: BorderRadius.circular(
+                    LayoutConstants.radiusPill,
+                  ),
                   onTap: onActivate,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
@@ -255,10 +254,10 @@ class ViewfinderQrActionPill extends StatelessWidget {
                                     detection.subtitle,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style:
-                                        FilmicTheme.microEngravedStyle.copyWith(
-                                      color: FilmicColors.seleniumSecondary,
-                                    ),
+                                    style: FilmicTheme.microEngravedStyle
+                                        .copyWith(
+                                          color: FilmicColors.seleniumSecondary,
+                                        ),
                                   ),
                               ],
                             ),
@@ -281,8 +280,9 @@ class ViewfinderQrActionPill extends StatelessWidget {
                 child: InkWell(
                   key: FilmicQrAndExposureKeys.viewfinderQrDismissButton,
                   canRequestFocus: false,
-                  borderRadius:
-                      BorderRadius.circular(LayoutConstants.radiusPill),
+                  borderRadius: BorderRadius.circular(
+                    LayoutConstants.radiusPill,
+                  ),
                   onTap: onDismiss,
                   child: const SizedBox(
                     width: LayoutConstants.minTouchTargetSize,

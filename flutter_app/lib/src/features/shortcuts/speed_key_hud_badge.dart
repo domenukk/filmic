@@ -18,10 +18,7 @@ import 'speed_key_scrub_controller.dart';
 /// reserving [FilmicColors.brassDialAccent] strictly for the fixed-width tabular
 /// numeric readout so scrubbing never jitters or draws outlines.
 class SpeedKeyHudBadge extends StatelessWidget {
-  const SpeedKeyHudBadge({
-    super.key,
-    required this.snapshot,
-  });
+  const SpeedKeyHudBadge({super.key, required this.snapshot});
 
   final SpeedKeyScrubSnapshot snapshot;
 
@@ -94,15 +91,16 @@ class SpeedKeyHudBadge extends StatelessWidget {
                                       softWrap: false,
                                       style: FilmicTheme.microEngravedStyle
                                           .copyWith(
-                                        color: FilmicColors.seleniumSecondary
-                                            .withValues(
-                                          alpha: LayoutConstants
-                                              .speedKeyFineCueAlpha,
-                                        ),
-                                        fontWeight: FontWeight.w600,
-                                        fontFeatures:
-                                            FilmicTheme.tabularFigureFeatures,
-                                      ),
+                                            color: FilmicColors
+                                                .seleniumSecondary
+                                                .withValues(
+                                                  alpha: LayoutConstants
+                                                      .speedKeyFineCueAlpha,
+                                                ),
+                                            fontWeight: FontWeight.w600,
+                                            fontFeatures: FilmicTheme
+                                                .tabularFigureFeatures,
+                                          ),
                                     ),
                                   )
                                 : const SizedBox.shrink(),
@@ -169,10 +167,7 @@ class SpeedKeyHudBadge extends StatelessWidget {
     );
   }
 
-  Widget _buildProgressHairline(
-    double normalized, {
-    double? originNormalized,
-  }) {
+  Widget _buildProgressHairline(double normalized, {double? originNormalized}) {
     final clamped = normalized.clamp(0.0, 1.0);
     final clampedOrigin = originNormalized?.clamp(0.0, 1.0);
     return SizedBox(
@@ -213,8 +208,10 @@ class SpeedKeyProgressPainter extends CustomPainter {
     if (size.isEmpty) {
       return;
     }
-    final barHeight =
-        LayoutConstants.speedKeyProgressBarHeight.clamp(1.0, size.height);
+    final barHeight = LayoutConstants.speedKeyProgressBarHeight.clamp(
+      1.0,
+      size.height,
+    );
     final barTop = (size.height - barHeight) * 0.5;
     final barRect = Rect.fromLTWH(0.0, barTop, size.width, barHeight);
     final trackPaint = Paint()

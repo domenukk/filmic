@@ -17,11 +17,12 @@ final class _CachedDecodedBmp {
   final ui.Image image;
 }
 
-typedef GaplessBmpFrameBuilder = Widget Function(
-  BuildContext context,
-  Widget child,
-  Object? displayedMetadata,
-);
+typedef GaplessBmpFrameBuilder =
+    Widget Function(
+      BuildContext context,
+      Widget child,
+      Object? displayedMetadata,
+    );
 
 /// Gapless single-use BMP/image decoder widget that decodes straight through
 /// `ui.instantiateImageCodec`, bypassing `ImageCache` churn on live 60fps
@@ -287,11 +288,7 @@ class _GaplessBmpImageState extends State<GaplessBmpImage> {
     super.initState();
     _ensureMemoryPressureObserverRegistered();
     _displayedMetadata = widget.frameMetadata;
-    _requestDecode(
-      widget.bmpBytes,
-      widget.frameMetadata,
-      isInitialMount: true,
-    );
+    _requestDecode(widget.bmpBytes, widget.frameMetadata, isInitialMount: true);
   }
 
   @override
@@ -404,8 +401,9 @@ class _GaplessBmpImageState extends State<GaplessBmpImage> {
       }
       if (isInitialMount || widget.checkImageCache) {
         final provider = MemoryImage(bytes);
-        final cacheStatus =
-            PaintingBinding.instance.imageCache.statusForKey(provider);
+        final cacheStatus = PaintingBinding.instance.imageCache.statusForKey(
+          provider,
+        );
         if (cacheStatus.keepAlive || cacheStatus.live) {
           final stream = provider.resolve(ImageConfiguration.empty);
           late final ImageStreamListener listener;

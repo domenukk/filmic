@@ -197,9 +197,9 @@ RUST_MOD_DECL: Final = '#[path = "{0}.rs"]\nmod {0};\npub(crate) use {0}::*;\n'
 
 DART_MAIN: Final = "frb_generated.dart"
 DART_SPLIT_CLASSES: Final = {
-    DART_MAIN: "RustLibApiImpl",
-    "frb_generated.io.dart": "RustLibApiImplPlatform",
-    "frb_generated.web.dart": "RustLibApiImplPlatform",
+    DART_MAIN: (("RustLibApiImpl", ""), ("RustLibApi", "_api")),
+    "frb_generated.io.dart": (("RustLibApiImplPlatform", ""),),
+    "frb_generated.web.dart": (("RustLibApiImplPlatform", ""),),
 }
 DART_GROUPS: Final = (
     ("dco_decode_", "dco"),
@@ -285,6 +285,7 @@ def split_units(
     starts: Callable[[str], bool],
     is_prefix: Callable[[str], bool],
     attach: Callable[[str], bool] = lambda _: False,
+    unit_complete: Callable[[list[str]], bool] = lambda _: True,
 ) -> list[list[str]]:
     """Splits depth-0 items; leading attributes/comments and `attach` lines stay grouped."""
     units: list[list[str]] = []
@@ -297,7 +298,11 @@ def split_units(
         )
     for line, depth in zip(lines, depths):
         new = depth == 0 and starts(line) and not attach(line)
-        if not units or (new and not all(is_prefix(ln) for ln in units[-1])):
+        if not units or (
+            new
+            and not all(is_prefix(ln) for ln in units[-1])
+            and unit_complete(units[-1])
+        ):
             units.append([])
         units[-1].append(line)
     return units
@@ -400,12 +405,33 @@ def relative_import(target: str, importer: str) -> str:
 
 
 def dart_group(unit: list[str]) -> str:
-    decl = next((ln for ln in unit if not ln.lstrip().startswith(("@", "//"))), "")
+    header: list[str] = []
+    for ln in unit:
+        stripped = ln.lstrip()
+        if not stripped or stripped.startswith(("@", "//")):
+            continue
+        header.append(stripped)
+        if any(tok in stripped for tok in ("(", "{", "=>", ";")):
+            break
+    decl = " ".join(header)
     return next((g for prefix, g in DART_GROUPS if prefix in decl), DART_DEFAULT_GROUP)
 
 
+def dart_member_complete(unit: list[str]) -> bool:
+    """True when the last non-empty line in `unit` ends a Dart member (`;` or `}`)."""
+    for ln in reversed(unit):
+        stripped = ln.rstrip()
+        if stripped:
+            return stripped.endswith((";", "}"))
+    return False
+
+
 def split_dart_class(
-    library: str, text: str, name: str, budget: int = CHUNK_LINE_BUDGET
+    library: str,
+    text: str,
+    name: str,
+    budget: int = CHUNK_LINE_BUDGET,
+    file_tag: str = "",
 ) -> dict[str, str]:
     """Turns class `name` into an abstract class chain spread over `part` files."""
     lines = text.splitlines()
@@ -415,19 +441,22 @@ def split_dart_class(
     if head is None:
         raise GenerationError(f"{library}: class `{name}` header not found")
     end = lines.index("}", start)
-    ctor, *members = split_units(
+    units = split_units(
         lines[start + 1 : end],
         rust=False,
         starts=lambda ln: ln.startswith(DART_INDENT) and ln[2:3].strip() != "",
         is_prefix=lambda ln: not ln.strip() or ln.lstrip().startswith(("@", "//")),
         attach=lambda ln: bool(DART_CONST_META.match(ln)),
+        unit_complete=dart_member_complete,
     )
-    if not ctor[0].strip().startswith(f"{name}("):
+    abstract, parent, implements = head.group(1), head.group(2), head.group(3) or ""
+    has_ctor = bool(units) and units[0][0].strip().startswith(f"{name}(")
+    if not has_ctor and not abstract:
         raise GenerationError(f"{library}: `{name}` must start with its constructor")
-    stem = library.removesuffix(".dart").replace(".", "_")
+    ctor, members = (units[0], units[1:]) if has_ctor else ([], units)
+    stem = library.removesuffix(".dart").replace(".", "_") + file_tag
     ignores = [line for line in lines if DART_IGNORE.match(line)]
     banner = [DART_PART_BANNER, *ignores, f"\npart of '{library}';"]
-    abstract, parent, implements = head.group(1), head.group(2), head.group(3) or ""
     files, parts = {}, []
     for group in [g for _, g in DART_GROUPS] + [DART_DEFAULT_GROUP]:
         grouped = [unit for unit in members if dart_group(unit) == group]
@@ -435,7 +464,7 @@ def split_dart_class(
         for idx, chunk in enumerate(pack_units(grouped, budget, f"{library} {group}")):
             part = f"{name}{camel}{idx + 1 if idx else ''}"
             part_ctor = [ln.replace(f"{name}(", f"{part}(", 1) for ln in ctor]
-            body = "\n".join(part_ctor + [""] + chunk).rstrip()
+            body = "\n".join((part_ctor + [""] if part_ctor else []) + chunk).rstrip()
             head_line = f"abstract class {part} extends {parent}{implements} {{"
             part_file = f"{stem}_{group}{suffix(idx)}.dart"
             files[part_file] = "\n".join([*banner, "", head_line, body, "}", ""])
@@ -448,14 +477,17 @@ def split_dart_class(
 
 
 def enum_variants(lines: list[str], header: str, pattern: re.Pattern[str]) -> list[str]:
-    """Variant names of the Dart enum declared by `header`, up to its first `;`."""
+    """Variant names of the Dart enum declared by `header`, up to its `;` or closing `}`."""
     if header not in lines:
         raise GenerationError(f"Dart `{header}` not found")
     variants = []
     for line in lines[lines.index(header) + 1 :]:
-        if (match := pattern.match(line)) and not line.lstrip().startswith("//"):
+        stripped = line.strip()
+        if stripped == "}":
+            return variants
+        if (match := pattern.match(line)) and not stripped.startswith("//"):
             variants.append(match.group(1))
-        if line.rstrip().endswith(";"):
+        if stripped.endswith(";"):
             return variants
     raise GenerationError(f"Dart `{header}` is unterminated")
 
@@ -513,9 +545,15 @@ def postprocess_dart(files: dict[str, str], hand: dict[str, str]) -> dict[str, s
         files = substitute_external_enum(files, enum, f"../{target}", hand[enum])
     files = normalize_dart_trait_ignore_comments(files)
     files = add_compat_exports(fix_dart_enum_variants(files))
-    for library, name in DART_SPLIT_CLASSES.items():
-        if line_count(files.get(library, "")) > MAX_GENERATED_LINES:
-            files = {**files, **split_dart_class(library, files[library], name)}
+    for library, targets in DART_SPLIT_CLASSES.items():
+        for name, file_tag in targets:
+            if line_count(files.get(library, "")) > MAX_GENERATED_LINES:
+                files = {
+                    **files,
+                    **split_dart_class(
+                        library, files[library], name, file_tag=file_tag
+                    ),
+                }
     return files
 
 
@@ -829,11 +867,12 @@ class SplitterTests(unittest.TestCase):
         members = [
             "  RustLibApiImpl({required super.handler});",
             "  @protected\n  int dco_decode_i32(dynamic raw) => 0;",
+            "  @protected\n  LongReturnType\n  dco_decode_wrapped(dynamic raw) => 0;",
         ]
         for i in range(6):
-            sep = "\n      " if i % 2 else " "
+            sep = "\n  " if i % 2 else " "
             members += [
-                f"  @override\n  int crateApiF{i}() => '{{'.length;",
+                f"  @override\n  LongReturnType\n  crateApiF{i}() => '{{'.length;",
                 f"  TaskConstMeta{sep}get kCrateApiF{i}ConstMeta => const X();",
             ]
         head = "class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {"
@@ -858,6 +897,7 @@ class SplitterTests(unittest.TestCase):
 
     def test_external_enum_compat_exports_and_line_limits(self) -> None:
         enum = "enum HardwareLogSource {\n  /// None.\n  none,\n  hlg10,\n  ;\n}\n"
+        enum_no_semi = "enum HardwareLogSource {\n  /// None.\n  none,\n  hlg10,\n}\n"
         files = {
             "api/video.dart": f"import 'x.dart';\n\nint f(HardwareLogSource s) => 0;\n\n{enum}",
             DART_MAIN: "import 'x.dart';\n\nHardwareLogSource? s;\n",
@@ -868,6 +908,13 @@ class SplitterTests(unittest.TestCase):
         self.assertNotIn("enum HardwareLogSource", out["api/video.dart"])
         self.assertIn(f"export '../{target}' show", out["api/video.dart"])
         self.assertIn(f"import '{target}' show HardwareLogSource;", out[DART_MAIN])
+        out_no_semi = substitute_external_enum(
+            {**files, "api/video.dart": f"import 'x.dart';\n\nint f(HardwareLogSource s) => 0;\n\n{enum_no_semi}"},
+            "HardwareLogSource",
+            target,
+            hand,
+        )
+        self.assertEqual(out_no_semi, out)
         with self.assertRaises(GenerationError):
             substitute_external_enum(
                 files, "HardwareLogSource", target, hand.replace("g1", "g")

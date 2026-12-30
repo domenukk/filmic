@@ -103,8 +103,8 @@ enum DeviceComputeTier {
 
   static DeviceComputeTier fromEngineStatus(EngineStatusInfo info) =>
       info.gpuAccelerated
-          ? DeviceComputeTier.gpuAccelerated
-          : DeviceComputeTier.cpuReference;
+      ? DeviceComputeTier.gpuAccelerated
+      : DeviceComputeTier.cpuReference;
 }
 
 /// Collects soft check results and prints structured log lines.
@@ -154,14 +154,11 @@ final class OrientationOverridableCameraService
   bool _overriding = false;
 
   void _listenToRealGravity() {
-    _realGravity ??= super.gravityVectors.listen(
-      (vector) {
-        if (!_overriding) {
-          _gravity.add(vector);
-        }
-      },
-      onError: _gravity.addError,
-    );
+    _realGravity ??= super.gravityVectors.listen((vector) {
+      if (!_overriding) {
+        _gravity.add(vector);
+      }
+    }, onError: _gravity.addError);
   }
 
   void _cancelRealGravity() {
@@ -193,29 +190,29 @@ final class OrientationOverridableCameraService
   static GravityVector gravityFor(CaptureOrientation orientation) =>
       switch (orientation) {
         CaptureOrientation.deg0 => const GravityVector(
-            x: 0.0,
-            y: -_unitGravity,
-            z: 0.0,
-            source: GravitySource.gravity,
-          ),
+          x: 0.0,
+          y: -_unitGravity,
+          z: 0.0,
+          source: GravitySource.gravity,
+        ),
         CaptureOrientation.deg90 => const GravityVector(
-            x: _unitGravity,
-            y: 0.0,
-            z: 0.0,
-            source: GravitySource.gravity,
-          ),
+          x: _unitGravity,
+          y: 0.0,
+          z: 0.0,
+          source: GravitySource.gravity,
+        ),
         CaptureOrientation.deg180 => const GravityVector(
-            x: 0.0,
-            y: _unitGravity,
-            z: 0.0,
-            source: GravitySource.gravity,
-          ),
+          x: 0.0,
+          y: _unitGravity,
+          z: 0.0,
+          source: GravitySource.gravity,
+        ),
         CaptureOrientation.deg270 => const GravityVector(
-            x: -_unitGravity,
-            y: 0.0,
-            z: 0.0,
-            source: GravitySource.gravity,
-          ),
+          x: -_unitGravity,
+          y: 0.0,
+          z: 0.0,
+          source: GravitySource.gravity,
+        ),
       };
 
   @override
@@ -249,11 +246,8 @@ final class DeviceSandbox {
   final Set<String> nativeFilesToDelete = <String>{};
 
   File get studioSettingsFile => File(
-        joinStoragePath(
-          locations.rollDir,
-          StorageConstants.studioSettingsFileName,
-        ),
-      );
+    joinStoragePath(locations.rollDir, StorageConstants.studioSettingsFileName),
+  );
 
   List<File> libraryFiles() => libraryDir.existsSync()
       ? libraryDir.listSync(recursive: true).whereType<File>().toList()
@@ -261,17 +255,17 @@ final class DeviceSandbox {
 
   /// Hermetic storage, photo-library, and GPS provider overrides for this sandbox.
   List<Override> get providerOverrides => <Override>[
-        storageLocationsProvider.overrideWithValue(locations),
-        systemPhotoLibraryServiceProvider.overrideWithValue(
-          SystemPhotoLibraryService(
-            picturesDirOverride: libraryDir.path,
-            platformOverride: HostCameraPlatform.macos,
-          ),
-        ),
-        gpsLocationServiceProvider.overrideWithValue(
-          DeterministicGpsLocationService(),
-        ),
-      ];
+    storageLocationsProvider.overrideWithValue(locations),
+    systemPhotoLibraryServiceProvider.overrideWithValue(
+      SystemPhotoLibraryService(
+        picturesDirOverride: libraryDir.path,
+        platformOverride: HostCameraPlatform.macos,
+      ),
+    ),
+    gpsLocationServiceProvider.overrideWithValue(
+      DeterministicGpsLocationService(),
+    ),
+  ];
 
   void dispose() {
     for (final path in nativeFilesToDelete) {
@@ -327,11 +321,13 @@ final class DeviceSession {
         child: const FilmicCameraApp(),
       ),
     );
-    final container =
-        ProviderScope.containerOf(tester.element(find.byType(FilmicCameraApp)));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(FilmicCameraApp)),
+    );
     // Instantiate the controller (and with it the camera service) right away.
     container.read(filmicStudioControllerProvider);
-    final service = created ??
+    final service =
+        created ??
         container.read(crossPlatformCameraServiceProvider)
             as OrientationOverridableCameraService;
     return DeviceSession._(tester, container, service);

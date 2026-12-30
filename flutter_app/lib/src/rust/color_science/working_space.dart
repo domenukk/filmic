@@ -13,5 +13,4 @@ enum OutputColorSpace {
 
   /// SMPTE EG 432-1 / Apple Display P3 (`D65` white, DCI-P3 primaries, IEC 61966-2-1 OETF).
   displayP3,
-  ;
 }

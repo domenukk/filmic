@@ -118,8 +118,8 @@ class EditHistoryState {
   /// Currently active [EditHistoryEntry], or `null` if unseeded.
   EditHistoryEntry? get currentEntry =>
       (currentIndex >= 0 && currentIndex < entries.length)
-          ? entries[currentIndex]
-          : null;
+      ? entries[currentIndex]
+      : null;
 
   /// Records a new edit state, coalescing in-place when [scrubSessionId]
   /// matches the active top entry (`currentIndex > 0`).
@@ -174,9 +174,8 @@ class EditHistoryState {
       );
     }
 
-    final truncated = List<EditHistoryEntry>.of(
-      entries.sublist(0, safeIdx + 1),
-    )..add(newEntry);
+    final truncated = List<EditHistoryEntry>.of(entries.sublist(0, safeIdx + 1))
+      ..add(newEntry);
     while (truncated.length > maxEntries && truncated.length > 2) {
       // Keep index 0 (Original baseline) and drop the oldest intermediate step.
       truncated.removeAt(1);
@@ -229,10 +228,7 @@ bool _freeformSplineCurvesEqual(
   return listEquals(a.points, b.points);
 }
 
-bool _colorCurvesConfigsEqual(
-  ColorCurvesConfig? a,
-  ColorCurvesConfig? b,
-) {
+bool _colorCurvesConfigsEqual(ColorCurvesConfig? a, ColorCurvesConfig? b) {
   if (identical(a, b)) {
     return true;
   }
@@ -248,10 +244,7 @@ bool _colorCurvesConfigsEqual(
       listEquals(a.chromaByChroma, b.chromaByChroma);
 }
 
-bool _graduatedNdRecipesEqual(
-  GraduatedNdRecipe? a,
-  GraduatedNdRecipe? b,
-) {
+bool _graduatedNdRecipesEqual(GraduatedNdRecipe? a, GraduatedNdRecipe? b) {
   if (identical(a, b)) {
     return true;
   }
@@ -262,10 +255,7 @@ bool _graduatedNdRecipesEqual(
       a.copyWith(tintRgb: b.tintRgb) == b;
 }
 
-bool _negativeScanConfigsEqual(
-  NegativeScanConfig? a,
-  NegativeScanConfig? b,
-) {
+bool _negativeScanConfigsEqual(NegativeScanConfig? a, NegativeScanConfig? b) {
   if (identical(a, b)) {
     return true;
   }

@@ -13,6 +13,70 @@ abstract class RustLibApiImplDco3 extends RustLibApiImplDco2
   });
 
   @protected
+  List<LocalAdjustmentLayer> dco_decode_list_local_adjustment_layer(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_local_adjustment_layer)
+        .toList();
+  }
+
+  @protected
+  List<MagicMaskSeed> dco_decode_list_magic_mask_seed(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_magic_mask_seed).toList();
+  }
+
+  @protected
+  List<ModifierKind> dco_decode_list_modifier_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_modifier_kind).toList();
+  }
+
+  @protected
+  List<PhysicalCamera> dco_decode_list_physical_camera(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_physical_camera).toList();
+  }
+
+  @protected
+  List<double> dco_decode_list_prim_f_32_loose(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as List<double>;
+  }
+
+  @protected
+  Float32List dco_decode_list_prim_f_32_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as Float32List;
+  }
+
+  @protected
+  List<int> dco_decode_list_prim_u_16_loose(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as List<int>;
+  }
+
+  @protected
+  Uint16List dco_decode_list_prim_u_16_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as Uint16List;
+  }
+
+  @protected
+  List<int> dco_decode_list_prim_u_32_loose(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as List<int>;
+  }
+
+  @protected
+  Uint32List dco_decode_list_prim_u_32_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as Uint32List;
+  }
+
+  @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as List<int>;
@@ -44,7 +108,8 @@ abstract class RustLibApiImplDco3 extends RustLibApiImplDco2
 
   @protected
   List<StockCatalogThumbnail> dco_decode_list_stock_catalog_thumbnail(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>)
         .map(dco_decode_stock_catalog_thumbnail)
@@ -82,7 +147,8 @@ abstract class RustLibApiImplDco3 extends RustLibApiImplDco2
 
   @protected
   LiveViewfinderFrameRequest dco_decode_live_viewfinder_frame_request(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 10)
@@ -308,8 +374,9 @@ abstract class RustLibApiImplDco3 extends RustLibApiImplDco2
       isRaw: dco_decode_recipe_input_domain(arr[12]),
       colorSpace: dco_decode_output_color_space(arr[13]),
       negativeScanInversion: dco_decode_bool(arr[14]),
-      negativeScanConfig:
-          dco_decode_opt_box_autoadd_negative_scan_config(arr[15]),
+      negativeScanConfig: dco_decode_opt_box_autoadd_negative_scan_config(
+        arr[15],
+      ),
       smartAwb: dco_decode_bool(arr[16]),
       temperature: dco_decode_f_32(arr[17]),
       tint: dco_decode_f_32(arr[18]),
@@ -376,7 +443,8 @@ abstract class RustLibApiImplDco3 extends RustLibApiImplDco2
 
   @protected
   ArchivalDngReport? dco_decode_opt_box_autoadd_archival_dng_report(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_archival_dng_report(raw);
   }
@@ -388,8 +456,18 @@ abstract class RustLibApiImplDco3 extends RustLibApiImplDco2
   }
 
   @protected
+  CloseFocusHandoffResult?
+  dco_decode_opt_box_autoadd_close_focus_handoff_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_close_focus_handoff_result(raw);
+  }
+
+  @protected
   ColorCurvesConfig? dco_decode_opt_box_autoadd_color_curves_config(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_color_curves_config(raw);
   }
@@ -426,7 +504,8 @@ abstract class RustLibApiImplDco3 extends RustLibApiImplDco2
 
   @protected
   FrbLutExportQaSummary? dco_decode_opt_box_autoadd_frb_lut_export_qa_summary(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null
         ? null
@@ -435,7 +514,8 @@ abstract class RustLibApiImplDco3 extends RustLibApiImplDco2
 
   @protected
   FreeformSplineCurve? dco_decode_opt_box_autoadd_freeform_spline_curve(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null
         ? null
@@ -450,7 +530,8 @@ abstract class RustLibApiImplDco3 extends RustLibApiImplDco2
 
   @protected
   GraduatedNdRecipe? dco_decode_opt_box_autoadd_graduated_nd_recipe(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_graduated_nd_recipe(raw);
   }
@@ -463,7 +544,8 @@ abstract class RustLibApiImplDco3 extends RustLibApiImplDco2
 
   @protected
   LocalLaplacianConfig? dco_decode_opt_box_autoadd_local_laplacian_config(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null
         ? null
@@ -472,7 +554,8 @@ abstract class RustLibApiImplDco3 extends RustLibApiImplDco2
 
   @protected
   NegativeScanConfig? dco_decode_opt_box_autoadd_negative_scan_config(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null
         ? null
@@ -481,7 +564,8 @@ abstract class RustLibApiImplDco3 extends RustLibApiImplDco2
 
   @protected
   PreviewExposureMatch? dco_decode_opt_box_autoadd_preview_exposure_match(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null
         ? null
@@ -502,7 +586,8 @@ abstract class RustLibApiImplDco3 extends RustLibApiImplDco2
 
   @protected
   SpectralCustomFilter? dco_decode_opt_box_autoadd_spectral_custom_filter(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null
         ? null
@@ -511,7 +596,8 @@ abstract class RustLibApiImplDco3 extends RustLibApiImplDco2
 
   @protected
   SpectralEnlargerConfig? dco_decode_opt_box_autoadd_spectral_enlarger_config(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null
         ? null
@@ -629,7 +715,8 @@ abstract class RustLibApiImplDco3 extends RustLibApiImplDco2
 
   @protected
   PhotoMetadataRestampRequest dco_decode_photo_metadata_restamp_request(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 13)
@@ -815,10 +902,7 @@ abstract class RustLibApiImplDco3 extends RustLibApiImplDco2
     if (arr.length != 2) {
       throw Exception('Expected 2 elements, got ${arr.length}');
     }
-    return (
-      dco_decode_u_32(arr[0]),
-      dco_decode_u_32(arr[1]),
-    );
+    return (dco_decode_u_32(arr[0]), dco_decode_u_32(arr[1]));
   }
 
   @protected
@@ -856,7 +940,8 @@ abstract class RustLibApiImplDco3 extends RustLibApiImplDco2
 
   @protected
   SensorExposureCapabilities dco_decode_sensor_exposure_capabilities(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 4)
@@ -921,88 +1006,5 @@ abstract class RustLibApiImplDco3 extends RustLibApiImplDco2
   SpectralEmulsionMode dco_decode_spectral_emulsion_mode(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return SpectralEmulsionMode.values[raw as int];
-  }
-
-  @protected
-  SpectralEnlargerConfig dco_decode_spectral_enlarger_config(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
-    return SpectralEnlargerConfig(
-      filterC: dco_decode_f_32(arr[0]),
-      filterM: dco_decode_f_32(arr[1]),
-      filterY: dco_decode_f_32(arr[2]),
-      preflashEv: dco_decode_f_32(arr[3]),
-      printExposureEv: dco_decode_f_32(arr[4]),
-      developerExhaustion: dco_decode_f_32(arr[5]),
-      negativeProfile: dco_decode_negative_emulsion_profile(arr[6]),
-      printPaper: dco_decode_print_paper_profile(arr[7]),
-      paperContrast: dco_decode_f_32(arr[8]),
-      printGlare: dco_decode_f_32(arr[9]),
-    );
-  }
-
-  @protected
-  SpectralFilterShape dco_decode_spectral_filter_shape(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return SpectralFilterShape.values[raw as int];
-  }
-
-  @protected
-  SpectralGlassFilter dco_decode_spectral_glass_filter(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return SpectralGlassFilter.values[raw as int];
-  }
-
-  @protected
-  SplineControlPoint dco_decode_spline_control_point(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return SplineControlPoint(
-      x: dco_decode_f_32(arr[0]),
-      y: dco_decode_f_32(arr[1]),
-    );
-  }
-
-  @protected
-  SpotHealMode dco_decode_spot_heal_mode(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return SpotHealMode.values[raw as int];
-  }
-
-  @protected
-  SpotHealOffsetSuggestion dco_decode_spot_heal_offset_suggestion(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return SpotHealOffsetSuggestion(
-      sourceDx: dco_decode_f_32(arr[0]),
-      sourceDy: dco_decode_f_32(arr[1]),
-      matchError: dco_decode_f_32(arr[2]),
-    );
-  }
-
-  @protected
-  SpotHealStroke dco_decode_spot_heal_stroke(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
-    return SpotHealStroke(
-      startX: dco_decode_f_32(arr[0]),
-      startY: dco_decode_f_32(arr[1]),
-      endX: dco_decode_f_32(arr[2]),
-      endY: dco_decode_f_32(arr[3]),
-      radius: dco_decode_f_32(arr[4]),
-      feather: dco_decode_f_32(arr[5]),
-      sourceDx: dco_decode_f_32(arr[6]),
-      sourceDy: dco_decode_f_32(arr[7]),
-      opacity: dco_decode_f_32(arr[8]),
-      mode: dco_decode_spot_heal_mode(arr[9]),
-    );
   }
 }

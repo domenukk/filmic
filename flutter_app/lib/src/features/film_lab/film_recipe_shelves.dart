@@ -23,11 +23,7 @@ import 'photo_look_match_sheet.dart';
 part 'film_recipe_import_and_saved_rows.dart';
 
 /// Mutually exclusive inline collapsible shelf shown at the top of `Stocks`.
-enum FilmStockActiveShelf {
-  none,
-  saveRecipe,
-  importRecipe,
-}
+enum FilmStockActiveShelf { none, saveRecipe, importRecipe }
 
 const double _saveRecipeDialogMaxWidth = 360.0;
 const int _statusMaxLines = 2;
@@ -35,11 +31,7 @@ const String _cubeExtension = '.cube';
 const String _cubeLutSizeToken = 'lut_3d_size';
 const String _cubeDomainMinToken = 'domain_min';
 const String _cubeDomainMaxToken = 'domain_max';
-const List<String> _recipeAndLutExtensions = <String>[
-  'filmic',
-  'json',
-  'cube',
-];
+const List<String> _recipeAndLutExtensions = <String>['filmic', 'json', 'cube'];
 const String _textInputShowMethod = 'TextInput.show';
 
 /// Returns `true` when [raw] looks like an Adobe/Iridas `.cube` 3D LUT body
@@ -270,11 +262,8 @@ class FilmRecipeSaveShelf extends StatefulWidget {
 
   final ValueChanged<String> onSave;
   final void Function(String name, String? accentColorHex)? onSaveWithColor;
-  final void Function(
-    String name,
-    String? description,
-    String? accentColorHex,
-  )? onSaveWithMetadata;
+  final void Function(String name, String? description, String? accentColorHex)?
+  onSaveWithMetadata;
   final VoidCallback onCancel;
   final ValueChanged<String>? onCommitMetadata;
   final String? initialAccentColorHex;
@@ -307,9 +296,10 @@ class _FilmRecipeSaveShelfState extends State<FilmRecipeSaveShelf> {
     );
     _nameFocusNode = FocusNode();
     _selectedColorHex =
-        FilmicPresetAccentSwatch.tryFromHex(widget.initialAccentColorHex)
-                ?.hex ??
-            FilmicPresetAccentSwatch.gold.hex;
+        FilmicPresetAccentSwatch.tryFromHex(
+          widget.initialAccentColorHex,
+        )?.hex ??
+        FilmicPresetAccentSwatch.gold.hex;
     if (_nameController.text.isNotEmpty) {
       _nameController.selection = TextSelection(
         baseOffset: 0,
@@ -399,8 +389,9 @@ class _FilmRecipeSaveShelfState extends State<FilmRecipeSaveShelf> {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final minWidth =
-              constraints.hasBoundedWidth ? constraints.maxWidth : 0.0;
+          final minWidth = constraints.hasBoundedWidth
+              ? constraints.maxWidth
+              : 0.0;
           return HorizontalEdgeFadeMask(
             stops: LayoutConstants.horizontalEdgeFadeShaderStops,
             child: SingleChildScrollView(
@@ -593,8 +584,9 @@ Future<String?> showSaveRecipeDialog(
           vertical: LayoutConstants.space24,
         ),
         child: ConstrainedBox(
-          constraints:
-              const BoxConstraints(maxWidth: _saveRecipeDialogMaxWidth),
+          constraints: const BoxConstraints(
+            maxWidth: _saveRecipeDialogMaxWidth,
+          ),
           child: FilmicFrostedOverlaySurface(
             padding: const EdgeInsets.fromLTRB(
               LayoutConstants.space14,

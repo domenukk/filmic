@@ -271,18 +271,17 @@ class ViewfinderCanvas extends StatelessWidget {
     Uint8List? gradedBmpBytes,
     double counterRotationTurns = 0.0,
     bool opticalAspectMaskInFullSensor = false,
-  }) =>
-      ViewfinderCanvasChrome.effectiveFrameAspectRatioForConstraints(
-        constraints: constraints,
-        framingViewMode: framingViewMode,
-        framingAspectRatio: framingAspectRatio,
-        desqueezeFactor: desqueezeFactor,
-        frameWidth: frameWidth,
-        frameHeight: frameHeight,
-        gradedBmpBytes: gradedBmpBytes,
-        counterRotationTurns: counterRotationTurns,
-        opticalAspectMaskInFullSensor: opticalAspectMaskInFullSensor,
-      );
+  }) => ViewfinderCanvasChrome.effectiveFrameAspectRatioForConstraints(
+    constraints: constraints,
+    framingViewMode: framingViewMode,
+    framingAspectRatio: framingAspectRatio,
+    desqueezeFactor: desqueezeFactor,
+    frameWidth: frameWidth,
+    frameHeight: frameHeight,
+    gradedBmpBytes: gradedBmpBytes,
+    counterRotationTurns: counterRotationTurns,
+    opticalAspectMaskInFullSensor: opticalAspectMaskInFullSensor,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -299,7 +298,8 @@ class ViewfinderCanvas extends StatelessWidget {
     );
   }
 
-  double get _minBelowChromeHeight => !opticalAspectMaskInFullSensor &&
+  double get _minBelowChromeHeight =>
+      !opticalAspectMaskInFullSensor &&
           framingAspectRatio == FramingAspectRatio.ratio1x1 &&
           framingViewMode == FramingViewMode.cropView
       ? LayoutConstants.viewfinderSquareBelowFrameChromeMinHeight
@@ -320,8 +320,10 @@ class ViewfinderCanvas extends StatelessWidget {
 
   Widget _buildCanvasBody(BoxConstraints constraints) {
     final aspect = this.effectiveFrameAspectRatioForConstraints(constraints);
-    final frameWidth =
-        math.min(constraints.maxWidth, constraints.maxHeight * aspect);
+    final frameWidth = math.min(
+      constraints.maxWidth,
+      constraints.maxHeight * aspect,
+    );
     final frameHeight = frameWidth / aspect;
     final chromeFitsBelowFrame = _canFitChromeBelowFrame(
       constraints: constraints,
@@ -432,8 +434,9 @@ class ViewfinderCanvas extends StatelessWidget {
       frameHeight + reservedBelowHeight,
     );
     return Column(
-      mainAxisAlignment:
-          pinFrameToTop ? MainAxisAlignment.start : MainAxisAlignment.end,
+      mainAxisAlignment: pinFrameToTop
+          ? MainAxisAlignment.start
+          : MainAxisAlignment.end,
       children: <Widget>[
         if (showTopPlateInColumn)
           Expanded(
@@ -473,8 +476,9 @@ class ViewfinderCanvas extends StatelessWidget {
       ViewfinderCanvasChrome.buildBottomAlignedFrameWithTopPlate(
         clippedFrame: clippedFrame,
         activeStop: activeStop,
-        apertureFNumber:
-            activeStop != null ? apertureForStop?.call(activeStop!) : null,
+        apertureFNumber: activeStop != null
+            ? apertureForStop?.call(activeStop!)
+            : null,
         scopes: scopes,
         showRangefinderHistogram: showRangefinderHistogram,
         showLiveScopes: showLiveScopes,
@@ -482,17 +486,17 @@ class ViewfinderCanvas extends StatelessWidget {
       );
 
   Widget _buildPaddedBelowFrameChrome() => Padding(
-        padding: const EdgeInsets.only(
-          left: LayoutConstants.space2,
-          right: LayoutConstants.space2,
-          top: LayoutConstants.space4,
-          bottom: LayoutConstants.space10,
-        ),
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: _buildBelowFrameChrome(),
-        ),
-      );
+    padding: const EdgeInsets.only(
+      left: LayoutConstants.space2,
+      right: LayoutConstants.space2,
+      top: LayoutConstants.space4,
+      bottom: LayoutConstants.space10,
+    ),
+    child: Align(
+      alignment: Alignment.bottomCenter,
+      child: _buildBelowFrameChrome(),
+    ),
+  );
 
   /// Builds the thumb-zone below-frame chrome bar (`Key('viewfinder_below_frame_chrome')`)
   /// pairing [dofBadge] with the device focal-stop selector.
@@ -506,29 +510,28 @@ class ViewfinderCanvas extends StatelessWidget {
     Axis axis = Axis.horizontal,
     bool hasCalibratedFocalLength = true,
     double? mainBaseFocalMm,
-  }) =>
-      ViewfinderCanvasChrome.buildBelowFrameChromeStrip(
-        dofBadge: dofBadge,
-        focalStops: focalStops,
-        activeStop: activeStop,
-        onSelectStop: onSelectStop,
-        apertureForStop: apertureForStop,
-        counterRotationTurns: counterRotationTurns,
-        axis: axis,
-        hasCalibratedFocalLength: hasCalibratedFocalLength,
-        mainBaseFocalMm: mainBaseFocalMm,
-      );
+  }) => ViewfinderCanvasChrome.buildBelowFrameChromeStrip(
+    dofBadge: dofBadge,
+    focalStops: focalStops,
+    activeStop: activeStop,
+    onSelectStop: onSelectStop,
+    apertureForStop: apertureForStop,
+    counterRotationTurns: counterRotationTurns,
+    axis: axis,
+    hasCalibratedFocalLength: hasCalibratedFocalLength,
+    mainBaseFocalMm: mainBaseFocalMm,
+  );
 
   Widget _buildBelowFrameChrome() => buildBelowFrameChromeStrip(
-        dofBadge: dofBadge,
-        focalStops: focalStops,
-        activeStop: activeStop,
-        onSelectStop: onSelectStop,
-        apertureForStop: apertureForStop,
-        counterRotationTurns: counterRotationTurns,
-        hasCalibratedFocalLength: hasCalibratedFocalLength,
-        mainBaseFocalMm: mainBaseFocalMm,
-      );
+    dofBadge: dofBadge,
+    focalStops: focalStops,
+    activeStop: activeStop,
+    onSelectStop: onSelectStop,
+    apertureForStop: apertureForStop,
+    counterRotationTurns: counterRotationTurns,
+    hasCalibratedFocalLength: hasCalibratedFocalLength,
+    mainBaseFocalMm: mainBaseFocalMm,
+  );
 
   Widget _buildFrame(ViewfinderChromePlacement placement, double aspect) {
     final overlayChrome = placement == ViewfinderChromePlacement.overFrame;
@@ -559,7 +562,8 @@ class ViewfinderCanvas extends StatelessWidget {
                     RepaintBoundary(child: _orientImageLayer(surface))
                   else ...<Widget>[
                     RepaintBoundary(
-                        child: _buildScaledImageLayer(gradedBmpBytes)),
+                      child: _buildScaledImageLayer(gradedBmpBytes),
+                    ),
                     if (splitCompareEnabled)
                       ClipRect(
                         clipper: LeftCurtainClipper(
@@ -579,13 +583,14 @@ class ViewfinderCanvas extends StatelessWidget {
                       child: CustomPaint(
                         painter: _buildGridPainter(
                           overlayChrome: overlayChrome,
-                          sideOcclusion:
-                              ViewfinderSideOverlayOcclusionScope.of(context),
+                          sideOcclusion: ViewfinderSideOverlayOcclusionScope.of(
+                            context,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                  if (horizonOverlay != null) horizonOverlay!,
+                  ?horizonOverlay,
                   ViewfinderTopLeftOverlays(
                     falseColorEnabled: falseColorEnabled,
                     splitCompareEnabled: splitCompareEnabled,
@@ -593,7 +598,8 @@ class ViewfinderCanvas extends StatelessWidget {
                     beforeCompareLabel: beforeCompareLabel,
                     showBeforeComparePill: !suppressBeforeComparePill,
                     overlaySafeInsets: overlaySafeInsets,
-                    clearBrightlineBrackets: onSelectStop != null ||
+                    clearBrightlineBrackets:
+                        onSelectStop != null ||
                         framingViewMode == FramingViewMode.frameLines,
                   ),
                   ViewfinderTopRightOverlays(
@@ -605,7 +611,8 @@ class ViewfinderCanvas extends StatelessWidget {
                     isRecipeModified: isRecipeModified,
                     scopes: scopes,
                     overlaySafeInsets: overlaySafeInsets,
-                    clearBrightlineBrackets: onSelectStop != null ||
+                    clearBrightlineBrackets:
+                        onSelectStop != null ||
                         framingViewMode == FramingViewMode.frameLines,
                   ),
                   if (hudOverlayBuilder case final build?)
@@ -627,7 +634,7 @@ class ViewfinderCanvas extends StatelessWidget {
                       hasCalibratedFocalLength: hasCalibratedFocalLength,
                       mainBaseFocalMm: mainBaseFocalMm,
                     ),
-                  if (multiExposureOverlay != null) multiExposureOverlay!,
+                  ?multiExposureOverlay,
                 ],
               ),
             ),
@@ -636,10 +643,7 @@ class ViewfinderCanvas extends StatelessWidget {
       ),
     );
     if (aspectRatioFrameKey != null) {
-      frame = KeyedSubtree(
-        key: aspectRatioFrameKey,
-        child: frame,
-      );
+      frame = KeyedSubtree(key: aspectRatioFrameKey, child: frame);
     }
     return frame;
   }
@@ -651,16 +655,17 @@ class ViewfinderCanvas extends StatelessWidget {
   }) {
     final bakedCrop =
         (liveSurface != null && framingViewMode == FramingViewMode.frameLines)
-            ? LayoutConstants.unscaledCropFactor
-            : frameCropFactor.clamp(
-                LayoutConstants.unscaledCropFactor,
-                LayoutConstants.maxViewfinderCropScale,
-              );
+        ? LayoutConstants.unscaledCropFactor
+        : frameCropFactor.clamp(
+            LayoutConstants.unscaledCropFactor,
+            LayoutConstants.maxViewfinderCropScale,
+          );
     final residualCrop = (cropFactor / bakedCrop).clamp(
       LayoutConstants.unscaledCropFactor,
       LayoutConstants.maxViewfinderCropScale,
     );
-    final effectiveShowLevel = showLevelIndicator &&
+    final effectiveShowLevel =
+        showLevelIndicator &&
         !suppressLevelIndicator &&
         !falseColorEnabled &&
         !splitCompareEnabled &&
@@ -678,7 +683,8 @@ class ViewfinderCanvas extends StatelessWidget {
           onSelectStop != null || framingViewMode == FramingViewMode.frameLines,
       showBottomCenterTick:
           !(overlayChrome && !focusLoupeActive && onSelectStop != null),
-      showCoupledRangefinderPatch: !tapFocusPointActive &&
+      showCoupledRangefinderPatch:
+          !tapFocusPointActive &&
           !focusLoupeActive &&
           !falseColorEnabled &&
           !splitCompareEnabled,
@@ -710,7 +716,7 @@ class ViewfinderCanvas extends StatelessWidget {
     final frame = _orientImageLayer(_buildBmpFrame(bmpBytes));
     final hasReframe =
         (contentScale - LayoutConstants.unscaledCropFactor).abs() >
-            LayoutConstants.fineFloatComparisonEpsilon;
+        LayoutConstants.fineFloatComparisonEpsilon;
     if (!hasReframe) {
       return frame;
     }
@@ -726,24 +732,24 @@ class ViewfinderCanvas extends StatelessWidget {
   /// Applies [imageQuarterTurns] to one image layer.
   Widget _orientImageLayer(Widget layer) =>
       imageQuarterTurns % _quarterTurnsPerRevolution == 0
-          ? layer
-          : StudioSidewaysWorldLockedBox(
-              rotatedBoxKey: FilmicViewfinderKeys.viewfinderImageOrientationBox,
-              quarterTurns: imageQuarterTurns,
-              child: layer,
-            );
+      ? layer
+      : StudioSidewaysWorldLockedBox(
+          rotatedBoxKey: FilmicViewfinderKeys.viewfinderImageOrientationBox,
+          quarterTurns: imageQuarterTurns,
+          child: layer,
+        );
 
   Widget _buildBmpFrame(Uint8List bmpBytes) => ViewfinderBmpFrame(
-        bmpBytes: bmpBytes,
-        lensFacing: lensFacing,
-        framingViewMode: framingViewMode,
-        cropFactor: cropFactor,
-        frameCropFactor: frameCropFactor,
-        activeStop: activeStop,
-        streamingSensorEquivalentFocalMm: streamingSensorEquivalentFocalMm,
-        instantCropTransition: instantCropTransition,
-        enableImageCache: onSelectStop == null,
-      );
+    bmpBytes: bmpBytes,
+    lensFacing: lensFacing,
+    framingViewMode: framingViewMode,
+    cropFactor: cropFactor,
+    frameCropFactor: frameCropFactor,
+    activeStop: activeStop,
+    streamingSensorEquivalentFocalMm: streamingSensorEquivalentFocalMm,
+    instantCropTransition: instantCropTransition,
+    enableImageCache: onSelectStop == null,
+  );
 }
 
 /// Instance convenience accessors delegating to
@@ -751,18 +757,17 @@ class ViewfinderCanvas extends StatelessWidget {
 extension ViewfinderCanvasAspectX on ViewfinderCanvas {
   double effectiveFrameAspectRatioForConstraints([
     BoxConstraints? constraints,
-  ]) =>
-      ViewfinderCanvas.effectiveFrameAspectRatioForConstraints(
-        constraints: constraints,
-        framingViewMode: framingViewMode,
-        framingAspectRatio: framingAspectRatio,
-        desqueezeFactor: desqueezeFactor,
-        frameWidth: frameWidth,
-        frameHeight: frameHeight,
-        gradedBmpBytes: gradedBmpBytes,
-        counterRotationTurns: counterRotationTurns,
-        opticalAspectMaskInFullSensor: opticalAspectMaskInFullSensor,
-      );
+  ]) => ViewfinderCanvas.effectiveFrameAspectRatioForConstraints(
+    constraints: constraints,
+    framingViewMode: framingViewMode,
+    framingAspectRatio: framingAspectRatio,
+    desqueezeFactor: desqueezeFactor,
+    frameWidth: frameWidth,
+    frameHeight: frameHeight,
+    gradedBmpBytes: gradedBmpBytes,
+    counterRotationTurns: counterRotationTurns,
+    opticalAspectMaskInFullSensor: opticalAspectMaskInFullSensor,
+  );
 
   double get effectiveFrameAspectRatio =>
       effectiveFrameAspectRatioForConstraints();

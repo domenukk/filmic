@@ -20,8 +20,9 @@ class CrossPlatformCameraService {
   CrossPlatformCameraService({
     HardwareCameraDriver? driverOverride,
     PlatformWebCameraController? controllerOverride,
-  }) : _controller = controllerOverride ??
-            PlatformWebCameraController(driverOverride: driverOverride);
+  }) : _controller =
+           controllerOverride ??
+           PlatformWebCameraController(driverOverride: driverOverride);
 
   final PlatformWebCameraController _controller;
 
@@ -44,17 +45,16 @@ class CrossPlatformCameraService {
     VideoStabilizationMode? videoStabilizationMode,
     int? exposureTimeNs,
     bool lock180ShutterAngle = false,
-  }) =>
-      _controller.configureVideoMode(
-        record10BitLog: record10BitLog,
-        width: width,
-        height: height,
-        fps: fps,
-        inVideoMode: inVideoMode,
-        videoStabilizationMode: videoStabilizationMode,
-        exposureTimeNs: exposureTimeNs,
-        lock180ShutterAngle: lock180ShutterAngle,
-      );
+  }) => _controller.configureVideoMode(
+    record10BitLog: record10BitLog,
+    width: width,
+    height: height,
+    fps: fps,
+    inVideoMode: inVideoMode,
+    videoStabilizationMode: videoStabilizationMode,
+    exposureTimeNs: exposureTimeNs,
+    lock180ShutterAngle: lock180ShutterAngle,
+  );
 
   /// Active viewfinder texture / render-mode registration (`S1`).
   LiveStreamState get liveStreamState => _controller.liveStreamState;
@@ -142,38 +142,35 @@ class CrossPlatformCameraService {
   /// gravity stream.
   Stream<GravityOrientationSample> get orientationSamples =>
       runtimeType == CrossPlatformCameraService
-          ? _controller.orientationSamples
-          : gravityEvents.map(
-              (gravity) => GravityOrientationSample(gravity: gravity),
-            );
+      ? _controller.orientationSamples
+      : gravityEvents.map(
+          (gravity) => GravityOrientationSample(gravity: gravity),
+        );
 
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) =>
-      _controller.probeCapabilities(lensFacing: lensFacing);
+  }) => _controller.probeCapabilities(lensFacing: lensFacing);
 
   Future<bool> enableLiveCamera({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) =>
-      _controller.startVideoStream(
-        targetWidth: width,
-        targetHeight: height,
-        lensFacing: lensFacing,
-      );
+  }) => _controller.startVideoStream(
+    targetWidth: width,
+    targetHeight: height,
+    lensFacing: lensFacing,
+  );
 
   /// Starts the live viewfinder stream and returns its [LiveStreamState] (`S1`).
   Future<LiveStreamState> startLiveStream({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) =>
-      _controller.startLiveStream(
-        targetWidth: width,
-        targetHeight: height,
-        lensFacing: lensFacing,
-      );
+  }) => _controller.startLiveStream(
+    targetWidth: width,
+    targetHeight: height,
+    lensFacing: lensFacing,
+  );
 
   /// Selects a physical camera lens by `cameraId` (`S3`).
   Future<bool> selectPhysicalCamera(String cameraId) =>
@@ -191,16 +188,15 @@ class CrossPlatformCameraService {
     required int sensorRight,
     required int sensorBottom,
     bool continuousTracking = false,
-  }) =>
-      _controller.setFocusMeteringPoint(
-        normX: normX,
-        normY: normY,
-        sensorLeft: sensorLeft,
-        sensorTop: sensorTop,
-        sensorRight: sensorRight,
-        sensorBottom: sensorBottom,
-        continuousTracking: continuousTracking,
-      );
+  }) => _controller.setFocusMeteringPoint(
+    normX: normX,
+    normY: normY,
+    sensorLeft: sensorLeft,
+    sensorTop: sensorTop,
+    sensorRight: sensorRight,
+    sensorBottom: sensorBottom,
+    continuousTracking: continuousTracking,
+  );
 
   /// Sets auto-exposure compensation bias in EV stops (`S5`).
   Future<bool> setExposureBias(double evStops) =>
@@ -237,21 +233,16 @@ class CrossPlatformCameraService {
   Future<bool> setFlashConfiguration({
     required FlashMode flashMode,
     required AfAssistLightMode afAssistLight,
-  }) =>
-      _controller.setFlashConfiguration(
-        flashMode: flashMode,
-        afAssistLight: afAssistLight,
-      );
+  }) => _controller.setFlashConfiguration(
+    flashMode: flashMode,
+    afAssistLight: afAssistLight,
+  );
 
   /// Switches to manual exposure and sets sensor exposure time (ns) and ISO sensitivity (`S5`).
   Future<bool> setManualExposure({
     required int exposureTimeNs,
     required int iso,
-  }) =>
-      _controller.setManualExposure(
-        exposureTimeNs: exposureTimeNs,
-        iso: iso,
-      );
+  }) => _controller.setManualExposure(exposureTimeNs: exposureTimeNs, iso: iso);
 
   /// Configures hardware auto-exposure guardrails (`Min/Max Shutter`, `1/f`, `Min/Max ISO`) on the live session.
   Future<bool> setAutoExposureLimits({
@@ -264,18 +255,17 @@ class CrossPlatformCameraService {
     bool enforceReciprocalShutter = false,
     double reciprocalSafetyFactor = 1.0,
     double effectiveFocalLengthMm = 0.0,
-  }) =>
-      _controller.setAutoExposureLimits(
-        minExposureTimeNs: minExposureTimeNs,
-        maxExposureTimeNs: maxExposureTimeNs,
-        minIso: minIso,
-        maxIso: maxIso,
-        slowestShutterSeconds: slowestShutterSeconds,
-        fastestShutterSeconds: fastestShutterSeconds,
-        enforceReciprocalShutter: enforceReciprocalShutter,
-        reciprocalSafetyFactor: reciprocalSafetyFactor,
-        effectiveFocalLengthMm: effectiveFocalLengthMm,
-      );
+  }) => _controller.setAutoExposureLimits(
+    minExposureTimeNs: minExposureTimeNs,
+    maxExposureTimeNs: maxExposureTimeNs,
+    minIso: minIso,
+    maxIso: maxIso,
+    slowestShutterSeconds: slowestShutterSeconds,
+    fastestShutterSeconds: fastestShutterSeconds,
+    enforceReciprocalShutter: enforceReciprocalShutter,
+    reciprocalSafetyFactor: reciprocalSafetyFactor,
+    effectiveFocalLengthMm: effectiveFocalLengthMm,
+  );
 
   /// Half-presses the shutter (finger down / hardware key): triggers AF and locks focus (`S6`).
   Future<bool> prepareShutterHalfPress() =>
@@ -291,8 +281,7 @@ class CrossPlatformCameraService {
   /// Releases the shutter from the ZSL RAW ring buffer (`S6`), recording `exposureLatencyMs`.
   Future<CapturedPhotoBatch?> releaseShutterFromZslRing(
     HardwareCaptureRequest request,
-  ) =>
-      _controller.releaseShutterFromZslRing(request);
+  ) => _controller.releaseShutterFromZslRing(request);
 
   CapturedRgbCameraFrame? pollLiveCameraRgbFrame() =>
       _controller.grabCurrentRgbFrame();
@@ -306,8 +295,7 @@ class CrossPlatformCameraService {
   /// camera stack. Native failures throw [HardwareCameraException].
   Future<HardwareCameraPhotoPayload?> captureStillPhoto(
     HardwareCaptureRequest request,
-  ) =>
-      _controller.captureStillPhoto(request);
+  ) => _controller.captureStillPhoto(request);
 
   /// True while an `S7` / `S7b` video recording session is active.
   bool get isRecordingVideo => _controller.isRecordingVideo;
@@ -329,18 +317,16 @@ class CrossPlatformCameraService {
       _controller.stopVideoRecording();
 
   /// Clears any stale active video recording state without finalizing a clip.
-  void cancelActiveVideoRecording() =>
-      _controller.cancelActiveVideoRecording();
+  void cancelActiveVideoRecording() => _controller.cancelActiveVideoRecording();
 
   /// Benchmarks candidate `(resolution, fps)` modes on-device and filters to sustainable modes (`S7`).
   Future<List<VideoModeOption>> benchmarkVideoModes({
     List<VideoModeOption>? candidates,
     bool onlySustainable = true,
-  }) =>
-      _controller.benchmarkVideoModes(
-        candidates: candidates,
-        onlySustainable: onlySustainable,
-      );
+  }) => _controller.benchmarkVideoModes(
+    candidates: candidates,
+    onlySustainable: onlySustainable,
+  );
 
   /// Develops a recorded 10-bit Log clip into a new graded SDR video file while leaving the
   /// original Log clip untouched on disk (`S7b`).
@@ -349,13 +335,12 @@ class CrossPlatformCameraService {
     required String recipeJson,
     String? outputDirectoryPath,
     String? stockId,
-  }) =>
-      _controller.developLogVideoClip(
-        sourceClip: sourceClip,
-        recipeJson: recipeJson,
-        outputDirectoryPath: outputDirectoryPath,
-        stockId: stockId,
-      );
+  }) => _controller.developLogVideoClip(
+    sourceClip: sourceClip,
+    recipeJson: recipeJson,
+    outputDirectoryPath: outputDirectoryPath,
+    stockId: stockId,
+  );
 
   /// Whether recorded negatives can be developed into graded clips on this platform.
   bool get supportsVideoDevelop => _controller.supportsVideoDevelop;
@@ -392,15 +377,14 @@ class CrossPlatformCameraService {
     required String recipeJson,
     required String stockName,
     required HardwareLogSource logSource,
-  }) =>
-      _controller.developVideoClip(
-        jobId: jobId,
-        sourcePath: sourcePath,
-        outputPath: outputPath,
-        recipeJson: recipeJson,
-        stockName: stockName,
-        logSource: logSource,
-      );
+  }) => _controller.developVideoClip(
+    jobId: jobId,
+    sourcePath: sourcePath,
+    outputPath: outputPath,
+    recipeJson: recipeJson,
+    stockName: stockName,
+    logSource: logSource,
+  );
 
   /// Fraction of job [jobId] developed so far, or `null` when it is not running.
   Future<double?> videoDevelopProgress(String jobId) =>
@@ -411,12 +395,11 @@ class CrossPlatformCameraService {
     required String videoPath,
     int frameCount = 16,
     int maxEdge = 480,
-  }) =>
-      _controller.extractVideoScrubFrames(
-        videoPath: videoPath,
-        frameCount: frameCount,
-        maxEdge: maxEdge,
-      );
+  }) => _controller.extractVideoScrubFrames(
+    videoPath: videoPath,
+    frameCount: frameCount,
+    maxEdge: maxEdge,
+  );
 
   /// Decodes a single preview frame near [timeMs] from [videoPath].
   Future<Uint8List?> extractVideoFrameAtMs({
@@ -424,13 +407,12 @@ class CrossPlatformCameraService {
     required int timeMs,
     int maxEdge = 1080,
     bool exactFrame = true,
-  }) =>
-      _controller.extractVideoFrameAtMs(
-        videoPath: videoPath,
-        timeMs: timeMs,
-        maxEdge: maxEdge,
-        exactFrame: exactFrame,
-      );
+  }) => _controller.extractVideoFrameAtMs(
+    videoPath: videoPath,
+    timeMs: timeMs,
+    maxEdge: maxEdge,
+    exactFrame: exactFrame,
+  );
 
   /// Returns whether [path] is already a completed, non-empty video file on disk.
   Future<bool> hasCompletedVideoFile(String path) =>
@@ -450,24 +432,22 @@ class CrossPlatformCameraService {
     String sourcePath,
     String directory, {
     required String targetFileName,
-  }) =>
-      _controller.copyVideoFileToDirectory(
-        sourcePath,
-        directory,
-        targetFileName: targetFileName,
-      );
+  }) => _controller.copyVideoFileToDirectory(
+    sourcePath,
+    directory,
+    targetFileName: targetFileName,
+  );
 
   /// Writes external video [bytes] into [directory] (or creates a browser `blob:` URL on Web).
   Future<String?> writeVideoBytesToDirectory(
     Uint8List bytes,
     String directory, {
     required String targetFileName,
-  }) =>
-      _controller.writeVideoBytesToDirectory(
-        bytes,
-        directory,
-        targetFileName: targetFileName,
-      );
+  }) => _controller.writeVideoBytesToDirectory(
+    bytes,
+    directory,
+    targetFileName: targetFileName,
+  );
 
   /// Stops development job [jobId].
   Future<void> cancelVideoDevelop(String jobId) =>

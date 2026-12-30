@@ -183,53 +183,45 @@ void main() {
 
         expect(await evaluate(const <ui.DisplayFeature>[]), isFalse);
         expect(
-          await evaluate(
-            const <ui.DisplayFeature>[
-              ui.DisplayFeature(
-                bounds: _widePhoneCutout,
-                type: ui.DisplayFeatureType.cutout,
-                state: ui.DisplayFeatureState.unknown,
-              ),
-            ],
-          ),
+          await evaluate(const <ui.DisplayFeature>[
+            ui.DisplayFeature(
+              bounds: _widePhoneCutout,
+              type: ui.DisplayFeatureType.cutout,
+              state: ui.DisplayFeatureState.unknown,
+            ),
+          ]),
           isFalse,
           reason: 'Wide top camera cutouts on flat phones must not match',
         );
         expect(
-          await evaluate(
-            const <ui.DisplayFeature>[
-              ui.DisplayFeature(
-                bounds: _verticalBookFold,
-                type: ui.DisplayFeatureType.fold,
-                state: ui.DisplayFeatureState.postureHalfOpened,
-              ),
-            ],
-          ),
+          await evaluate(const <ui.DisplayFeature>[
+            ui.DisplayFeature(
+              bounds: _verticalBookFold,
+              type: ui.DisplayFeatureType.fold,
+              state: ui.DisplayFeatureState.postureHalfOpened,
+            ),
+          ]),
           isFalse,
           reason: 'Vertical book-mode folds must not match horizontal hinge',
         );
         expect(
-          await evaluate(
-            const <ui.DisplayFeature>[
-              ui.DisplayFeature(
-                bounds: _tabletopHorizontalFold,
-                type: ui.DisplayFeatureType.fold,
-                state: ui.DisplayFeatureState.postureHalfOpened,
-              ),
-            ],
-          ),
+          await evaluate(const <ui.DisplayFeature>[
+            ui.DisplayFeature(
+              bounds: _tabletopHorizontalFold,
+              type: ui.DisplayFeatureType.fold,
+              state: ui.DisplayFeatureState.postureHalfOpened,
+            ),
+          ]),
           isTrue,
         );
         expect(
-          await evaluate(
-            const <ui.DisplayFeature>[
-              ui.DisplayFeature(
-                bounds: _tabletopHorizontalFold,
-                type: ui.DisplayFeatureType.hinge,
-                state: ui.DisplayFeatureState.postureHalfOpened,
-              ),
-            ],
-          ),
+          await evaluate(const <ui.DisplayFeature>[
+            ui.DisplayFeature(
+              bounds: _tabletopHorizontalFold,
+              type: ui.DisplayFeatureType.hinge,
+              state: ui.DisplayFeatureState.postureHalfOpened,
+            ),
+          ]),
           isTrue,
         );
       },
@@ -252,8 +244,9 @@ void main() {
           child: const DiagnosticsWorkspace(),
         );
 
-        await tester
-            .tap(find.byKey(FilmicSettingsKeys.settingsInfoCaptureMode));
+        await tester.tap(
+          find.byKey(FilmicSettingsKeys.settingsInfoCaptureMode),
+        );
         await tester.pumpAndSettle();
         final flatInfoSurface = tester.widget<FilmicFrostedOverlaySurface>(
           find.ancestor(
@@ -309,12 +302,10 @@ void main() {
           of: find.byKey(FilmicSettingsKeys.settingsInfoSheet),
           matching: find.byType(FilmicFrostedOverlaySurface),
         );
-        final infoSurface =
-            tester.widget<FilmicFrostedOverlaySurface>(infoSurfaceFinder);
-        expect(
-          infoSurface.borderRadius,
-          equals(_expectedAllFourCornersRadius),
+        final infoSurface = tester.widget<FilmicFrostedOverlaySurface>(
+          infoSurfaceFinder,
         );
+        expect(infoSurface.borderRadius, equals(_expectedAllFourCornersRadius));
         final infoRect = tester.getRect(infoSurfaceFinder);
         expect(
           infoRect.top,
@@ -362,8 +353,9 @@ void main() {
           of: find.byKey(FilmicSettingsKeys.photoFrameSwipeSheet),
           matching: find.byType(FilmicFrostedOverlaySurface),
         );
-        final frameSurface =
-            tester.widget<FilmicFrostedOverlaySurface>(frameSurfaceFinder);
+        final frameSurface = tester.widget<FilmicFrostedOverlaySurface>(
+          frameSurfaceFinder,
+        );
         expect(
           frameSurface.borderRadius,
           equals(_expectedAllFourCornersRadius),
@@ -454,8 +446,9 @@ void main() {
           of: find.byKey(S92UiPolishKeys.conceptGuideSheet),
           matching: find.byType(FilmicFrostedOverlaySurface),
         );
-        final guideSurface =
-            tester.widget<FilmicFrostedOverlaySurface>(guideSurfaceFinder);
+        final guideSurface = tester.widget<FilmicFrostedOverlaySurface>(
+          guideSurfaceFinder,
+        );
         expect(
           guideSurface.borderRadius,
           equals(_expectedAllFourCornersRadius),
@@ -488,8 +481,7 @@ void main() {
     );
   });
 
-  group('Wave S94 — Settings copy, alignment, header, footer & touch targets',
-      () {
+  group('Wave S94 — Settings copy, alignment, header, footer & touch targets', () {
     testWidgets(
       '3. Settings disambiguates RAW Capture & Bracket 3x, fixes Frame Preview icon when Off, gives SDR active brass tally, aligns Cleanup column, cleans header & adds footer divider',
       (tester) async {
@@ -515,8 +507,9 @@ void main() {
           viewport: _phonePortraitViewport,
           child: const DiagnosticsWorkspace(),
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         // Capture a RAW photo so the Storage Cleanup row renders.
         await tester.runAsync(() async {
@@ -716,8 +709,10 @@ void main() {
                     topicLabel: _disclosureTitle,
                     onPressed: () => infoTapped += 1,
                   ),
-                  child:
-                      const Text(_disclosureBodyText, key: _disclosureBodyKey),
+                  child: const Text(
+                    _disclosureBodyText,
+                    key: _disclosureBodyKey,
+                  ),
                 ),
               ),
             ),

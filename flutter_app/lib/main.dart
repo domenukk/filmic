@@ -45,10 +45,13 @@ export 'src/state/filmic_controller.dart';
 
 const List<(List<String>, String)> _bundledFontLicenseAssets =
     <(List<String>, String)>[
-  (<String>['Roboto'], 'assets/fonts/Roboto/LICENSE.txt'),
-  (<String>['Roboto Mono'], 'assets/fonts/Roboto_Mono/LICENSE.txt'),
-  (<String>['Third-Party Licenses'], 'assets/licenses/THIRD_PARTY_LICENSES.txt'),
-];
+      (<String>['Roboto'], 'assets/fonts/Roboto/LICENSE.txt'),
+      (<String>['Roboto Mono'], 'assets/fonts/Roboto_Mono/LICENSE.txt'),
+      (
+        <String>['Third-Party Licenses'],
+        'assets/licenses/THIRD_PARTY_LICENSES.txt',
+      ),
+    ];
 
 const TextStyle _renderErrorFallbackTextStyle = TextStyle(
   fontFamily: FilmicTheme.monospaceFontFamily,
@@ -149,7 +152,8 @@ Future<void> _launchFilmicApp() async {
       isWeb: kIsWeb,
       displayShortestSideDp: _displayShortestSideDp(),
     );
-    final isMobileSystemUiPlatform = !kIsWeb &&
+    final isMobileSystemUiPlatform =
+        !kIsWeb &&
         (defaultTargetPlatform == TargetPlatform.android ||
             defaultTargetPlatform == TargetPlatform.iOS);
     final storageFuture = resolveStorageLocations();
@@ -176,9 +180,7 @@ Future<void> _launchFilmicApp() async {
   } on Object catch (error, stackTrace) {
     debugPrint('Filmic: startup failed: $error\n$stackTrace');
     runApp(
-      _FilmicStartupErrorApp(
-        onRetry: () => unawaited(_launchFilmicApp()),
-      ),
+      _FilmicStartupErrorApp(onRetry: () => unawaited(_launchFilmicApp())),
     );
   } finally {
     _startupInFlight = false;

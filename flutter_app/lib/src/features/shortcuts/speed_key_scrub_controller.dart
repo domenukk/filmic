@@ -56,14 +56,14 @@ final class SpeedKeyScrubSnapshot {
 
   @override
   int get hashCode => Object.hash(
-        target,
-        currentValue,
-        normalizedValue,
-        formattedValue,
-        isFineMode,
-        didScrub,
-        originNormalized,
-      );
+    target,
+    currentValue,
+    normalizedValue,
+    formattedValue,
+    isFineMode,
+    didScrub,
+    originNormalized,
+  );
 }
 
 /// Conflict-free Hold-Key + Mouse-Drag / Scroll-Wheel Speed-Edit state machine
@@ -92,17 +92,18 @@ class SpeedKeyScrubController extends ChangeNotifier {
 
   /// Workspaces where Hold-Key Speed Keys are enabled.
   static bool isSpeedKeyWorkspace(WorkspaceTab tab) => switch (tab) {
-        WorkspaceTab.filmLab || WorkspaceTab.viewfinder => true,
-        WorkspaceTab.darkroom || WorkspaceTab.diagnostics => false,
-      };
+    WorkspaceTab.filmLab || WorkspaceTab.viewfinder => true,
+    WorkspaceTab.darkroom || WorkspaceTab.diagnostics => false,
+  };
 
   final FilmicStudioState Function() readStudioState;
   final FilmicStudioController Function() readController;
   final bool Function() isEligibleContext;
   final ValueChanged<WorkspaceTab> onNavigateWorkspace;
 
-  static const Duration _doubleTapResetMaxInterval =
-      Duration(milliseconds: 300);
+  static const Duration _doubleTapResetMaxInterval = Duration(
+    milliseconds: 300,
+  );
   static const double _doubleTapResetMaxDistanceDp = 24.0;
 
   bool _attached = false;
@@ -255,7 +256,8 @@ class SpeedKeyScrubController extends ChangeNotifier {
       _shiftSeenDuringHold = true;
     }
 
-    final hasBlockingModifier = HardwareKeyboard.instance.isControlPressed ||
+    final hasBlockingModifier =
+        HardwareKeyboard.instance.isControlPressed ||
         HardwareKeyboard.instance.isAltPressed ||
         HardwareKeyboard.instance.isMetaPressed;
     if (hasBlockingModifier) {
@@ -369,8 +371,9 @@ class SpeedKeyScrubController extends ChangeNotifier {
       return;
     }
     _syncShiftFineMode();
-    final fineScale =
-        _isFineMode ? LayoutConstants.speedKeyFineMultiplier : 1.0;
+    final fineScale = _isFineMode
+        ? LayoutConstants.speedKeyFineMultiplier
+        : 1.0;
     final deltaNorm =
         (dominantDelta * fineScale) / LayoutConstants.speedKeyFullRangeDragDp;
     _applyValueDelta(deltaNorm * target.span);
@@ -427,26 +430,24 @@ class SpeedKeyScrubController extends ChangeNotifier {
     if (rawDelta == 0.0) {
       return;
     }
-    GestureBinding.instance.pointerSignalResolver.register(
-      event,
-      (resolved) {
-        final active = _activeTarget;
-        if (active == null || resolved is! PointerScrollEvent) {
-          return;
-        }
-        final resolvedDelta = resolved.scrollDelta.dy != 0.0
-            ? -resolved.scrollDelta.dy
-            : resolved.scrollDelta.dx;
-        if (resolvedDelta == 0.0) {
-          return;
-        }
-        final direction = resolvedDelta > 0.0 ? 1.0 : -1.0;
-        _syncShiftFineMode();
-        final fineScale =
-            _isFineMode ? LayoutConstants.speedKeyFineMultiplier : 1.0;
-        _applyValueDelta(direction * active.wheelStep * fineScale);
-      },
-    );
+    GestureBinding.instance.pointerSignalResolver.register(event, (resolved) {
+      final active = _activeTarget;
+      if (active == null || resolved is! PointerScrollEvent) {
+        return;
+      }
+      final resolvedDelta = resolved.scrollDelta.dy != 0.0
+          ? -resolved.scrollDelta.dy
+          : resolved.scrollDelta.dx;
+      if (resolvedDelta == 0.0) {
+        return;
+      }
+      final direction = resolvedDelta > 0.0 ? 1.0 : -1.0;
+      _syncShiftFineMode();
+      final fineScale = _isFineMode
+          ? LayoutConstants.speedKeyFineMultiplier
+          : 1.0;
+      _applyValueDelta(direction * active.wheelStep * fineScale);
+    });
   }
 
   void _syncShiftFineMode() {
@@ -467,8 +468,10 @@ class SpeedKeyScrubController extends ChangeNotifier {
     final state = readStudioState();
     final controller = readController();
     final currentValue = target.readValue(state.activeRecipe);
-    final nextValue =
-        (currentValue + deltaValue).clamp(target.minValue, target.maxValue);
+    final nextValue = (currentValue + deltaValue).clamp(
+      target.minValue,
+      target.maxValue,
+    );
     if ((nextValue - currentValue).abs() >
         LayoutConstants.microFloatComparisonEpsilon) {
       if (target == SpeedKeyTarget.exposure) {

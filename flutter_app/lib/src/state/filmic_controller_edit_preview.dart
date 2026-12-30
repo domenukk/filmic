@@ -46,29 +46,28 @@ final class _CachedEncodedPreviewEntry {
 _CachedEncodedPreviewEntry? _activeCachedEncodedPreview;
 
 int _dngDecodeSignature(FilmRecipe recipe) => Object.hash(
-      recipe.dpcThreshold,
-      recipe.gicThreshold,
-      recipe.highlightReconstruct,
-      recipe.lensShadingR,
-      recipe.lensShadingG,
-      recipe.lensShadingB,
-      recipe.blackLevel,
-      recipe.captureSharpening,
-      recipe.chromaticAberrationAmount,
-      recipe.lensCorrection,
-    );
+  recipe.dpcThreshold,
+  recipe.gicThreshold,
+  recipe.highlightReconstruct,
+  recipe.lensShadingR,
+  recipe.lensShadingG,
+  recipe.lensShadingB,
+  recipe.blackLevel,
+  recipe.captureSharpening,
+  recipe.chromaticAberrationAmount,
+  recipe.lensCorrection,
+);
 
 int _previewFramingSignature(
   String targetId,
   FilmRecipe recipe,
   double cropFactor,
-) =>
-    Object.hash(
-      targetId,
-      recipe.framingMask,
-      recipe.desqueezeRatio,
-      (cropFactor * _editCropSignatureFixedPointScale).round(),
-    );
+) => Object.hash(
+  targetId,
+  recipe.framingMask,
+  recipe.desqueezeRatio,
+  (cropFactor * _editCropSignatureFixedPointScale).round(),
+);
 
 /// Interactive Darkroom-to-Film-Lab preview grading and cached linear DNG
 /// preview session lifecycle for [FilmicStudioController].
@@ -86,11 +85,11 @@ extension FilmicStudioControllerEditPreviewX on FilmicStudioController {
     final videoClip = selectedVideo == null
         ? null
         : (_currentState.capturedVideoClips
-                .where((c) => c.id == selectedVideo.id)
-                .firstOrNull ??
-            (selectedVideo.isStacked
-                ? selectedVideo.copyWith()
-                : selectedVideo));
+                  .where((c) => c.id == selectedVideo.id)
+                  .firstOrNull ??
+              (selectedVideo.isStacked
+                  ? selectedVideo.copyWith()
+                  : selectedVideo));
     if (videoClip != null) {
       _scheduleInteractiveVideoPreviewGrade(videoClip);
       return;
@@ -108,8 +107,9 @@ extension FilmicStudioControllerEditPreviewX on FilmicStudioController {
     final gradedStock = _currentState.activeStockPreset;
     final gradedPushPull = _currentState.activePushPullStop;
     final activeLut = _snapshotActiveCustomLut();
-    final previewLutId =
-        activeLut.hasActiveLut ? activeLut.activeSavedCubeLutId : null;
+    final previewLutId = activeLut.hasActiveLut
+        ? activeLut.activeSavedCubeLutId
+        : null;
     final previewLutMix = activeLut.hasActiveLut ? activeLut.mixStrength : null;
     if (_captureWorker.runsSynchronouslyInTests) {
       _replaceRollRecord(
@@ -129,7 +129,8 @@ extension FilmicStudioControllerEditPreviewX on FilmicStudioController {
     final generation = ++_photoPreviewGeneration;
     final baseEffectiveRecipe = current.showFullNegative
         ? gradedRecipe.copyWith(
-            framingMask: FramingAspectRatio.openGate.toRust())
+            framingMask: FramingAspectRatio.openGate.toRust(),
+          )
         : gradedRecipe;
     final isScrubbing = isFilmLabActivelyEditingNotifier.value;
     final effectiveRecipe = isScrubbing
@@ -150,28 +151,30 @@ extension FilmicStudioControllerEditPreviewX on FilmicStudioController {
     );
 
     unawaited(
-      gradeFuture.then(
-        (previewResult) => _applyPhotoPreviewGradeResult(
-          targetId: targetId,
-          generation: generation,
-          gradedStock: gradedStock,
-          gradedRecipe: gradedRecipe,
-          gradedPushPull: gradedPushPull,
-          previewResult: previewResult,
-          isScrubbing: isScrubbing,
-        ),
-        onError: (Object err, StackTrace _) {
-          debugPrint(
-            'FilmicStudioController: interactive photo preview grade failed: $err',
-          );
-        },
-      ).whenComplete(() {
-        _isGradingPhotoPreview = false;
-        if (_pendingPhotoPreviewGrade && _session != null) {
-          _pendingPhotoPreviewGrade = false;
-          _scheduleInteractivePhotoPreviewGrade();
-        }
-      }),
+      gradeFuture
+          .then(
+            (previewResult) => _applyPhotoPreviewGradeResult(
+              targetId: targetId,
+              generation: generation,
+              gradedStock: gradedStock,
+              gradedRecipe: gradedRecipe,
+              gradedPushPull: gradedPushPull,
+              previewResult: previewResult,
+              isScrubbing: isScrubbing,
+            ),
+            onError: (Object err, StackTrace _) {
+              debugPrint(
+                'FilmicStudioController: interactive photo preview grade failed: $err',
+              );
+            },
+          )
+          .whenComplete(() {
+            _isGradingPhotoPreview = false;
+            if (_pendingPhotoPreviewGrade && _session != null) {
+              _pendingPhotoPreviewGrade = false;
+              _scheduleInteractivePhotoPreviewGrade();
+            }
+          }),
     );
   }
 
@@ -399,7 +402,8 @@ extension FilmicStudioControllerEditPreviewX on FilmicStudioController {
       effectiveRecipe,
       effectiveCropFactor,
     );
-    final previewQuality = (_activeDngUngradedFramingSignature != framingSig ||
+    final previewQuality =
+        (_activeDngUngradedFramingSignature != framingSig ||
             !current.developed.hasInMemoryUngradedPreview)
         ? AppConstants.livePreviewJpegQuality
         : AppConstants.livePreviewGradedOnlyQuality;
@@ -407,9 +411,11 @@ extension FilmicStudioControllerEditPreviewX on FilmicStudioController {
       final rawBytes = await _loadRawNegativeForEdit(targetId);
       if (rawBytes != null && rawBytes.isNotEmpty) {
         const sessionMaxEdge = AppConstants.dngPreviewSessionMaxLongEdgePx;
-        final interactiveLongEdge =
-            isScrubbing ? _resolveInteractiveDngSessionMaxEdge(current) : 0;
-        final scrubMaxLongEdge = (isScrubbing &&
+        final interactiveLongEdge = isScrubbing
+            ? _resolveInteractiveDngSessionMaxEdge(current)
+            : 0;
+        final scrubMaxLongEdge =
+            (isScrubbing &&
                 interactiveLongEdge > 0 &&
                 interactiveLongEdge < sessionMaxEdge)
             ? interactiveLongEdge
@@ -421,8 +427,9 @@ extension FilmicStudioControllerEditPreviewX on FilmicStudioController {
           maxLongEdge: sessionMaxEdge,
         );
         if (sessionId != null) {
-          _activeDngGradeMaxEdgeByController[this] =
-              scrubMaxLongEdge > 0 ? scrubMaxLongEdge : sessionMaxEdge;
+          _activeDngGradeMaxEdgeByController[this] = scrubMaxLongEdge > 0
+              ? scrubMaxLongEdge
+              : sessionMaxEdge;
           try {
             return await _captureWorker.gradeDngPreviewSessionWithLod(
               sessionId: sessionId,
@@ -444,8 +451,9 @@ extension FilmicStudioControllerEditPreviewX on FilmicStudioController {
               maxLongEdge: sessionMaxEdge,
             );
             if (reopenedId != null) {
-              _activeDngGradeMaxEdgeByController[this] =
-                  scrubMaxLongEdge > 0 ? scrubMaxLongEdge : sessionMaxEdge;
+              _activeDngGradeMaxEdgeByController[this] = scrubMaxLongEdge > 0
+                  ? scrubMaxLongEdge
+                  : sessionMaxEdge;
               return _captureWorker.gradeDngPreviewSessionWithLod(
                 sessionId: reopenedId,
                 recipe: effectiveRecipe,
@@ -471,7 +479,8 @@ extension FilmicStudioControllerEditPreviewX on FilmicStudioController {
         : current;
     final originalCrop = preEdit.cropFactor;
     final preEditRecipe = preEdit.recipeSnapshot;
-    final needsOriginalSource = (effectiveCropFactor - originalCrop).abs() >
+    final needsOriginalSource =
+        (effectiveCropFactor - originalCrop).abs() >
             LayoutConstants.fineFloatComparisonEpsilon ||
         effectiveRecipe.typedFramingMask != FramingAspectRatio.openGate ||
         effectiveRecipe.typedDesqueezeRatio !=
@@ -537,8 +546,9 @@ extension FilmicStudioControllerEditPreviewX on FilmicStudioController {
         !_currentState.filmLabGradesSelectedPhoto) {
       return;
     }
-    final idx = _currentState.capturedRoll
-        .indexWhere((record) => record.id == targetId);
+    final idx = _currentState.capturedRoll.indexWhere(
+      (record) => record.id == targetId,
+    );
     if (idx < 0) {
       return;
     }
@@ -559,10 +569,12 @@ extension FilmicStudioControllerEditPreviewX on FilmicStudioController {
       );
     }
     final updatedLut = _snapshotActiveCustomLut();
-    final updatedLutId =
-        updatedLut.hasActiveLut ? updatedLut.activeSavedCubeLutId : null;
-    final updatedLutMix =
-        updatedLut.hasActiveLut ? updatedLut.mixStrength : null;
+    final updatedLutId = updatedLut.hasActiveLut
+        ? updatedLut.activeSavedCubeLutId
+        : null;
+    final updatedLutMix = updatedLut.hasActiveLut
+        ? updatedLut.mixStrength
+        : null;
     final updatedRecord = record.copyWith(
       stockPreset: gradedStock,
       recipeSnapshot: gradedRecipe,
@@ -582,10 +594,10 @@ extension FilmicStudioControllerEditPreviewX on FilmicStudioController {
         ungradedBmpBytes: previewResult.ungradedBmpBytes.isNotEmpty
             ? previewResult.ungradedBmpBytes
             : (record.developed.ungradedBmpBytes.isNotEmpty
-                ? record.developed.ungradedBmpBytes
-                : (_cachedUngradedPreviewId == targetId
-                    ? _cachedUngradedPreviewBytes
-                    : null)),
+                  ? record.developed.ungradedBmpBytes
+                  : (_cachedUngradedPreviewId == targetId
+                        ? _cachedUngradedPreviewBytes
+                        : null)),
         scopes: previewResult.scopes,
         executionBackend: previewResult.executionBackend,
         processingTimeMs: previewResult.processingTimeMs,
@@ -669,7 +681,9 @@ extension FilmicStudioControllerEditPreviewX on FilmicStudioController {
       }
       isFilmLabActivelyEditingNotifier.removeListener(onEditStateChanged);
       if (identical(
-          _lodReleaseListenerByController[this], onEditStateChanged)) {
+        _lodReleaseListenerByController[this],
+        onEditStateChanged,
+      )) {
         _lodReleaseListenerByController[this] = null;
       }
       if (_session != null && _currentState.filmLabGradesSelectedPhoto) {
@@ -688,7 +702,9 @@ final Expando<({String id, Uint8List bytes})> _originalJpegEditCache =
     Expando<({String id, Uint8List bytes})>('originalJpegEditCache');
 final Expando<VoidCallback> _lodReleaseListenerByController =
     Expando<VoidCallback>('lodReleaseListenerByController');
-final Expando<int> _activeDngSessionMaxEdgeByController =
-    Expando<int>('activeDngSessionMaxEdge');
-final Expando<int> _activeDngGradeMaxEdgeByController =
-    Expando<int>('activeDngGradeMaxEdge');
+final Expando<int> _activeDngSessionMaxEdgeByController = Expando<int>(
+  'activeDngSessionMaxEdge',
+);
+final Expando<int> _activeDngGradeMaxEdgeByController = Expando<int>(
+  'activeDngGradeMaxEdge',
+);

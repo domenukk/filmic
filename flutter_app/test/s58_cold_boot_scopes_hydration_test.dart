@@ -192,10 +192,7 @@ Future<int> _rasterizeAndCountLitPixels(
         body: Center(
           child: RepaintBoundary(
             key: boundaryKey,
-            child: SizedBox(
-              width: _rasterWidth,
-              child: scopePanel,
-            ),
+            child: SizedBox(width: _rasterWidth, child: scopePanel),
           ),
         ),
       ),
@@ -263,19 +260,18 @@ Future<Map<String, FrameScopes>> _seedSixFrameRollOnDisk(
 ProviderContainer _createCountingRestartContainer(
   StorageLocations locations,
   _CountingRollBlobs countingBlobs,
-) =>
-    createTestContainer(
-      locations: locations,
-      extraOverrides: <Override>[
-        gpsLocationOverride(DeterministicGpsLocationService()),
-        captureRollStoreProvider.overrideWith(
-          (ref) => CaptureRollStore(
-            blobs: countingBlobs,
-            bridge: ref.watch(filmicBridgeServiceProvider),
-          ),
-        ),
-      ],
-    );
+) => createTestContainer(
+  locations: locations,
+  extraOverrides: <Override>[
+    gpsLocationOverride(DeterministicGpsLocationService()),
+    captureRollStoreProvider.overrideWith(
+      (ref) => CaptureRollStore(
+        blobs: countingBlobs,
+        bridge: ref.watch(filmicBridgeServiceProvider),
+      ),
+    ),
+  ],
+);
 
 void _copyRollDirectory(String sourceRollDir, String destRollDir) {
   final srcDir = Directory(sourceRollDir);
@@ -306,11 +302,17 @@ void main() {
     );
     final templateLocations = StorageLocations(
       recipesDir: joinStoragePath(
-          templateRootDir.path, StorageConstants.recipesLocationName),
+        templateRootDir.path,
+        StorageConstants.recipesLocationName,
+      ),
       rollDir: joinStoragePath(
-          templateRootDir.path, StorageConstants.rollLocationName),
+        templateRootDir.path,
+        StorageConstants.rollLocationName,
+      ),
       exportsDir: joinStoragePath(
-          templateRootDir.path, StorageConstants.exportsLocationName),
+        templateRootDir.path,
+        StorageConstants.exportsLocationName,
+      ),
     );
     Directory(templateLocations.recipesDir).createSync(recursive: true);
     Directory(templateLocations.rollDir).createSync(recursive: true);
@@ -360,8 +362,9 @@ void main() {
           hasLength(_expectedRgbParadeBins),
         );
 
-        final countingBlobs =
-            _CountingRollBlobs(openCaptureRollBlobs(locations));
+        final countingBlobs = _CountingRollBlobs(
+          openCaptureRollBlobs(locations),
+        );
         final restarted = _createCountingRestartContainer(
           locations,
           countingBlobs,
@@ -431,11 +434,12 @@ void main() {
         await store.updateFrameEditableMetadata(
           unhydratedFrame5.copyWith(userCaption: _preservedCaption),
         );
-        await store.softPruneFrameNegatives(
-          <CapturedFrameRecord>[unhydratedFrame5],
+        await store.softPruneFrameNegatives(<CapturedFrameRecord>[
+          unhydratedFrame5,
+        ]);
+        final preservedScopes5 = await store.loadFrameScopesFromManifest(
+          _frame5Id,
         );
-        final preservedScopes5 =
-            await store.loadFrameScopesFromManifest(_frame5Id);
         expect(preservedScopes5, isNotNull);
         _assertScopesPopulatedAndEqual(
           preservedScopes5!,
@@ -488,8 +492,9 @@ void main() {
         });
         await tester.pumpAndSettle();
 
-        final selected6 =
-            restarted.read(filmicStudioControllerProvider).selectedCapture!;
+        final selected6 = restarted
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(selected6.id, equals(_frame6Id));
         _assertScopesPopulatedAndEqual(
           selected6.summary.scopes,
@@ -514,8 +519,9 @@ void main() {
         });
         await tester.pumpAndSettle();
 
-        final selected4 =
-            restarted.read(filmicStudioControllerProvider).selectedCapture!;
+        final selected4 = restarted
+            .read(filmicStudioControllerProvider)
+            .selectedCapture!;
         expect(selected4.id, equals(_frame4Id));
         _assertScopesPopulatedAndEqual(
           selected4.summary.scopes,
@@ -535,10 +541,9 @@ void main() {
           ),
         );
         expect(
-          (histPaint.painter! as HistogramPainter)
-              .scopes
-              .lumaHistogram
-              .any((v) => v > 0),
+          (histPaint.painter! as HistogramPainter).scopes.lumaHistogram.any(
+            (v) => v > 0,
+          ),
           isTrue,
         );
 
@@ -655,8 +660,10 @@ void main() {
             ).writeAsStringSync(_corruptUnsupportedVersionJson);
 
             countingBlobs = _CountingRollBlobs(openCaptureRollBlobs(locations));
-            restarted =
-                _createCountingRestartContainer(locations, countingBlobs);
+            restarted = _createCountingRestartContainer(
+              locations,
+              countingBlobs,
+            );
           });
           addTearDown(restarted.dispose);
 

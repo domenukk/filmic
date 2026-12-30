@@ -73,10 +73,8 @@ class RawSensorPanel extends StatelessWidget {
   final VoidCallback? onAutoSolveDenoise;
 
   static String formatVideoTransferAndShutterReadout(VideoRollItem clip) {
-    final denom =
-        const FilmicBridgeService().default180DegreeShutterDenominator(
-      clip.fps,
-    );
+    final denom = const FilmicBridgeService()
+        .default180DegreeShutterDenominator(clip.fps);
     final shutterText =
         '${FilmicFilmLabStrings.videoShutterUnitFractionPrefix}$denom'
         '${FilmicFilmLabStrings.videoShutterSecondsSuffix}'
@@ -91,16 +89,16 @@ class RawSensorPanel extends StatelessWidget {
       HardwareLogSource.hlg10 =>
         '${StringConstants.videoTenBitPrefix}${FilmicFilmLabStrings.videoHlg10UpperLabel}',
       HardwareLogSource.filmicLogFromRaw || HardwareLogSource.none => () {
-          final raw = clip.logSourceLabel.trim().toUpperCase();
-          if (raw.isEmpty) {
-            return '${StringConstants.videoTenBitPrefix}${FilmicFilmLabStrings.videoAcesCctUpperLabel}';
-          }
-          if (raw.contains(_appleTransferKeyword) ||
-              raw.startsWith(StringConstants.videoTenBitPrefix)) {
-            return raw;
-          }
-          return '${StringConstants.videoTenBitPrefix}$raw';
-        }(),
+        final raw = clip.logSourceLabel.trim().toUpperCase();
+        if (raw.isEmpty) {
+          return '${StringConstants.videoTenBitPrefix}${FilmicFilmLabStrings.videoAcesCctUpperLabel}';
+        }
+        if (raw.contains(_appleTransferKeyword) ||
+            raw.startsWith(StringConstants.videoTenBitPrefix)) {
+          return raw;
+        }
+        return '${StringConstants.videoTenBitPrefix}$raw';
+      }(),
     };
     return '$transferText${StringConstants.readoutSeparator}$shutterText';
   }
@@ -151,43 +149,39 @@ class RawSensorPanel extends StatelessWidget {
   }
 
   static String _tonemapCurveSvgPath(TonemapCurveMode mode) => switch (mode) {
-        TonemapCurveMode.agxDefault =>
-          FilmicSpectralAndLutSvgPaths.curveAgxPath,
-        TonemapCurveMode.acesFilmic =>
-          FilmicSpectralAndLutSvgPaths.curveAcesPath,
-        TonemapCurveMode.reinhardExtended =>
-          FilmicSpectralAndLutSvgPaths.curveReinhardPath,
-        TonemapCurveMode.sigmoid =>
-          FilmicSpectralAndLutSvgPaths.curveSigmoidPath,
-      };
+    TonemapCurveMode.agxDefault => FilmicSpectralAndLutSvgPaths.curveAgxPath,
+    TonemapCurveMode.acesFilmic => FilmicSpectralAndLutSvgPaths.curveAcesPath,
+    TonemapCurveMode.reinhardExtended =>
+      FilmicSpectralAndLutSvgPaths.curveReinhardPath,
+    TonemapCurveMode.sigmoid => FilmicSpectralAndLutSvgPaths.curveSigmoidPath,
+  };
 
   static String _tonemapDescription(TonemapCurveMode mode) => switch (mode) {
-        TonemapCurveMode.agxDefault => S92UiPolishStrings.tonemapAgxDesc,
-        TonemapCurveMode.acesFilmic => S92UiPolishStrings.tonemapAcesDesc,
-        TonemapCurveMode.reinhardExtended =>
-          S92UiPolishStrings.tonemapReinhardDesc,
-        TonemapCurveMode.sigmoid => S92UiPolishStrings.tonemapSigmoidDesc,
-      };
+    TonemapCurveMode.agxDefault => S92UiPolishStrings.tonemapAgxDesc,
+    TonemapCurveMode.acesFilmic => S92UiPolishStrings.tonemapAcesDesc,
+    TonemapCurveMode.reinhardExtended => S92UiPolishStrings.tonemapReinhardDesc,
+    TonemapCurveMode.sigmoid => S92UiPolishStrings.tonemapSigmoidDesc,
+  };
 
   static String _couplerSvgPath(DirCouplerMode mode) => switch (mode) {
-        DirCouplerMode.edgeOnly => FilmicSpectralAndLutSvgPaths.dirEdgePath,
-        DirCouplerMode.fullDensityNeutralPreserving =>
-          FilmicSpectralAndLutSvgPaths.dirFullPath,
-        DirCouplerMode.asymmetricHighExposure =>
-          FilmicSpectralAndLutSvgPaths.dirHighlightPath,
-        DirCouplerMode.positiveSlideComplement =>
-          FilmicSpectralAndLutSvgPaths.dirSlidePath,
-      };
+    DirCouplerMode.edgeOnly => FilmicSpectralAndLutSvgPaths.dirEdgePath,
+    DirCouplerMode.fullDensityNeutralPreserving =>
+      FilmicSpectralAndLutSvgPaths.dirFullPath,
+    DirCouplerMode.asymmetricHighExposure =>
+      FilmicSpectralAndLutSvgPaths.dirHighlightPath,
+    DirCouplerMode.positiveSlideComplement =>
+      FilmicSpectralAndLutSvgPaths.dirSlidePath,
+  };
 
   static String _couplerDescription(DirCouplerMode mode) => switch (mode) {
-        DirCouplerMode.edgeOnly => S92UiPolishStrings.couplerEdgeDesc,
-        DirCouplerMode.fullDensityNeutralPreserving =>
-          S92UiPolishStrings.couplerFullDesc,
-        DirCouplerMode.asymmetricHighExposure =>
-          S92UiPolishStrings.couplerHighlightDesc,
-        DirCouplerMode.positiveSlideComplement =>
-          S92UiPolishStrings.couplerSlideDesc,
-      };
+    DirCouplerMode.edgeOnly => S92UiPolishStrings.couplerEdgeDesc,
+    DirCouplerMode.fullDensityNeutralPreserving =>
+      S92UiPolishStrings.couplerFullDesc,
+    DirCouplerMode.asymmetricHighExposure =>
+      S92UiPolishStrings.couplerHighlightDesc,
+    DirCouplerMode.positiveSlideComplement =>
+      S92UiPolishStrings.couplerSlideDesc,
+  };
 
   void _showTonemapGuide(BuildContext context) {
     unawaited(
@@ -219,8 +213,8 @@ class RawSensorPanel extends StatelessWidget {
   void _showCouplerGuide(BuildContext context) {
     final previewCouplerStrength =
         recipe.dirCouplerStrength >= _couplerGuideMinPreviewStrength
-            ? recipe.dirCouplerStrength
-            : _couplerGuideMinPreviewStrength;
+        ? recipe.dirCouplerStrength
+        : _couplerGuideMinPreviewStrength;
     unawaited(
       showFilmicConceptGuideSheet<DirCouplerMode>(
         context: context,
@@ -255,7 +249,8 @@ class RawSensorPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final videoClip = editingVideoClip;
     final hlCfg = recipe.highlightReconstruct;
-    final defaultHlCfg = baselineRecipe?.highlightReconstruct ??
+    final defaultHlCfg =
+        baselineRecipe?.highlightReconstruct ??
         HighlightReconstructConfigCopyX.defaultConfig;
     final hlModified = hlCfg != defaultHlCfg;
     final calActive = _hasCustomCalibration;
@@ -404,8 +399,9 @@ class RawSensorPanel extends StatelessWidget {
         step: step,
         formatted: formatted,
         formatValue: formatValue,
-        accentColor:
-            isModified ? activeAccentColor : FilmicColors.silverHalidePrimary,
+        accentColor: isModified
+            ? activeAccentColor
+            : FilmicColors.silverHalidePrimary,
         onChanged: onChanged,
       ),
     );
@@ -433,9 +429,9 @@ class RawSensorPanel extends StatelessWidget {
     final defaultStops =
         (baselineRecipe?.hdrHeadroom ?? AppConstants.minFilmicHdrHeadroomStops)
             .clamp(
-      AppConstants.minFilmicHdrHeadroomStops,
-      AppConstants.maxFilmicHdrHeadroomStops,
-    );
+              AppConstants.minFilmicHdrHeadroomStops,
+              AppConstants.maxFilmicHdrHeadroomStops,
+            );
     return _buildRawDialRow(
       dialKey: FilmicFilmLabKeys.opticDialHdrHeadroom,
       label: FilmicFilmLabStrings.opticsHighlightHeadroomDialLabel,
@@ -679,9 +675,8 @@ class RawSensorPanel extends StatelessWidget {
                             ? FilmicColors.brassDialAccent
                             : FilmicColors.seleniumSecondary,
                       ),
-                      onTap: () => onUpdateRecipe(
-                        recipe.copyWith(dirCouplerMode: mode),
-                      ),
+                      onTap: () =>
+                          onUpdateRecipe(recipe.copyWith(dirCouplerMode: mode)),
                     ),
                   ],
                 ],
@@ -761,9 +756,8 @@ class RawSensorPanel extends StatelessWidget {
                   title: space.shortLabel,
                   isSelected: recipe.gamutWarningSpace == space,
                   isOffOption: space == GamutWarningSpace.off,
-                  onTap: () => onUpdateRecipe(
-                    recipe.copyWith(gamutWarningSpace: space),
-                  ),
+                  onTap: () =>
+                      onUpdateRecipe(recipe.copyWith(gamutWarningSpace: space)),
                 ),
             ],
           ),
@@ -789,10 +783,7 @@ class RawSensorPanel extends StatelessWidget {
 }
 
 class _SegmentedOptionRow extends StatelessWidget {
-  const _SegmentedOptionRow({
-    required this.label,
-    required this.children,
-  });
+  const _SegmentedOptionRow({required this.label, required this.children});
 
   final String label;
   final List<Widget> children;

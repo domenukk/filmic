@@ -29,8 +29,9 @@ class ModifierKindVectorIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final baseColor = color ?? FilmicColors.silverHalidePrimary;
-    final effectiveColor =
-        isBypassed ? baseColor.withValues(alpha: 0.35) : baseColor;
+    final effectiveColor = isBypassed
+        ? baseColor.withValues(alpha: 0.35)
+        : baseColor;
     return RepaintBoundary(
       child: CustomPaint(
         size: Size.square(size),
@@ -443,11 +444,7 @@ class _AutoAssistPainter extends CustomPainter {
 
 /// Subtle monochrome padlock glyph for Film Roll locked lab-process modifiers.
 class RollLockMicroVectorIcon extends StatelessWidget {
-  const RollLockMicroVectorIcon({
-    super.key,
-    this.size = 10.0,
-    this.color,
-  });
+  const RollLockMicroVectorIcon({super.key, this.size = 10.0, this.color});
 
   final double size;
   final Color? color;
@@ -485,10 +482,7 @@ class _RollLockPainter extends CustomPainter {
     final shackle = Path()
       ..moveTo(8.2, 11.2)
       ..lineTo(8.2, 7.8)
-      ..arcToPoint(
-        const Offset(15.8, 7.8),
-        radius: const Radius.circular(3.8),
-      )
+      ..arcToPoint(const Offset(15.8, 7.8), radius: const Radius.circular(3.8))
       ..lineTo(15.8, 11.2);
     canvas.drawPath(shackle, p);
     canvas.restore();

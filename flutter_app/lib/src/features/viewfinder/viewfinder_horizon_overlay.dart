@@ -31,7 +31,8 @@ class ViewfinderHorizonLevelConsumer extends ConsumerWidget {
         )
         .state;
     final mode = studioState.horizonLevel.mode;
-    final visible = studioState.showLevelIndicator &&
+    final visible =
+        studioState.showLevelIndicator &&
         studioState.canUseHorizonLevel &&
         !studioState.activeRecipe.falseColorEnabled &&
         !studioState.splitCompareEnabled &&
@@ -39,7 +40,8 @@ class ViewfinderHorizonLevelConsumer extends ConsumerWidget {
         (mode == HorizonLevelMode.horizon ||
             mode == HorizonLevelMode.dutchAngle ||
             mode == HorizonLevelMode.plumb);
-    final suppressed = studioState.focusExposureHud.isMfDialActive ||
+    final suppressed =
+        studioState.focusExposureHud.isMfDialActive ||
         studioState.focusExposureHud.overlapsCentralHorizonRegion(
           isAutoFocus: studioState.isAutoFocus,
         );

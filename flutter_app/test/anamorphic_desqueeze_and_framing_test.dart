@@ -180,110 +180,109 @@ void main() {
         modified.typedDesqueezeRatio,
         equals(AnamorphicDesqueezeFactor.desqueeze1_33x),
       );
-      expect(
-        modified.typedFramingMask,
-        equals(FramingAspectRatio.ratio2_39x1),
-      );
-      expect(
-        modified.typedFramingMaskMode,
-        equals(FramingMaskOpacity.matte75),
-      );
+      expect(modified.typedFramingMask, equals(FramingAspectRatio.ratio2_39x1));
+      expect(modified.typedFramingMaskMode, equals(FramingMaskOpacity.matte75));
       expect(modified.lensDistortionK2, closeTo(-0.045, 1e-4));
     });
   });
 
   group('FilmicStudioController Optical Mutator Tests', () {
-    test('Controller mutators update activeRecipe and cycling wraps correctly',
-        () async {
-      final container = createTestContainer();
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
-      await selectCalibrationBench(container);
+    test(
+      'Controller mutators update activeRecipe and cycling wraps correctly',
+      () async {
+        final container = createTestContainer();
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
+        await selectCalibrationBench(container);
 
-      // Set Desqueeze
-      controller
-          .setAnamorphicDesqueeze(AnamorphicDesqueezeFactor.desqueeze1_50x);
-      expect(
-        container
-            .read(filmicStudioControllerProvider)
-            .activeRecipe
-            .typedDesqueezeRatio,
-        equals(AnamorphicDesqueezeFactor.desqueeze1_50x),
-      );
+        // Set Desqueeze
+        controller.setAnamorphicDesqueeze(
+          AnamorphicDesqueezeFactor.desqueeze1_50x,
+        );
+        expect(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .typedDesqueezeRatio,
+          equals(AnamorphicDesqueezeFactor.desqueeze1_50x),
+        );
 
-      // Cycle Desqueeze
-      controller.cycleAnamorphicDesqueeze();
-      expect(
-        container
-            .read(filmicStudioControllerProvider)
-            .activeRecipe
-            .typedDesqueezeRatio,
-        equals(AnamorphicDesqueezeFactor.desqueeze1_60x),
-      );
+        // Cycle Desqueeze
+        controller.cycleAnamorphicDesqueeze();
+        expect(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .typedDesqueezeRatio,
+          equals(AnamorphicDesqueezeFactor.desqueeze1_60x),
+        );
 
-      // Set Framing Aspect Ratio
-      controller.setFramingAspectRatio(FramingAspectRatio.ratio2_76x1);
-      expect(
-        container
-            .read(filmicStudioControllerProvider)
-            .activeRecipe
-            .typedFramingMask,
-        equals(FramingAspectRatio.ratio2_76x1),
-      );
+        // Set Framing Aspect Ratio
+        controller.setFramingAspectRatio(FramingAspectRatio.ratio2_76x1);
+        expect(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .typedFramingMask,
+          equals(FramingAspectRatio.ratio2_76x1),
+        );
 
-      // Cycle Framing Aspect Ratio
-      controller.cycleFramingAspectRatio();
-      expect(
-        container
-            .read(filmicStudioControllerProvider)
-            .activeRecipe
-            .typedFramingMask,
-        equals(FramingAspectRatio.ratio1_66x1),
-      );
+        // Cycle Framing Aspect Ratio
+        controller.cycleFramingAspectRatio();
+        expect(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .typedFramingMask,
+          equals(FramingAspectRatio.ratio1_66x1),
+        );
 
-      // Set Framing Mask Opacity
-      controller.setFramingMaskOpacity(FramingMaskOpacity.matte50);
-      expect(
-        container
-            .read(filmicStudioControllerProvider)
-            .activeRecipe
-            .typedFramingMaskMode,
-        equals(FramingMaskOpacity.matte50),
-      );
+        // Set Framing Mask Opacity
+        controller.setFramingMaskOpacity(FramingMaskOpacity.matte50);
+        expect(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .typedFramingMaskMode,
+          equals(FramingMaskOpacity.matte50),
+        );
 
-      // Cycle Framing Mask Opacity
-      controller.cycleFramingMaskOpacity();
-      expect(
-        container
-            .read(filmicStudioControllerProvider)
-            .activeRecipe
-            .typedFramingMaskMode,
-        equals(FramingMaskOpacity.linesOnly),
-      );
+        // Cycle Framing Mask Opacity
+        controller.cycleFramingMaskOpacity();
+        expect(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .typedFramingMaskMode,
+          equals(FramingMaskOpacity.linesOnly),
+        );
 
-      // Set lens distortion k2 and clamp bounds [-0.5, 0.5]
-      controller.setLensDistortionK2(-0.25);
-      expect(
-        container
-            .read(filmicStudioControllerProvider)
-            .activeRecipe
-            .lensDistortionK2,
-        closeTo(-0.25, 1e-4),
-      );
-      controller.setLensDistortionK2(0.99); // Clamped to 0.5
-      expect(
-        container
-            .read(filmicStudioControllerProvider)
-            .activeRecipe
-            .lensDistortionK2,
-        closeTo(0.5, 1e-4),
-      );
-    });
+        // Set lens distortion k2 and clamp bounds [-0.5, 0.5]
+        controller.setLensDistortionK2(-0.25);
+        expect(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .lensDistortionK2,
+          closeTo(-0.25, 1e-4),
+        );
+        controller.setLensDistortionK2(0.99); // Clamped to 0.5
+        expect(
+          container
+              .read(filmicStudioControllerProvider)
+              .activeRecipe
+              .lensDistortionK2,
+          closeTo(0.5, 1e-4),
+        );
+      },
+    );
   });
 
   group('GrainAndOpticsPanel Anamorphic & Framing UI Tests', () {
-    testWidgets('Renders Anamorphic and Framing selectors and updates recipe',
-        (tester) async {
+    testWidgets('Renders Anamorphic and Framing selectors and updates recipe', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(800, 1600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -358,33 +357,34 @@ void main() {
     });
 
     testWidgets(
-        'Renders cleanly on narrow 360dp phone viewport without overflow',
-        (tester) async {
-      tester.view.physicalSize = const Size(360, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+      'Renders cleanly on narrow 360dp phone viewport without overflow',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
-      const bridge = FilmicBridgeService();
-      final preset = bridge.presetForStock(FilmStockId.chrome64);
+        const bridge = FilmicBridgeService();
+        final preset = bridge.presetForStock(FilmStockId.chrome64);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: GrainAndOpticsPanel(
-                recipe: preset.recipe,
-                onUpdateRecipe: (_) {},
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: GrainAndOpticsPanel(
+                  recipe: preset.recipe,
+                  onUpdateRecipe: (_) {},
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    });
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

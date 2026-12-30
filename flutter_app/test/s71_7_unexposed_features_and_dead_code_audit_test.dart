@@ -104,10 +104,7 @@ bool _isFourSidedOutline(BoxBorder? border) {
       border.left.style != BorderStyle.none;
 }
 
-void _expectZeroBorderAllInside(
-  Finder root, {
-  required String contextLabel,
-}) {
+void _expectZeroBorderAllInside(Finder root, {required String contextLabel}) {
   expect(root, findsWidgets, reason: '$contextLabel root must exist');
   final candidates = find.descendant(
     of: root,
@@ -206,8 +203,9 @@ void main() {
       (tester) async {
         final container = await _pumpStudioApp(tester, _portraitPhoneViewport);
         addTearDown(container.dispose);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         expect(
           container.read(filmicStudioControllerProvider).showMiniHistogram,
@@ -222,8 +220,9 @@ void main() {
         controller.selectWorkspace(WorkspaceTab.diagnostics);
         await tester.pump(_settlePump);
 
-        final rowFinder =
-            find.byKey(FilmicSettingsKeys.settingsCornerHistogramRow);
+        final rowFinder = find.byKey(
+          FilmicSettingsKeys.settingsCornerHistogramRow,
+        );
         await tester.scrollUntilVisible(
           rowFinder,
           _scrollStepDelta,
@@ -254,8 +253,9 @@ void main() {
         controller.selectWorkspace(WorkspaceTab.viewfinder);
         await tester.pump(_settlePump);
 
-        final miniHistFinder =
-            find.byKey(FilmicViewfinderKeys.viewfinderCornerMiniHistogram);
+        final miniHistFinder = find.byKey(
+          FilmicViewfinderKeys.viewfinderCornerMiniHistogram,
+        );
         expect(miniHistFinder, findsOneWidget);
         final portraitSize = tester.getSize(miniHistFinder);
         expect(
@@ -404,15 +404,14 @@ void main() {
         );
 
         // Decode legacy JSON payload containing retired keys on disk.
-        final legacyDecoded = PersistedStudioSettings.fromJson(
-          const <String, Object?>{
-            StorageConstants.showMiniHistogramKey: true,
-            StorageConstants.showRangefinderHistogramKey: true,
-            _legacyCountdownJsonKey: true,
-            _legacyVideoCodecJsonKey: _legacyH264WireValue,
-            _legacyUnknownJsonKey: _unknownLegacyFieldSample,
-          },
-        );
+        final legacyDecoded =
+            PersistedStudioSettings.fromJson(const <String, Object?>{
+              StorageConstants.showMiniHistogramKey: true,
+              StorageConstants.showRangefinderHistogramKey: true,
+              _legacyCountdownJsonKey: true,
+              _legacyVideoCodecJsonKey: _legacyH264WireValue,
+              _legacyUnknownJsonKey: _unknownLegacyFieldSample,
+            });
         expect(legacyDecoded.showMiniHistogram, isTrue);
         expect(legacyDecoded.showRangefinderHistogram, isTrue);
 
@@ -465,7 +464,7 @@ void main() {
             }
             return null;
           },
-          invokeMap: (_, __) async => const <Object?, Object?>{},
+          invokeMap: (_, _) async => const <Object?, Object?>{},
           resolveCaptureCacheDir: () async => Directory.systemTemp,
           grabCurrentRgbFrame: () => null,
         );

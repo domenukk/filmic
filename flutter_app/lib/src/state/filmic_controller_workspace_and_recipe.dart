@@ -103,8 +103,9 @@ extension FilmicStudioControllerWorkspaceAndRecipeX on FilmicStudioController {
       _setState(
         _currentState.copyWith(
           activeFilmLabSection: section,
-          toneCurveSamples:
-              _bridge.evaluateToneCurves(_currentState.activeRecipe),
+          toneCurveSamples: _bridge.evaluateToneCurves(
+            _currentState.activeRecipe,
+          ),
         ),
       );
       return;
@@ -142,8 +143,8 @@ extension FilmicStudioControllerWorkspaceAndRecipeX on FilmicStudioController {
 
   /// Cycles the optical viewfinder framing grid overlay.
   void cycleGridMode() => selectGridMode(
-        _nextEnumValue(ViewfinderGridMode.values, _currentState.gridMode),
-      );
+    _nextEnumValue(ViewfinderGridMode.values, _currentState.gridMode),
+  );
 
   /// Sets a specific viewfinder grid overlay mode.
   void selectGridMode(ViewfinderGridMode mode) =>
@@ -193,8 +194,8 @@ extension FilmicStudioControllerWorkspaceAndRecipeX on FilmicStudioController {
           hardwareAfState: hud.aeAfLocked
               ? hud.hardwareAfState
               : (hud.focusReticleNormalized != null && _currentState.isAutoFocus
-                  ? HardwareAfState.activeScan
-                  : HardwareAfState.inactive),
+                    ? HardwareAfState.activeScan
+                    : HardwareAfState.inactive),
           clearTrackedSubject: resetSceneTrack,
           clearTrackingAnchor: resetSceneTrack,
         ),
@@ -214,24 +215,22 @@ extension FilmicStudioControllerWorkspaceAndRecipeX on FilmicStudioController {
       _refreshViewfinder();
       return;
     }
-    final useAsyncOffload = !isNativeRustOffloadSynchronous &&
+    final useAsyncOffload =
+        !isNativeRustOffloadSynchronous &&
         !_captureWorker.runsSynchronouslyInTests;
     if (useAsyncOffload) {
       unawaited(_recomputeAwbScopesOffThread(frame, algorithm));
       return;
     }
-    _applyRecomputedAwbScopes(
-      frame,
-      _computeAwbScopesSync(frame, algorithm),
-    );
+    _applyRecomputedAwbScopes(frame, _computeAwbScopesSync(frame, algorithm));
   }
 
   /// Toggles between Live Camera and Calibration Bench.
   Future<void> toggleFeedSourceMode() async {
     final nextMode =
         _currentState.feedSourceMode == CameraFeedSourceMode.webOrDeviceCamera
-            ? CameraFeedSourceMode.calibrationBench
-            : CameraFeedSourceMode.webOrDeviceCamera;
+        ? CameraFeedSourceMode.calibrationBench
+        : CameraFeedSourceMode.webOrDeviceCamera;
     await selectFeedSourceMode(nextMode);
   }
 
@@ -245,8 +244,9 @@ extension FilmicStudioControllerWorkspaceAndRecipeX on FilmicStudioController {
             _currentState.filmRollSession.isStockLocked)) {
       return;
     }
-    final currentIdx =
-        catalog.indexWhere((p) => p.id == _currentState.activeStockId);
+    final currentIdx = catalog.indexWhere(
+      (p) => p.id == _currentState.activeStockId,
+    );
     final base = currentIdx < 0 ? 0 : currentIdx;
     final next = (base + direction.sign + catalog.length) % catalog.length;
     if (triggerHaptic) {
@@ -284,9 +284,9 @@ extension FilmicStudioControllerWorkspaceAndRecipeX on FilmicStudioController {
     final keepEv = isExplicitReset
         ? false
         : (isGradingPhoto
-            ? true
-            : (preserveExposureCompensation ??
-                _currentState.hasManualEvOverride));
+              ? true
+              : (preserveExposureCompensation ??
+                    _currentState.hasManualEvOverride));
     final keepWb = isExplicitReset
         ? false
         : (isGradingPhoto ? true : _currentState.hasManualWbOverride);
@@ -297,9 +297,11 @@ extension FilmicStudioControllerWorkspaceAndRecipeX on FilmicStudioController {
     }
     final existingEditDoc = _flushedActiveEditDocument();
     _clearDeferredEditDocResyncTracking();
-    final hadResetPrintFrame = isExplicitReset &&
-        (existingEditDoc?.modifiers
-                .any((m) => m.kind == ModifierKind.printFrame) ??
+    final hadResetPrintFrame =
+        isExplicitReset &&
+        (existingEditDoc?.modifiers.any(
+              (m) => m.kind == ModifierKind.printFrame,
+            ) ??
             false);
     final switchedEditDoc = !isExplicitReset && existingEditDoc != null
         ? switchDocumentStockPreservingLayers(
@@ -311,8 +313,9 @@ extension FilmicStudioControllerWorkspaceAndRecipeX on FilmicStudioController {
         switchedEditDoc != null && switchedEditDoc.modifiers.isNotEmpty;
     final nextEditDoc = keepSwitchedEditDoc ? switchedEditDoc : null;
     final clearEditDoc = !keepSwitchedEditDoc;
-    final nextModifiersBypassed =
-        keepSwitchedEditDoc ? _currentState.modifiersBypassed : false;
+    final nextModifiersBypassed = keepSwitchedEditDoc
+        ? _currentState.modifiersBypassed
+        : false;
     final mergedRecipe = keepSwitchedEditDoc
         ? compilePhotoEditDocument(
             doc: _currentState.modifiersBypassed
@@ -323,49 +326,51 @@ extension FilmicStudioControllerWorkspaceAndRecipeX on FilmicStudioController {
                 : switchedEditDoc,
           )
         : (isGradingPhoto && !isExplicitReset
-            ? preset.recipe.applyFilmSimPreservingRawDevelop(
-                _currentState.activeRecipe,
-              )
-            : preset.recipe.copyWith(
-                exposureCompensation: keepEv
-                    ? _currentState.activeRecipe.exposureCompensation
-                    : preset.recipe.defaultExposureEv,
-                smartAwb: keepWb
-                    ? _currentState.activeRecipe.smartAwb
-                    : preset.recipe.smartAwb,
-                awbShiftKelvin: keepWb
-                    ? _currentState.activeRecipe.awbShiftKelvin
-                    : preset.recipe.awbShiftKelvin,
-                awbShiftTint: keepWb
-                    ? _currentState.activeRecipe.awbShiftTint
-                    : preset.recipe.awbShiftTint,
-                temperature: keepWb
-                    ? _currentState.activeRecipe.temperature
-                    : preset.recipe.temperature,
-                tint: keepWb
-                    ? _currentState.activeRecipe.tint
-                    : preset.recipe.tint,
-                iso: (!isGradingPhoto && _currentState.isAutoExposure)
-                    ? preset.isoNative
-                    : _currentState.activeRecipe.iso,
-                exposureTimeNs: isGradingPhoto
-                    ? _currentState.activeRecipe.exposureTimeNs
-                    : preset.recipe.exposureTimeNs,
-                desqueezeRatio: isGradingPhoto
-                    ? _currentState.activeRecipe.desqueezeRatio
-                    : preset.recipe.desqueezeRatio,
-                falseColorEnabled: _currentState.activeRecipe.falseColorEnabled,
-                zebraStripesEnabled:
-                    _currentState.activeRecipe.zebraStripesEnabled,
-                peakingSensitivity:
-                    _currentState.activeRecipe.peakingSensitivity,
-                peakingColor: _currentState.activeRecipe.peakingColor,
-                gamutWarningSpace: _currentState.activeRecipe.gamutWarningSpace,
-                channelIsolationMode:
-                    _currentState.activeRecipe.channelIsolationMode,
-                framingMask: _currentState.activeRecipe.framingMask,
-                framingMaskMode: _currentState.activeRecipe.framingMaskMode,
-              ));
+              ? preset.recipe.applyFilmSimPreservingRawDevelop(
+                  _currentState.activeRecipe,
+                )
+              : preset.recipe.copyWith(
+                  exposureCompensation: keepEv
+                      ? _currentState.activeRecipe.exposureCompensation
+                      : preset.recipe.defaultExposureEv,
+                  smartAwb: keepWb
+                      ? _currentState.activeRecipe.smartAwb
+                      : preset.recipe.smartAwb,
+                  awbShiftKelvin: keepWb
+                      ? _currentState.activeRecipe.awbShiftKelvin
+                      : preset.recipe.awbShiftKelvin,
+                  awbShiftTint: keepWb
+                      ? _currentState.activeRecipe.awbShiftTint
+                      : preset.recipe.awbShiftTint,
+                  temperature: keepWb
+                      ? _currentState.activeRecipe.temperature
+                      : preset.recipe.temperature,
+                  tint: keepWb
+                      ? _currentState.activeRecipe.tint
+                      : preset.recipe.tint,
+                  iso: (!isGradingPhoto && _currentState.isAutoExposure)
+                      ? preset.isoNative
+                      : _currentState.activeRecipe.iso,
+                  exposureTimeNs: isGradingPhoto
+                      ? _currentState.activeRecipe.exposureTimeNs
+                      : preset.recipe.exposureTimeNs,
+                  desqueezeRatio: isGradingPhoto
+                      ? _currentState.activeRecipe.desqueezeRatio
+                      : preset.recipe.desqueezeRatio,
+                  falseColorEnabled:
+                      _currentState.activeRecipe.falseColorEnabled,
+                  zebraStripesEnabled:
+                      _currentState.activeRecipe.zebraStripesEnabled,
+                  peakingSensitivity:
+                      _currentState.activeRecipe.peakingSensitivity,
+                  peakingColor: _currentState.activeRecipe.peakingColor,
+                  gamutWarningSpace:
+                      _currentState.activeRecipe.gamutWarningSpace,
+                  channelIsolationMode:
+                      _currentState.activeRecipe.channelIsolationMode,
+                  framingMask: _currentState.activeRecipe.framingMask,
+                  framingMaskMode: _currentState.activeRecipe.framingMaskMode,
+                ));
     _recipeBeforePushPull = null;
     final sanitized = _bridge.sanitize(mergedRecipe);
     final nextHistory = recordHistory
@@ -395,7 +400,8 @@ extension FilmicStudioControllerWorkspaceAndRecipeX on FilmicStudioController {
             sanitized.monoContrastFilter,
           );
     final isSyncTest = _captureWorker.runsSynchronouslyInTests;
-    final needImmediateCurves = isSyncTest ||
+    final needImmediateCurves =
+        isSyncTest ||
         _currentState.activeFilmLabSection == FilmLabSection.toneCurves;
     final toneCurves = needImmediateCurves
         ? _bridge.evaluateToneCurves(sanitized)
@@ -411,15 +417,18 @@ extension FilmicStudioControllerWorkspaceAndRecipeX on FilmicStudioController {
         monoContrastFilter: nextMonoFilter,
         toneCurveSamples: toneCurves,
         editHistory: nextHistory,
-        hasManualEvOverride:
-            isGradingPhoto ? _currentState.hasManualEvOverride : keepEv,
-        hasManualWbOverride:
-            isGradingPhoto ? _currentState.hasManualWbOverride : keepWb,
+        hasManualEvOverride: isGradingPhoto
+            ? _currentState.hasManualEvOverride
+            : keepEv,
+        hasManualWbOverride: isGradingPhoto
+            ? _currentState.hasManualWbOverride
+            : keepWb,
         focusExposureHud: nextHud,
         clearCustomLutSummary: true,
         clearActiveSavedCubeLutId: true,
-        lastExportedDeepLink:
-            isSyncTest ? _bridge.encodeDeepLink(sanitized) : null,
+        lastExportedDeepLink: isSyncTest
+            ? _bridge.encodeDeepLink(sanitized)
+            : null,
       ),
     );
     if (!isSyncTest) {
@@ -513,7 +522,8 @@ extension FilmicStudioControllerWorkspaceAndRecipeX on FilmicStudioController {
       editDocumentOverride: editDocumentOverride,
     );
     final isSyncTest = _captureWorker.runsSynchronouslyInTests;
-    final needImmediateCurves = isSyncTest ||
+    final needImmediateCurves =
+        isSyncTest ||
         _currentState.activeFilmLabSection == FilmLabSection.toneCurves;
     final toneCurves = needImmediateCurves
         ? _bridge.evaluateToneCurves(sanitized)
@@ -525,8 +535,9 @@ extension FilmicStudioControllerWorkspaceAndRecipeX on FilmicStudioController {
         editHistory: nextHistory,
         hasManualEvOverride: nextManualEvOverride,
         hasManualWbOverride: nextManualWbOverride,
-        lastExportedDeepLink:
-            isSyncTest ? _bridge.encodeDeepLink(sanitized) : null,
+        lastExportedDeepLink: isSyncTest
+            ? _bridge.encodeDeepLink(sanitized)
+            : null,
         activeEditDocument: syncedEditDoc.document,
         clearActiveEditDocument: syncedEditDoc.clear,
         modifiersBypassed: modifiersBypassedOverride,
@@ -572,11 +583,11 @@ extension FilmicStudioControllerWorkspaceAndRecipeX on FilmicStudioController {
 
   /// Resets the active recipe to the canonical parameters of the currently selected [FilmStockId].
   void resetRecipeToActiveStockDefault() => selectFilmStock(
-        _currentState.activeStockId,
-        historyLabel:
-            'Reset ${_stockNameForId(_currentState.activeStockId, _currentState.filmStockCatalog)}',
-        preserveExposureCompensation: false,
-      );
+    _currentState.activeStockId,
+    historyLabel:
+        'Reset ${_stockNameForId(_currentState.activeStockId, _currentState.filmStockCatalog)}',
+    preserveExposureCompensation: false,
+  );
 
   void _refreshViewfinder() {
     if (_currentState.filmLabGradesSelectedPhoto &&
@@ -611,7 +622,8 @@ extension FilmicStudioControllerWorkspaceAndRecipeX on FilmicStudioController {
       }
       // Re-grade the latest camera frame (e.g. after a recipe change); new
       // frames arrive through the preview subscription.
-      final cameraFrame = (_currentState.liveCameraStatus is LiveCameraStreaming
+      final cameraFrame =
+          (_currentState.liveCameraStatus is LiveCameraStreaming
               ? _cameraService.pollLiveCameraRgbFrame()
               : null) ??
           _lastLiveCameraFrame;
@@ -768,11 +780,7 @@ extension FilmicStudioControllerWorkspaceAndRecipeX on FilmicStudioController {
   /// Toggles the Before/After split-curtain viewfinder comparison.
   void toggleSplitCompare() {
     final nextEnabled = !_currentState.splitCompareEnabled;
-    _setState(
-      _currentState.copyWith(
-        splitCompareEnabled: nextEnabled,
-      ),
-    );
+    _setState(_currentState.copyWith(splitCompareEnabled: nextEnabled));
     if (nextEnabled) {
       if (_currentState.filmLabGradesSelectedPhoto) {
         final editClip = _currentState.selectedVideoClip;
@@ -829,20 +837,18 @@ extension FilmicStudioControllerWorkspaceAndRecipeX on FilmicStudioController {
 
   /// Sets the bidirectional midtone clarity (`[-1.0, 1.0]`, negative softens, positive boosts).
   void setClarity(double clarity) => updateRecipe(
-        _currentState.activeRecipe.copyWith(clarity: clarity.clamp(-1.0, 1.0)),
-      );
+    _currentState.activeRecipe.copyWith(clarity: clarity.clamp(-1.0, 1.0)),
+  );
 
   /// Sets the opponent YCbCr chroma impulse & color noise reduction (`[0.0, 1.0]`).
   void setDenoiseChroma(double amount) => updateRecipe(
-        _currentState.activeRecipe
-            .copyWith(denoiseChroma: amount.clamp(0.0, 1.0)),
-      );
+    _currentState.activeRecipe.copyWith(denoiseChroma: amount.clamp(0.0, 1.0)),
+  );
 
   /// Sets the edge-preserving NLM luminance noise reduction (`[0.0, 1.0]`).
   void setDenoiseLuma(double amount) => updateRecipe(
-        _currentState.activeRecipe
-            .copyWith(denoiseLuma: amount.clamp(0.0, 1.0)),
-      );
+    _currentState.activeRecipe.copyWith(denoiseLuma: amount.clamp(0.0, 1.0)),
+  );
 
   /// Toggles or updates Sobel Focus Peaking sensitivity (`[0.0, 1.0]`).
   void setFocusPeakingSensitivity(double sensitivity) {
@@ -852,9 +858,7 @@ extension FilmicStudioControllerWorkspaceAndRecipeX on FilmicStudioController {
       _peakingSensitivityBeforeLoupe = clamped;
     }
     updateRecipe(
-      _currentState.activeRecipe.copyWith(
-        peakingSensitivity: clamped,
-      ),
+      _currentState.activeRecipe.copyWith(peakingSensitivity: clamped),
     );
     if (preLoupeBefore != null &&
         (preLoupeBefore - clamped).abs() >

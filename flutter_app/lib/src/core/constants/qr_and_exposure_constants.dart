@@ -53,35 +53,44 @@ abstract final class FilmicQrAndExposureStrings {
 abstract final class FilmicQrAndExposureKeys {
   static const Key viewfinderQrReticle = Key('viewfinder_qr_reticle');
   static const Key viewfinderQrPill = Key('viewfinder_qr_pill');
-  static const Key viewfinderQrActionButton =
-      Key('viewfinder_qr_action_button');
-  static const Key viewfinderQrDismissButton =
-      Key('viewfinder_qr_dismiss_button');
+  static const Key viewfinderQrActionButton = Key(
+    'viewfinder_qr_action_button',
+  );
+  static const Key viewfinderQrDismissButton = Key(
+    'viewfinder_qr_dismiss_button',
+  );
 
   static const Key shareRecipeQrSheet = Key('share_recipe_qr_sheet');
   static const Key shareRecipeQrCode = Key('share_recipe_qr_code');
   static const Key shareRecipeQrLinkButton = Key('share_recipe_qr_link_button');
-  static const Key shareRecipeQrCopyLinkButton =
-      Key('share_recipe_qr_copy_link_button');
+  static const Key shareRecipeQrCopyLinkButton = Key(
+    'share_recipe_qr_copy_link_button',
+  );
   static const Key shareRecipeQrCardButton = Key('share_recipe_qr_card_button');
   static const Key shareRecipeQrFileButton = Key('share_recipe_qr_file_button');
-  static const Key shareRecipeQrDarkCardChip =
-      Key('share_recipe_qr_dark_card_chip');
-  static const Key shareRecipeQrLightCardChip =
-      Key('share_recipe_qr_light_card_chip');
-  static const Key darkroomShareRecipeQrButton =
-      Key('darkroom_share_recipe_qr_button');
+  static const Key shareRecipeQrDarkCardChip = Key(
+    'share_recipe_qr_dark_card_chip',
+  );
+  static const Key shareRecipeQrLightCardChip = Key(
+    'share_recipe_qr_light_card_chip',
+  );
+  static const Key darkroomShareRecipeQrButton = Key(
+    'darkroom_share_recipe_qr_button',
+  );
 
-  static const Key opticDialVignetteMidpoint =
-      Key('optic_dial_vignette_midpoint');
-  static const Key opticDialVignetteFeather =
-      Key('optic_dial_vignette_feather');
+  static const Key opticDialVignetteMidpoint = Key(
+    'optic_dial_vignette_midpoint',
+  );
+  static const Key opticDialVignetteFeather = Key(
+    'optic_dial_vignette_feather',
+  );
 
   static const Key dialExposureModeAutoChip = Key('dial_exposure_mode_auto');
   static const Key dialExposureModeTvChip = Key('dial_exposure_mode_tv');
   static const Key dialExposureModeIsoChip = Key('dial_exposure_mode_iso');
-  static const Key dialExposureModeManualChip =
-      Key('dial_exposure_mode_manual');
+  static const Key dialExposureModeManualChip = Key(
+    'dial_exposure_mode_manual',
+  );
   static Key settingsExposureModeChip(String modeName) =>
       Key('settings_exposure_mode_$modeName');
   static Key dialsMinIsoChip(String presetName) =>

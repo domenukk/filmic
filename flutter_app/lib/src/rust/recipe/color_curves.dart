@@ -23,7 +23,6 @@ enum ChannelIsolationMode {
 
   /// Display working-space-accurate monochrome luminance `[y, y, y]` (`code = 4`).
   luminance,
-  ;
 }
 
 /// Optional freeform PCHIP tone curves, `OKLab` `C/Y` & `C/C` chroma curves, and guided `OKLab`
@@ -75,9 +74,7 @@ class ColorCurvesConfig {
 class FreeformSplineCurve {
   final List<SplineControlPoint> points;
 
-  const FreeformSplineCurve({
-    required this.points,
-  });
+  const FreeformSplineCurve({required this.points});
 
   @override
   int get hashCode => points.hashCode;
@@ -106,7 +103,6 @@ enum GamutWarningSpace {
 
   /// Flag imaginary pixels outside the physical CIE 1931 2-degree spectral locus (`code = 4`).
   spectralLocus,
-  ;
 }
 
 /// One `(x, y)` control knot in `[0.0, 1.0]^2` for a [`FreeformSplineCurve`].
@@ -114,10 +110,7 @@ class SplineControlPoint {
   final double x;
   final double y;
 
-  const SplineControlPoint({
-    required this.x,
-    required this.y,
-  });
+  const SplineControlPoint({required this.x, required this.y});
 
   @override
   int get hashCode => x.hashCode ^ y.hashCode;

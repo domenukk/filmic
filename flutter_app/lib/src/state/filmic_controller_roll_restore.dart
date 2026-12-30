@@ -29,105 +29,112 @@ extension FilmicStudioControllerRollRestoreX on FilmicStudioController {
     }
 
     unawaited(
-      _rollStore.load(
-        onSettingsRestored: (studioSettings, cameraSession, filmRollSession) {
-          if (!identical(_session, session) || _currentStateOrNull == null) {
-            return;
-          }
-          final current = _currentState;
-          if (current.capturedRoll.isNotEmpty ||
-              current.inFlightCaptureFrameId != null) {
-            return;
-          }
-          final normalizedSession = _normalizeNonBlockingRollSession(
-            filmRollSession,
-          );
-          final shouldRestoreLook = cameraSession != null &&
-              !normalizedSession.isStockLocked &&
-              !_userModifiedCameraLookBeforeRestore &&
-              !current.filmLabGradesSelectedPhoto;
-          final earlyRestored = RestoredRoll(
-            frames: const <CapturedFrameRecord>[],
-            damaged: const <DamagedRollEntry>[],
-            nextFrameNumber: 1,
-            filmRollSession: normalizedSession,
-            studioSettings: studioSettings,
-            cameraSession: cameraSession,
-          );
-          final mergedEarly = _mergeRestoredLookAndSettings(
-            current: current,
-            restoredRoll: earlyRestored,
-            restoredSession: normalizedSession,
-            shouldRestoreCameraSessionLook: shouldRestoreLook,
-          ).copyWith(filmRollSession: normalizedSession);
-          _isApplyingRestoredSettings = true;
-          try {
-            _setState(mergedEarly);
-          } finally {
-            _isApplyingRestoredSettings = false;
-          }
-        },
-        onInitialFrameRestored: (firstFrame) {
-          if (!identical(_session, session) || _currentStateOrNull == null) {
-            return;
-          }
-          final current = _currentState;
-          if (current.capturedRoll.isNotEmpty ||
-              current.trashedRoll.isNotEmpty ||
-              current.inFlightCaptureFrameId != null) {
-            return;
-          }
-          _progressiveInitialRestoredFrame = firstFrame;
-          if (firstFrame.hasLoadedPreview) {
-            _touchPreviewLru(firstFrame.id);
-          }
-          if (firstFrame.isTrashed) {
-            _setState(
-              current.copyWith(
-                trashedRoll: <CapturedFrameRecord>[firstFrame],
-              ),
-            );
-            return;
-          }
-          _setState(
-            current.copyWith(
-              capturedRoll: <CapturedFrameRecord>[firstFrame],
-              inspectedDngMetadata: firstFrame.rawMetadata,
-              clearInspectedDngMetadata: firstFrame.rawMetadata == null,
-            ),
-          );
-        },
-      ).then(
-        (restoredRoll) {
-          if (!identical(_session, session)) {
-            completeRestoreGate();
-            return;
-          }
-          _applyRestoredRollSnapshot(
-            session: session,
-            initialState: initialState,
-            restoredRoll: restoredRoll,
-            applyInitialOrLive: applyInitialOrLive,
-            completeRestoreGate: completeRestoreGate,
-          );
-        },
-        onError: (Object err, StackTrace stack) {
-          if (!identical(_session, session)) {
-            completeRestoreGate();
-            return;
-          }
-          debugPrint(
-              'FilmicStudioController: roll restore failed: $err\n$stack');
-          _progressiveInitialRestoredFrame = null;
-          final current = _currentStateOrNull ?? initialState;
-          applyInitialOrLive(
-            current.copyWith(
-              rollRestore: RollRestoreFailed(reason: err.toString()),
-            ),
-          );
-          completeRestoreGate();
-        },
-      ),
+      _rollStore
+          .load(
+            onSettingsRestored:
+                (studioSettings, cameraSession, filmRollSession) {
+                  if (!identical(_session, session) ||
+                      _currentStateOrNull == null) {
+                    return;
+                  }
+                  final current = _currentState;
+                  if (current.capturedRoll.isNotEmpty ||
+                      current.inFlightCaptureFrameId != null) {
+                    return;
+                  }
+                  final normalizedSession = _normalizeNonBlockingRollSession(
+                    filmRollSession,
+                  );
+                  final shouldRestoreLook =
+                      cameraSession != null &&
+                      !normalizedSession.isStockLocked &&
+                      !_userModifiedCameraLookBeforeRestore &&
+                      !current.filmLabGradesSelectedPhoto;
+                  final earlyRestored = RestoredRoll(
+                    frames: const <CapturedFrameRecord>[],
+                    damaged: const <DamagedRollEntry>[],
+                    nextFrameNumber: 1,
+                    filmRollSession: normalizedSession,
+                    studioSettings: studioSettings,
+                    cameraSession: cameraSession,
+                  );
+                  final mergedEarly = _mergeRestoredLookAndSettings(
+                    current: current,
+                    restoredRoll: earlyRestored,
+                    restoredSession: normalizedSession,
+                    shouldRestoreCameraSessionLook: shouldRestoreLook,
+                  ).copyWith(filmRollSession: normalizedSession);
+                  _isApplyingRestoredSettings = true;
+                  try {
+                    _setState(mergedEarly);
+                  } finally {
+                    _isApplyingRestoredSettings = false;
+                  }
+                },
+            onInitialFrameRestored: (firstFrame) {
+              if (!identical(_session, session) ||
+                  _currentStateOrNull == null) {
+                return;
+              }
+              final current = _currentState;
+              if (current.capturedRoll.isNotEmpty ||
+                  current.trashedRoll.isNotEmpty ||
+                  current.inFlightCaptureFrameId != null) {
+                return;
+              }
+              _progressiveInitialRestoredFrame = firstFrame;
+              if (firstFrame.hasLoadedPreview) {
+                _touchPreviewLru(firstFrame.id);
+              }
+              if (firstFrame.isTrashed) {
+                _setState(
+                  current.copyWith(
+                    trashedRoll: <CapturedFrameRecord>[firstFrame],
+                  ),
+                );
+                return;
+              }
+              _setState(
+                current.copyWith(
+                  capturedRoll: <CapturedFrameRecord>[firstFrame],
+                  inspectedDngMetadata: firstFrame.rawMetadata,
+                  clearInspectedDngMetadata: firstFrame.rawMetadata == null,
+                ),
+              );
+            },
+          )
+          .then(
+            (restoredRoll) {
+              if (!identical(_session, session)) {
+                completeRestoreGate();
+                return;
+              }
+              _applyRestoredRollSnapshot(
+                session: session,
+                initialState: initialState,
+                restoredRoll: restoredRoll,
+                applyInitialOrLive: applyInitialOrLive,
+                completeRestoreGate: completeRestoreGate,
+              );
+            },
+            onError: (Object err, StackTrace stack) {
+              if (!identical(_session, session)) {
+                completeRestoreGate();
+                return;
+              }
+              debugPrint(
+                'FilmicStudioController: roll restore failed: $err\n$stack',
+              );
+              _progressiveInitialRestoredFrame = null;
+              final current = _currentStateOrNull ?? initialState;
+              applyInitialOrLive(
+                current.copyWith(
+                  rollRestore: RollRestoreFailed(reason: err.toString()),
+                ),
+              );
+              completeRestoreGate();
+            },
+          ),
     );
   }
 
@@ -146,7 +153,8 @@ extension FilmicStudioControllerRollRestoreX on FilmicStudioController {
       restoredRoll.filmRollSession,
     );
     final current = _currentStateOrNull ?? initialState;
-    final shouldRestoreCameraSessionLook = restoredRoll.cameraSession != null &&
+    final shouldRestoreCameraSessionLook =
+        restoredRoll.cameraSession != null &&
         !restoredSession.isStockLocked &&
         !_userModifiedCameraLookBeforeRestore &&
         !current.filmLabGradesSelectedPhoto;
@@ -158,10 +166,13 @@ extension FilmicStudioControllerRollRestoreX on FilmicStudioController {
       shouldRestoreCameraSessionLook: shouldRestoreCameraSessionLook,
     );
 
-    final hadUserStartupCaptures = lookAndSettingsMerged.capturedRoll
-            .any((f) => !identical(f, _progressiveInitialRestoredFrame)) ||
-        lookAndSettingsMerged.trashedRoll
-            .any((f) => !identical(f, _progressiveInitialRestoredFrame));
+    final hadUserStartupCaptures =
+        lookAndSettingsMerged.capturedRoll.any(
+          (f) => !identical(f, _progressiveInitialRestoredFrame),
+        ) ||
+        lookAndSettingsMerged.trashedRoll.any(
+          (f) => !identical(f, _progressiveInitialRestoredFrame),
+        );
 
     final (
       mergedRollFrames,
@@ -187,10 +198,12 @@ extension FilmicStudioControllerRollRestoreX on FilmicStudioController {
     final mergedSession = !hadUserStartupCaptures
         ? restoredSession
         : lookAndSettingsMerged.filmRollSession;
-    final existingActiveClipIds =
-        lookAndSettingsMerged.capturedVideoClips.map((c) => c.id).toSet();
-    final existingTrashedClipIds =
-        lookAndSettingsMerged.trashedVideoClips.map((c) => c.id).toSet();
+    final existingActiveClipIds = lookAndSettingsMerged.capturedVideoClips
+        .map((c) => c.id)
+        .toSet();
+    final existingTrashedClipIds = lookAndSettingsMerged.trashedVideoClips
+        .map((c) => c.id)
+        .toSet();
     final mergedVideoClips = <VideoRollItem>[
       ...lookAndSettingsMerged.capturedVideoClips,
       for (final clip in restoredRoll.videoClips)
@@ -207,7 +220,8 @@ extension FilmicStudioControllerRollRestoreX on FilmicStudioController {
             !existingActiveClipIds.contains(clip.id))
           clip,
     ];
-    final resolvedVideoId = lookAndSettingsMerged.selectedVideoClipId ??
+    final resolvedVideoId =
+        lookAndSettingsMerged.selectedVideoClipId ??
         (shiftedSelectedRollItemId == null &&
                 mergedVideoClips.isNotEmpty &&
                 (mergedRollFrames.isEmpty ||
@@ -217,7 +231,8 @@ extension FilmicStudioControllerRollRestoreX on FilmicStudioController {
                         )))
             ? mergedVideoClips.first.id
             : null);
-    final resolvedRollItemId = shiftedSelectedRollItemId ??
+    final resolvedRollItemId =
+        shiftedSelectedRollItemId ??
         resolvedVideoId ??
         (mergedRollFrames.isNotEmpty
             ? mergedRollFrames.first.effectiveStackId
@@ -235,9 +250,10 @@ extension FilmicStudioControllerRollRestoreX on FilmicStudioController {
       filmRollSession: mergedSession,
       inspectedDngMetadata:
           resolvedVideoId == null && mergedRollFrames.isNotEmpty
-              ? mergedRollFrames.first.rawMetadata
-              : null,
-      clearInspectedDngMetadata: resolvedVideoId != null ||
+          ? mergedRollFrames.first.rawMetadata
+          : null,
+      clearInspectedDngMetadata:
+          resolvedVideoId != null ||
           mergedRollFrames.isEmpty ||
           mergedRollFrames.first.rawMetadata == null,
     );
@@ -355,12 +371,13 @@ extension FilmicStudioControllerRollRestoreX on FilmicStudioController {
         showLevelIndicator: _userModifiedLevelBeforeRestore
             ? current.showLevelIndicator
             : (restoredRoll.studioSettings!.showLevelIndicator ??
-                restoredCameraSession?.showLevelIndicator ??
-                studioMerged.showLevelIndicator),
+                  restoredCameraSession?.showLevelIndicator ??
+                  studioMerged.showLevelIndicator),
         autoExposureGuardrails: shouldRestoreCameraSessionLook
             ? restoredCameraSession!.autoExposureGuardrails
             : studioMerged.autoExposureGuardrails,
-        photoFrameConfig: restoredCameraSession != null &&
+        photoFrameConfig:
+            restoredCameraSession != null &&
                 !studioMerged.photoFrameConfig.isEnabled
             ? restoredCameraSession.photoFrameConfig
             : studioMerged.photoFrameConfig,
@@ -382,21 +399,23 @@ extension FilmicStudioControllerRollRestoreX on FilmicStudioController {
       activeStockId: effectiveStockId,
       activePushPullStop: effectivePushPullStop,
       activeRecipe: effectiveRecipe,
-      clearActiveEditDocument:
-          !identical(effectiveRecipe, current.activeRecipe),
+      clearActiveEditDocument: !identical(
+        effectiveRecipe,
+        current.activeRecipe,
+      ),
       toneCurveSamples: effectiveToneCurves,
       editHistory: effectiveEditHistory,
       showLevelIndicator:
           (restoredCameraSession != null && !_userModifiedLevelBeforeRestore)
-              ? restoredCameraSession.showLevelIndicator
-              : current.showLevelIndicator,
+          ? restoredCameraSession.showLevelIndicator
+          : current.showLevelIndicator,
       autoExposureGuardrails: shouldRestoreCameraSessionLook
           ? restoredCameraSession!.autoExposureGuardrails
           : current.autoExposureGuardrails,
       photoFrameConfig:
           restoredCameraSession != null && !current.photoFrameConfig.isEnabled
-              ? restoredCameraSession.photoFrameConfig
-              : current.photoFrameConfig,
+          ? restoredCameraSession.photoFrameConfig
+          : current.photoFrameConfig,
       lastExportedDeepLink: shouldRestoreCameraSessionLook
           ? _bridge.encodeDeepLink(effectiveRecipe)
           : current.lastExportedDeepLink,
@@ -492,8 +511,9 @@ extension FilmicStudioControllerRollRestoreX on FilmicStudioController {
     FilmPushPullStop,
     FilmRecipe,
     ToneCurveSamples,
-    EditHistoryState
-  ) _resolveRestoredLook({
+    EditHistoryState,
+  )
+  _resolveRestoredLook({
     required FilmicStudioState current,
     required FilmRollSession restoredSession,
     required PersistedCameraSession? restoredCameraSession,
@@ -502,22 +522,22 @@ extension FilmicStudioControllerRollRestoreX on FilmicStudioController {
     final effectiveStockId = restoredSession.isStockLocked
         ? restoredSession.lockedStockId
         : (shouldRestorePersistedLook
-            ? restoredCameraSession!.activeStockId
-            : current.activeStockId);
+              ? restoredCameraSession!.activeStockId
+              : current.activeStockId);
     final effectivePushPullStop = shouldRestorePersistedLook
         ? restoredCameraSession!.activePushPullStop
         : (restoredSession.isStockLocked &&
-                effectiveStockId != current.activeStockId
-            ? FilmPushPullStop.boxSpeed
-            : current.activePushPullStop);
+                  effectiveStockId != current.activeStockId
+              ? FilmPushPullStop.boxSpeed
+              : current.activePushPullStop);
     final effectiveRecipe = shouldRestorePersistedLook
         ? _bridge.sanitize(restoredCameraSession!.activeRecipe)
         : (restoredSession.isStockLocked &&
-                effectiveStockId != current.activeStockId
-            ? _bridge.sanitize(
-                _bridge.presetForStock(effectiveStockId).recipe,
-              )
-            : current.activeRecipe);
+                  effectiveStockId != current.activeStockId
+              ? _bridge.sanitize(
+                  _bridge.presetForStock(effectiveStockId).recipe,
+                )
+              : current.activeRecipe);
     if (shouldRestorePersistedLook) {
       _recipeBeforePushPull = effectivePushPullStop == FilmPushPullStop.boxSpeed
           ? null
@@ -527,8 +547,8 @@ extension FilmicStudioControllerRollRestoreX on FilmicStudioController {
     }
     final effectiveToneCurves =
         (shouldRestorePersistedLook || effectiveRecipe != current.activeRecipe)
-            ? _bridge.evaluateToneCurves(effectiveRecipe)
-            : current.toneCurveSamples;
+        ? _bridge.evaluateToneCurves(effectiveRecipe)
+        : current.toneCurveSamples;
     final effectiveEditHistory = shouldRestorePersistedLook
         ? EditHistoryState.seeded(
             recipe: effectiveRecipe,
@@ -549,12 +569,8 @@ extension FilmicStudioControllerRollRestoreX on FilmicStudioController {
     );
   }
 
-  (
-    List<CapturedFrameRecord>,
-    List<CapturedFrameRecord>,
-    String?,
-    String?,
-  ) _mergeRestoredRollFrames({
+  (List<CapturedFrameRecord>, List<CapturedFrameRecord>, String?, String?)
+  _mergeRestoredRollFrames({
     required FilmicStudioState current,
     required RestoredRoll restoredRoll,
   }) {
@@ -562,12 +578,11 @@ extension FilmicStudioControllerRollRestoreX on FilmicStudioController {
     final preRestoreIssuedCount = _captureCounter - 1;
     final offset = baseNext > 1 ? baseNext - 1 : 0;
     _preRestoreFrameOffset = offset;
-    final pendingPathUpdates = <String,
-        ({
-      String jpegPath,
-      String? dngPath,
-      String? originalJpegPath,
-    })>{};
+    final pendingPathUpdates =
+        <
+          String,
+          ({String jpegPath, String? dngPath, String? originalJpegPath})
+        >{};
     final pendingFlushUpdates = <String, Future<void>>{};
     final pendingJobIdUpdates = <String, String>{};
     final shiftedIdByOldId = <String, String>{};
@@ -635,20 +650,22 @@ extension FilmicStudioControllerRollRestoreX on FilmicStudioController {
     final inFlightNum = currentInFlightId != null
         ? parseRollFrameNumber(currentInFlightId)
         : null;
-    final updatedInFlightId = (offset > 0 &&
+    final updatedInFlightId =
+        (offset > 0 &&
             inFlightNum != null &&
             _unshiftedPreRestoreNumbers.contains(inFlightNum))
         ? formatRollFrameId(inFlightNum + offset)
         : (currentInFlightId != null
-            ? (shiftedIdByOldId[currentInFlightId] ?? currentInFlightId)
-            : null);
+              ? (shiftedIdByOldId[currentInFlightId] ?? currentInFlightId)
+              : null);
     final currentSelectedId = current.selectedRollItemId;
     String? shiftedSelectedId;
     if (currentSelectedId != null &&
         !(progressiveFrame != null &&
             currentSelectedId == progressiveFrame.id &&
             renumberedStartupFrames.isEmpty)) {
-      shiftedSelectedId = shiftedIdByOldId[currentSelectedId] ??
+      shiftedSelectedId =
+          shiftedIdByOldId[currentSelectedId] ??
           ((currentSelectedId == currentInFlightId)
               ? updatedInFlightId
               : currentSelectedId);

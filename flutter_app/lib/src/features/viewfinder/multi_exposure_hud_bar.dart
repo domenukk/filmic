@@ -98,9 +98,7 @@ class MultiExposureHudBar extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: hasLatent
-            ? FilmicColors.brassDialAccent.withValues(
-                alpha: _latentPassBgAlpha,
-              )
+            ? FilmicColors.brassDialAccent.withValues(alpha: _latentPassBgAlpha)
             : FilmicColors.vulcaniteSurface,
         borderRadius: BorderRadius.circular(LayoutConstants.radiusPill),
       ),

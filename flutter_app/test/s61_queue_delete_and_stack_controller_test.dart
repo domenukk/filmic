@@ -53,15 +53,18 @@ final DateTime _olderExifUtc = DateTime.utc(2020, 5, 14, 0, 30, 0);
 final DateTime _baseClockUtc = DateTime.utc(2026, 11, 20, 14, 0, 0);
 
 File s61RollFile(
-        StorageLocations locations, String folderId, String fileName) =>
+  StorageLocations locations,
+  String folderId,
+  String fileName,
+) =>
     File(<String>[folderId, fileName].fold(locations.rollDir, joinStoragePath));
 
 Uint8List s61BuildPatternRgb() => Uint8List.fromList(
-      List<int>.generate(
-        s61TestRgbWidth * s61TestRgbHeight * s61RgbChannels,
-        (i) => (i * s61RgbPatternStride) & s61ByteMask,
-      ),
-    );
+  List<int>.generate(
+    s61TestRgbWidth * s61TestRgbHeight * s61RgbChannels,
+    (i) => (i * s61RgbPatternStride) & s61ByteMask,
+  ),
+);
 
 final class S61ConfigurablePayloadDriver extends DelayedHardwareCameraDriver {
   S61ConfigurablePayloadDriver({
@@ -128,11 +131,11 @@ void main() {
         }
 
         // Timestamps are snapshotted once at shutter press (0 getter re-evaluation drift).
-        final firstTimestamps =
-            immediateItems.map((i) => i.capturedAt).toList(growable: false);
+        final firstTimestamps = immediateItems
+            .map((i) => i.capturedAt)
+            .toList(growable: false);
         await Future<void>.delayed(const Duration(milliseconds: 5));
-        final secondTimestamps = readState()
-            .unifiedRollItems
+        final secondTimestamps = readState().unifiedRollItems
             .map((i) => i.capturedAt)
             .toList(growable: false);
         expect(secondTimestamps, equals(firstTimestamps));
@@ -164,10 +167,7 @@ void main() {
         expect(settled.selectedCapture?.isDeveloping, isFalse);
         expect(settled.selectedCapture?.hasRenderedOutput, isTrue);
         expect(settled.unifiedRollItems, hasLength(_fourCount));
-        expect(
-          settled.capturedRoll.every((r) => !r.isDeveloping),
-          isTrue,
-        );
+        expect(settled.capturedRoll.every((r) => !r.isDeveloping), isTrue);
       },
     );
 
@@ -279,20 +279,14 @@ void main() {
         await Future<void>.delayed(Duration.zero);
 
         expect(readState().capturedRoll, hasLength(s61ThreeCount));
-        expect(
-          readState().capturedRoll.every((r) => r.isDeveloping),
-          isTrue,
-        );
+        expect(readState().capturedRoll.every((r) => r.isDeveloping), isTrue);
 
         ctrl.captureQueue.resume();
         await fRaw;
         await fBurst;
         await fJpeg;
         await ctrl.waitForPendingCaptureFlushes();
-        expect(
-          readState().capturedRoll.every((r) => !r.isDeveloping),
-          isTrue,
-        );
+        expect(readState().capturedRoll.every((r) => !r.isDeveloping), isTrue);
 
         // Darkroom multi-frame composite also inserts an immediate developing tile!
         ctrl.captureQueue.pause();
@@ -376,8 +370,7 @@ void main() {
 
         // D-4: Selecting in-flight developing Dev_5 (FRM-0005) and deleting it immediately removes Dev_5 and moves to Dev_4!
         final dev5BasenameSnapshot = FmcMediaNaming.formatBasename(
-          readState()
-              .capturedRoll
+          readState().capturedRoll
               .firstWhere((r) => r.id == _frame5Id)
               .capturedAt!,
         );
@@ -390,10 +383,7 @@ void main() {
           equals(<String>[_frame4Id, s61Frame2Id]),
         );
         expect(readState().selectedRollItemId, equals(_frame4Id));
-        expect(
-          readState().capturedRoll.any((r) => r.id == _frame5Id),
-          isFalse,
-        );
+        expect(readState().capturedRoll.any((r) => r.id == _frame5Id), isFalse);
 
         // Resume queue: Dev_4 develops cleanly, while cancelled Dev_5 NEVER resurrects or auto-saves to exportsDir!
         ctrl.captureQueue.resume();
@@ -401,27 +391,20 @@ void main() {
         await dev5Future;
         await ctrl.waitForPendingCaptureFlushes();
 
+        expect(readState().capturedRoll.any((r) => r.id == _frame5Id), isFalse);
+        expect(readState().trashedRoll.any((r) => r.id == _frame5Id), isFalse);
         expect(
-          readState().capturedRoll.any((r) => r.id == _frame5Id),
-          isFalse,
-        );
-        expect(
-          readState().trashedRoll.any((r) => r.id == _frame5Id),
-          isFalse,
-        );
-        expect(
-          readState()
-              .capturedRoll
+          readState().capturedRoll
               .firstWhere((r) => r.id == _frame4Id)
               .isDeveloping,
           isFalse,
         );
         final exportedFiles = Directory(locations.exportsDir).existsSync()
             ? Directory(locations.exportsDir)
-                .listSync(recursive: true)
-                .whereType<File>()
-                .map((f) => f.path)
-                .toList()
+                  .listSync(recursive: true)
+                  .whereType<File>()
+                  .map((f) => f.path)
+                  .toList()
             : const <String>[];
         expect(
           exportedFiles.any((p) => p.contains(dev5BasenameSnapshot)),
@@ -452,8 +435,9 @@ void main() {
           locations: scratchLocations,
         );
         await selectCalibrationBench(scratchContainer);
-        final scratchCtrl =
-            scratchContainer.read(filmicStudioControllerProvider.notifier);
+        final scratchCtrl = scratchContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await captureBenchFrame(scratchContainer, CaptureMode.singleFilmJpeg);
         expect(
           await scratchCtrl.updateSelectedRollItemCaptureTimestampInput(

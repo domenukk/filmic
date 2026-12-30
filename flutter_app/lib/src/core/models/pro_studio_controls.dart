@@ -147,13 +147,17 @@ final class LiveAudioLevelTelemetry {
 
   /// Normalized `[0.0, 1.0]` bar fill fraction across `[-60, 0] dBFS`.
   double get normalizedRms =>
-      ((rmsDbfs - minDisplayDbfs) / (maxDisplayDbfs - minDisplayDbfs))
-          .clamp(0.0, 1.0);
+      ((rmsDbfs - minDisplayDbfs) / (maxDisplayDbfs - minDisplayDbfs)).clamp(
+        0.0,
+        1.0,
+      );
 
   /// Normalized `[0.0, 1.0]` peak-hold marker fraction across `[-60, 0] dBFS`.
   double get normalizedPeak =>
-      ((peakDbfs - minDisplayDbfs) / (maxDisplayDbfs - minDisplayDbfs))
-          .clamp(0.0, 1.0);
+      ((peakDbfs - minDisplayDbfs) / (maxDisplayDbfs - minDisplayDbfs)).clamp(
+        0.0,
+        1.0,
+      );
 
   /// Fixed-width `-XX dB` readout for tabular figures (`FontFeature.tabularFigures()`).
   String formatCompactDbfs() {
@@ -171,12 +175,16 @@ final class LiveAudioLevelTelemetry {
   }) {
     final rmsDb = rmsLinear <= 1e-4
         ? minDisplayDbfs
-        : (20.0 * math.log(rmsLinear) / math.ln10)
-            .clamp(minDisplayDbfs, maxDisplayDbfs);
+        : (20.0 * math.log(rmsLinear) / math.ln10).clamp(
+            minDisplayDbfs,
+            maxDisplayDbfs,
+          );
     final peakDb = peakLinear <= 1e-4
         ? minDisplayDbfs
-        : (20.0 * math.log(peakLinear) / math.ln10)
-            .clamp(minDisplayDbfs, maxDisplayDbfs);
+        : (20.0 * math.log(peakLinear) / math.ln10).clamp(
+            minDisplayDbfs,
+            maxDisplayDbfs,
+          );
     return LiveAudioLevelTelemetry(
       rmsDbfs: rmsDb,
       peakDbfs: peakDb,
@@ -223,13 +231,8 @@ final class CopiedDarkroomLook {
       customLutMixStrength == other.customLutMixStrength;
 
   @override
-  int get hashCode => Object.hash(
-        recipe,
-        stockId,
-        label,
-        savedCubeLutId,
-        customLutMixStrength,
-      );
+  int get hashCode =>
+      Object.hash(recipe, stockId, label, savedCubeLutId, customLutMixStrength);
 }
 
 /// Scoped snapshot of an active (or cleared) custom `.cube` 3D LUT session,
@@ -267,18 +270,17 @@ final class CustomLutSessionSnapshot {
     String? activeSavedCubeLutId,
     bool clearActiveSavedCubeLutId = false,
     double? mixStrength,
-  }) =>
-      CustomLutSessionSnapshot(
-        rawText: clearRawText ? null : (rawText ?? this.rawText),
-        summary: clearSummary ? null : (summary ?? this.summary),
-        activeSavedCubeLutId: clearActiveSavedCubeLutId
-            ? null
-            : (activeSavedCubeLutId ?? this.activeSavedCubeLutId),
-        mixStrength: (mixStrength ?? this.mixStrength).clamp(
-          ProStudioPreferences.minCustomLutMixStrength,
-          ProStudioPreferences.maxCustomLutMixStrength,
-        ),
-      );
+  }) => CustomLutSessionSnapshot(
+    rawText: clearRawText ? null : (rawText ?? this.rawText),
+    summary: clearSummary ? null : (summary ?? this.summary),
+    activeSavedCubeLutId: clearActiveSavedCubeLutId
+        ? null
+        : (activeSavedCubeLutId ?? this.activeSavedCubeLutId),
+    mixStrength: (mixStrength ?? this.mixStrength).clamp(
+      ProStudioPreferences.minCustomLutMixStrength,
+      ProStudioPreferences.maxCustomLutMixStrength,
+    ),
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -318,8 +320,9 @@ final class SavedCubeLutEntry {
     if (!trimmed.endsWith(token)) {
       return trimmed;
     }
-    final stripped =
-        trimmed.substring(0, trimmed.length - token.length).trimRight();
+    final stripped = trimmed
+        .substring(0, trimmed.length - token.length)
+        .trimRight();
     return stripped.isEmpty ? trimmed : stripped;
   }
 
@@ -423,19 +426,17 @@ final class ProStudioPreferences {
     VideoStabilizationMode? videoStabilizationMode,
     ProAudioInputMode? proAudioInputMode,
     double? customLutMixStrength,
-  }) =>
-      ProStudioPreferences(
-        shareMetadataPolicy: shareMetadataPolicy ?? this.shareMetadataPolicy,
-        hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
-        proVideoFrameRate: proVideoFrameRate ?? this.proVideoFrameRate,
-        proVideoShutterAngle: proVideoShutterAngle ?? this.proVideoShutterAngle,
-        videoStabilizationMode:
-            videoStabilizationMode ?? this.videoStabilizationMode,
-        proAudioInputMode: proAudioInputMode ?? this.proAudioInputMode,
-        customLutMixStrength:
-            (customLutMixStrength ?? this.customLutMixStrength)
-                .clamp(minCustomLutMixStrength, maxCustomLutMixStrength),
-      );
+  }) => ProStudioPreferences(
+    shareMetadataPolicy: shareMetadataPolicy ?? this.shareMetadataPolicy,
+    hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
+    proVideoFrameRate: proVideoFrameRate ?? this.proVideoFrameRate,
+    proVideoShutterAngle: proVideoShutterAngle ?? this.proVideoShutterAngle,
+    videoStabilizationMode:
+        videoStabilizationMode ?? this.videoStabilizationMode,
+    proAudioInputMode: proAudioInputMode ?? this.proAudioInputMode,
+    customLutMixStrength: (customLutMixStrength ?? this.customLutMixStrength)
+        .clamp(minCustomLutMixStrength, maxCustomLutMixStrength),
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -450,12 +451,12 @@ final class ProStudioPreferences {
 
   @override
   int get hashCode => Object.hash(
-        shareMetadataPolicy,
-        hapticsEnabled,
-        proVideoFrameRate,
-        proVideoShutterAngle,
-        videoStabilizationMode,
-        proAudioInputMode,
-        customLutMixStrength,
-      );
+    shareMetadataPolicy,
+    hapticsEnabled,
+    proVideoFrameRate,
+    proVideoShutterAngle,
+    videoStabilizationMode,
+    proAudioInputMode,
+    customLutMixStrength,
+  );
 }

@@ -78,10 +78,9 @@ class FilmicBridgeService {
   /// in landscape, `480×640` `3:4` in portrait).
   static ({int width, int height}) simulatedBenchFrameSize({
     required bool isLandscape,
-  }) =>
-      isLandscape
-          ? (width: benchLandscapeWidth, height: benchLandscapeHeight)
-          : (width: benchPortraitWidth, height: benchPortraitHeight);
+  }) => isLandscape
+      ? (width: benchLandscapeWidth, height: benchLandscapeHeight)
+      : (width: benchPortraitWidth, height: benchPortraitHeight);
   static const int _benchmarkDefaultHeight = 36;
   static const int _benchmarkSampleFrames = 2;
   static const int _benchmarkModeDownscaleFactor = 40;
@@ -94,10 +93,9 @@ class FilmicBridgeService {
 
   static rust_api.HardwareLogSource _effectiveLogSource(
     rust_api.HardwareLogSource source,
-  ) =>
-      source != rust_api.HardwareLogSource.none
-          ? source
-          : rust_api.HardwareLogSource.filmicLogFromRaw;
+  ) => source != rust_api.HardwareLogSource.none
+      ? source
+      : rust_api.HardwareLogSource.filmicLogFromRaw;
 
   /// Whether the `flutter_rust_bridge` runtime has finished initializing.
   static bool get isInitialized =>
@@ -137,23 +135,21 @@ class FilmicBridgeService {
     required int sensorWidth,
     required int sensorHeight,
     required CaptureFinishing finishing,
-  }) =>
-      rust_capture.planCaptureFraming(
-        sensorWidth: sensorWidth,
-        sensorHeight: sensorHeight,
-        finishing: finishing,
-      );
+  }) => rust_capture.planCaptureFraming(
+    sensorWidth: sensorWidth,
+    sensorHeight: sensorHeight,
+    finishing: finishing,
+  );
 
   /// Evaluates autofocus face and/or object subject tracking (`S5`) on an 8-bit RGB preview frame
   /// and/or hardware Camera2 face rectangles.
   AfTrackingUpdate evaluateAfSubjectTracking({
     required List<int> rgbBytes,
     required AfTrackingRequest request,
-  }) =>
-      rust_capture.evaluateAfSubjectTracking(
-        rgbBytes: rgbBytes,
-        request: request,
-      );
+  }) => rust_capture.evaluateAfSubjectTracking(
+    rgbBytes: rgbBytes,
+    request: request,
+  );
 
   /// Computes thin-lens depth of field and hyperfocal distance for a physical sensor (`B8`),
   /// delegating directly to Rust SSOT `computeThinLensDof`.
@@ -163,33 +159,30 @@ class FilmicBridgeService {
     required double focalLengthMm,
     required double sensorWidthMm,
     required double sensorHeightMm,
-  }) =>
-      DepthOfFieldZone.computeForSensor(
-        focusDistanceM: focusDistanceM,
-        apertureFNumber: apertureFNumber,
-        focalLengthMm: focalLengthMm,
-        sensorWidthMm: sensorWidthMm,
-        sensorHeightMm: sensorHeightMm,
-      );
+  }) => DepthOfFieldZone.computeForSensor(
+    focusDistanceM: focusDistanceM,
+    apertureFNumber: apertureFNumber,
+    focalLengthMm: focalLengthMm,
+    sensorWidthMm: sensorWidthMm,
+    sensorHeightMm: sensorHeightMm,
+  );
 
   /// Latches a tracked autofocus subject template in the Rust `AfSubjectTracker` (`AF-09`).
   AfTrackingUpdate lockAfSubjectTracker({
     required List<int> rgbBytes,
     required rust_api.AfSubjectLockRequest request,
-  }) =>
-      rust_api.lockAfSubjectTracker(rgbBytes: rgbBytes, request: request);
+  }) => rust_api.lockAfSubjectTracker(rgbBytes: rgbBytes, request: request);
 
   /// Advances the latched Rust `AfSubjectTracker` onto the current preview frame (`AF-09`).
   AfTrackingUpdate updateAfSubjectTracker({
     required List<int> rgbBytes,
     required int width,
     required int height,
-  }) =>
-      rust_api.updateAfSubjectTracker(
-        rgbBytes: rgbBytes,
-        width: width,
-        height: height,
-      );
+  }) => rust_api.updateAfSubjectTracker(
+    rgbBytes: rgbBytes,
+    width: width,
+    height: height,
+  );
 
   /// Resets the latched Rust `AfSubjectTracker` (`AF-09`).
   void resetAfSubjectTracker() {
@@ -225,11 +218,7 @@ class FilmicBridgeService {
   ToneCurveSamples evaluateToneCurves(
     FilmRecipe recipe, {
     int numPoints = AppConstants.toneCurveSamplePoints,
-  }) =>
-      rust_api.evaluateRecipeToneCurves(
-        recipe: recipe,
-        numPoints: numPoints,
-      );
+  }) => rust_api.evaluateRecipeToneCurves(recipe: recipe, numPoints: numPoints);
 
   /// Renders a live viewfinder frame from the Rust optical/Bayer sensor simulator.
   rust_api.LiveViewfinderFrame renderSimulatedViewfinderFrame({
@@ -243,33 +232,31 @@ class FilmicBridgeService {
     required bool useBayerRawPipeline,
     int width = benchPortraitWidth,
     int height = benchPortraitHeight,
-  }) =>
-      rust_api.renderLiveViewfinderFrame(
-        request: rust_api.LiveViewfinderFrameRequest(
-          scene: scene,
-          width: width,
-          height: height,
-          recipe: recipe,
-          stockId: stockId,
-          iso: iso,
-          shutterSpeedS: shutterSpeedS,
-          focusDistanceM: focusDistanceM,
-          timeSec: timeSec,
-          useBayerRawPipeline: useBayerRawPipeline,
-        ),
-      );
+  }) => rust_api.renderLiveViewfinderFrame(
+    request: rust_api.LiveViewfinderFrameRequest(
+      scene: scene,
+      width: width,
+      height: height,
+      recipe: recipe,
+      stockId: stockId,
+      iso: iso,
+      shutterSpeedS: shutterSpeedS,
+      focusDistanceM: focusDistanceM,
+      timeSec: timeSec,
+      useBayerRawPipeline: useBayerRawPipeline,
+    ),
+  );
 
   /// Computes auto white balance telemetry on an 8-bit RGB frame.
   AwbTelemetry computeAwb({
     required Uint8List rgbBytes,
     required int width,
     required AwbAlgorithm algorithm,
-  }) =>
-      rust_api.calculateFrameAwb(
-        rgbBytes: rgbBytes,
-        width: width,
-        algorithm: algorithm,
-      );
+  }) => rust_api.calculateFrameAwb(
+    rgbBytes: rgbBytes,
+    width: width,
+    algorithm: algorithm,
+  );
 
   /// Computes 256-bin RGB/Luma histograms, 64-column IRE waveform, and focus sharpness.
   FrameScopes computeScopes({
@@ -277,13 +264,12 @@ class FilmicBridgeService {
     required int width,
     required int height,
     required AwbAlgorithm awbAlgorithm,
-  }) =>
-      rust_api.computeLiveScopes(
-        rgbBytes: rgbBytes,
-        width: width,
-        height: height,
-        awbAlgorithm: awbAlgorithm,
-      );
+  }) => rust_api.computeLiveScopes(
+    rgbBytes: rgbBytes,
+    width: width,
+    height: height,
+    awbAlgorithm: awbAlgorithm,
+  );
 
   /// Computes the optical rangefinder split-image patch state (`S5`) in Rust.
   RangefinderPatchState computeRangefinderPatch({
@@ -293,15 +279,14 @@ class FilmicBridgeService {
     required double prevPeakSharpness,
     required double prevSharpness,
     required double dialDeltaM,
-  }) =>
-      rust_api.computeRangefinderPatch(
-        rgb: rgbBytes,
-        width: width,
-        height: height,
-        prevPeakSharpness: prevPeakSharpness,
-        prevSharpness: prevSharpness,
-        dialDeltaM: dialDeltaM,
-      );
+  }) => rust_api.computeRangefinderPatch(
+    rgb: rgbBytes,
+    width: width,
+    height: height,
+    prevPeakSharpness: prevPeakSharpness,
+    prevSharpness: prevSharpness,
+    dialDeltaM: dialDeltaM,
+  );
 
   /// Computes Zone V (`18%` linear middle-grey) `1/3`-stop spot-meter EV adjustment
   /// for a normalized viewfinder point `(normX, normY)` on an ungraded RGB8 or 24-bit BMP frame.
@@ -312,15 +297,14 @@ class FilmicBridgeService {
     required double normX,
     required double normY,
     double radiusNorm = AppConstants.spotMeterPatchRadiusNorm,
-  }) =>
-      rust_api.computeSpotMeterExposureEv(
-        rgbBytes: rgbBytes,
-        width: width,
-        height: height,
-        normX: normX,
-        normY: normY,
-        radiusNorm: radiusNorm,
-      );
+  }) => rust_api.computeSpotMeterExposureEv(
+    rgbBytes: rgbBytes,
+    width: width,
+    height: height,
+    normX: normX,
+    normY: normY,
+    radiusNorm: radiusNorm,
+  );
 
   /// Extracts `.filmic` recipe metadata from an embedded Filmic XMP packet in JPEG/DNG bytes (`S6.8`).
   FilmRecipe extractRecipeFromPhotoBytes(Uint8List jpegOrDngBytes) =>
@@ -335,8 +319,9 @@ class FilmicBridgeService {
       rust_framing.setActiveEditCropFactor(cropFactor: cropFactor);
 
   T _withEditCropFactor<T>(double cropFactor, T Function() action) {
-    final effective =
-        cropFactor.isFinite && cropFactor > 1.0 ? cropFactor : 1.0;
+    final effective = cropFactor.isFinite && cropFactor > 1.0
+        ? cropFactor
+        : 1.0;
     if (effective <= 1.0) {
       return action();
     }
@@ -357,18 +342,17 @@ class FilmicBridgeService {
     required FilmStockId? stockId,
     int jpegQuality = AppConstants.defaultJpegQuality,
     double cropFactor = 1.0,
-  }) =>
-      _withEditCropFactor(
-        cropFactor,
-        () => rust_api.developRgbImage(
-          rgbBytes: rgbBytes,
-          width: width,
-          height: height,
-          recipe: recipe,
-          stockId: stockId,
-          jpegQuality: jpegQuality,
-        ),
-      );
+  }) => _withEditCropFactor(
+    cropFactor,
+    () => rust_api.developRgbImage(
+      rgbBytes: rgbBytes,
+      width: width,
+      height: height,
+      recipe: recipe,
+      stockId: stockId,
+      jpegQuality: jpegQuality,
+    ),
+  );
 
   /// Develops an encoded JPEG/PNG/WebP/TIFF image buffer through the Filmic pipeline.
   rust_api.DevelopedPhotoResult developEncodedPhoto({
@@ -412,32 +396,31 @@ class FilmicBridgeService {
     int jpegQuality = AppConstants.defaultJpegQuality,
     double cropFactor = 1.0,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
-  }) =>
-      _withEditCropFactor(
-        cropFactor,
-        () => format == PhotoDeliveryFormat.jpeg
-            ? rust_api.developBayerRawBytes(
-                rawBytes: rawBytes,
-                width: width,
-                height: height,
-                recipe: recipe,
-                stockId: stockId,
-                jpegQuality: jpegQuality,
-                includeDng: includeDng,
-              )
-            : rust_api.developBayerRawBytesWithFormat(
-                input: rust_api.BayerRawDevelopInput(
-                  rawBytes: rawBytes,
-                  width: width,
-                  height: height,
-                  recipe: recipe,
-                  stockId: stockId,
-                  format: format,
-                  quality: jpegQuality,
-                  includeDng: includeDng,
-                ),
-              ),
-      );
+  }) => _withEditCropFactor(
+    cropFactor,
+    () => format == PhotoDeliveryFormat.jpeg
+        ? rust_api.developBayerRawBytes(
+            rawBytes: rawBytes,
+            width: width,
+            height: height,
+            recipe: recipe,
+            stockId: stockId,
+            jpegQuality: jpegQuality,
+            includeDng: includeDng,
+          )
+        : rust_api.developBayerRawBytesWithFormat(
+            input: rust_api.BayerRawDevelopInput(
+              rawBytes: rawBytes,
+              width: width,
+              height: height,
+              recipe: recipe,
+              stockId: stockId,
+              format: format,
+              quality: jpegQuality,
+              includeDng: includeDng,
+            ),
+          ),
+  );
 
   /// Decodes a DNG/RAW file via `rawloader` and develops it through the Filmic pipeline.
   rust_api.DevelopedPhotoResult developDngFileBytes({
@@ -447,24 +430,23 @@ class FilmicBridgeService {
     int jpegQuality = AppConstants.defaultJpegQuality,
     double cropFactor = 1.0,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
-  }) =>
-      _withEditCropFactor(
-        cropFactor,
-        () => format == PhotoDeliveryFormat.jpeg
-            ? rust_api.developDngBytes(
-                dngBytes: dngBytes,
-                recipe: recipe,
-                stockId: stockId,
-                jpegQuality: jpegQuality,
-              )
-            : rust_api.developDngBytesWithFormat(
-                dngBytes: dngBytes,
-                recipe: recipe,
-                stockId: stockId,
-                format: format,
-                quality: jpegQuality,
-              ),
-      );
+  }) => _withEditCropFactor(
+    cropFactor,
+    () => format == PhotoDeliveryFormat.jpeg
+        ? rust_api.developDngBytes(
+            dngBytes: dngBytes,
+            recipe: recipe,
+            stockId: stockId,
+            jpegQuality: jpegQuality,
+          )
+        : rust_api.developDngBytesWithFormat(
+            dngBytes: dngBytes,
+            recipe: recipe,
+            stockId: stockId,
+            format: format,
+            quality: jpegQuality,
+          ),
+  );
 
   /// Composites 2 or more DNG/RAW or encoded image frames in Rust (`pipeline::multi_exposure`)
   /// and develops the result in [format] (`Jpeg` or `Webp`).
@@ -477,21 +459,20 @@ class FilmicBridgeService {
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
     int quality = AppConstants.defaultJpegQuality,
     double cropFactor = 1.0,
-  }) =>
-      _withEditCropFactor(
-        cropFactor,
-        () => rust_capture.compositeAndDevelopFrames(
-          request: rust_capture.CompositeFramesRequest(
-            frames: frames,
-            blendMode: blendMode,
-            autoEv: autoEv,
-            recipe: recipe,
-            stockId: stockId,
-            format: format,
-            quality: quality,
-          ),
-        ),
-      );
+  }) => _withEditCropFactor(
+    cropFactor,
+    () => rust_capture.compositeAndDevelopFrames(
+      request: rust_capture.CompositeFramesRequest(
+        frames: frames,
+        blendMode: blendMode,
+        autoEv: autoEv,
+        recipe: recipe,
+        stockId: stockId,
+        format: format,
+        quality: quality,
+      ),
+    ),
+  );
 
   /// Extracts EXIF/CFA/BlackLevel/WhiteLevel metadata from a DNG/RAW buffer.
   rust_api.RawMetadataInfo inspectDngMetadata(Uint8List dngBytes) =>
@@ -505,15 +486,14 @@ class FilmicBridgeService {
     required int iso,
     required double shutterSpeedS,
     required double focusDistanceM,
-  }) =>
-      rust_api.exportSyntheticRawDng(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-      );
+  }) => rust_api.exportSyntheticRawDng(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+  );
 
   /// Aligns and merges multiple burst RAW frames to boost SNR and develops the stacked result.
   rust_api.DevelopedPhotoResult mergeAndDevelopBurst({
@@ -525,28 +505,27 @@ class FilmicBridgeService {
     int jpegQuality = AppConstants.defaultJpegQuality,
     double cropFactor = 1.0,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
-  }) =>
-      _withEditCropFactor(
-        cropFactor,
-        () => format == PhotoDeliveryFormat.jpeg
-            ? rust_api.mergeAndDevelopBurstRaw(
-                frames: frames,
-                width: width,
-                height: height,
-                recipe: recipe,
-                stockId: stockId,
-                jpegQuality: jpegQuality,
-              )
-            : rust_api.mergeAndDevelopBurstRawWithFormat(
-                frames: frames,
-                width: width,
-                height: height,
-                recipe: recipe,
-                stockId: stockId,
-                format: format,
-                quality: jpegQuality,
-              ),
-      );
+  }) => _withEditCropFactor(
+    cropFactor,
+    () => format == PhotoDeliveryFormat.jpeg
+        ? rust_api.mergeAndDevelopBurstRaw(
+            frames: frames,
+            width: width,
+            height: height,
+            recipe: recipe,
+            stockId: stockId,
+            jpegQuality: jpegQuality,
+          )
+        : rust_api.mergeAndDevelopBurstRawWithFormat(
+            frames: frames,
+            width: width,
+            height: height,
+            recipe: recipe,
+            stockId: stockId,
+            format: format,
+            quality: jpegQuality,
+          ),
+  );
 
   /// Parses and validates an Adobe/Iridas `.cube` 3D LUT string.
   CustomLutSummary parseCustomCubeLut(String cubeText) =>
@@ -559,15 +538,14 @@ class FilmicBridgeService {
     required FilmRecipe recipe,
     FilmStockId? stockId,
     int dimension = 5,
-  }) =>
-      rust_api.exportSrgbRecipeCubeLut(
-        recipe: recipe,
-        stockId: stockId,
-        dimension: dimension.clamp(
-          S79GradingBounds.minCubeLutDimension,
-          S79GradingBounds.maxCubeLutDimension,
-        ),
-      );
+  }) => rust_api.exportSrgbRecipeCubeLut(
+    recipe: recipe,
+    stockId: stockId,
+    dimension: dimension.clamp(
+      S79GradingBounds.minCubeLutDimension,
+      S79GradingBounds.maxCubeLutDimension,
+    ),
+  );
 
   /// Encodes a [FilmRecipe] into a compact `filmic://recipe?json=...` deep-link URL.
   String encodeDeepLink(FilmRecipe recipe) =>
@@ -577,8 +555,7 @@ class FilmicBridgeService {
   String encodeWebShareUrl({
     required String baseUrl,
     required FilmRecipe recipe,
-  }) =>
-      rust_api.encodeRecipeWebShareUrl(baseUrl: baseUrl, recipe: recipe);
+  }) => rust_api.encodeRecipeWebShareUrl(baseUrl: baseUrl, recipe: recipe);
 
   /// Returns a clickable `https://` web share URL on every platform (anchored at the live
   /// Web origin on Web, or Filmic's canonical hosted Web Studio URL on native).
@@ -592,10 +569,7 @@ class FilmicBridgeService {
     } else {
       webBase = null;
     }
-    return rust_qr.preferredRecipeShareUrl(
-      recipe: recipe,
-      webBaseUrl: webBase,
-    );
+    return rust_qr.preferredRecipeShareUrl(recipe: recipe, webBaseUrl: webBase);
   }
 
   /// Decodes and sanitizes a [FilmRecipe] from a `filmic://recipe?json=...` deep-link URL.
@@ -630,11 +604,10 @@ class FilmicBridgeService {
   static List<VideoModeOption> filterBenchmarkCandidateModes(
     List<VideoModeOption> candidates, {
     required bool onlySustainable,
-  }) =>
-      _filterBenchmarkCandidateModesImpl(
-        candidates,
-        onlySustainable: onlySustainable,
-      );
+  }) => _filterBenchmarkCandidateModesImpl(
+    candidates,
+    onlySustainable: onlySustainable,
+  );
 
   /// Solves bounded auto-exposure (`Max ISO`, `Min Shutter`, `1/f`, `Min ISO`, `Max Shutter`) in Rust.
   rust_framing.BoundedExposureResult solveBoundedAutoExposure({
@@ -646,21 +619,20 @@ class FilmicBridgeService {
     required int sensorMinIso,
     required int sensorMaxIso,
     required rust_framing.AutoExposureLimits limits,
-  }) =>
-      rust_framing.solveBoundedAutoExposure(
-        metered: rust_framing.MeteredExposureInput(
-          shutterS: meteredShutterS,
-          iso: meteredIso,
-          focalLengthMm: focalLengthMm,
-        ),
-        sensor: rust_framing.SensorExposureCapabilities(
-          minShutterS: sensorMinShutterS,
-          maxShutterS: sensorMaxShutterS,
-          minIso: sensorMinIso,
-          maxIso: sensorMaxIso,
-        ),
-        limits: limits,
-      );
+  }) => rust_framing.solveBoundedAutoExposure(
+    metered: rust_framing.MeteredExposureInput(
+      shutterS: meteredShutterS,
+      iso: meteredIso,
+      focalLengthMm: focalLengthMm,
+    ),
+    sensor: rust_framing.SensorExposureCapabilities(
+      minShutterS: sensorMinShutterS,
+      maxShutterS: sensorMaxShutterS,
+      minIso: sensorMinIso,
+      maxIso: sensorMaxIso,
+    ),
+    limits: limits,
+  );
 
   /// Computes scene-metered auto-exposure for a synthetic Calibration Bench scene in Rust.
   rust_framing.BoundedExposureResult meteredBenchAutoExposure({
@@ -668,13 +640,12 @@ class FilmicBridgeService {
     required double exposureBiasEv,
     required double focalLengthMm,
     required rust_framing.AutoExposureLimits limits,
-  }) =>
-      rust_framing.meteredBenchAutoExposure(
-        scene: scene,
-        exposureBiasEv: exposureBiasEv,
-        focalLengthMm: focalLengthMm,
-        limits: limits,
-      );
+  }) => rust_framing.meteredBenchAutoExposure(
+    scene: scene,
+    exposureBiasEv: exposureBiasEv,
+    focalLengthMm: focalLengthMm,
+    limits: limits,
+  );
 
   /// Stabilizes live Auto-Exposure ISO and shutter speed readouts onto classic
   /// 1/3-stop photographic scales with EV hysteresis, hold-time damping,
@@ -688,19 +659,18 @@ class FilmicBridgeService {
     required int elapsedSinceShutterChangeMs,
     required rust_framing.AutoExposureLimits limits,
     required double focalLengthMm,
-  }) =>
-      rust_framing.stabilizeAutoExposureReadout(
-        input: rust_framing.AutoExposureReadoutInput(
-          rawIso: rawIso,
-          rawShutterS: rawShutterS,
-          prevDisplayIso: prevDisplayIso,
-          prevDisplayShutterS: prevDisplayShutterS,
-          elapsedSinceIsoChangeMs: elapsedSinceIsoChangeMs,
-          elapsedSinceShutterChangeMs: elapsedSinceShutterChangeMs,
-          limits: limits,
-          focalLengthMm: focalLengthMm,
-        ),
-      );
+  }) => rust_framing.stabilizeAutoExposureReadout(
+    input: rust_framing.AutoExposureReadoutInput(
+      rawIso: rawIso,
+      rawShutterS: rawShutterS,
+      prevDisplayIso: prevDisplayIso,
+      prevDisplayShutterS: prevDisplayShutterS,
+      elapsedSinceIsoChangeMs: elapsedSinceIsoChangeMs,
+      elapsedSinceShutterChangeMs: elapsedSinceShutterChangeMs,
+      limits: limits,
+      focalLengthMm: focalLengthMm,
+    ),
+  );
 
   /// Renders a photographic frame with Film Simulation & EXIF metadata around [jpegBytes] in Rust.
   Uint8List renderFramedJpeg({
@@ -709,14 +679,13 @@ class FilmicBridgeService {
     required FilmRecipe recipe,
     FilmStockId? stockId,
     int jpegQuality = AppConstants.defaultJpegQuality,
-  }) =>
-      rust_framing.renderFramedJpeg(
-        jpegBytes: jpegBytes,
-        spec: spec,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-      );
+  }) => rust_framing.renderFramedJpeg(
+    jpegBytes: jpegBytes,
+    spec: spec,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+  );
 
   /// Renders a photographic frame with Film Simulation & EXIF metadata around [photoBytes]
   /// in [format] (`Jpeg` or `Webp`) in Rust.
@@ -727,33 +696,31 @@ class FilmicBridgeService {
     FilmStockId? stockId,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
     int quality = AppConstants.defaultJpegQuality,
-  }) =>
-      format == PhotoDeliveryFormat.jpeg
-          ? renderFramedJpeg(
-              jpegBytes: photoBytes,
-              spec: spec,
-              recipe: recipe,
-              stockId: stockId,
-              jpegQuality: quality,
-            )
-          : rust_framing.renderFramedPhoto(
-              photoBytes: photoBytes,
-              spec: spec,
-              recipe: recipe,
-              stockId: stockId,
-              format: format,
-              quality: quality,
-            );
+  }) => format == PhotoDeliveryFormat.jpeg
+      ? renderFramedJpeg(
+          jpegBytes: photoBytes,
+          spec: spec,
+          recipe: recipe,
+          stockId: stockId,
+          jpegQuality: quality,
+        )
+      : rust_framing.renderFramedPhoto(
+          photoBytes: photoBytes,
+          spec: spec,
+          recipe: recipe,
+          stockId: stockId,
+          format: format,
+          quality: quality,
+        );
 
   /// Renders a photographic frame around [previewBytes] (BMP or JPEG) and returns 24-bit BMP bytes.
   Uint8List renderFramedPreviewBmp({
     required Uint8List previewBytes,
     required rust_framing.PhotoFrameSpec spec,
-  }) =>
-      rust_framing.renderFramedPreviewBmp(
-        previewBytes: previewBytes,
-        spec: spec,
-      );
+  }) => rust_framing.renderFramedPreviewBmp(
+    previewBytes: previewBytes,
+    spec: spec,
+  );
 
   /// Parses human GPS coordinate input (decimal, hemisphere, ISO-6709, or DMS) in Rust.
   GpsCoordinates? parseUserGpsCoordinates(String input) =>
@@ -763,11 +730,10 @@ class FilmicBridgeService {
   CaptureTimestamp? parseUserCaptureTimestamp(
     String input, {
     required int defaultUtcOffsetMinutes,
-  }) =>
-      rust_meta.parseUserCaptureTimestamp(
-        input: input,
-        defaultUtcOffsetMinutes: defaultUtcOffsetMinutes,
-      );
+  }) => rust_meta.parseUserCaptureTimestamp(
+    input: input,
+    defaultUtcOffsetMinutes: defaultUtcOffsetMinutes,
+  );
 
   /// Extracts `filmic:UserCaption` from the XMP packet of a JPEG, WebP, or DNG buffer.
   String? extractPhotoUserCaption(Uint8List photoBytes) =>
@@ -777,11 +743,10 @@ class FilmicBridgeService {
   Uint8List reStampEncodedPhotoMetadata({
     required Uint8List encodedBytes,
     required rust_meta.PhotoMetadataRestampRequest request,
-  }) =>
-      rust_meta.reStampEncodedPhotoMetadata(
-        encodedBytes: encodedBytes,
-        request: request,
-      );
+  }) => rust_meta.reStampEncodedPhotoMetadata(
+    encodedBytes: encodedBytes,
+    request: request,
+  );
 
   /// Losslessly updates `TAG_XMP` (`0x02BC`), `GPSInfoIFD` (`0x8825`), and
   /// optionally EXIF `DateTimeOriginal`/`OffsetTimeOriginal`/`SubSecTimeOriginal`
@@ -793,23 +758,22 @@ class FilmicBridgeService {
     GpsCoordinates? gps,
     String? userCaption,
     CaptureTimestamp? captureTimestamp,
-  }) =>
-      captureTimestamp != null
-          ? rust_meta.reStampDngMetadataWithTimestamp(
-              dngBytes: dngBytes,
-              recipe: recipe,
-              stockId: stockId,
-              gps: gps,
-              userCaption: userCaption,
-              captureTimestamp: captureTimestamp,
-            )
-          : rust_meta.reStampDngMetadata(
-              dngBytes: dngBytes,
-              recipe: recipe,
-              stockId: stockId,
-              gps: gps,
-              userCaption: userCaption,
-            );
+  }) => captureTimestamp != null
+      ? rust_meta.reStampDngMetadataWithTimestamp(
+          dngBytes: dngBytes,
+          recipe: recipe,
+          stockId: stockId,
+          gps: gps,
+          userCaption: userCaption,
+          captureTimestamp: captureTimestamp,
+        )
+      : rust_meta.reStampDngMetadata(
+          dngBytes: dngBytes,
+          recipe: recipe,
+          stockId: stockId,
+          gps: gps,
+          userCaption: userCaption,
+        );
 
   /// Re-grades a cached linear DNG preview session in Rust, optionally using a
   /// cached downscaled linear scrub plane when [scrubMaxLongEdge] `> 0`.
@@ -820,17 +784,16 @@ class FilmicBridgeService {
     int jpegQuality = AppConstants.livePreviewGradedOnlyQuality,
     double cropFactor = LayoutConstants.unscaledCropFactor,
     int scrubMaxLongEdge = 0,
-  }) =>
-      _withEditCropFactor(
-        cropFactor,
-        () => rust_dng_session.gradeDngPreviewSessionWithLod(
-          sessionId: sessionId,
-          recipe: recipe,
-          stockId: stockId,
-          jpegQuality: jpegQuality,
-          scrubMaxLongEdge: scrubMaxLongEdge,
-        ),
-      );
+  }) => _withEditCropFactor(
+    cropFactor,
+    () => rust_dng_session.gradeDngPreviewSessionWithLod(
+      sessionId: sessionId,
+      recipe: recipe,
+      stockId: stockId,
+      jpegQuality: jpegQuality,
+      scrubMaxLongEdge: scrubMaxLongEdge,
+    ),
+  );
 
   /// Propagates a clip-level base film stock switch and/or Layer-3 Filter Stack
   /// change across [keyframes] in Rust without wiping per-keyframe WB/EV, point
@@ -867,7 +830,8 @@ class FilmicBridgeService {
       for (var i = 0; i < updated.length; i++)
         VideoGradeKeyframe(
           timeFraction: updated[i].timeFraction,
-          stockId: updated[i].stockId ??
+          stockId:
+              updated[i].stockId ??
               newStockRecipe?.filmStock ??
               keyframes[i].stockId,
           recipe: updated[i].recipe,
@@ -893,24 +857,20 @@ class FilmicBridgeService {
   /// Parses `ffmpeg -list_devices true -f dshow` output via Rust SSOT.
   List<rust_api.FrbWindowsCameraDevice> parseWindowsCameraDeviceList(
     String output,
-  ) =>
-      rust_api.parseWindowsCameraDeviceList(output: output);
+  ) => rust_api.parseWindowsCameraDeviceList(output: output);
 
   /// Parses `Win32_PnPEntity` camera names into deduplicated records via Rust SSOT.
   List<rust_api.FrbWindowsCameraDevice> parseWindowsPnpCameraList(
     String output,
-  ) =>
-      rust_api.parseWindowsPnpCameraList(output: output);
+  ) => rust_api.parseWindowsPnpCameraList(output: output);
 
   /// Parses `ffmpeg -list_options true -f dshow` output via Rust SSOT.
   List<rust_api.FrbWindowsCameraFormat> parseWindowsCameraFormatOptions(
     String output,
-  ) =>
-      rust_api.parseWindowsCameraFormatOptions(output: output);
+  ) => rust_api.parseWindowsCameraFormatOptions(output: output);
 
   /// Selects the best Windows camera format (max resolution, preferring `mjpeg` on ties) via Rust SSOT.
   rust_api.FrbWindowsCameraFormat selectBestWindowsCameraFormat(
     List<rust_api.FrbWindowsCameraFormat> options,
-  ) =>
-      rust_api.selectBestWindowsCameraFormat(options: options);
+  ) => rust_api.selectBestWindowsCameraFormat(options: options);
 }

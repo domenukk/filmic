@@ -38,11 +38,10 @@ int _stageCopyTempSequence = 0;
 FilmicCaptureWorker createPlatformCaptureWorker({
   required FilmicBridgeService bridge,
   bool forceBackgroundIsolate = false,
-}) =>
-    PersistentIsolateFilmicCaptureWorker(
-      bridge: bridge,
-      forceBackgroundIsolate: forceBackgroundIsolate,
-    );
+}) => PersistentIsolateFilmicCaptureWorker(
+  bridge: bridge,
+  forceBackgroundIsolate: forceBackgroundIsolate,
+);
 
 /// Persistent dual-isolate IO implementation of [FilmicCaptureWorker] that
 /// isolates real-time viewfinder preview frames on [_previewHost] from heavy
@@ -53,12 +52,10 @@ final class PersistentIsolateFilmicCaptureWorker
         AuxiliaryOffThreadCaptureWorker,
         NativeRollFileCopier {
   PersistentIsolateFilmicCaptureWorker({
-    required FilmicBridgeService bridge,
-    required bool forceBackgroundIsolate,
-  })  : _bridge = bridge,
-        _forceBackgroundIsolate = forceBackgroundIsolate,
-        _previewHost = _sharedPreviewHost,
-        _captureHost = _sharedCaptureHost;
+    required this._bridge,
+    required this._forceBackgroundIsolate,
+  }) : _previewHost = _sharedPreviewHost,
+       _captureHost = _sharedCaptureHost;
 
   static final _PersistentCaptureIsolateHost _sharedPreviewHost =
       _PersistentCaptureIsolateHost(debugName: _previewWorkerDebugName);
@@ -87,7 +84,8 @@ final class PersistentIsolateFilmicCaptureWorker
         (job is _DevelopImportedPhotoJob && !job.isRaw)) {
       FilmicBridgeService.noteDecodedPhotoCacheWrite();
     }
-    final isInteractivePreviewJob = job is _DevelopLiveFrameJob ||
+    final isInteractivePreviewJob =
+        job is _DevelopLiveFrameJob ||
         job is _RenderSimulatedFrameJob ||
         job is _EvaluateAfSubjectTrackingJob ||
         job is _DevelopLogVideoPreviewJob ||
@@ -198,9 +196,9 @@ final class PersistentIsolateFilmicCaptureWorker
   }
 
   static File _stageTempFile(File target) => File(
-        '${target.path}.$pid.${_stageCopyTempSequence++}'
-        '${StorageConstants.atomicWriteTempSuffix}',
-      );
+    '${target.path}.$pid.${_stageCopyTempSequence++}'
+    '${StorageConstants.atomicWriteTempSuffix}',
+  );
 
   @override
   Future<LiveFrameDevelopOutput> developLiveViewfinderFrame({
@@ -214,19 +212,18 @@ final class PersistentIsolateFilmicCaptureWorker
     required double prevPeakSharpness,
     required double prevSharpness,
     required double dialDeltaM,
-  }) =>
-      developLiveViewfinderFrameWithAf(
-        rgbBytes: rgbBytes,
-        width: width,
-        height: height,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-        computeRangefinder: computeRangefinder,
-        prevPeakSharpness: prevPeakSharpness,
-        prevSharpness: prevSharpness,
-        dialDeltaM: dialDeltaM,
-      );
+  }) => developLiveViewfinderFrameWithAf(
+    rgbBytes: rgbBytes,
+    width: width,
+    height: height,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+    computeRangefinder: computeRangefinder,
+    prevPeakSharpness: prevPeakSharpness,
+    prevSharpness: prevSharpness,
+    dialDeltaM: dialDeltaM,
+  );
 
   @override
   Future<LiveFrameDevelopOutput> developLiveViewfinderFrameWithAf({
@@ -242,23 +239,22 @@ final class PersistentIsolateFilmicCaptureWorker
     required double dialDeltaM,
     AfTrackingRequest? afTrackingRequest,
     bool coalesceWithLivePreview = true,
-  }) =>
-      _dispatch<LiveFrameDevelopOutput>(
-        _DevelopLiveFrameJob(
-          rgbBytes: rgbBytes,
-          width: width,
-          height: height,
-          recipe: recipe,
-          stockId: stockId,
-          jpegQuality: jpegQuality,
-          computeRangefinder: computeRangefinder,
-          prevPeakSharpness: prevPeakSharpness,
-          prevSharpness: prevSharpness,
-          dialDeltaM: dialDeltaM,
-          afTrackingRequest: afTrackingRequest,
-          coalesceWithLivePreview: coalesceWithLivePreview,
-        ),
-      );
+  }) => _dispatch<LiveFrameDevelopOutput>(
+    _DevelopLiveFrameJob(
+      rgbBytes: rgbBytes,
+      width: width,
+      height: height,
+      recipe: recipe,
+      stockId: stockId,
+      jpegQuality: jpegQuality,
+      computeRangefinder: computeRangefinder,
+      prevPeakSharpness: prevPeakSharpness,
+      prevSharpness: prevSharpness,
+      dialDeltaM: dialDeltaM,
+      afTrackingRequest: afTrackingRequest,
+      coalesceWithLivePreview: coalesceWithLivePreview,
+    ),
+  );
 
   @override
   Future<SimulatedFrameDevelopOutput> renderSimulatedViewfinderFrameAndPatch({
@@ -277,26 +273,25 @@ final class PersistentIsolateFilmicCaptureWorker
     required double dialDeltaM,
     AfTrackingRequest? afTrackingRequest,
     bool coalesceWithLivePreview = true,
-  }) =>
-      _dispatch<SimulatedFrameDevelopOutput>(
-        _RenderSimulatedFrameJob(
-          scene: scene,
-          width: width,
-          height: height,
-          recipe: recipe,
-          stockId: stockId,
-          iso: iso,
-          shutterSpeedS: shutterSpeedS,
-          focusDistanceM: focusDistanceM,
-          timeSec: timeSec,
-          useBayerRawPipeline: useBayerRawPipeline,
-          prevPeakSharpness: prevPeakSharpness,
-          prevSharpness: prevSharpness,
-          dialDeltaM: dialDeltaM,
-          afTrackingRequest: afTrackingRequest,
-          coalesceWithLivePreview: coalesceWithLivePreview,
-        ),
-      );
+  }) => _dispatch<SimulatedFrameDevelopOutput>(
+    _RenderSimulatedFrameJob(
+      scene: scene,
+      width: width,
+      height: height,
+      recipe: recipe,
+      stockId: stockId,
+      iso: iso,
+      shutterSpeedS: shutterSpeedS,
+      focusDistanceM: focusDistanceM,
+      timeSec: timeSec,
+      useBayerRawPipeline: useBayerRawPipeline,
+      prevPeakSharpness: prevPeakSharpness,
+      prevSharpness: prevSharpness,
+      dialDeltaM: dialDeltaM,
+      afTrackingRequest: afTrackingRequest,
+      coalesceWithLivePreview: coalesceWithLivePreview,
+    ),
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> mergeAndDevelopBurstFrames({
@@ -308,19 +303,18 @@ final class PersistentIsolateFilmicCaptureWorker
     double cropFactor = LayoutConstants.unscaledCropFactor,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
     int quality = AppConstants.defaultJpegQuality,
-  }) =>
-      _dispatch<SyntheticBurstCaptureOutput>(
-        _MergeBurstFramesJob(
-          frames: frames,
-          width: width,
-          height: height,
-          recipe: recipe,
-          stockId: stockId,
-          cropFactor: cropFactor,
-          format: format,
-          quality: quality,
-        ),
-      );
+  }) => _dispatch<SyntheticBurstCaptureOutput>(
+    _MergeBurstFramesJob(
+      frames: frames,
+      width: width,
+      height: height,
+      recipe: recipe,
+      stockId: stockId,
+      cropFactor: cropFactor,
+      format: format,
+      quality: quality,
+    ),
+  );
 
   @override
   Future<SyntheticRawCaptureOutput> captureSyntheticRawDng({
@@ -332,17 +326,16 @@ final class PersistentIsolateFilmicCaptureWorker
     required double focusDistanceM,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      captureSyntheticRawDngWithCrop(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => captureSyntheticRawDngWithCrop(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticRawCaptureOutput> captureSyntheticRawDngWithCrop({
@@ -357,22 +350,21 @@ final class PersistentIsolateFilmicCaptureWorker
     double cropFactor = LayoutConstants.unscaledCropFactor,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
     int quality = AppConstants.defaultJpegQuality,
-  }) =>
-      _dispatch<SyntheticRawCaptureOutput>(
-        _SyntheticRawDngJob(
-          scene: scene,
-          width: width,
-          height: height,
-          iso: iso,
-          shutterSpeedS: shutterSpeedS,
-          focusDistanceM: focusDistanceM,
-          recipe: recipe,
-          stockId: stockId,
-          cropFactor: cropFactor,
-          format: format,
-          quality: quality,
-        ),
-      );
+  }) => _dispatch<SyntheticRawCaptureOutput>(
+    _SyntheticRawDngJob(
+      scene: scene,
+      width: width,
+      height: height,
+      iso: iso,
+      shutterSpeedS: shutterSpeedS,
+      focusDistanceM: focusDistanceM,
+      recipe: recipe,
+      stockId: stockId,
+      cropFactor: cropFactor,
+      format: format,
+      quality: quality,
+    ),
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> captureSyntheticFilmJpeg({
@@ -385,18 +377,17 @@ final class PersistentIsolateFilmicCaptureWorker
     required double timeSec,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      captureSyntheticFilmJpegWithCrop(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        timeSec: timeSec,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => captureSyntheticFilmJpegWithCrop(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    timeSec: timeSec,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> captureSyntheticFilmJpegWithCrop({
@@ -412,23 +403,22 @@ final class PersistentIsolateFilmicCaptureWorker
     double cropFactor = LayoutConstants.unscaledCropFactor,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
     int quality = AppConstants.defaultJpegQuality,
-  }) =>
-      _dispatch<rust_api.DevelopedPhotoResult>(
-        _SyntheticFilmJpegJob(
-          scene: scene,
-          width: width,
-          height: height,
-          iso: iso,
-          shutterSpeedS: shutterSpeedS,
-          focusDistanceM: focusDistanceM,
-          timeSec: timeSec,
-          recipe: recipe,
-          stockId: stockId,
-          cropFactor: cropFactor,
-          format: format,
-          quality: quality,
-        ),
-      );
+  }) => _dispatch<rust_api.DevelopedPhotoResult>(
+    _SyntheticFilmJpegJob(
+      scene: scene,
+      width: width,
+      height: height,
+      iso: iso,
+      shutterSpeedS: shutterSpeedS,
+      focusDistanceM: focusDistanceM,
+      timeSec: timeSec,
+      recipe: recipe,
+      stockId: stockId,
+      cropFactor: cropFactor,
+      format: format,
+      quality: quality,
+    ),
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticBurstStack({
@@ -440,17 +430,16 @@ final class PersistentIsolateFilmicCaptureWorker
     required double focusDistanceM,
     required FilmRecipe recipe,
     required FilmStockId? stockId,
-  }) =>
-      captureSyntheticBurstStackWithCrop(
-        scene: scene,
-        width: width,
-        height: height,
-        iso: iso,
-        shutterSpeedS: shutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        recipe: recipe,
-        stockId: stockId,
-      );
+  }) => captureSyntheticBurstStackWithCrop(
+    scene: scene,
+    width: width,
+    height: height,
+    iso: iso,
+    shutterSpeedS: shutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    recipe: recipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticBurstStackWithCrop({
@@ -465,22 +454,21 @@ final class PersistentIsolateFilmicCaptureWorker
     double cropFactor = LayoutConstants.unscaledCropFactor,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
     int quality = AppConstants.defaultJpegQuality,
-  }) =>
-      _dispatch<SyntheticBurstCaptureOutput>(
-        _SyntheticBurstStackJob(
-          scene: scene,
-          width: width,
-          height: height,
-          iso: iso,
-          shutterSpeedS: shutterSpeedS,
-          focusDistanceM: focusDistanceM,
-          recipe: recipe,
-          stockId: stockId,
-          cropFactor: cropFactor,
-          format: format,
-          quality: quality,
-        ),
-      );
+  }) => _dispatch<SyntheticBurstCaptureOutput>(
+    _SyntheticBurstStackJob(
+      scene: scene,
+      width: width,
+      height: height,
+      iso: iso,
+      shutterSpeedS: shutterSpeedS,
+      focusDistanceM: focusDistanceM,
+      recipe: recipe,
+      stockId: stockId,
+      cropFactor: cropFactor,
+      format: format,
+      quality: quality,
+    ),
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticBracketHdr({
@@ -491,16 +479,15 @@ final class PersistentIsolateFilmicCaptureWorker
     required double focusDistanceM,
     required FilmRecipe hdrRecipe,
     required FilmStockId? stockId,
-  }) =>
-      captureSyntheticBracketHdrWithCrop(
-        scene: scene,
-        width: width,
-        height: height,
-        baseShutterSpeedS: baseShutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        hdrRecipe: hdrRecipe,
-        stockId: stockId,
-      );
+  }) => captureSyntheticBracketHdrWithCrop(
+    scene: scene,
+    width: width,
+    height: height,
+    baseShutterSpeedS: baseShutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    hdrRecipe: hdrRecipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticBracketHdrWithCrop({
@@ -514,21 +501,20 @@ final class PersistentIsolateFilmicCaptureWorker
     double cropFactor = LayoutConstants.unscaledCropFactor,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
     int quality = AppConstants.defaultJpegQuality,
-  }) =>
-      _dispatch<SyntheticBurstCaptureOutput>(
-        _SyntheticBracketHdrJob(
-          scene: scene,
-          width: width,
-          height: height,
-          baseShutterSpeedS: baseShutterSpeedS,
-          focusDistanceM: focusDistanceM,
-          hdrRecipe: hdrRecipe,
-          stockId: stockId,
-          cropFactor: cropFactor,
-          format: format,
-          quality: quality,
-        ),
-      );
+  }) => _dispatch<SyntheticBurstCaptureOutput>(
+    _SyntheticBracketHdrJob(
+      scene: scene,
+      width: width,
+      height: height,
+      baseShutterSpeedS: baseShutterSpeedS,
+      focusDistanceM: focusDistanceM,
+      hdrRecipe: hdrRecipe,
+      stockId: stockId,
+      cropFactor: cropFactor,
+      format: format,
+      quality: quality,
+    ),
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> captureSyntheticMultiExposurePass2({
@@ -542,23 +528,22 @@ final class PersistentIsolateFilmicCaptureWorker
     required double focusDistanceM,
     required FilmRecipe compositeRecipe,
     required FilmStockId? stockId,
-  }) =>
-      captureSyntheticMultiExposurePass2WithCrop(
-        scene: scene,
-        width: width,
-        height: height,
-        pass1Iso: pass1Iso,
-        pass1ShutterSpeedS: pass1ShutterSpeedS,
-        pass2Iso: pass2Iso,
-        pass2ShutterSpeedS: pass2ShutterSpeedS,
-        focusDistanceM: focusDistanceM,
-        compositeRecipe: compositeRecipe,
-        stockId: stockId,
-      );
+  }) => captureSyntheticMultiExposurePass2WithCrop(
+    scene: scene,
+    width: width,
+    height: height,
+    pass1Iso: pass1Iso,
+    pass1ShutterSpeedS: pass1ShutterSpeedS,
+    pass2Iso: pass2Iso,
+    pass2ShutterSpeedS: pass2ShutterSpeedS,
+    focusDistanceM: focusDistanceM,
+    compositeRecipe: compositeRecipe,
+    stockId: stockId,
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput>
-      captureSyntheticMultiExposurePass2WithCrop({
+  captureSyntheticMultiExposurePass2WithCrop({
     required SyntheticScenePreset scene,
     required int width,
     required int height,
@@ -572,24 +557,23 @@ final class PersistentIsolateFilmicCaptureWorker
     double cropFactor = LayoutConstants.unscaledCropFactor,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
     int quality = AppConstants.defaultJpegQuality,
-  }) =>
-          _dispatch<SyntheticBurstCaptureOutput>(
-            _SyntheticMultiExposurePass2Job(
-              scene: scene,
-              width: width,
-              height: height,
-              pass1Iso: pass1Iso,
-              pass1ShutterSpeedS: pass1ShutterSpeedS,
-              pass2Iso: pass2Iso,
-              pass2ShutterSpeedS: pass2ShutterSpeedS,
-              focusDistanceM: focusDistanceM,
-              compositeRecipe: compositeRecipe,
-              stockId: stockId,
-              cropFactor: cropFactor,
-              format: format,
-              quality: quality,
-            ),
-          );
+  }) => _dispatch<SyntheticBurstCaptureOutput>(
+    _SyntheticMultiExposurePass2Job(
+      scene: scene,
+      width: width,
+      height: height,
+      pass1Iso: pass1Iso,
+      pass1ShutterSpeedS: pass1ShutterSpeedS,
+      pass2Iso: pass2Iso,
+      pass2ShutterSpeedS: pass2ShutterSpeedS,
+      focusDistanceM: focusDistanceM,
+      compositeRecipe: compositeRecipe,
+      stockId: stockId,
+      cropFactor: cropFactor,
+      format: format,
+      quality: quality,
+    ),
+  );
 
   @override
   Future<InMemoryRawCaptureOutput> developInMemoryRawOrDng({
@@ -602,18 +586,17 @@ final class PersistentIsolateFilmicCaptureWorker
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     required bool includeDng,
-  }) =>
-      developInMemoryRawOrDngWithCrop(
-        bytes: bytes,
-        isTiff: isTiff,
-        sensorWidth: sensorWidth,
-        sensorHeight: sensorHeight,
-        deviceMake: deviceMake,
-        deviceModel: deviceModel,
-        recipe: recipe,
-        stockId: stockId,
-        includeDng: includeDng,
-      );
+  }) => developInMemoryRawOrDngWithCrop(
+    bytes: bytes,
+    isTiff: isTiff,
+    sensorWidth: sensorWidth,
+    sensorHeight: sensorHeight,
+    deviceMake: deviceMake,
+    deviceModel: deviceModel,
+    recipe: recipe,
+    stockId: stockId,
+    includeDng: includeDng,
+  );
 
   @override
   Future<InMemoryRawCaptureOutput> developInMemoryRawOrDngWithCrop({
@@ -629,23 +612,22 @@ final class PersistentIsolateFilmicCaptureWorker
     double cropFactor = LayoutConstants.unscaledCropFactor,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
     int quality = AppConstants.defaultJpegQuality,
-  }) =>
-      _dispatch<InMemoryRawCaptureOutput>(
-        _InMemoryRawOrDngJob(
-          bytes: bytes,
-          isTiff: isTiff,
-          sensorWidth: sensorWidth,
-          sensorHeight: sensorHeight,
-          deviceMake: deviceMake,
-          deviceModel: deviceModel,
-          recipe: recipe,
-          stockId: stockId,
-          includeDng: includeDng,
-          cropFactor: cropFactor,
-          format: format,
-          quality: quality,
-        ),
-      );
+  }) => _dispatch<InMemoryRawCaptureOutput>(
+    _InMemoryRawOrDngJob(
+      bytes: bytes,
+      isTiff: isTiff,
+      sensorWidth: sensorWidth,
+      sensorHeight: sensorHeight,
+      deviceMake: deviceMake,
+      deviceModel: deviceModel,
+      recipe: recipe,
+      stockId: stockId,
+      includeDng: includeDng,
+      cropFactor: cropFactor,
+      format: format,
+      quality: quality,
+    ),
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> developEncodedPhoto({
@@ -653,13 +635,12 @@ final class PersistentIsolateFilmicCaptureWorker
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     int jpegQuality = AppConstants.defaultJpegQuality,
-  }) =>
-      developEncodedPhotoWithCrop(
-        encodedBytes: encodedBytes,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-      );
+  }) => developEncodedPhotoWithCrop(
+    encodedBytes: encodedBytes,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> developEncodedPhotoWithCrop({
@@ -669,17 +650,16 @@ final class PersistentIsolateFilmicCaptureWorker
     int jpegQuality = AppConstants.defaultJpegQuality,
     double cropFactor = LayoutConstants.unscaledCropFactor,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
-  }) =>
-      _dispatch<rust_api.DevelopedPhotoResult>(
-        _DevelopEncodedPhotoJob(
-          encodedBytes: encodedBytes,
-          recipe: recipe,
-          stockId: stockId,
-          jpegQuality: jpegQuality,
-          cropFactor: cropFactor,
-          format: format,
-        ),
-      );
+  }) => _dispatch<rust_api.DevelopedPhotoResult>(
+    _DevelopEncodedPhotoJob(
+      encodedBytes: encodedBytes,
+      recipe: recipe,
+      stockId: stockId,
+      jpegQuality: jpegQuality,
+      cropFactor: cropFactor,
+      format: format,
+    ),
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> developDngFileBytes({
@@ -687,13 +667,12 @@ final class PersistentIsolateFilmicCaptureWorker
     required FilmRecipe recipe,
     required FilmStockId? stockId,
     int jpegQuality = AppConstants.defaultJpegQuality,
-  }) =>
-      developDngFileBytesWithCrop(
-        dngBytes: dngBytes,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-      );
+  }) => developDngFileBytesWithCrop(
+    dngBytes: dngBytes,
+    recipe: recipe,
+    stockId: stockId,
+    jpegQuality: jpegQuality,
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> developDngFileBytesWithCrop({
@@ -703,17 +682,16 @@ final class PersistentIsolateFilmicCaptureWorker
     int jpegQuality = AppConstants.defaultJpegQuality,
     double cropFactor = LayoutConstants.unscaledCropFactor,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
-  }) =>
-      _dispatch<rust_api.DevelopedPhotoResult>(
-        _DevelopDngBytesJob(
-          dngBytes: dngBytes,
-          recipe: recipe,
-          stockId: stockId,
-          jpegQuality: jpegQuality,
-          cropFactor: cropFactor,
-          format: format,
-        ),
-      );
+  }) => _dispatch<rust_api.DevelopedPhotoResult>(
+    _DevelopDngBytesJob(
+      dngBytes: dngBytes,
+      recipe: recipe,
+      stockId: stockId,
+      jpegQuality: jpegQuality,
+      cropFactor: cropFactor,
+      format: format,
+    ),
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> developImportedPhoto({
@@ -723,17 +701,16 @@ final class PersistentIsolateFilmicCaptureWorker
     required FilmStockId? stockId,
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
     int quality = AppConstants.defaultJpegQuality,
-  }) =>
-      _dispatch<SyntheticBurstCaptureOutput>(
-        _DevelopImportedPhotoJob(
-          bytes: bytes,
-          isRaw: isRaw,
-          recipe: recipe,
-          stockId: stockId,
-          format: format,
-          quality: quality,
-        ),
-      );
+  }) => _dispatch<SyntheticBurstCaptureOutput>(
+    _DevelopImportedPhotoJob(
+      bytes: bytes,
+      isRaw: isRaw,
+      recipe: recipe,
+      stockId: stockId,
+      format: format,
+      quality: quality,
+    ),
+  );
 
   @override
   Future<SyntheticBurstCaptureOutput> compositeMultiExposureFrames({
@@ -745,19 +722,18 @@ final class PersistentIsolateFilmicCaptureWorker
     PhotoDeliveryFormat format = PhotoDeliveryFormat.jpeg,
     int quality = AppConstants.defaultJpegQuality,
     double cropFactor = LayoutConstants.unscaledCropFactor,
-  }) =>
-      _dispatch<SyntheticBurstCaptureOutput>(
-        _CompositeFramesJob(
-          frames: frames,
-          blendMode: blendMode,
-          autoEv: autoEv,
-          recipe: recipe,
-          stockId: stockId,
-          format: format,
-          quality: quality,
-          cropFactor: cropFactor,
-        ),
-      );
+  }) => _dispatch<SyntheticBurstCaptureOutput>(
+    _CompositeFramesJob(
+      frames: frames,
+      blendMode: blendMode,
+      autoEv: autoEv,
+      recipe: recipe,
+      stockId: stockId,
+      format: format,
+      quality: quality,
+      cropFactor: cropFactor,
+    ),
+  );
 
   @override
   Future<Uint8List> renderFramedPhoto({
@@ -767,17 +743,16 @@ final class PersistentIsolateFilmicCaptureWorker
     required FilmStockId? stockId,
     required PhotoDeliveryFormat format,
     required int quality,
-  }) =>
-      _dispatch<Uint8List>(
-        _RenderFramedPhotoJob(
-          photoBytes: photoBytes,
-          spec: spec,
-          recipe: recipe,
-          stockId: stockId,
-          format: format,
-          quality: quality,
-        ),
-      );
+  }) => _dispatch<Uint8List>(
+    _RenderFramedPhotoJob(
+      photoBytes: photoBytes,
+      spec: spec,
+      recipe: recipe,
+      stockId: stockId,
+      format: format,
+      quality: quality,
+    ),
+  );
 
   @override
   Future<CustomLutSummary> parseCustomCubeLut(String cubeText) =>
@@ -787,25 +762,22 @@ final class PersistentIsolateFilmicCaptureWorker
   Future<AfTrackingUpdate> evaluateAfSubjectTracking({
     required Uint8List rgbBytes,
     required AfTrackingRequest request,
-  }) =>
-      _dispatch<AfTrackingUpdate>(
-        _EvaluateAfSubjectTrackingJob(
-          rgbBytes: rgbBytes,
-          request: request,
-        ),
-      );
+  }) => _dispatch<AfTrackingUpdate>(
+    _EvaluateAfSubjectTrackingJob(rgbBytes: rgbBytes, request: request),
+  );
 
   @override
   Future<DngPreviewSessionInfo> openDngPreviewSession({
     required Uint8List dngBytes,
     required FilmRecipe recipe,
     int maxLongEdge = AppConstants.dngPreviewSessionMaxLongEdgePx,
-  }) =>
-      _dispatch(_OpenDngPreviewSessionJob(
-        dngBytes: dngBytes,
-        recipe: recipe,
-        maxLongEdge: maxLongEdge,
-      ));
+  }) => _dispatch(
+    _OpenDngPreviewSessionJob(
+      dngBytes: dngBytes,
+      recipe: recipe,
+      maxLongEdge: maxLongEdge,
+    ),
+  );
 
   @override
   Future<rust_api.DevelopedPhotoResult> gradeDngPreviewSession({
@@ -817,13 +789,15 @@ final class PersistentIsolateFilmicCaptureWorker
     int scrubMaxLongEdge = 0,
   }) {
     if (scrubMaxLongEdge <= 0) {
-      return _dispatch(_GradeDngPreviewSessionJob(
-        sessionId: sessionId,
-        recipe: recipe,
-        stockId: stockId,
-        jpegQuality: jpegQuality,
-        cropFactor: cropFactor,
-      ));
+      return _dispatch(
+        _GradeDngPreviewSessionJob(
+          sessionId: sessionId,
+          recipe: recipe,
+          stockId: stockId,
+          jpegQuality: jpegQuality,
+          cropFactor: cropFactor,
+        ),
+      );
     }
     final lodPayload = _GradeDngSessionLodPayload(
       sessionId: sessionId,
@@ -854,14 +828,15 @@ final class PersistentIsolateFilmicCaptureWorker
     required double normY,
     required int outWidth,
     required int outHeight,
-  }) =>
-      _dispatch(_RenderEncodedPhotoRoiCropJob(
-        encodedBytes: encodedBytes,
-        normX: normX,
-        normY: normY,
-        outWidth: outWidth,
-        outHeight: outHeight,
-      ));
+  }) => _dispatch(
+    _RenderEncodedPhotoRoiCropJob(
+      encodedBytes: encodedBytes,
+      normX: normX,
+      normY: normY,
+      outWidth: outWidth,
+      outHeight: outHeight,
+    ),
+  );
 
   @override
   Future<LoupeRoiCropResult> renderDngFullResRoiCropBmp({
@@ -872,16 +847,17 @@ final class PersistentIsolateFilmicCaptureWorker
     required double normY,
     required int outWidth,
     required int outHeight,
-  }) =>
-      _dispatch(_RenderDngFullResRoiCropJob(
-        dngBytes: dngBytes,
-        recipe: recipe,
-        stockId: stockId,
-        normX: normX,
-        normY: normY,
-        outWidth: outWidth,
-        outHeight: outHeight,
-      ));
+  }) => _dispatch(
+    _RenderDngFullResRoiCropJob(
+      dngBytes: dngBytes,
+      recipe: recipe,
+      stockId: stockId,
+      normX: normX,
+      normY: normY,
+      outWidth: outWidth,
+      outHeight: outHeight,
+    ),
+  );
 
   @override
   Future<LogVideoPreviewOutput> developLogVideoPreview({
@@ -891,23 +867,25 @@ final class PersistentIsolateFilmicCaptureWorker
     required FilmStockId? stockId,
     required AwbAlgorithm awbAlgorithm,
     bool includeNeutralBaseline = false,
-  }) =>
-      _dispatch(_DevelopLogVideoPreviewJob(
-        sourcePosterBmp: sourcePosterBmp,
-        recipe: recipe,
-        source: source,
-        stockId: stockId,
-        awbAlgorithm: awbAlgorithm,
-        includeNeutralBaseline: includeNeutralBaseline,
-      ));
+  }) => _dispatch(
+    _DevelopLogVideoPreviewJob(
+      sourcePosterBmp: sourcePosterBmp,
+      recipe: recipe,
+      source: source,
+      stockId: stockId,
+      awbAlgorithm: awbAlgorithm,
+      includeNeutralBaseline: includeNeutralBaseline,
+    ),
+  );
 
   @override
   Future<FrameScopes?> computePreviewScopes({
     required Uint8List encodedBytes,
     required AwbAlgorithm awbAlgorithm,
-  }) =>
-      _dispatch<({FrameScopes? scopes})>(_ComputePreviewScopesJob(
-        encodedBytes: encodedBytes,
-        awbAlgorithm: awbAlgorithm,
-      )).then((r) => r.scopes);
+  }) => _dispatch<({FrameScopes? scopes})>(
+    _ComputePreviewScopesJob(
+      encodedBytes: encodedBytes,
+      awbAlgorithm: awbAlgorithm,
+    ),
+  ).then((r) => r.scopes);
 }

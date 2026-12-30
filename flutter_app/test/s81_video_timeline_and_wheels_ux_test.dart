@@ -87,8 +87,9 @@ void main() {
         'finishPhotoEdit and developSelectedLogVideoClip forward full VideoGradeTimelineEnvelope JSON across platform channel',
         () async {
           TestWidgetsFlutterBinding.ensureInitialized();
-          final tempDir =
-              Directory.systemTemp.createTempSync('filmic_s81_video_dev_');
+          final tempDir = Directory.systemTemp.createTempSync(
+            'filmic_s81_video_dev_',
+          );
           addTearDown(() => tempDir.deleteSync(recursive: true));
           final sourceFile = File('${tempDir.path}/log_clip.mp4')
             ..writeAsBytesSync(_mp4HeaderStub);
@@ -97,69 +98,77 @@ void main() {
           final developLogRecipePayloads = <String>[];
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
               .setMockMethodCallHandler(
-            const MethodChannel(HardwareCameraChannelName.methods),
-            (call) async {
-              if (call.method == HardwareCameraMethod.developVideoClip.wire) {
-                final args = Map<Object?, Object?>.from(call.arguments as Map);
-                developVideoRecipePayloads
-                    .add(args[HardwareCameraArg.recipeJson] as String);
-                final outPath =
-                    args[HardwareCameraArg.outputClipPath] as String;
-                File(outPath).writeAsBytesSync(_mp4HeaderStub);
-                return <Object?, Object?>{
-                  HardwareCameraKey.videoFilePath: outPath,
-                  HardwareCameraKey.developedFrames: _developedFramesStub,
-                  HardwareCameraKey.developElapsedMs: _developElapsedMsStub,
-                };
-              }
-              if (call.method ==
-                  HardwareCameraMethod.developLogVideoClip.wire) {
-                final args = Map<Object?, Object?>.from(call.arguments as Map);
-                developLogRecipePayloads
-                    .add(args[HardwareCameraArg.recipeJson] as String);
-                final outPath =
-                    args[HardwareCameraArg.outputClipPath] as String;
-                File(outPath).writeAsBytesSync(_mp4HeaderStub);
-                return <Object?, Object?>{
-                  HardwareCameraKey.videoFilePath: outPath,
-                  HardwareCameraKey.posterBmpBytes: Uint8List(0),
-                  HardwareCameraKey.width: _clipWidth,
-                  HardwareCameraKey.height: _clipHeight,
-                  HardwareCameraKey.fps: _clipFps,
-                  HardwareCameraKey.durationMs: _clipDuration.inMilliseconds,
-                  HardwareCameraKey.droppedFrames: 0,
-                  HardwareCameraKey.orientationDegrees: 0,
-                  HardwareCameraKey.is10BitLog: false,
-                  HardwareCameraKey.logSource: HardwareLogSource.none.wire,
-                };
-              }
-              if (call.method ==
-                  HardwareCameraMethod.extractVideoScrubFrames.wire) {
-                return <Object?, Object?>{
-                  HardwareCameraKey.scrubFrameBmps: const <Uint8List>[],
-                };
-              }
-              if (call.method ==
-                  HardwareCameraMethod.extractVideoFrameAtMs.wire) {
-                return <Object?, Object?>{
-                  HardwareCameraKey.frameBmpBytes: Uint8List(0),
-                };
-              }
-              if (call.method ==
-                  HardwareCameraMethod.videoDevelopProgress.wire) {
-                return <Object?, Object?>{
-                  HardwareCameraKey.developProgress: 0.5,
-                };
-              }
-              return true;
-            },
-          );
+                const MethodChannel(HardwareCameraChannelName.methods),
+                (call) async {
+                  if (call.method ==
+                      HardwareCameraMethod.developVideoClip.wire) {
+                    final args = Map<Object?, Object?>.from(
+                      call.arguments as Map,
+                    );
+                    developVideoRecipePayloads.add(
+                      args[HardwareCameraArg.recipeJson] as String,
+                    );
+                    final outPath =
+                        args[HardwareCameraArg.outputClipPath] as String;
+                    File(outPath).writeAsBytesSync(_mp4HeaderStub);
+                    return <Object?, Object?>{
+                      HardwareCameraKey.videoFilePath: outPath,
+                      HardwareCameraKey.developedFrames: _developedFramesStub,
+                      HardwareCameraKey.developElapsedMs: _developElapsedMsStub,
+                    };
+                  }
+                  if (call.method ==
+                      HardwareCameraMethod.developLogVideoClip.wire) {
+                    final args = Map<Object?, Object?>.from(
+                      call.arguments as Map,
+                    );
+                    developLogRecipePayloads.add(
+                      args[HardwareCameraArg.recipeJson] as String,
+                    );
+                    final outPath =
+                        args[HardwareCameraArg.outputClipPath] as String;
+                    File(outPath).writeAsBytesSync(_mp4HeaderStub);
+                    return <Object?, Object?>{
+                      HardwareCameraKey.videoFilePath: outPath,
+                      HardwareCameraKey.posterBmpBytes: Uint8List(0),
+                      HardwareCameraKey.width: _clipWidth,
+                      HardwareCameraKey.height: _clipHeight,
+                      HardwareCameraKey.fps: _clipFps,
+                      HardwareCameraKey.durationMs:
+                          _clipDuration.inMilliseconds,
+                      HardwareCameraKey.droppedFrames: 0,
+                      HardwareCameraKey.orientationDegrees: 0,
+                      HardwareCameraKey.is10BitLog: false,
+                      HardwareCameraKey.logSource: HardwareLogSource.none.wire,
+                    };
+                  }
+                  if (call.method ==
+                      HardwareCameraMethod.extractVideoScrubFrames.wire) {
+                    return <Object?, Object?>{
+                      HardwareCameraKey.scrubFrameBmps: const <Uint8List>[],
+                    };
+                  }
+                  if (call.method ==
+                      HardwareCameraMethod.extractVideoFrameAtMs.wire) {
+                    return <Object?, Object?>{
+                      HardwareCameraKey.frameBmpBytes: Uint8List(0),
+                    };
+                  }
+                  if (call.method ==
+                      HardwareCameraMethod.videoDevelopProgress.wire) {
+                    return <Object?, Object?>{
+                      HardwareCameraKey.developProgress: 0.5,
+                    };
+                  }
+                  return true;
+                },
+              );
           addTearDown(() {
             TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
                 .setMockMethodCallHandler(
-              const MethodChannel(HardwareCameraChannelName.methods),
-              null,
-            );
+                  const MethodChannel(HardwareCameraChannelName.methods),
+                  null,
+                );
           });
 
           final container = createTestContainer(
@@ -241,8 +250,9 @@ void main() {
                   .toDouble(),
               closeTo(_playbackSpeedFast, _floatTolerance),
             );
-            final kfs = map[VideoGradeKeyframeJsonKeys.videoGradeKeyframes]!
-                as List<Object?>;
+            final kfs =
+                map[VideoGradeKeyframeJsonKeys.videoGradeKeyframes]!
+                    as List<Object?>;
             expect(kfs.length, equals(2));
             final kf0 = kfs.first! as Map<String, Object?>;
             final kf1 = kfs.last! as Map<String, Object?>;
@@ -283,8 +293,9 @@ void main() {
           verifyEnvelopeJson(developVideoRecipePayloads.last);
 
           // Also verify standalone developSelectedLogVideoClip forwards full envelope!
-          final developed =
-              await ctrl.developSelectedLogVideoClip(clipId: logClip.id);
+          final developed = await ctrl.developSelectedLogVideoClip(
+            clipId: logClip.id,
+          );
           expect(developed, isNotNull);
           expect(developLogRecipePayloads, isNotEmpty);
           verifyEnvelopeJson(developLogRecipePayloads.last);
@@ -299,30 +310,32 @@ void main() {
           addTearDown(container.dispose);
           final ctrl = container.read(filmicStudioControllerProvider.notifier);
 
-          final catalog =
-              container.read(filmicStudioControllerProvider).filmStockCatalog;
-          final golden =
-              catalog.firstWhere((p) => p.id == FilmStockId.golden200);
-
-          final horizonLabels = resolveDarkroomStackVariantLabels(
-            <DarkroomStackVariantSpec>[
-              DarkroomStackVariantSpec(
-                id: 'v1',
-                stockId: golden.id,
-                stockName: golden.name,
-                recipeSnapshot: golden.recipe,
-                baselineRecipe: golden.recipe,
-              ),
-              DarkroomStackVariantSpec(
-                id: 'v2',
-                stockId: golden.id,
-                stockName: golden.name,
-                recipeSnapshot:
-                    golden.recipe.withHorizonRollDeg(_editedHorizonDeg),
-                baselineRecipe: golden.recipe,
-              ),
-            ],
+          final catalog = container
+              .read(filmicStudioControllerProvider)
+              .filmStockCatalog;
+          final golden = catalog.firstWhere(
+            (p) => p.id == FilmStockId.golden200,
           );
+
+          final horizonLabels =
+              resolveDarkroomStackVariantLabels(<DarkroomStackVariantSpec>[
+                DarkroomStackVariantSpec(
+                  id: 'v1',
+                  stockId: golden.id,
+                  stockName: golden.name,
+                  recipeSnapshot: golden.recipe,
+                  baselineRecipe: golden.recipe,
+                ),
+                DarkroomStackVariantSpec(
+                  id: 'v2',
+                  stockId: golden.id,
+                  stockName: golden.name,
+                  recipeSnapshot: golden.recipe.withHorizonRollDeg(
+                    _editedHorizonDeg,
+                  ),
+                  baselineRecipe: golden.recipe,
+                ),
+              ]);
           expect(
             horizonLabels,
             equals(<String>[
@@ -331,24 +344,23 @@ void main() {
             ]),
           );
 
-          final tiltLabels = resolveDarkroomStackVariantLabels(
-            <DarkroomStackVariantSpec>[
-              DarkroomStackVariantSpec(
-                id: 'k1',
-                stockId: golden.id,
-                stockName: golden.name,
-                recipeSnapshot: golden.recipe,
-                baselineRecipe: golden.recipe,
-              ),
-              DarkroomStackVariantSpec(
-                id: 'k2',
-                stockId: golden.id,
-                stockName: golden.name,
-                recipeSnapshot: golden.recipe.withKeystonePitch(_endPitch),
-                baselineRecipe: golden.recipe,
-              ),
-            ],
-          );
+          final tiltLabels =
+              resolveDarkroomStackVariantLabels(<DarkroomStackVariantSpec>[
+                DarkroomStackVariantSpec(
+                  id: 'k1',
+                  stockId: golden.id,
+                  stockName: golden.name,
+                  recipeSnapshot: golden.recipe,
+                  baselineRecipe: golden.recipe,
+                ),
+                DarkroomStackVariantSpec(
+                  id: 'k2',
+                  stockId: golden.id,
+                  stockName: golden.name,
+                  recipeSnapshot: golden.recipe.withKeystonePitch(_endPitch),
+                  baselineRecipe: golden.recipe,
+                ),
+              ]);
           expect(
             tiltLabels,
             equals(<String>[
@@ -405,12 +417,15 @@ void main() {
         () {
           final container = createTestContainer();
           addTearDown(container.dispose);
-          final catalog =
-              container.read(filmicStudioControllerProvider).filmStockCatalog;
-          final bwPreset =
-              catalog.firstWhere((p) => p.id == FilmStockId.classicBw).recipe;
-          final goldPreset =
-              catalog.firstWhere((p) => p.id == FilmStockId.golden200).recipe;
+          final catalog = container
+              .read(filmicStudioControllerProvider)
+              .filmStockCatalog;
+          final bwPreset = catalog
+              .firstWhere((p) => p.id == FilmStockId.classicBw)
+              .recipe;
+          final goldPreset = catalog
+              .firstWhere((p) => p.id == FilmStockId.golden200)
+              .recipe;
 
           final a = bwPreset.copyWith(
             stockIntensity: _stockIntensityStart,
@@ -610,8 +625,9 @@ void main() {
             ..openSelectedPhotoInFilmLab();
           await pumpS81FilmLab(tester, container, viewport: _desktopViewport);
 
-          final stageFinder =
-              find.byKey(FilmicFilmLabKeys.videoReframeGestureStage);
+          final stageFinder = find.byKey(
+            FilmicFilmLabKeys.videoReframeGestureStage,
+          );
           expect(stageFinder, findsOneWidget);
           final center = tester.getCenter(stageFinder);
 
@@ -671,15 +687,17 @@ void main() {
             ..openSelectedPhotoInFilmLab();
           await pumpS81FilmLab(tester, container, viewport: _desktopViewport);
 
-          await tester
-              .tap(find.byKey(FilmicFilmLabKeys.videoMotionSpeedToggleButton));
+          await tester.tap(
+            find.byKey(FilmicFilmLabKeys.videoMotionSpeedToggleButton),
+          );
           await tester.pumpAndSettle();
           await tester.tap(find.byKey(FilmicFilmLabKeys.videoZoomModeTab));
           await tester.pumpAndSettle();
 
           Future<TestGesture> startZoomSliderDrag() async {
-            final dialFinder =
-                find.byKey(FilmicFilmLabKeys.videoCropZoomSlider);
+            final dialFinder = find.byKey(
+              FilmicFilmLabKeys.videoCropZoomSlider,
+            );
             expect(
               find.ancestor(
                 of: dialFinder,
@@ -687,8 +705,9 @@ void main() {
               ),
               findsOneWidget,
             );
-            final gesture =
-                await tester.startGesture(tester.getCenter(dialFinder));
+            final gesture = await tester.startGesture(
+              tester.getCenter(dialFinder),
+            );
             await gesture.moveBy(const Offset(36.0, 0.0));
             await tester.pump(_pumpStep);
             expect(activeDialScrubNotifier.value?.showAlignmentGrid, isTrue);
@@ -710,8 +729,9 @@ void main() {
           await tester.tap(find.byKey(FilmicFilmLabKeys.videoZoomModeTab));
           await tester.pumpAndSettle();
           final drag2 = await startZoomSliderDrag();
-          await tester
-              .tap(find.byKey(FilmicFilmLabKeys.videoMotionSpeedToggleButton));
+          await tester.tap(
+            find.byKey(FilmicFilmLabKeys.videoMotionSpeedToggleButton),
+          );
           await tester.pump(_pumpStep);
           expect(tester.takeException(), isNull);
           expect(
@@ -722,8 +742,9 @@ void main() {
           await drag2.up();
           await tester.pump();
 
-          await tester
-              .tap(find.byKey(FilmicFilmLabKeys.videoMotionSpeedToggleButton));
+          await tester.tap(
+            find.byKey(FilmicFilmLabKeys.videoMotionSpeedToggleButton),
+          );
           await tester.pumpAndSettle();
           await tester.tap(find.byKey(FilmicFilmLabKeys.videoZoomModeTab));
           await tester.pumpAndSettle();

@@ -165,23 +165,20 @@ class _ExpandedWheelSnapshot {
   _ExpandedWheelSnapshot withValues(
     ColorBalanceWheelValue nextValue,
     ColorBalanceWheelValue nextBaseline,
-  ) =>
-      _ExpandedWheelSnapshot(
-        zone: zone,
-        control: control,
-        value: nextValue,
-        baseline: nextBaseline,
-        instrumentRect: instrumentRect,
-        instrumentExtent: instrumentExtent,
-        scaleAlignment: scaleAlignment,
-      );
+  ) => _ExpandedWheelSnapshot(
+    zone: zone,
+    control: control,
+    value: nextValue,
+    baseline: nextBaseline,
+    instrumentRect: instrumentRect,
+    instrumentExtent: instrumentExtent,
+    scaleAlignment: scaleAlignment,
+  );
 }
 
 /// Callback updating `(hueDeg, saturation)` for a polar color wheel.
-typedef ColorWheelVectorCallback = void Function(
-  double hueDeg,
-  double saturation,
-);
+typedef ColorWheelVectorCallback =
+    void Function(double hueDeg, double saturation);
 
 /// Responsive precision 3-Way Color Balance Wheels (`Shadows`, `Midtones`,
 /// `Highlights`) with paired recessed vertical luminance sliders, baseline
@@ -253,8 +250,9 @@ class _ColorBalanceWheelsWidgetState extends State<ColorBalanceWheelsWidget> {
 
   final ValueNotifier<_ExpandedWheelSnapshot?> _overlaySnapshotNotifier =
       ValueNotifier<_ExpandedWheelSnapshot?>(null);
-  final ValueNotifier<bool> _overlayVisibleNotifier =
-      ValueNotifier<bool>(false);
+  final ValueNotifier<bool> _overlayVisibleNotifier = ValueNotifier<bool>(
+    false,
+  );
 
   ColorBalanceZone _selectedZone = ColorBalanceZone.midtones;
   ColorBalanceZone? _activeOverlayZone;
@@ -263,16 +261,16 @@ class _ColorBalanceWheelsWidgetState extends State<ColorBalanceWheelsWidget> {
   Timer? _dismissTimer;
 
   ColorBalanceWheelValue _valueFor(ColorBalanceZone zone) => switch (zone) {
-        ColorBalanceZone.shadows => widget.shadows,
-        ColorBalanceZone.midtones => widget.midtones,
-        ColorBalanceZone.highlights => widget.highlights,
-      };
+    ColorBalanceZone.shadows => widget.shadows,
+    ColorBalanceZone.midtones => widget.midtones,
+    ColorBalanceZone.highlights => widget.highlights,
+  };
 
   ColorBalanceWheelValue _baselineFor(ColorBalanceZone zone) => switch (zone) {
-        ColorBalanceZone.shadows => widget.baselineShadows,
-        ColorBalanceZone.midtones => widget.baselineMidtones,
-        ColorBalanceZone.highlights => widget.baselineHighlights,
-      };
+    ColorBalanceZone.shadows => widget.baselineShadows,
+    ColorBalanceZone.midtones => widget.baselineMidtones,
+    ColorBalanceZone.highlights => widget.baselineHighlights,
+  };
 
   ColorWheelVectorCallback _wheelCallbackFor(ColorBalanceZone zone) =>
       switch (zone) {
@@ -374,10 +372,7 @@ class _ColorBalanceWheelsWidgetState extends State<ColorBalanceWheelsWidget> {
       overlaySize.height - safeInsets.bottom - _overlayEdgeMarginDp,
     );
     final availW = math.max(_expandedDiscMinDp, safeRight - safeLeft);
-    final availH = math.max(
-      _wideWheelMaxDiameterDp,
-      safeBottom - safeTop,
-    );
+    final availH = math.max(_wideWheelMaxDiameterDp, safeBottom - safeTop);
     final val = _valueFor(zone);
     final double extent;
     final double instW;
@@ -391,10 +386,11 @@ class _ColorBalanceWheelsWidgetState extends State<ColorBalanceWheelsWidget> {
         );
         instW = extent;
         instH = extent;
-        final travel = (extent * 0.5 -
-                _sharedExpandedPuckRadiusDp -
-                _sharedExpandedRimStrokeWidthDp * 0.5)
-            .clamp(1.0, extent * 0.5);
+        final travel =
+            (extent * 0.5 -
+                    _sharedExpandedPuckRadiusDp -
+                    _sharedExpandedRimStrokeWidthDp * 0.5)
+                .clamp(1.0, extent * 0.5);
         final displayR = colorWheelDisplayRadiusFromSaturation(val.saturation);
         final rad = val.hueDeg * math.pi / _wheelHalfCircleDeg;
         anchorInInst = Offset(
@@ -413,8 +409,10 @@ class _ColorBalanceWheelsWidgetState extends State<ColorBalanceWheelsWidget> {
         instH = extent + _sharedExpandedLumaStripPadYDp * 2.0;
         final maxLuma = GradingToolsBounds.maxThreeWayLuma;
         final norm = ((val.luma / maxLuma) * 0.5 + 0.5).clamp(0.0, 1.0);
-        final usableH =
-            math.max(1.0, extent - _sharedExpandedLumaVerticalInsetDp * 2.0);
+        final usableH = math.max(
+          1.0,
+          extent - _sharedExpandedLumaVerticalInsetDp * 2.0,
+        );
         anchorInInst = Offset(
           instW * 0.5,
           _sharedExpandedLumaStripPadYDp +
@@ -471,8 +469,10 @@ class _ColorBalanceWheelsWidgetState extends State<ColorBalanceWheelsWidget> {
     if (current == null || current.zone != zone) {
       return;
     }
-    _overlaySnapshotNotifier.value =
-        current.withValues(nextValue, current.baseline);
+    _overlaySnapshotNotifier.value = current.withValues(
+      nextValue,
+      current.baseline,
+    );
   }
 
   void _closePrecisionOverlay(
@@ -537,7 +537,7 @@ class _ColorBalanceWheelsWidgetState extends State<ColorBalanceWheelsWidget> {
       final isLuma = activeCtrl == _WheelPrecisionControl.luma;
       final isDeviated = isLuma
           ? (activeVal.luma - activeBase.luma).abs() >
-              LayoutConstants.floatComparisonEpsilon
+                LayoutConstants.floatComparisonEpsilon
           : activeVal.differsFrom(activeBase);
       final readout = isLuma
           ? _formatLumaReadout(activeVal.luma)
@@ -574,15 +574,18 @@ class _ColorBalanceWheelsWidgetState extends State<ColorBalanceWheelsWidget> {
       liveHeaderReadout = null;
     }
     final alignRight = activeZone == ColorBalanceZone.shadows;
-    final hideResetForRightStrip = activeZone == ColorBalanceZone.highlights &&
+    final hideResetForRightStrip =
+        activeZone == ColorBalanceZone.highlights &&
         activeCtrl == _WheelPrecisionControl.luma;
     return Row(
       children: <Widget>[
         Expanded(
           child: Align(
-            alignment:
-                alignRight ? Alignment.centerRight : Alignment.centerLeft,
-            child: liveHeaderReadout ??
+            alignment: alignRight
+                ? Alignment.centerRight
+                : Alignment.centerLeft,
+            child:
+                liveHeaderReadout ??
                 Text(
                   GradingToolsStrings.colorBalanceWheelsHeader,
                   maxLines: 1,
@@ -662,8 +665,10 @@ class _ColorBalanceWheelsWidgetState extends State<ColorBalanceWheelsWidget> {
     final usableWidth = maxWidth - trailingEdgeClearance;
     final slotWidth =
         (usableWidth - LayoutConstants.space24) / _threeUpSlotDivisor;
-    final diameter = (slotWidth - _lumaBarWidthDp - _lumaBarGapDp)
-        .clamp(_wideWheelMinDiameterDp, _wideWheelMaxDiameterDp);
+    final diameter = (slotWidth - _lumaBarWidthDp - _lumaBarGapDp).clamp(
+      _wideWheelMinDiameterDp,
+      _wideWheelMaxDiameterDp,
+    );
     return Padding(
       padding: const EdgeInsets.only(right: trailingEdgeClearance),
       child: Row(
@@ -677,8 +682,8 @@ class _ColorBalanceWheelsWidgetState extends State<ColorBalanceWheelsWidget> {
                 duration: _dimFadeDuration,
                 opacity:
                     _activeOverlayZone == null || _activeOverlayZone == zone
-                        ? 1.0
-                        : _inactiveWheelDimOpacity,
+                    ? 1.0
+                    : _inactiveWheelDimOpacity,
                 child: _WheelAndLumaColumn(
                   zone: zone,
                   value: _valueFor(zone),
@@ -690,11 +695,17 @@ class _ColorBalanceWheelsWidgetState extends State<ColorBalanceWheelsWidget> {
                   onWheelChanged: (h, s) => _emitZoneWheel(zone, h, s),
                   onLumaChanged: (l) => _emitZoneLuma(zone, l),
                   onStartDiscExpand: (t) => _openPrecisionOverlay(
-                      zone, _WheelPrecisionControl.disc, t),
+                    zone,
+                    _WheelPrecisionControl.disc,
+                    t,
+                  ),
                   onEndDiscExpand: () =>
                       _closePrecisionOverlay(zone, _WheelPrecisionControl.disc),
                   onStartLumaExpand: (t) => _openPrecisionOverlay(
-                      zone, _WheelPrecisionControl.luma, t),
+                    zone,
+                    _WheelPrecisionControl.luma,
+                    t,
+                  ),
                   onEndLumaExpand: () =>
                       _closePrecisionOverlay(zone, _WheelPrecisionControl.luma),
                 ),
@@ -754,12 +765,15 @@ class _ColorBalanceWheelsWidgetState extends State<ColorBalanceWheelsWidget> {
         ? HSVColor.fromAHSV(
             1.0,
             v.hueDeg % _wheelFullCircleDeg,
-            (v.saturation * _miniDotSatGain)
-                .clamp(_miniDotSatMin, _miniDotSatMax),
+            (v.saturation * _miniDotSatGain).clamp(
+              _miniDotSatMin,
+              _miniDotSatMax,
+            ),
             _miniDotValue,
           ).toColor()
-        : FilmicColors.seleniumSecondary
-            .withValues(alpha: _miniDotNeutralAlpha);
+        : FilmicColors.seleniumSecondary.withValues(
+            alpha: _miniDotNeutralAlpha,
+          );
     return InkWell(
       key: zone.tabKey,
       canRequestFocus: false,
@@ -771,8 +785,9 @@ class _ColorBalanceWheelsWidgetState extends State<ColorBalanceWheelsWidget> {
           minHeight: LayoutConstants.minTouchTargetSize,
         ),
         child: Padding(
-          padding:
-              const EdgeInsets.symmetric(horizontal: LayoutConstants.space8),
+          padding: const EdgeInsets.symmetric(
+            horizontal: LayoutConstants.space8,
+          ),
           child: Center(
             widthFactor: LayoutConstants.unscaledCropFactor,
             child: FilmicTallyChoice(
@@ -839,7 +854,8 @@ class _WheelAndLumaColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDeviated = value.differsFrom(baseline);
     final readout = _formatWheelReadout(value);
-    final lumaDeviated = (value.luma - baseline.luma).abs() >
+    final lumaDeviated =
+        (value.luma - baseline.luma).abs() >
         LayoutConstants.floatComparisonEpsilon;
     final lumaTrailInset = lumaBarGap + lumaBarWidth;
     return Column(

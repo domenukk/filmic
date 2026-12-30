@@ -19,11 +19,14 @@ extension ViewfinderGridHorizonPainterX on ViewfinderGridPainter {
         ? (1.0 / clampedCrop).clamp(ViewfinderGridPainter._minFrameScale, 1.0)
         : 1.0;
 
-    final isCroppedFrameLines = framingViewMode == FramingViewMode.frameLines &&
+    final isCroppedFrameLines =
+        framingViewMode == FramingViewMode.frameLines &&
         frameScale < ViewfinderGridPainter._croppedFrameScaleThreshold;
-    final activeAspectRect =
-        _hasActiveFramingMask() ? _aspectGateRect(size) : null;
-    final hasInsetAspectGate = activeAspectRect != null &&
+    final activeAspectRect = _hasActiveFramingMask()
+        ? _aspectGateRect(size)
+        : null;
+    final hasInsetAspectGate =
+        activeAspectRect != null &&
         _isInsetInsideViewport(size, activeAspectRect);
 
     // Match Rust `display_crop_rect` 1:1 whenever brightlines depict an active
@@ -41,8 +44,10 @@ extension ViewfinderGridHorizonPainterX on ViewfinderGridPainter {
       final clampedTopInset = visibleSafeInsets.top.clamp(0.0, size.height);
       // Keep open-gate brightlines anchored to the true captured sensor frame;
       // never relocate corners upward above transient HUD overlays like Scopes.
-      final clampedBottomInset = visibleSafeInsets.bottom
-          .clamp(0.0, math.max(0.0, size.height - clampedTopInset));
+      final clampedBottomInset = visibleSafeInsets.bottom.clamp(
+        0.0,
+        math.max(0.0, size.height - clampedTopInset),
+      );
       final visibleRight = size.width - clampedRightInset;
       final visibleBottom = (size.height - clampedBottomInset).clamp(
         clampedTopInset + inset * 2.0 + 1.0,
@@ -54,7 +59,8 @@ extension ViewfinderGridHorizonPainterX on ViewfinderGridPainter {
       final bottom = (visibleBottom - inset).clamp(top + 1.0, visibleBottom);
       frameRect = Rect.fromLTRB(left, top, right, bottom);
     }
-    final dimsOutsideFrameLines = isCroppedFrameLines ||
+    final dimsOutsideFrameLines =
+        isCroppedFrameLines ||
         (framingViewMode == FramingViewMode.frameLines && hasInsetAspectGate);
 
     if (dimsOutsideFrameLines) {
@@ -70,8 +76,8 @@ extension ViewfinderGridHorizonPainterX on ViewfinderGridPainter {
     final clampedBottomOverlay = visibleBottomInset.clamp(0.0, size.height);
     final bottomOccludedByOverlay =
         clampedBottomOverlay > LayoutConstants.floatComparisonEpsilon &&
-            frameRect.bottom >
-                size.height - clampedBottomOverlay - LayoutConstants.space4;
+        frameRect.bottom >
+            size.height - clampedBottomOverlay - LayoutConstants.space4;
     final clampedLeftOverlay = visibleLeftInset.clamp(0.0, size.width);
     final clampedRightOverlay = visibleRightInset.clamp(0.0, size.width);
     final sideBandOverlaps = _sideBracketVerticallyOccluded(
@@ -79,10 +85,12 @@ extension ViewfinderGridHorizonPainterX on ViewfinderGridPainter {
       arm,
       includeBottom: !bottomOccludedByOverlay,
     );
-    final leftOccludedByOverlay = sideBandOverlaps &&
+    final leftOccludedByOverlay =
+        sideBandOverlaps &&
         clampedLeftOverlay > LayoutConstants.floatComparisonEpsilon &&
         frameRect.left < clampedLeftOverlay + LayoutConstants.space4;
-    final rightOccludedByOverlay = sideBandOverlaps &&
+    final rightOccludedByOverlay =
+        sideBandOverlaps &&
         clampedRightOverlay > LayoutConstants.floatComparisonEpsilon &&
         frameRect.right >
             size.width - clampedRightOverlay - LayoutConstants.space4;
@@ -173,8 +181,10 @@ extension ViewfinderGridHorizonPainterX on ViewfinderGridPainter {
     );
     canvas.drawLine(
       Offset(cx + ghostShiftPx, cy),
-      Offset(cx + ghostShiftPx,
-          patchRect.bottom - ViewfinderGridPainter._patchBarInset),
+      Offset(
+        cx + ghostShiftPx,
+        patchRect.bottom - ViewfinderGridPainter._patchBarInset,
+      ),
       ViewfinderGridPainter._strokePaint(
         FilmicColors.seleniumSecondary,
         ViewfinderGridPainter._patchBarAlpha,
@@ -229,8 +239,9 @@ extension ViewfinderGridHorizonPainterX on ViewfinderGridPainter {
 
     final ghostShiftPx =
         (patch.offsetNorm * ViewfinderGridPainter._maxGhostShiftPx).clamp(
-            -ViewfinderGridPainter._maxGhostShiftPx,
-            ViewfinderGridPainter._maxGhostShiftPx);
+          -ViewfinderGridPainter._maxGhostShiftPx,
+          ViewfinderGridPainter._maxGhostShiftPx,
+        );
     _paintActiveRangefinderPatch(canvas, patchRect, cx, cy, ghostShiftPx);
   }
 
@@ -279,7 +290,8 @@ extension ViewfinderGridHorizonPainterX on ViewfinderGridPainter {
         );
       }
     }
-    final isQuarterTurn = (baseOrientationTurns.abs() -
+    final isQuarterTurn =
+        (baseOrientationTurns.abs() -
                 LayoutConstants.counterRotationQuarterTurn)
             .abs() <
         LayoutConstants.floatComparisonEpsilon;
@@ -295,18 +307,20 @@ extension ViewfinderGridHorizonPainterX on ViewfinderGridPainter {
       -LayoutConstants.horizonRollClampDegrees,
       LayoutConstants.horizonRollClampDegrees,
     );
-    final effectiveIsLevel = isHorizonLevel ??
+    final effectiveIsLevel =
+        isHorizonLevel ??
         (clampedRollDegrees.abs() <
             ViewfinderGridPainter._levelThresholdDegrees);
     final levelAlpha = effectiveIsLevel
         ? (isHorizonLevelSettled
-            ? LayoutConstants.horizonLevelSettledAlpha
-            : LayoutConstants.horizonLevelOkAlpha)
+              ? LayoutConstants.horizonLevelSettledAlpha
+              : LayoutConstants.horizonLevelOkAlpha)
         : LayoutConstants.horizonLevelTiltedAlpha;
-    final levelColor = (effectiveIsLevel
-            ? FilmicColors.rangefinderGreenOk
-            : FilmicColors.silverHalidePrimary)
-        .withValues(alpha: levelAlpha);
+    final levelColor =
+        (effectiveIsLevel
+                ? FilmicColors.rangefinderGreenOk
+                : FilmicColors.silverHalidePrimary)
+            .withValues(alpha: levelAlpha);
 
     final refAlpha = effectiveIsLevel && isHorizonLevelSettled
         ? LayoutConstants.horizonRefSettledAlpha
@@ -345,7 +359,8 @@ extension ViewfinderGridHorizonPainterX on ViewfinderGridPainter {
         : ViewfinderGridPainter._horizonWingInnerHalfSpan;
     final tickPaint = Paint()
       ..color = levelColor.withValues(
-          alpha: levelAlpha * ViewfinderGridPainter._horizonInnerTickAlpha)
+        alpha: levelAlpha * ViewfinderGridPainter._horizonInnerTickAlpha,
+      )
       ..strokeWidth = ViewfinderGridPainter._horizonInnerTickStrokeWidth;
     for (final sign in const <double>[-1.0, 1.0]) {
       canvas.drawLine(
@@ -354,10 +369,14 @@ extension ViewfinderGridHorizonPainterX on ViewfinderGridPainter {
         horizonPaint,
       );
       canvas.drawLine(
-        Offset(sign * innerHalfSpan,
-            -ViewfinderGridPainter._horizonInnerTickHalfLen),
-        Offset(sign * innerHalfSpan,
-            ViewfinderGridPainter._horizonInnerTickHalfLen),
+        Offset(
+          sign * innerHalfSpan,
+          -ViewfinderGridPainter._horizonInnerTickHalfLen,
+        ),
+        Offset(
+          sign * innerHalfSpan,
+          ViewfinderGridPainter._horizonInnerTickHalfLen,
+        ),
         tickPaint,
       );
     }
@@ -367,7 +386,8 @@ extension ViewfinderGridHorizonPainterX on ViewfinderGridPainter {
   void _paintPlumbSpiritLevel(Canvas canvas, Size size) {
     final cx = size.width * 0.5;
     final cy = size.height * 0.5;
-    final effectiveIsLevel = isHorizonLevel ??
+    final effectiveIsLevel =
+        isHorizonLevel ??
         (plumbXNorm.abs() < ViewfinderGridPainter._plumbFallbackThresholdNorm &&
             plumbYNorm.abs() <
                 ViewfinderGridPainter._plumbFallbackThresholdNorm);
@@ -390,8 +410,8 @@ extension ViewfinderGridHorizonPainterX on ViewfinderGridPainter {
 
     final plumbAlpha = effectiveIsLevel
         ? (isHorizonLevelSettled
-            ? LayoutConstants.plumbSettledAlpha
-            : LayoutConstants.plumbOkAlpha)
+              ? LayoutConstants.plumbSettledAlpha
+              : LayoutConstants.plumbOkAlpha)
         : LayoutConstants.horizonLevelTiltedAlpha;
     final plumbPaint = ViewfinderGridPainter._strokePaint(
       effectiveIsLevel

@@ -128,10 +128,7 @@ HardwareCameraCapabilities _androidBrowserRearAfCaps() =>
         maxEv: 4.0,
         stepEv: 0.166667,
       ),
-      exposureTimeRangeNs: ExposureTimeRange(
-        minNs: 52500,
-        maxNs: 1000000000,
-      ),
+      exposureTimeRangeNs: ExposureTimeRange(minNs: 52500, maxNs: 1000000000),
       isoRange: IsoRange(minIso: 50, maxIso: 6400),
     );
 
@@ -177,10 +174,7 @@ HardwareCameraCapabilities _androidBrowserFrontSpotAeCaps() =>
         maxEv: 4.0,
         stepEv: 0.166667,
       ),
-      exposureTimeRangeNs: ExposureTimeRange(
-        minNs: 52500,
-        maxNs: 1000000000,
-      ),
+      exposureTimeRangeNs: ExposureTimeRange(minNs: 52500, maxNs: 1000000000),
       isoRange: IsoRange(minIso: 50, maxIso: 3200),
     );
 
@@ -188,8 +182,8 @@ final class _WebCapableFakeCameraService extends RecordingCameraService {
   _WebCapableFakeCameraService(
     HardwareCameraCapabilities caps, {
     bool portraitFrame = false,
-  })  : _frameWidth = portraitFrame ? _sampleHeight : _sampleWidth,
-        _frameHeight = portraitFrame ? _sampleWidth : _sampleHeight {
+  }) : _frameWidth = portraitFrame ? _sampleHeight : _sampleWidth,
+       _frameHeight = portraitFrame ? _sampleWidth : _sampleHeight {
     capabilitiesToReturn = caps;
   }
 
@@ -218,9 +212,9 @@ final class _WebCapableFakeCameraService extends RecordingCameraService {
 
   @override
   LiveStreamState get liveStreamState => const LiveStreamState(
-        started: true,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
+    started: true,
+    previewRenderMode: PreviewRenderMode.engineFrameStream,
+  );
 
   @override
   Stream<CapturedRgbCameraFrame> get previewFrames => _frames.stream;
@@ -230,26 +224,24 @@ final class _WebCapableFakeCameraService extends RecordingCameraService {
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   Future<LiveStreamState> startLiveStream({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      const LiveStreamState(
-        started: true,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
+  }) async => const LiveStreamState(
+    started: true,
+    previewRenderMode: PreviewRenderMode.engineFrameStream,
+  );
 
   @override
   CapturedRgbCameraFrame? pollLiveCameraRgbFrame() => CapturedRgbCameraFrame(
-        width: _frameWidth,
-        height: _frameHeight,
-        rgbBytes: _frameBytes,
-      );
+    width: _frameWidth,
+    height: _frameHeight,
+    rgbBytes: _frameBytes,
+  );
 
   @override
   void dispose() {
@@ -317,8 +309,9 @@ void main() {
           caps: _macBrowserFixedWebcamCaps(),
           viewport: _macWidescreenViewport,
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         // 1. Unavailable controls are hidden: no AF/DoF badge, no camera flip button, no long-press recognizer.
         expect(
@@ -333,8 +326,9 @@ void main() {
           find.byKey(FilmicViewfinderKeys.focusExposureHudGestureArea),
         );
         expect(
-          gestureDetector.gestures
-              .containsKey(SingleTouchLongPressGestureRecognizer),
+          gestureDetector.gestures.containsKey(
+            SingleTouchLongPressGestureRecognizer,
+          ),
           isFalse,
           reason:
               'Long-press AE/AF lock recognizer must not be registered when camera lacks lock capability',
@@ -369,8 +363,9 @@ void main() {
           viewportSize: _macWidescreenViewport,
         );
         await tester.pumpAndSettle();
-        final brightMeteredState =
-            container.read(filmicStudioControllerProvider);
+        final brightMeteredState = container.read(
+          filmicStudioControllerProvider,
+        );
         expect(brightMeteredState.focusExposureHud.spotMeterOnly, isTrue);
         expect(
           brightMeteredState.activeRecipe.exposureCompensation,
@@ -434,11 +429,17 @@ void main() {
           findsNothing,
         );
         expect(
-            find.byKey(FilmicViewfinderKeys.formatMenuJpegOnly), findsNothing);
+          find.byKey(FilmicViewfinderKeys.formatMenuJpegOnly),
+          findsNothing,
+        );
         expect(
-            find.byKey(FilmicViewfinderKeys.formatMenuJpegDng), findsNothing);
+          find.byKey(FilmicViewfinderKeys.formatMenuJpegDng),
+          findsNothing,
+        );
         expect(
-            find.byKey(FilmicViewfinderKeys.formatMenuModeHdr3x), findsNothing);
+          find.byKey(FilmicViewfinderKeys.formatMenuModeHdr3x),
+          findsNothing,
+        );
         expect(
           find.byKey(FilmicViewfinderKeys.formatMenuModeStack4x),
           findsNothing,
@@ -467,8 +468,10 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
         await tester.pumpAndSettle();
         final afterKeys = container.read(filmicStudioControllerProvider);
-        expect(afterKeys.showLevelIndicator,
-            equals(beforeKeys.showLevelIndicator));
+        expect(
+          afterKeys.showLevelIndicator,
+          equals(beforeKeys.showLevelIndicator),
+        );
         expect(afterKeys.captureMode, equals(beforeKeys.captureMode));
         expect(
           afterKeys.useBayerRawPipeline,
@@ -486,8 +489,9 @@ void main() {
         await tester.pumpAndSettle();
 
         // 6. Opening Manual Dials hides unsupported SS, ISO, and MF tabs, showing EV and WB/Tint.
-        await tester
-            .tap(find.byKey(FilmicViewfinderKeys.toggleManualDialsButton));
+        await tester.tap(
+          find.byKey(FilmicViewfinderKeys.toggleManualDialsButton),
+        );
         await tester.pumpAndSettle();
         expect(find.byType(ManualDialsStrip), findsOneWidget);
         expect(
@@ -518,8 +522,9 @@ void main() {
           caps: _androidBrowserRearAfCaps(),
           viewport: _tabletViewport,
         );
-        final rearController =
-            rearContainer.read(filmicStudioControllerProvider.notifier);
+        final rearController = rearContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await rearController.tapFocusAndMeterAt(
           const Offset(_tapNormCoord, _tapNormCoord),
@@ -527,8 +532,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final rearHud =
-            rearContainer.read(filmicStudioControllerProvider).focusExposureHud;
+        final rearHud = rearContainer
+            .read(filmicStudioControllerProvider)
+            .focusExposureHud;
         expect(rearHud.afLocked, isTrue);
         expect(rearHud.spotMeterOnly, isFalse);
         expect(rearHud.halFocusDistanceM, isNull);
@@ -545,15 +551,18 @@ void main() {
           find.byKey(FilmicViewfinderKeys.focusExposureHudGestureArea),
         );
         expect(
-          rearDetector.gestures
-              .containsKey(SingleTouchLongPressGestureRecognizer),
+          rearDetector.gestures.containsKey(
+            SingleTouchLongPressGestureRecognizer,
+          ),
           isTrue,
         );
         final callsBeforeKeyF = rearService.focusMeteringCalls.length;
         await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
         await tester.pumpAndSettle();
-        expect(rearService.focusMeteringCalls.length,
-            greaterThan(callsBeforeKeyF));
+        expect(
+          rearService.focusMeteringCalls.length,
+          greaterThan(callsBeforeKeyF),
+        );
 
         // B) Front fixed-focus selfie camera with spot exposure regions (`supportsExposureRegions && !supportsFocusRegions`):
         final (frontContainer, frontService) = await _mountLiveApp(
@@ -561,8 +570,9 @@ void main() {
           caps: _androidBrowserFrontSpotAeCaps(),
           viewport: _tabletViewport,
         );
-        final frontController =
-            frontContainer.read(filmicStudioControllerProvider.notifier);
+        final frontController = frontContainer.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await frontController.tapFocusAndMeterAt(
           const Offset(_tapNormCoord, _tapNormCoord),
@@ -593,12 +603,15 @@ void main() {
         final frameRect = tester.getRect(
           find.byKey(FilmicViewfinderKeys.viewfinderAspectRatioFrame),
         );
-        final deckFinder =
-            find.byKey(FilmicViewfinderKeys.viewfinderTabletControlDeck);
+        final deckFinder = find.byKey(
+          FilmicViewfinderKeys.viewfinderTabletControlDeck,
+        );
         final initialDeckRect = tester.getRect(deckFinder);
 
-        expect(initialDeckRect.left,
-            closeTo(LayoutConstants.space12, _coordTolerance));
+        expect(
+          initialDeckRect.left,
+          closeTo(LayoutConstants.space12, _coordTolerance),
+        );
         expect(
           initialDeckRect.center.dx,
           lessThan(frameRect.left),
@@ -607,8 +620,9 @@ void main() {
         );
 
         // Drag the floating HUD handle and verify it moves, then double-tap to reset!
-        final dragHandle =
-            find.byKey(FilmicViewfinderKeys.viewfinderFloatingHudDragHandle);
+        final dragHandle = find.byKey(
+          FilmicViewfinderKeys.viewfinderFloatingHudDragHandle,
+        );
         expect(dragHandle, findsOneWidget);
         await tester.drag(dragHandle, _hudDragVector);
         await tester.pumpAndSettle();
@@ -657,8 +671,9 @@ void main() {
         );
 
         // Mouse/trackpad scroll over QuickFilmStockStrip cycles Film Sim!
-        final stockBeforeWheel =
-            desktopContainer.read(filmicStudioControllerProvider).activeStockId;
+        final stockBeforeWheel = desktopContainer
+            .read(filmicStudioControllerProvider)
+            .activeStockId;
         final stripCenter = tester.getCenter(
           find.byKey(FilmicViewfinderKeys.quickFilmStockStrip),
         );
@@ -673,12 +688,14 @@ void main() {
         );
 
         // Arrow keys Left / Right switch Film Sim by default!
-        final stockBeforeArrow =
-            desktopContainer.read(filmicStudioControllerProvider).activeStockId;
+        final stockBeforeArrow = desktopContainer
+            .read(filmicStudioControllerProvider)
+            .activeStockId;
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
         await tester.pumpAndSettle();
-        final stockAfterRight =
-            desktopContainer.read(filmicStudioControllerProvider).activeStockId;
+        final stockAfterRight = desktopContainer
+            .read(filmicStudioControllerProvider)
+            .activeStockId;
         expect(stockAfterRight, isNot(equals(stockBeforeArrow)));
 
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
@@ -718,8 +735,9 @@ void main() {
           viewport: squareFoldableViewport,
           portraitFrame: true,
         );
-        final toolsToggle =
-            find.byKey(FilmicViewfinderKeys.toggleViewfinderToolsButton);
+        final toolsToggle = find.byKey(
+          FilmicViewfinderKeys.toggleViewfinderToolsButton,
+        );
         expect(toolsToggle, findsOneWidget);
         await tester.tap(toolsToggle);
         await tester.pumpAndSettle();

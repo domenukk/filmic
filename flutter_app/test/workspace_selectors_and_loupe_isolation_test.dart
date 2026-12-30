@@ -281,10 +281,7 @@ void main() {
 
         expect(workspaceRebuilds, equals(0));
         expect(photoAreaRebuilds, equals(0));
-        expect(
-          loupeOverlayRebuilds,
-          greaterThanOrEqualTo(_loupeDragSamples),
-        );
+        expect(loupeOverlayRebuilds, greaterThanOrEqualTo(_loupeDragSamples));
         expect(tester.takeException(), isNull);
       },
     );
@@ -365,10 +362,7 @@ void main() {
         expect(filmLabRebuilds, equals(0));
         expect(previewConsumerRebuilds, equals(0));
         expect(previewStackRebuilds, equals(0));
-        expect(
-          loupeOverlayRebuilds,
-          greaterThanOrEqualTo(_loupeDragSamples),
-        );
+        expect(loupeOverlayRebuilds, greaterThanOrEqualTo(_loupeDragSamples));
         expect(tester.takeException(), isNull);
       },
     );

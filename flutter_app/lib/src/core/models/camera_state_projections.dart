@@ -31,8 +31,9 @@ extension FilmicStudioStateProjectionsX on FilmicStudioState {
       if (id.startsWith(prefix)) {
         final tail = id.substring(prefix.length);
         final variantIdx = tail.indexOf(AppConstants.renderVariantIdInfix);
-        final numericPart =
-            variantIdx > 0 ? tail.substring(0, variantIdx) : tail;
+        final numericPart = variantIdx > 0
+            ? tail.substring(0, variantIdx)
+            : tail;
         return int.tryParse(numericPart);
       }
     }
@@ -132,8 +133,9 @@ extension FilmicStudioStateProjectionsX on FilmicStudioState {
     if (clearSelectedRollItemId) {
       return (
         selectedCaptureIndex: selectedCaptureIndex ?? 0,
-        selectedVideoClipId:
-            clearSelectedVideoClipId ? null : selectedVideoClipId,
+        selectedVideoClipId: clearSelectedVideoClipId
+            ? null
+            : selectedVideoClipId,
         selectedRollItemId: null,
         activeRenderIdByStackId: nextActiveMap,
       );
@@ -148,16 +150,20 @@ extension FilmicStudioStateProjectionsX on FilmicStudioState {
           )
           .toList(growable: false);
       if (matchingVideo.isNotEmpty) {
-        final exact =
-            matchingVideo.where((c) => c.id == selectedRollItemId).firstOrNull;
+        final exact = matchingVideo
+            .where((c) => c.id == selectedRollItemId)
+            .firstOrNull;
         final stackId = (exact ?? matchingVideo.first).effectiveStackId;
-        final specificVariantId =
-            (exact != null && exact.id != stackId) ? exact.id : null;
-        final preferredId = specificVariantId ??
+        final specificVariantId = (exact != null && exact.id != stackId)
+            ? exact.id
+            : null;
+        final preferredId =
+            specificVariantId ??
             selectedVideoClipId ??
             nextActiveMap[stackId] ??
             exact?.id;
-        final activeClip = (preferredId != null
+        final activeClip =
+            (preferredId != null
                 ? matchingVideo.where((c) => c.id == preferredId).firstOrNull
                 : null) ??
             matchingVideo.last;
@@ -167,11 +173,14 @@ extension FilmicStudioStateProjectionsX on FilmicStudioState {
             stackId: activeClip.id,
           });
         }
-        final fallbackIdx = selectedCaptureIndex ??
+        final fallbackIdx =
+            selectedCaptureIndex ??
             (nextCapturedRoll.isEmpty
                 ? 0
-                : prev.selectedCaptureIndex
-                    .clamp(0, nextCapturedRoll.length - 1));
+                : prev.selectedCaptureIndex.clamp(
+                    0,
+                    nextCapturedRoll.length - 1,
+                  ));
         return (
           selectedCaptureIndex: fallbackIdx,
           selectedVideoClipId: activeClip.id,
@@ -179,8 +188,9 @@ extension FilmicStudioStateProjectionsX on FilmicStudioState {
           activeRenderIdByStackId: nextActiveMap,
         );
       }
-      final directIdx =
-          nextCapturedRoll.indexWhere((r) => r.id == selectedRollItemId);
+      final directIdx = nextCapturedRoll.indexWhere(
+        (r) => r.id == selectedRollItemId,
+      );
       if (directIdx >= 0) {
         final target = nextCapturedRoll[directIdx];
         final stackId = target.effectiveStackId;
@@ -227,11 +237,14 @@ extension FilmicStudioStateProjectionsX on FilmicStudioState {
           stackId: targetClip.id,
         });
       }
-      final fallbackIdx = selectedCaptureIndex ??
+      final fallbackIdx =
+          selectedCaptureIndex ??
           (nextCapturedRoll.isEmpty
               ? 0
-              : prev.selectedCaptureIndex
-                  .clamp(0, nextCapturedRoll.length - 1));
+              : prev.selectedCaptureIndex.clamp(
+                  0,
+                  nextCapturedRoll.length - 1,
+                ));
       return (
         selectedCaptureIndex: fallbackIdx,
         selectedVideoClipId: selectedVideoClipId,
@@ -251,12 +264,15 @@ extension FilmicStudioStateProjectionsX on FilmicStudioState {
           activeRenderIdByStackId: nextActiveMap,
         );
       }
-      final clamped =
-          selectedCaptureIndex.clamp(0, nextCapturedRoll.length - 1);
+      final clamped = selectedCaptureIndex.clamp(
+        0,
+        nextCapturedRoll.length - 1,
+      );
       final target = nextCapturedRoll[clamped];
       final stackId = target.effectiveStackId;
-      final stackCount =
-          nextCapturedRoll.where((r) => r.effectiveStackId == stackId).length;
+      final stackCount = nextCapturedRoll
+          .where((r) => r.effectiveStackId == stackId)
+          .length;
       if (stackCount > 1 || nextActiveMap.containsKey(stackId)) {
         nextActiveMap = Map<String, String>.unmodifiable(<String, String>{
           ...nextActiveMap,
@@ -301,7 +317,8 @@ extension FilmicStudioStateProjectionsX on FilmicStudioState {
         )) {
       retainedId = null;
     }
-    final syncedVideoId = (rawVideoId != null &&
+    final syncedVideoId =
+        (rawVideoId != null &&
             nextCapturedVideos.any((c) => c.id == rawVideoId))
         ? rawVideoId
         : null;
@@ -313,8 +330,11 @@ extension FilmicStudioStateProjectionsX on FilmicStudioState {
             fallbackIndex: prev.selectedCaptureIndex,
           )
         : (nextCapturedRoll.isEmpty
-            ? 0
-            : prev.selectedCaptureIndex.clamp(0, nextCapturedRoll.length - 1));
+              ? 0
+              : prev.selectedCaptureIndex.clamp(
+                  0,
+                  nextCapturedRoll.length - 1,
+                ));
     return (
       selectedCaptureIndex: resolvedIdx,
       selectedVideoClipId: syncedVideoId,
@@ -417,7 +437,8 @@ extension FilmicStudioStateProjectionsX on FilmicStudioState {
       return 0.0;
     }
     final hwEvRange = hardwareCapabilities.exposureCompensationRangeStops;
-    final targetBias = hwTargetBiasEv ??
+    final targetBias =
+        hwTargetBiasEv ??
         (hwEvRange.isSupported
             ? activeRecipe.exposureCompensation.clamp(
                 hwEvRange.minEv,
@@ -436,7 +457,8 @@ extension FilmicStudioStateProjectionsX on FilmicStudioState {
     final effectiveShutterS = frameExposureNs != null
         ? frameExposureNs / _exposureNanosPerSecond
         : shutterSpeedS;
-    final hasSample = (frameIso != null && frameIso > 0) ||
+    final hasSample =
+        (frameIso != null && frameIso > 0) ||
         displayedAutoIso != null ||
         isAutoExposureIsoBounded;
     return resolveAutoExposureSaturatedSpillEv(
@@ -466,7 +488,8 @@ extension FilmicStudioStateProjectionsX on FilmicStudioState {
       return 0.0;
     }
     final hwEvRange = hardwareCapabilities.exposureCompensationRangeStops;
-    final targetBias = hwTargetBiasEv ??
+    final targetBias =
+        hwTargetBiasEv ??
         (hwEvRange.isSupported
             ? activeRecipe.exposureCompensation.clamp(
                 hwEvRange.minEv,
@@ -523,9 +546,9 @@ extension FilmicStudioStateProjectionsX on FilmicStudioState {
         final residualEv =
             (target.exposureCompensation - hwAppliedEv + effectiveSpillEv)
                 .clamp(
-          AppConstants.minExposureCompEv,
-          AppConstants.maxExposureCompEv,
-        );
+                  AppConstants.minExposureCompEv,
+                  AppConstants.maxExposureCompEv,
+                );
         return target.copyWith(exposureCompensation: residualEv);
       }
       return target;
@@ -576,13 +599,14 @@ extension FilmicStudioStateProjectionsX on FilmicStudioState {
   /// cropped (zoomed past the streaming lens) or a matte-style aspect mask is
   /// active; at 1x with the full frame both modes render identically.
   bool get framingViewModeHasVisibleEffect {
-    final isDigitallyCropped = effectiveViewfinderCropFactor >
+    final isDigitallyCropped =
+        effectiveViewfinderCropFactor >
         LayoutConstants.unscaledCropFactor +
             LayoutConstants.floatComparisonEpsilon;
     final recipe = activeRecipe;
     final hasMatteAspectMask =
         recipe.typedFramingMask != FramingAspectRatio.openGate &&
-            recipe.typedFramingMaskMode != FramingMaskOpacity.linesOnly;
+        recipe.typedFramingMaskMode != FramingMaskOpacity.linesOnly;
     return isDigitallyCropped || hasMatteAspectMask;
   }
 
@@ -613,7 +637,8 @@ extension FilmicStudioStateProjectionsX on FilmicStudioState {
     final cam = resolveActivePhysicalCamera(route);
     final crop = (route?.cropFactor ?? LayoutConstants.unscaledCropFactor)
         .clamp(LayoutConstants.unscaledCropFactor, maxHardwareSafeCropFactor);
-    final aperture = (route != null ? apertureFNumberForStop(route) : null) ??
+    final aperture =
+        (route != null ? apertureFNumberForStop(route) : null) ??
         cameraApertureFNumbers[cam.cameraId] ??
         activeLensApertureF ??
         AppConstants.defaultBenchApertureFNumber;
@@ -672,7 +697,8 @@ extension FilmicStudioStateProjectionsX on FilmicStudioState {
     if (live == null) {
       return null;
     }
-    final frameId = inFlightCaptureFrameId ??
+    final frameId =
+        inFlightCaptureFrameId ??
         '$_framePrefix${(capturedRoll.length + 1).toString().padLeft(_frameIdPadWidth, '0')}';
     return _buildPreviewCaptureRecord(
       frameId: frameId,
@@ -688,8 +714,9 @@ extension FilmicStudioStateProjectionsX on FilmicStudioState {
     if (frameId == null || live == null) {
       return null;
     }
-    if (capturedRoll
-        .any((r) => r.id == frameId || r.effectiveStackId == frameId)) {
+    if (capturedRoll.any(
+      (r) => r.id == frameId || r.effectiveStackId == frameId,
+    )) {
       return null;
     }
     return _buildPreviewCaptureRecord(
@@ -782,9 +809,9 @@ extension FilmicStudioStateProjectionsX on FilmicStudioState {
   /// The [VideoRollItem] explicitly selected in the Darkroom roll (`S7` & `S7b`),
   /// or `null` while a photo stack is selected.
   VideoRollItem? get selectedVideoClip => switch (selectedRollItem) {
-        final VideoRollItem clip => clip,
-        PhotoRollItem() || null => null,
-      };
+    final VideoRollItem clip => clip,
+    PhotoRollItem() || null => null,
+  };
 
   /// Active [CapturedFrameRecord] for the selected Darkroom photo stack (falling
   /// back to clamped [capturedRoll] / [inFlightDevelopingCapture] when viewing video).

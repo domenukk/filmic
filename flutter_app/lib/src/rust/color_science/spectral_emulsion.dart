@@ -19,7 +19,6 @@ enum SpectralEmulsionMode {
   /// Full 41-band (`380..=780 nm`) Beer-Lambert spectral negative → `3400 K` enlarger → print
   /// cascade accelerated via cached `25³` per-stage tetrahedral 3D LUTs.
   spectral41BandCascade,
-  ;
 }
 
 /// Clean-room darkroom enlarger, negative stock, and RA-4 / fiber print-paper configuration.

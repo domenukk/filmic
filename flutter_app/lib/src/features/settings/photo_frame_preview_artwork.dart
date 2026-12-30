@@ -21,8 +21,9 @@ class PhotoFramePreviewArtwork extends StatelessWidget {
   PhotoFrameSampleMetadata get _resolvedMetadata =>
       sampleMetadata ??
       (samplePreviewBytes != null
-          ? PhotoFrameSampleMetadata.fallback
-              .withPreviewBytes(samplePreviewBytes)
+          ? PhotoFrameSampleMetadata.fallback.withPreviewBytes(
+              samplePreviewBytes,
+            )
           : PhotoFrameSampleMetadata.fallback);
 
   static const double _gallerySideInsetFrac = 0.11;
@@ -45,31 +46,30 @@ class PhotoFramePreviewArtwork extends StatelessWidget {
       (frameConfig.showFilmSimulation || frameConfig.showCaptionLabel);
 
   EdgeInsets _photoWindowInsets(Size size) => switch (preset) {
-        PhotoFramePreset.off => EdgeInsets.zero,
-        PhotoFramePreset.galleryWhite ||
-        PhotoFramePreset.obsidianMatte =>
-          EdgeInsets.fromLTRB(
-            size.width * _gallerySideInsetFrac,
-            size.height * _galleryTopInsetFrac,
-            size.width * _gallerySideInsetFrac,
-            size.height * _galleryBottomInsetFrac,
-          ),
-        PhotoFramePreset.instantCaption => EdgeInsets.fromLTRB(
-            size.width * _instantSideInsetFrac,
-            size.height * _instantTopInsetFrac,
-            size.width * _instantSideInsetFrac,
-            size.height * _instantBottomInsetFrac,
-          ),
-        PhotoFramePreset.filmRebate35mm => EdgeInsets.fromLTRB(
-            size.width * _rebateSideInsetFrac,
-            size.height * _rebateTrackFrac,
-            size.width * _rebateSideInsetFrac,
-            size.height *
-                (_hasLargeRebateEdgeText
-                    ? _rebateLargeBottomTrackFrac
-                    : _rebateTrackFrac),
-          ),
-      };
+    PhotoFramePreset.off => EdgeInsets.zero,
+    PhotoFramePreset.galleryWhite ||
+    PhotoFramePreset.obsidianMatte => EdgeInsets.fromLTRB(
+      size.width * _gallerySideInsetFrac,
+      size.height * _galleryTopInsetFrac,
+      size.width * _gallerySideInsetFrac,
+      size.height * _galleryBottomInsetFrac,
+    ),
+    PhotoFramePreset.instantCaption => EdgeInsets.fromLTRB(
+      size.width * _instantSideInsetFrac,
+      size.height * _instantTopInsetFrac,
+      size.width * _instantSideInsetFrac,
+      size.height * _instantBottomInsetFrac,
+    ),
+    PhotoFramePreset.filmRebate35mm => EdgeInsets.fromLTRB(
+      size.width * _rebateSideInsetFrac,
+      size.height * _rebateTrackFrac,
+      size.width * _rebateSideInsetFrac,
+      size.height *
+          (_hasLargeRebateEdgeText
+              ? _rebateLargeBottomTrackFrac
+              : _rebateTrackFrac),
+    ),
+  };
 
   Widget _buildPhotoWindowContent(PhotoFrameSampleMetadata metadata) {
     final bytes = metadata.previewBytes;
@@ -91,12 +91,15 @@ class PhotoFramePreviewArtwork extends StatelessWidget {
     required double footerHeight,
     required double horizontalInset,
   }) {
-    final isLightPaper = preset == PhotoFramePreset.galleryWhite ||
+    final isLightPaper =
+        preset == PhotoFramePreset.galleryWhite ||
         preset == PhotoFramePreset.instantCaption;
-    final primaryInk =
-        isLightPaper ? _galleryInkPrimary : FilmicColors.silverHalidePrimary;
-    final secondaryInk =
-        isLightPaper ? _galleryInkSecondary : FilmicColors.seleniumSecondary;
+    final primaryInk = isLightPaper
+        ? _galleryInkPrimary
+        : FilmicColors.silverHalidePrimary;
+    final secondaryInk = isLightPaper
+        ? _galleryInkSecondary
+        : FilmicColors.seleniumSecondary;
     final lines = <Widget>[
       if (frameConfig.showFilmSimulation)
         Text(
@@ -138,10 +141,7 @@ class PhotoFramePreviewArtwork extends StatelessWidget {
       child: Center(
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: lines,
-          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: lines),
         ),
       ),
     );
@@ -150,8 +150,9 @@ class PhotoFramePreviewArtwork extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final metadata = _resolvedMetadata;
-    final cornerRadius =
-        isLargePreview ? _frameCornerRadiusLarge : _frameCornerRadiusMini;
+    final cornerRadius = isLargePreview
+        ? _frameCornerRadiusLarge
+        : _frameCornerRadiusMini;
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
@@ -165,7 +166,8 @@ class PhotoFramePreviewArtwork extends StatelessWidget {
                 painter: _PhotoFrameBackingPainter(
                   preset: preset,
                   photoInsets: insets,
-                  showFooterLines: !isLargePreview &&
+                  showFooterLines:
+                      !isLargePreview &&
                       (frameConfig.showFilmSimulation ||
                           frameConfig.showExposureMetadata ||
                           frameConfig.showCaptionLabel),
@@ -221,11 +223,11 @@ class PhotoFramePreviewArtwork extends StatelessWidget {
                                       overflow: TextOverflow.ellipsis,
                                       style: FilmicTheme.microEngravedStyle
                                           .copyWith(
-                                        color: _rebateEdgeAmber,
-                                        fontSize: _rebateEdgeFontSize,
-                                        fontWeight: FontWeight.w700,
-                                        height: 1.0,
-                                      ),
+                                            color: _rebateEdgeAmber,
+                                            fontSize: _rebateEdgeFontSize,
+                                            fontWeight: FontWeight.w700,
+                                            height: 1.0,
+                                          ),
                                     )
                                   : const SizedBox.shrink(),
                             ),
@@ -241,11 +243,11 @@ class PhotoFramePreviewArtwork extends StatelessWidget {
                                       textAlign: TextAlign.end,
                                       style: FilmicTheme.microEngravedStyle
                                           .copyWith(
-                                        color: _rebateEdgeAmber,
-                                        fontSize: _rebateEdgeFontSize,
-                                        fontWeight: FontWeight.w700,
-                                        height: 1.0,
-                                      ),
+                                            color: _rebateEdgeAmber,
+                                            fontSize: _rebateEdgeFontSize,
+                                            fontWeight: FontWeight.w700,
+                                            height: 1.0,
+                                          ),
                                     )
                                   : const SizedBox.shrink(),
                             ),
@@ -311,7 +313,8 @@ class _PhotoFrameBackingPainter extends CustomPainter {
     }
     final footerTop = size.height - photoInsets.bottom;
     final footerH = photoInsets.bottom;
-    final isLight = preset == PhotoFramePreset.galleryWhite ||
+    final isLight =
+        preset == PhotoFramePreset.galleryWhite ||
         preset == PhotoFramePreset.instantCaption;
     final primaryPaint = Paint()
       ..color =
@@ -360,12 +363,13 @@ class _PhotoFrameBackingPainter extends CustomPainter {
     final bottomHoleW = bottomHoleH * _rebateSprocketWidthRatio;
     final holeBottomCenterY = separateBottomRebateSprockets
         ? bottomBandTop +
-            bottomTrackH * _rebateBottomSprocketBandStartFrac +
-            bottomHoleH * 0.5
+              bottomTrackH * _rebateBottomSprocketBandStartFrac +
+              bottomHoleH * 0.5
         : size.height - trackH + holeTop + holeH * 0.5;
-    final count = (size.width / _rebatePitchTargetPx)
-        .round()
-        .clamp(_rebateMinSprockets, _rebateMaxSprockets);
+    final count = (size.width / _rebatePitchTargetPx).round().clamp(
+      _rebateMinSprockets,
+      _rebateMaxSprockets,
+    );
     final step = size.width / count;
     final holePaint = Paint()..color = _rebateSprocketColor;
     final radius = Radius.circular(_rebateSprocketRadius);

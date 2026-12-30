@@ -90,11 +90,11 @@ void main() {
             'LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1';
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'Clipboard.getData') {
-            return <String, dynamic>{'text': sampleCube};
-          }
-          return null;
-        });
+              if (call.method == 'Clipboard.getData') {
+                return <String, dynamic>{'text': sampleCube};
+              }
+              return null;
+            });
         addTearDown(() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
               .setMockMethodCallHandler(SystemChannels.platform, null);
@@ -207,8 +207,9 @@ void main() {
         );
 
         // Open Save Preset shelf, enter single-line preset name, and tap Save checkmark.
-        await tester
-            .tap(find.byKey(FilmicFilmLabKeys.stocksQuickSavePresetButton));
+        await tester.tap(
+          find.byKey(FilmicFilmLabKeys.stocksQuickSavePresetButton),
+        );
         await tester.pumpAndSettle();
 
         final titleField = find.byKey(FilmicFilmLabKeys.recipeNameInput);
@@ -248,9 +249,9 @@ void main() {
         );
 
         // Switch to Golden 200 and restore Alpine Golden Sunset with 1 tap.
-        container.read(filmicStudioControllerProvider.notifier).selectFilmStock(
-              FilmStockId.golden200,
-            );
+        container
+            .read(filmicStudioControllerProvider.notifier)
+            .selectFilmStock(FilmStockId.golden200);
         await tester.pumpAndSettle();
 
         final loadAlpineBtn = find.byKey(
@@ -267,18 +268,19 @@ void main() {
         var copiedShareLink = '';
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'Clipboard.setData') {
-            final args = call.arguments as Map<Object?, Object?>?;
-            copiedShareLink = (args?['text'] as String?) ?? '';
-          }
-          return null;
-        });
+              if (call.method == 'Clipboard.setData') {
+                final args = call.arguments as Map<Object?, Object?>?;
+                copiedShareLink = (args?['text'] as String?) ?? '';
+              }
+              return null;
+            });
         addTearDown(() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
               .setMockMethodCallHandler(SystemChannels.platform, null);
         });
-        final shareBtn =
-            find.byKey(FilmicFilmLabKeys.stocksQuickSharePresetButton);
+        final shareBtn = find.byKey(
+          FilmicFilmLabKeys.stocksQuickSharePresetButton,
+        );
         await tester.ensureVisible(shareBtn);
         await tester.tap(shareBtn);
         await tester.pumpAndSettle();
@@ -319,17 +321,18 @@ void main() {
         final validImportLink = bridge.encodeDeepLink(importRecipe);
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'Clipboard.getData') {
-            return <String, dynamic>{'text': validImportLink};
-          }
-          return null;
-        });
+              if (call.method == 'Clipboard.getData') {
+                return <String, dynamic>{'text': validImportLink};
+              }
+              return null;
+            });
         addTearDown(() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
               .setMockMethodCallHandler(SystemChannels.platform, null);
         });
-        final pasteImportBtn =
-            find.byKey(FilmicFilmLabKeys.pasteFilmicRecipeButton);
+        final pasteImportBtn = find.byKey(
+          FilmicFilmLabKeys.pasteFilmicRecipeButton,
+        );
         await tester.ensureVisible(pasteImportBtn);
         await tester.tap(pasteImportBtn);
         await tester.pumpAndSettle();
@@ -425,7 +428,9 @@ void main() {
         // the controller (the Settings rows are covered by
         // viewfinder_single_panel_and_dismissal_test.dart).
         expect(
-            find.byKey(const Key('assist_toggle_false_color')), findsNothing);
+          find.byKey(const Key('assist_toggle_false_color')),
+          findsNothing,
+        );
         expect(find.byKey(const Key('assist_toggle_split')), findsNothing);
         container.read(filmicStudioControllerProvider.notifier)
           ..toggleFalseColor()
@@ -445,9 +450,7 @@ void main() {
         );
 
         // Open manual Vernier dials strip via exposure pill.
-        final dialsBtn = find.byKey(
-          const Key('toggle_manual_dials_button'),
-        );
+        final dialsBtn = find.byKey(const Key('toggle_manual_dials_button'));
         await tester.ensureVisible(dialsBtn);
         await tester.tap(dialsBtn);
         await tester.pumpAndSettle();
@@ -460,8 +463,10 @@ void main() {
         await tester.pumpAndSettle();
 
         // Step ISO up.
-        final initialIso =
-            container.read(filmicStudioControllerProvider).activeRecipe.iso;
+        final initialIso = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe
+            .iso;
         final stepPlusBtn = find.byKey(const Key('dial_step_up_button'));
         await tester.ensureVisible(stepPlusBtn);
         await tester.tap(stepPlusBtn);
@@ -473,8 +478,9 @@ void main() {
         );
 
         // Step Shutter dial.
-        final initialShutter =
-            container.read(filmicStudioControllerProvider).shutterSpeedS;
+        final initialShutter = container
+            .read(filmicStudioControllerProvider)
+            .shutterSpeedS;
         final shutterTab = find.byKey(const Key('dial_tab_shutterSpeed'));
         await tester.ensureVisible(shutterTab);
         await tester.pumpAndSettle();
@@ -526,8 +532,9 @@ void main() {
         );
 
         // Step Focus Distance dial.
-        final initialFocus =
-            container.read(filmicStudioControllerProvider).focusDistanceM;
+        final initialFocus = container
+            .read(filmicStudioControllerProvider)
+            .focusDistanceM;
         final focusTab = find.byKey(const Key('dial_tab_focusDistance'));
         await tester.ensureVisible(focusTab);
         await tester.pumpAndSettle();

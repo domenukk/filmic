@@ -87,24 +87,25 @@ const String _expectedShortMagicPrompt = 'Tap subject';
 
 const List<FilmLabCanvasToolMode> _verifiedCanvasModes =
     <FilmLabCanvasToolMode>[
-  FilmLabCanvasToolMode.magicMaskSeed,
-  FilmLabCanvasToolMode.wbEyedropper,
-  FilmLabCanvasToolMode.spotHeal,
-  FilmLabCanvasToolMode.linearGradient,
-  FilmLabCanvasToolMode.horizonLine,
-];
+      FilmLabCanvasToolMode.magicMaskSeed,
+      FilmLabCanvasToolMode.wbEyedropper,
+      FilmLabCanvasToolMode.spotHeal,
+      FilmLabCanvasToolMode.linearGradient,
+      FilmLabCanvasToolMode.horizonLine,
+    ];
 
 const List<FilmLabCanvasToolMode> _shortPromptCanvasModes =
     <FilmLabCanvasToolMode>[
-  FilmLabCanvasToolMode.magicMaskSeed,
-  FilmLabCanvasToolMode.wbEyedropper,
-  FilmLabCanvasToolMode.linearGradient,
-  FilmLabCanvasToolMode.radialGradient,
-];
+      FilmLabCanvasToolMode.magicMaskSeed,
+      FilmLabCanvasToolMode.wbEyedropper,
+      FilmLabCanvasToolMode.linearGradient,
+      FilmLabCanvasToolMode.radialGradient,
+    ];
 
 Uint8List _makePortraitBmp({int seedOffset = 0}) {
-  final rgb =
-      Uint8List(_portraitThumbWidth * _portraitThumbHeight * _rgbChannels);
+  final rgb = Uint8List(
+    _portraitThumbWidth * _portraitThumbHeight * _rgbChannels,
+  );
   for (var i = 0; i < rgb.length; i += _rgbChannels) {
     rgb[i] = _warmRedByte + seedOffset;
     rgb[i + 1] = _midGreenByte;
@@ -223,8 +224,9 @@ void _assertOverlayFrameTransparent(
     matching: find.byType(StudioStagePositionedFrame),
   );
   expect(overlayStageFinder, findsOneWidget, reason: 'overlay stage $mode');
-  final overlayStage =
-      tester.widget<StudioStagePositionedFrame>(overlayStageFinder);
+  final overlayStage = tester.widget<StudioStagePositionedFrame>(
+    overlayStageFinder,
+  );
   expect(
     overlayStage.transparentBackground,
     isTrue,
@@ -232,10 +234,7 @@ void _assertOverlayFrameTransparent(
         'Overlay StudioStagePositionedFrame must stay transparent for $mode',
   );
   expect(
-    find.descendant(
-      of: overlayStageFinder,
-      matching: find.byType(ColoredBox),
-    ),
+    find.descendant(of: overlayStageFinder, matching: find.byType(ColoredBox)),
     findsNothing,
     reason: 'Zero opaque ColoredBox allowed inside canvas tool overlay ($mode)',
   );
@@ -249,10 +248,7 @@ void _assertOverlayFrameTransparent(
   expect(baseStage.transparentBackground, isFalse);
   final baseBackgroundBox = tester.widget<ColoredBox>(
     find
-        .descendant(
-          of: baseStageFinder,
-          matching: find.byType(ColoredBox),
-        )
+        .descendant(of: baseStageFinder, matching: find.byType(ColoredBox))
         .first,
   );
   expect(baseBackgroundBox.color, equals(FilmicColors.obsidianChassis));
@@ -313,8 +309,9 @@ void main() {
 
         // Tapping the transparent overlay with a Magic Mask layer places a seed at normalized coordinates.
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
-        final currentRecipe =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final currentRecipe = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         ctrl.updateRecipe(
           currentRecipe.copyWith(
             localLayers: const <LocalAdjustmentLayer>[
@@ -552,8 +549,9 @@ void main() {
         expect(previewRect.left, closeTo(0.0, _geomEpsilon));
         expect(previewRect.right, closeTo(sideDockRect.left, _geomEpsilon));
 
-        final sideDockSurface =
-            tester.widget<FilmicFrostedOverlaySurface>(sideDockFinder);
+        final sideDockSurface = tester.widget<FilmicFrostedOverlaySurface>(
+          sideDockFinder,
+        );
         expect(
           sideDockSurface.surfaceAlpha,
           closeTo(LayoutConstants.frostedOverlaySurfaceAlpha, _alphaEpsilon),
@@ -626,7 +624,9 @@ void main() {
           find.byKey(FilmicFilmLabKeys.filmLabSheetDragHandle),
         );
         expect(
-            rightPreviewRect.left, closeTo(leftDockRect.right, _geomEpsilon));
+          rightPreviewRect.left,
+          closeTo(leftDockRect.right, _geomEpsilon),
+        );
         expect(
           leftDockHandleRect.right,
           closeTo(leftDockRect.right, _geomEpsilon),
@@ -650,8 +650,9 @@ void main() {
           ctrl.selectFilmLabSection(FilmLabSection.grainAndOptics);
           await _pumpFilmLab(tester, container, viewport: viewport);
 
-          final yawDialFinder =
-              find.byKey(FilmicFilmLabKeys.opticDialKeystoneYaw);
+          final yawDialFinder = find.byKey(
+            FilmicFilmLabKeys.opticDialKeystoneYaw,
+          );
           await tester.scrollUntilVisible(
             yawDialFinder,
             _scrollStepPx,
@@ -666,8 +667,9 @@ void main() {
             matching: find.text(StringConstants.opticsHorizontalTiltLabel),
           );
           expect(labelTextFinder, findsOneWidget);
-          final labelParagraph =
-              tester.renderObject<RenderParagraph>(labelTextFinder);
+          final labelParagraph = tester.renderObject<RenderParagraph>(
+            labelTextFinder,
+          );
           expect(
             labelParagraph.didExceedMaxLines,
             isFalse,
@@ -857,8 +859,9 @@ void main() {
         );
 
         // 3. Drifted legacy built-in seed file must not duplicate in Stocks / QuickFilmStockStrip.
-        final catalog =
-            container.read(filmicStudioControllerProvider).filmStockCatalog;
+        final catalog = container
+            .read(filmicStudioControllerProvider)
+            .filmStockCatalog;
         final chromePreset = catalog.firstWhere(
           (p) => p.id == FilmStockId.chrome64,
         );
@@ -1006,8 +1009,9 @@ void main() {
           of: find.byKey(FilmicFilmLabKeys.filmLabTabletSplitLayout),
           matching: find.byType(FilmicFrostedOverlaySurface),
         );
-        final handleFinder =
-            find.byKey(FilmicFilmLabKeys.filmLabSheetDragHandle);
+        final handleFinder = find.byKey(
+          FilmicFilmLabKeys.filmLabSheetDragHandle,
+        );
         final initialWidth = tester.getSize(sideDockFinder).width;
 
         // Widen dock near 500dp so a fast narrow fling stays strictly above minWidth.
@@ -1055,8 +1059,9 @@ void main() {
           ..setTabletShutterPlacement(TabletShutterPlacement.leftSide)
           ..selectWorkspace(WorkspaceTab.filmLab);
         await _pumpFilmLab(tester, container, viewport: _desktopViewport);
-        final overlayToggle =
-            find.byKey(S92UiPolishKeys.filmLabSideDockOverlayToggle);
+        final overlayToggle = find.byKey(
+          S92UiPolishKeys.filmLabSideDockOverlayToggle,
+        );
         expect(overlayToggle, findsOneWidget);
         await tester.tap(overlayToggle);
         await tester.pump(_settleStep);
@@ -1076,14 +1081,11 @@ void main() {
         container
             .read(filmicStudioControllerProvider.notifier)
             .selectWorkspace(WorkspaceTab.filmLab);
-        await _pumpFilmLab(
-          tester,
-          container,
-          viewport: _portraitPhoneViewport,
-        );
+        await _pumpFilmLab(tester, container, viewport: _portraitPhoneViewport);
 
-        final handleFinder =
-            find.byKey(FilmicFilmLabKeys.filmLabSheetDragHandle);
+        final handleFinder = find.byKey(
+          FilmicFilmLabKeys.filmLabSheetDragHandle,
+        );
         expect(handleFinder, findsOneWidget);
         final mouseRegion = tester.widget<MouseRegion>(
           find

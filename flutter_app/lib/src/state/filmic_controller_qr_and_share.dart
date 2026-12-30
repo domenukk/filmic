@@ -26,10 +26,10 @@ QrScanDetection? Function() _buildScanQrFromRgb8Task({
   required int height,
 }) =>
     () => const FilmicBridgeService().scanQrFromRgb8(
-          rgbBytes: rgbBytes,
-          width: width,
-          height: height,
-        );
+      rgbBytes: rgbBytes,
+      width: width,
+      height: height,
+    );
 
 QrScanDetection? Function() _buildScanQrFromEncodedTask(
   Uint8List encodedBytes,
@@ -43,11 +43,11 @@ Uint8List Function() _buildRenderRecipeQrCardTask({
   required RecipeQrCardStyle style,
 }) =>
     () => const FilmicBridgeService().renderRecipeQrCardPng(
-          recipe: recipe,
-          samplePhotoBytes: samplePhotoBytes,
-          shareUrl: shareUrl,
-          style: style,
-        );
+      recipe: recipe,
+      samplePhotoBytes: samplePhotoBytes,
+      shareUrl: shareUrl,
+      style: style,
+    );
 
 List<StockCatalogThumbnail> Function() _buildRenderStockThumbnailsTask({
   required Uint8List sourceImageBytes,
@@ -55,10 +55,10 @@ List<StockCatalogThumbnail> Function() _buildRenderStockThumbnailsTask({
   required int maxEdgePx,
 }) =>
     () => const FilmicBridgeService().renderStockCatalogThumbnails(
-          sourceImageBytes: sourceImageBytes,
-          customRecipes: customRecipes,
-          maxEdgePx: maxEdgePx,
-        );
+      sourceImageBytes: sourceImageBytes,
+      customRecipes: customRecipes,
+      maxEdgePx: maxEdgePx,
+    );
 
 /// Viewfinder QR code detection, safe payload activation, shareable PNG Recipe
 /// QR Cards, `.filmic` file sharing, and live Film Lab stock mini-thumbnails.
@@ -116,7 +116,8 @@ extension FilmicStudioControllerQrAndShareX on FilmicStudioController {
     if (session == null) {
       return null;
     }
-    final hasValidRgb = rgbBytes != null &&
+    final hasValidRgb =
+        rgbBytes != null &&
         width > 0 &&
         height > 0 &&
         rgbBytes.length == width * height * _rgbChannelsPerPixel;
@@ -160,13 +161,13 @@ extension FilmicStudioControllerQrAndShareX on FilmicStudioController {
   }
 
   static QrPayloadKind? _parseNativeQrKind(Object? raw) => switch (raw) {
-        'FilmicRecipe' => QrPayloadKind.filmicRecipe,
-        'WebUrl' => QrPayloadKind.webUrl,
-        'Mailto' => QrPayloadKind.mailto,
-        'Tel' => QrPayloadKind.tel,
-        'PlainText' => QrPayloadKind.plainText,
-        _ => null,
-      };
+    'FilmicRecipe' => QrPayloadKind.filmicRecipe,
+    'WebUrl' => QrPayloadKind.webUrl,
+    'Mailto' => QrPayloadKind.mailto,
+    'Tel' => QrPayloadKind.tel,
+    'PlainText' => QrPayloadKind.plainText,
+    _ => null,
+  };
 
   static QrScanDetection? _decodeNativeQrDetectionJson(String rawJson) {
     try {
@@ -239,8 +240,9 @@ extension FilmicStudioControllerQrAndShareX on FilmicStudioController {
       return;
     }
     if (nativeQrDetectionJson != null && nativeQrDetectionJson.isNotEmpty) {
-      final nativeDetection =
-          _decodeNativeQrDetectionJson(nativeQrDetectionJson);
+      final nativeDetection = _decodeNativeQrDetectionJson(
+        nativeQrDetectionJson,
+      );
       if (nativeDetection != null) {
         _lastQrScanAt = _clockNow();
         _applyQrScanDetectionResult(nativeDetection);
@@ -279,7 +281,8 @@ extension FilmicStudioControllerQrAndShareX on FilmicStudioController {
         !kIsWeb) {
       return;
     }
-    final hasValidRgb = scanWidth > 0 &&
+    final hasValidRgb =
+        scanWidth > 0 &&
         scanHeight > 0 &&
         scanRgb.length == scanWidth * scanHeight * _rgbChannelsPerPixel;
     final hasEncoded =
@@ -317,28 +320,30 @@ extension FilmicStudioControllerQrAndShareX on FilmicStudioController {
     }
     unawaited(
       runNativeRustOffload(
-        hasValidRgb
-            ? _buildScanQrFromRgb8Task(
-                rgbBytes: scanRgb,
-                width: scanWidth,
-                height: scanHeight,
-              )
-            : _buildScanQrFromEncodedTask(fallbackEncodedBytes!),
-        interactive: false,
-      ).then<void>(
-        (detection) {
-          if (identical(_session, session)) {
-            _applyQrScanDetectionResult(detection);
-          }
-        },
-        onError: (Object err) {
-          debugPrint(
-            'FilmicStudioController: async viewfinder QR scan failed: $err',
-          );
-        },
-      ).whenComplete(() {
-        _qrScanInFlight = false;
-      }),
+            hasValidRgb
+                ? _buildScanQrFromRgb8Task(
+                    rgbBytes: scanRgb,
+                    width: scanWidth,
+                    height: scanHeight,
+                  )
+                : _buildScanQrFromEncodedTask(fallbackEncodedBytes!),
+            interactive: false,
+          )
+          .then<void>(
+            (detection) {
+              if (identical(_session, session)) {
+                _applyQrScanDetectionResult(detection);
+              }
+            },
+            onError: (Object err) {
+              debugPrint(
+                'FilmicStudioController: async viewfinder QR scan failed: $err',
+              );
+            },
+          )
+          .whenComplete(() {
+            _qrScanInFlight = false;
+          }),
     );
   }
 

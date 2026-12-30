@@ -48,37 +48,36 @@ const String _testCfaPattern = 'RGGB';
 final Uint8List _minimalMp4Bytes = Uint8List.fromList(<int>[0, 0, 0, 1]);
 
 CapturedRgbCameraFrame _sampleRgbFrame() => CapturedRgbCameraFrame(
-      width: _previewWidth,
-      height: _previewHeight,
-      rgbBytes: Uint8List.fromList(
-        List<int>.filled(
-          _previewWidth * _previewHeight * _rgbChannels,
-          _lumaFillByte,
-        ),
-      ),
-    );
+  width: _previewWidth,
+  height: _previewHeight,
+  rgbBytes: Uint8List.fromList(
+    List<int>.filled(
+      _previewWidth * _previewHeight * _rgbChannels,
+      _lumaFillByte,
+    ),
+  ),
+);
 
 HardwareCameraCapabilities _cameraCaps({
   required bool canSwitchWhileRecording,
   required bool canShootStillWhileRecording,
-}) =>
-    HardwareCameraCapabilities(
-      hasCameraHardware: true,
-      supportsRawSensor: true,
-      deviceMake: _testDeviceMake,
-      deviceModel: _testDeviceModel,
-      cfaPattern: _testCfaPattern,
-      sensorWidth: _sensorWidth,
-      sensorHeight: _sensorHeight,
-      lensFacing: CameraLensFacing.back,
-      sensorOrientation: SensorMountOrientation.deg90,
-      rawResolutionMode: RawResolutionMode.standard,
-      cameraId: _testCameraId,
-      supportedLogSource: HardwareLogSource.hlg10,
-      supports10BitHdrEncode: true,
-      supportsCameraSwitchWhileRecording: canSwitchWhileRecording,
-      supportsStillCaptureWhileRecording: canShootStillWhileRecording,
-    );
+}) => HardwareCameraCapabilities(
+  hasCameraHardware: true,
+  supportsRawSensor: true,
+  deviceMake: _testDeviceMake,
+  deviceModel: _testDeviceModel,
+  cfaPattern: _testCfaPattern,
+  sensorWidth: _sensorWidth,
+  sensorHeight: _sensorHeight,
+  lensFacing: CameraLensFacing.back,
+  sensorOrientation: SensorMountOrientation.deg90,
+  rawResolutionMode: RawResolutionMode.standard,
+  cameraId: _testCameraId,
+  supportedLogSource: HardwareLogSource.hlg10,
+  supports10BitHdrEncode: true,
+  supportsCameraSwitchWhileRecording: canSwitchWhileRecording,
+  supportsStillCaptureWhileRecording: canShootStillWhileRecording,
+);
 
 class _StaticPreviewCameraDriver implements HardwareCameraDriver {
   _StaticPreviewCameraDriver({
@@ -94,16 +93,14 @@ class _StaticPreviewCameraDriver implements HardwareCameraDriver {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      initialCaps;
+  }) async => initialCaps;
 
   @override
   Future<bool> startLiveStream({
     required int targetWidth,
     required int targetHeight,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   CapturedRgbCameraFrame? grabCurrentRgbFrame() => sampleFrame;
@@ -122,14 +119,13 @@ class _StaticPreviewCameraDriver implements HardwareCameraDriver {
 
   @override
   Stream<GravityVector> gravityVectors() => Stream<GravityVector>.multi(
-        (controller) => controller.add(GravityVector.fixedUpright),
-      );
+    (controller) => controller.add(GravityVector.fixedUpright),
+  );
 
   @override
   Future<HardwareCameraPhotoPayload?> captureStillPhoto(
     HardwareCaptureRequest request,
-  ) async =>
-      null;
+  ) async => null;
 
   @override
   void stopLiveStream() {}
@@ -145,14 +141,14 @@ class _DynamicRecordingCapabilityCameraService
     required this.recordingStillWhileRecording,
     this.startGate,
   }) : super(
-          driverOverride: _StaticPreviewCameraDriver(
-            initialCaps: _cameraCaps(
-              canSwitchWhileRecording: initialSwitchWhileRecording,
-              canShootStillWhileRecording: initialStillWhileRecording,
-            ),
-            sampleFrame: _sampleRgbFrame(),
-          ),
-        );
+         driverOverride: _StaticPreviewCameraDriver(
+           initialCaps: _cameraCaps(
+             canSwitchWhileRecording: initialSwitchWhileRecording,
+             canShootStillWhileRecording: initialStillWhileRecording,
+           ),
+           sampleFrame: _sampleRgbFrame(),
+         ),
+       );
 
   final String rollDir;
   final bool initialSwitchWhileRecording;
@@ -207,25 +203,23 @@ class _DynamicRecordingCapabilityCameraService
 Map<Object?, Object?> _nativeCapabilitiesWire({
   required bool switchWhileRecording,
   required bool stillWhileRecording,
-}) =>
-    <Object?, Object?>{
-      HardwareCameraKey.hasCameraHardware: true,
-      HardwareCameraKey.supportsRawSensor: true,
-      HardwareCameraKey.deviceMake: _testDeviceMake,
-      HardwareCameraKey.deviceModel: _testDeviceModel,
-      HardwareCameraKey.cfaPattern: _testCfaPattern,
-      HardwareCameraKey.sensorWidth: _sensorWidth,
-      HardwareCameraKey.sensorHeight: _sensorHeight,
-      HardwareCameraKey.lensFacing: CameraLensFacing.back.wire,
-      HardwareCameraKey.sensorOrientationDegrees: _sensorOrientationDeg,
-      HardwareCameraKey.rawResolutionMode: RawResolutionMode.standard.wire,
-      HardwareCameraKey.cameraId: _testCameraId,
-      HardwareCameraKey.supportedLogSource: HardwareLogSource.hlg10.wire,
-      HardwareCameraKey.supports10BitHdrEncode: true,
-      HardwareCameraKey.supportsCameraSwitchWhileRecording:
-          switchWhileRecording,
-      HardwareCameraKey.supportsStillCaptureWhileRecording: stillWhileRecording,
-    };
+}) => <Object?, Object?>{
+  HardwareCameraKey.hasCameraHardware: true,
+  HardwareCameraKey.supportsRawSensor: true,
+  HardwareCameraKey.deviceMake: _testDeviceMake,
+  HardwareCameraKey.deviceModel: _testDeviceModel,
+  HardwareCameraKey.cfaPattern: _testCfaPattern,
+  HardwareCameraKey.sensorWidth: _sensorWidth,
+  HardwareCameraKey.sensorHeight: _sensorHeight,
+  HardwareCameraKey.lensFacing: CameraLensFacing.back.wire,
+  HardwareCameraKey.sensorOrientationDegrees: _sensorOrientationDeg,
+  HardwareCameraKey.rawResolutionMode: RawResolutionMode.standard.wire,
+  HardwareCameraKey.cameraId: _testCameraId,
+  HardwareCameraKey.supportedLogSource: HardwareLogSource.hlg10.wire,
+  HardwareCameraKey.supports10BitHdrEncode: true,
+  HardwareCameraKey.supportsCameraSwitchWhileRecording: switchWhileRecording,
+  HardwareCameraKey.supportsStillCaptureWhileRecording: stillWhileRecording,
+};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -236,65 +230,66 @@ void main() {
 
   group('Video recording still-capture capability synchronization', () {
     test(
-        'syncs supportsStillCaptureWhileRecording 1:1 across start and stop '
-        'when both switch and still capabilities drop during recording',
-        () async {
-      final locations = createTestStorageLocations();
-      final service = _DynamicRecordingCapabilityCameraService(
-        rollDir: locations.rollDir,
-        initialSwitchWhileRecording: true,
-        initialStillWhileRecording: true,
-        recordingSwitchWhileRecording: false,
-        recordingStillWhileRecording: false,
-      );
-      final container = createTestContainer(
-        locations: locations,
-        extraOverrides: <Override>[
-          crossPlatformCameraServiceProvider.overrideWithValue(service),
-        ],
-      );
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
-      await controller.selectFeedSourceMode(
-        CameraFeedSourceMode.webOrDeviceCamera,
-      );
-      controller.setCaptureMode(CaptureMode.photo);
+      'syncs supportsStillCaptureWhileRecording 1:1 across start and stop '
+      'when both switch and still capabilities drop during recording',
+      () async {
+        final locations = createTestStorageLocations();
+        final service = _DynamicRecordingCapabilityCameraService(
+          rollDir: locations.rollDir,
+          initialSwitchWhileRecording: true,
+          initialStillWhileRecording: true,
+          recordingSwitchWhileRecording: false,
+          recordingStillWhileRecording: false,
+        );
+        final container = createTestContainer(
+          locations: locations,
+          extraOverrides: <Override>[
+            crossPlatformCameraServiceProvider.overrideWithValue(service),
+          ],
+        );
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
+        await controller.selectFeedSourceMode(
+          CameraFeedSourceMode.webOrDeviceCamera,
+        );
+        controller.setCaptureMode(CaptureMode.photo);
 
-      var state = container.read(filmicStudioControllerProvider);
-      expect(state.canShootStillWhileRecording, isTrue);
-      expect(state.canSwitchCameraWhileRecording, isTrue);
+        var state = container.read(filmicStudioControllerProvider);
+        expect(state.canShootStillWhileRecording, isTrue);
+        expect(state.canSwitchCameraWhileRecording, isTrue);
 
-      await controller.startVideoCapture();
-      state = container.read(filmicStudioControllerProvider);
-      expect(state.recordingState, isA<RecordingActive>());
-      expect(state.canShootStillWhileRecording, isFalse);
-      expect(
-        state.hardwareCapabilities.supportsStillCaptureWhileRecording,
-        isFalse,
-      );
-      expect(state.canSwitchCameraWhileRecording, isFalse);
-      expect(
-        state.hardwareCapabilities.supportsCameraSwitchWhileRecording,
-        isFalse,
-      );
+        await controller.startVideoCapture();
+        state = container.read(filmicStudioControllerProvider);
+        expect(state.recordingState, isA<RecordingActive>());
+        expect(state.canShootStillWhileRecording, isFalse);
+        expect(
+          state.hardwareCapabilities.supportsStillCaptureWhileRecording,
+          isFalse,
+        );
+        expect(state.canSwitchCameraWhileRecording, isFalse);
+        expect(
+          state.hardwareCapabilities.supportsCameraSwitchWhileRecording,
+          isFalse,
+        );
 
-      await controller.stopVideoCapture();
-      state = container.read(filmicStudioControllerProvider);
-      expect(state.recordingState, isA<RecordingSaved>());
-      expect(state.canShootStillWhileRecording, isTrue);
-      expect(
-        state.hardwareCapabilities.supportsStillCaptureWhileRecording,
-        isTrue,
-      );
-      expect(state.canSwitchCameraWhileRecording, isTrue);
-      expect(
-        state.hardwareCapabilities.supportsCameraSwitchWhileRecording,
-        isTrue,
-      );
-    });
+        await controller.stopVideoCapture();
+        state = container.read(filmicStudioControllerProvider);
+        expect(state.recordingState, isA<RecordingSaved>());
+        expect(state.canShootStillWhileRecording, isTrue);
+        expect(
+          state.hardwareCapabilities.supportsStillCaptureWhileRecording,
+          isTrue,
+        );
+        expect(state.canSwitchCameraWhileRecording, isTrue);
+        expect(
+          state.hardwareCapabilities.supportsCameraSwitchWhileRecording,
+          isTrue,
+        );
+      },
+    );
 
-    test(
-        'syncs supportsStillCaptureWhileRecording even when '
+    test('syncs supportsStillCaptureWhileRecording even when '
         'supportsCameraSwitchWhileRecording does not change', () async {
       final locations = createTestStorageLocations();
       final service = _DynamicRecordingCapabilityCameraService(
@@ -310,8 +305,9 @@ void main() {
           crossPlatformCameraServiceProvider.overrideWithValue(service),
         ],
       );
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
       await controller.selectFeedSourceMode(
         CameraFeedSourceMode.webOrDeviceCamera,
       );
@@ -341,8 +337,7 @@ void main() {
       );
     });
 
-    test(
-        'restores supportsStillCaptureWhileRecording when recording is '
+    test('restores supportsStillCaptureWhileRecording when recording is '
         'cancelled while arming', () async {
       final locations = createTestStorageLocations();
       final startGate = Completer<void>();
@@ -360,8 +355,9 @@ void main() {
           crossPlatformCameraServiceProvider.overrideWithValue(service),
         ],
       );
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
       await controller.selectFeedSourceMode(
         CameraFeedSourceMode.webOrDeviceCamera,
       );
@@ -382,10 +378,10 @@ void main() {
       expect(state.canSwitchCameraWhileRecording, isTrue);
     });
 
-    testWidgets(
-        'ShutterControlDeck switches to stop-video square when '
-        'supportsStillCaptureWhileRecording drops during quick-video recording',
-        (tester) async {
+    testWidgets('ShutterControlDeck switches to stop-video square when '
+        'supportsStillCaptureWhileRecording drops during quick-video recording', (
+      tester,
+    ) async {
       tester.view.physicalSize = _phoneViewport;
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -407,38 +403,37 @@ void main() {
           crossPlatformCameraServiceProvider.overrideWithValue(service),
         ],
       );
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
       await controller.selectFeedSourceMode(
         CameraFeedSourceMode.webOrDeviceCamera,
       );
       controller.setCaptureMode(CaptureMode.photo);
 
       Widget buildDeck() => UncontrolledProviderScope(
-            container: container,
-            child: MaterialApp(
-              home: Scaffold(
-                body: Consumer(
-                  builder: (context, ref, _) => ShutterControlDeck(
-                    studioState: ref.watch(filmicStudioControllerProvider),
-                    shutterAnimation: const AlwaysStoppedAnimation<double>(0.0),
-                    deckHeight: _deckHeight,
-                    onTriggerShutter: () =>
-                        unawaited(controller.triggerShutterCapture()),
-                    onOpenDarkroom: () {},
-                    onOpenFilmLab: () {},
-                  ),
-                ),
+        container: container,
+        child: MaterialApp(
+          home: Scaffold(
+            body: Consumer(
+              builder: (context, ref, _) => ShutterControlDeck(
+                studioState: ref.watch(filmicStudioControllerProvider),
+                shutterAnimation: const AlwaysStoppedAnimation<double>(0.0),
+                deckHeight: _deckHeight,
+                onTriggerShutter: () =>
+                    unawaited(controller.triggerShutterCapture()),
+                onOpenDarkroom: () {},
+                onOpenFilmLab: () {},
               ),
             ),
-          );
+          ),
+        ),
+      );
 
       await tester.pumpWidget(buildDeck());
       expect(
         tester
-            .widget<ShutterReleaseAssembly>(
-              find.byType(ShutterReleaseAssembly),
-            )
+            .widget<ShutterReleaseAssembly>(find.byType(ShutterReleaseAssembly))
             .isRecordingVideo,
         isFalse,
       );
@@ -451,9 +446,7 @@ void main() {
       expect(activeState.canShootStillWhileRecording, isFalse);
       expect(
         tester
-            .widget<ShutterReleaseAssembly>(
-              find.byType(ShutterReleaseAssembly),
-            )
+            .widget<ShutterReleaseAssembly>(find.byType(ShutterReleaseAssembly))
             .isRecordingVideo,
         isTrue,
         reason:
@@ -461,9 +454,7 @@ void main() {
       );
       expect(
         tester
-            .widget<QuickVideoRecordButton>(
-              find.byType(QuickVideoRecordButton),
-            )
+            .widget<QuickVideoRecordButton>(find.byType(QuickVideoRecordButton))
             .hideAsRedundantStop,
         isTrue,
         reason:
@@ -480,166 +471,164 @@ void main() {
       );
       expect(
         tester
-            .widget<ShutterReleaseAssembly>(
-              find.byType(ShutterReleaseAssembly),
-            )
+            .widget<ShutterReleaseAssembly>(find.byType(ShutterReleaseAssembly))
             .isRecordingVideo,
         isFalse,
       );
       expect(
         tester
-            .widget<QuickVideoRecordButton>(
-              find.byType(QuickVideoRecordButton),
-            )
+            .widget<QuickVideoRecordButton>(find.byType(QuickVideoRecordButton))
             .hideAsRedundantStop,
         isFalse,
       );
     });
 
     test(
-        'Android HLG10 channel start/stop capability refresh propagates '
-        'supportsStillCaptureWhileRecording through controller state',
-        () async {
-      final locations = createTestStorageLocations();
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      const channel = MethodChannel(HardwareCameraChannelName.methods);
-      var surfaceRecording = false;
+      'Android HLG10 channel start/stop capability refresh propagates '
+      'supportsStillCaptureWhileRecording through controller state',
+      () async {
+        final locations = createTestStorageLocations();
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        const channel = MethodChannel(HardwareCameraChannelName.methods);
+        var surfaceRecording = false;
 
-      messenger.setMockMethodCallHandler(channel, (call) async {
-        if (call.method == HardwareCameraMethod.probeCapabilities.wire) {
-          return _nativeCapabilitiesWire(
-            switchWhileRecording: !surfaceRecording,
-            stillWhileRecording: !surfaceRecording,
-          );
-        }
-        if (call.method == HardwareCameraMethod.startLiveStream.wire) {
-          return <Object?, Object?>{
-            HardwareCameraKey.started: true,
-            HardwareCameraKey.previewRenderMode:
-                PreviewRenderMode.engineFrameStream.wire,
-          };
-        }
-        if (call.method == HardwareCameraMethod.startVideoRecording.wire) {
-          surfaceRecording = true;
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          if (call.method == HardwareCameraMethod.probeCapabilities.wire) {
+            return _nativeCapabilitiesWire(
+              switchWhileRecording: !surfaceRecording,
+              stillWhileRecording: !surfaceRecording,
+            );
+          }
+          if (call.method == HardwareCameraMethod.startLiveStream.wire) {
+            return <Object?, Object?>{
+              HardwareCameraKey.started: true,
+              HardwareCameraKey.previewRenderMode:
+                  PreviewRenderMode.engineFrameStream.wire,
+            };
+          }
+          if (call.method == HardwareCameraMethod.startVideoRecording.wire) {
+            surfaceRecording = true;
+            return true;
+          }
+          if (call.method == HardwareCameraMethod.stopVideoRecording.wire) {
+            surfaceRecording = false;
+            final clip = File(joinStoragePath(locations.rollDir, _clipFileName))
+              ..writeAsBytesSync(_minimalMp4Bytes);
+            return <Object?, Object?>{
+              HardwareCameraKey.videoFilePath: clip.path,
+              HardwareCameraKey.width: _clipWidth,
+              HardwareCameraKey.height: _clipHeight,
+              HardwareCameraKey.fps: _clipFps,
+              HardwareCameraKey.durationMs: _clipDurationMs,
+              HardwareCameraKey.droppedFrames: 0,
+              HardwareCameraKey.orientationDegrees: 0,
+              HardwareCameraKey.is10BitLog: true,
+              HardwareCameraKey.logSource: HardwareLogSource.hlg10.wire,
+            };
+          }
+          if (call.method == HardwareCameraMethod.pollPreviewFrame.wire) {
+            return null;
+          }
+          if (call.method == HardwareCameraMethod.developVideoClip.wire) {
+            final args = call.arguments as Map<Object?, Object?>;
+            final output = args[HardwareCameraArg.outputClipPath]! as String;
+            File(output).writeAsBytesSync(_minimalMp4Bytes);
+            return <Object?, Object?>{
+              HardwareCameraKey.videoFilePath: output,
+              HardwareCameraKey.developedFrames: 1,
+            };
+          }
           return true;
-        }
-        if (call.method == HardwareCameraMethod.stopVideoRecording.wire) {
-          surfaceRecording = false;
-          final clip = File(joinStoragePath(locations.rollDir, _clipFileName))
-            ..writeAsBytesSync(_minimalMp4Bytes);
-          return <Object?, Object?>{
-            HardwareCameraKey.videoFilePath: clip.path,
-            HardwareCameraKey.width: _clipWidth,
-            HardwareCameraKey.height: _clipHeight,
-            HardwareCameraKey.fps: _clipFps,
-            HardwareCameraKey.durationMs: _clipDurationMs,
-            HardwareCameraKey.droppedFrames: 0,
-            HardwareCameraKey.orientationDegrees: 0,
-            HardwareCameraKey.is10BitLog: true,
-            HardwareCameraKey.logSource: HardwareLogSource.hlg10.wire,
-          };
-        }
-        if (call.method == HardwareCameraMethod.pollPreviewFrame.wire) {
-          return null;
-        }
-        if (call.method == HardwareCameraMethod.developVideoClip.wire) {
-          final args = call.arguments as Map<Object?, Object?>;
-          final output = args[HardwareCameraArg.outputClipPath]! as String;
-          File(output).writeAsBytesSync(_minimalMp4Bytes);
-          return <Object?, Object?>{
-            HardwareCameraKey.videoFilePath: output,
-            HardwareCameraKey.developedFrames: 1,
-          };
-        }
-        return true;
-      });
-      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-      final platformController = PlatformWebCameraController(
-        platformOverride: HostCameraPlatform.android,
-      );
-      final service = CrossPlatformCameraService(
-        controllerOverride: platformController,
-      );
-      final container = createTestContainer(
-        locations: locations,
-        installCameraMock: false,
-        extraOverrides: <Override>[
-          crossPlatformCameraServiceProvider.overrideWithValue(service),
-        ],
-      );
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
-      await controller.selectFeedSourceMode(
-        CameraFeedSourceMode.webOrDeviceCamera,
-      );
-      controller.setCaptureMode(CaptureMode.photo);
+        final platformController = PlatformWebCameraController(
+          platformOverride: HostCameraPlatform.android,
+        );
+        final service = CrossPlatformCameraService(
+          controllerOverride: platformController,
+        );
+        final container = createTestContainer(
+          locations: locations,
+          installCameraMock: false,
+          extraOverrides: <Override>[
+            crossPlatformCameraServiceProvider.overrideWithValue(service),
+          ],
+        );
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
+        await controller.selectFeedSourceMode(
+          CameraFeedSourceMode.webOrDeviceCamera,
+        );
+        controller.setCaptureMode(CaptureMode.photo);
 
-      var state = container.read(filmicStudioControllerProvider);
-      expect(state.canEnableLogRecording, isTrue);
-      expect(state.logRecordingEnabled, isTrue);
-      expect(state.canShootStillWhileRecording, isTrue);
-      expect(state.canSwitchCameraWhileRecording, isTrue);
+        var state = container.read(filmicStudioControllerProvider);
+        expect(state.canEnableLogRecording, isTrue);
+        expect(state.logRecordingEnabled, isTrue);
+        expect(state.canShootStillWhileRecording, isTrue);
+        expect(state.canSwitchCameraWhileRecording, isTrue);
 
-      await controller.startVideoCapture();
-      state = container.read(filmicStudioControllerProvider);
-      expect(state.recordingState, isA<RecordingActive>());
-      expect(service.supportsStillCaptureWhileRecording, isFalse);
-      expect(service.supportsCameraSwitchWhileRecording, isFalse);
-      expect(state.canShootStillWhileRecording, isFalse);
-      expect(state.canSwitchCameraWhileRecording, isFalse);
+        await controller.startVideoCapture();
+        state = container.read(filmicStudioControllerProvider);
+        expect(state.recordingState, isA<RecordingActive>());
+        expect(service.supportsStillCaptureWhileRecording, isFalse);
+        expect(service.supportsCameraSwitchWhileRecording, isFalse);
+        expect(state.canShootStillWhileRecording, isFalse);
+        expect(state.canSwitchCameraWhileRecording, isFalse);
 
-      await controller.stopVideoCapture();
-      state = container.read(filmicStudioControllerProvider);
-      expect(state.recordingState, isA<RecordingSaved>());
-      expect(service.supportsStillCaptureWhileRecording, isTrue);
-      expect(service.supportsCameraSwitchWhileRecording, isTrue);
-      expect(state.canShootStillWhileRecording, isTrue);
-      expect(state.canSwitchCameraWhileRecording, isTrue);
-    });
+        await controller.stopVideoCapture();
+        state = container.read(filmicStudioControllerProvider);
+        expect(state.recordingState, isA<RecordingSaved>());
+        expect(service.supportsStillCaptureWhileRecording, isTrue);
+        expect(service.supportsCameraSwitchWhileRecording, isTrue);
+        expect(state.canShootStillWhileRecording, isTrue);
+        expect(state.canSwitchCameraWhileRecording, isTrue);
+      },
+    );
 
     testWidgets(
-        'closed-fold cover viewport keeps AWB Shift readout single-line',
-        (tester) async {
-      tester.view.physicalSize = _closedFoldCoverViewport;
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+      'closed-fold cover viewport keeps AWB Shift readout single-line',
+      (tester) async {
+        tester.view.physicalSize = _closedFoldCoverViewport;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: FilmicTheme.buildDarkTheme(),
-          home: Scaffold(
-            body: Column(
-              children: <Widget>[
-                TactileDialRow(
-                  label: _awbShiftLabel,
-                  value: _sampleAwbShiftK,
-                  min: _minAwbShiftK,
-                  max: _maxAwbShiftK,
-                  formatted: _awbShiftReadout,
-                  onChanged: (_) {},
-                ),
-                const Spacer(),
-                const SizedBox(height: _contactStripHeight),
-              ],
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: FilmicTheme.buildDarkTheme(),
+            home: Scaffold(
+              body: Column(
+                children: <Widget>[
+                  TactileDialRow(
+                    label: _awbShiftLabel,
+                    value: _sampleAwbShiftK,
+                    min: _minAwbShiftK,
+                    max: _maxAwbShiftK,
+                    formatted: _awbShiftReadout,
+                    onChanged: (_) {},
+                  ),
+                  const Spacer(),
+                  const SizedBox(height: _contactStripHeight),
+                ],
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      final readoutRect = tester.getRect(find.text(_awbShiftReadout));
-      expect(
-        readoutRect.height,
-        lessThanOrEqualTo(_maxSingleLineReadoutHeight),
-      );
-    });
+        final readoutRect = tester.getRect(find.text(_awbShiftReadout));
+        expect(
+          readoutRect.height,
+          lessThanOrEqualTo(_maxSingleLineReadoutHeight),
+        );
+      },
+    );
 
-    testWidgets(
-        'single-lens selfie camera retains FlipCameraDeckButton when '
+    testWidgets('single-lens selfie camera retains FlipCameraDeckButton when '
         'supportsCameraFlip is true (idle and mid-HLG10-recording) and hides '
         'when false', (tester) async {
       const frontWidth = 3840;
@@ -723,7 +712,9 @@ void main() {
         ),
       );
       expect(
-          find.byKey(FilmicViewfinderKeys.topFlipCameraButton), findsOneWidget);
+        find.byKey(FilmicViewfinderKeys.topFlipCameraButton),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(FilmicViewfinderKeys.topFlipCameraButton));
       await tester.pump();
       expect(flipCount, 1);
@@ -748,7 +739,9 @@ void main() {
         ),
       );
       expect(
-          find.byKey(FilmicViewfinderKeys.topFlipCameraButton), findsNothing);
+        find.byKey(FilmicViewfinderKeys.topFlipCameraButton),
+        findsNothing,
+      );
     });
   });
 }

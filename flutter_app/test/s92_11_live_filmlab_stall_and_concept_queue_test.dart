@@ -210,9 +210,11 @@ void main() {
           spawnSendPort: () => Future<SendPort>.value(workerInbox.sendPort),
         );
 
-        for (var i = 0;
-            i < AppConstants.liveFrameWarmupFastFramesRequired + 2;
-            i++) {
+        for (
+          var i = 0;
+          i < AppConstants.liveFrameWarmupFastFramesRequired + 2;
+          i++
+        ) {
           await host.runLiveFrameProbe(
             recipe: defaultRecipe,
             coalesceWithLivePreview: true,
@@ -221,9 +223,11 @@ void main() {
         }
         expect(host.isLiveWatchdogWarmedUp, isFalse);
 
-        for (var i = 0;
-            i < AppConstants.liveFrameWarmupFastFramesRequired;
-            i++) {
+        for (
+          var i = 0;
+          i < AppConstants.liveFrameWarmupFastFramesRequired;
+          i++
+        ) {
           await host.runLiveFrameProbe(
             recipe: defaultRecipe,
             coalesceWithLivePreview: true,
@@ -357,10 +361,12 @@ void main() {
           );
           await tester.pump();
 
-          final printEnlargerFinder =
-              find.bySemanticsLabel(_testTitlePrintEnlarger);
-          final filterStackFinder =
-              find.bySemanticsLabel(_testTitleFilterStack);
+          final printEnlargerFinder = find.bySemanticsLabel(
+            _testTitlePrintEnlarger,
+          );
+          final filterStackFinder = find.bySemanticsLabel(
+            _testTitleFilterStack,
+          );
           expect(printEnlargerFinder, findsOneWidget);
           expect(
             find.bySemanticsLabel(
@@ -379,10 +385,14 @@ void main() {
 
           final printNode = tester.getSemantics(printEnlargerFinder);
           final filterNode = tester.getSemantics(filterStackFinder);
-          expect(printNode.getSemanticsData().hasAction(SemanticsAction.tap),
-              isTrue);
-          expect(filterNode.getSemanticsData().hasAction(SemanticsAction.tap),
-              isTrue);
+          expect(
+            printNode.getSemanticsData().hasAction(SemanticsAction.tap),
+            isTrue,
+          );
+          expect(
+            filterNode.getSemanticsData().hasAction(SemanticsAction.tap),
+            isTrue,
+          );
 
           expect(find.text(_testBodyPrintEnlarger), findsNothing);
           expect(find.text(_testBodyFilterStack), findsNothing);
@@ -446,8 +456,9 @@ void main() {
     test(
       'FilmicConceptPreviewSource resolves fresh post-build bytes lazily and honors explicit null without falling back to stale sourceBytes',
       () {
-        final worker = FilmicCaptureWorker(bridge: const FilmicBridgeService())
-            as PlatformExtendedCaptureWorker;
+        final worker =
+            FilmicCaptureWorker(bridge: const FilmicBridgeService())
+                as PlatformExtendedCaptureWorker;
         final staleBytes = Uint8List.fromList(const <int>[1, 2, 3, 4]);
         final freshLiveBytes = Uint8List.fromList(const <int>[9, 8, 7, 6]);
         Uint8List? currentLiveBytes;
@@ -505,15 +516,13 @@ void main() {
           await tester.pump(const Duration(milliseconds: 50));
           await tester.pump(const Duration(milliseconds: 100));
 
-          final handleFinder =
-              find.byKey(FilmicFilmLabKeys.filmLabSheetDragHandle);
+          final handleFinder = find.byKey(
+            FilmicFilmLabKeys.filmLabSheetDragHandle,
+          );
           expect(handleFinder, findsOneWidget);
           final mouseRegion = tester.widget<MouseRegion>(
             find
-                .ancestor(
-                  of: handleFinder,
-                  matching: find.byType(MouseRegion),
-                )
+                .ancestor(of: handleFinder, matching: find.byType(MouseRegion))
                 .first,
           );
           expect(mouseRegion.cursor, equals(SystemMouseCursors.resizeUpDown));
@@ -643,7 +652,9 @@ void main() {
             .capturedVideoClips
             .single;
         expect(
-            midClip.savedVideoLibraryUri, equals('content://filmic/video/1'));
+          midClip.savedVideoLibraryUri,
+          equals('content://filmic/video/1'),
+        );
         expect(midClip.pendingLibraryAutoSave, isTrue);
         expect(midClip.hasUnsavedEdits, isTrue);
 
@@ -835,11 +846,9 @@ final class _InstantDevelopCameraService extends CrossPlatformCameraService {
 }
 
 final class _GatedVideoLibraryService extends SystemPhotoLibraryService {
-  _GatedVideoLibraryService({
-    required String exportsDir,
-    required this.gates,
-  })  : _exportsDir = exportsDir,
-        super(picturesDirOverride: exportsDir);
+  _GatedVideoLibraryService({required String exportsDir, required this.gates})
+    : _exportsDir = exportsDir,
+      super(picturesDirOverride: exportsDir);
 
   final String _exportsDir;
   final List<Completer<void>> gates;

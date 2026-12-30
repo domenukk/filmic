@@ -24,9 +24,11 @@ int normalizeDisplayRotationDegrees(int? degrees) {
   if (degrees == null) {
     return 0;
   }
-  final mod = ((degrees % _fullCircleDegrees) + _fullCircleDegrees) %
+  final mod =
+      ((degrees % _fullCircleDegrees) + _fullCircleDegrees) %
       _fullCircleDegrees;
-  final quarter = ((mod + _halfQuarterTurnDegrees) ~/ _quarterTurnDegrees) %
+  final quarter =
+      ((mod + _halfQuarterTurnDegrees) ~/ _quarterTurnDegrees) %
       _quarterTurnsPerRevolution;
   return quarter * _quarterTurnDegrees;
 }
@@ -58,7 +60,8 @@ double resolveViewfinderUiCounterRotationTurns({
   bool isWeb = kIsWeb,
 }) {
   final effectivePlatform = platform ?? defaultTargetPlatform;
-  final isMobile = !isWeb &&
+  final isMobile =
+      !isWeb &&
       (effectivePlatform == TargetPlatform.android ||
           effectivePlatform == TargetPlatform.iOS);
   if (!isMobile || hasFoldableSplit) {
@@ -101,7 +104,7 @@ double resolveResidualHorizonTurns({
   final captureCwDeg = captureOrientation.degrees;
   final residualCwDeg =
       ((captureCwDeg - windowCwDeg) % _fullCircleDegrees + _fullCircleDegrees) %
-          _fullCircleDegrees;
+      _fullCircleDegrees;
   if (displayDeg == 0 &&
       viewportSize != null &&
       viewportSize.width.isFinite &&
@@ -156,13 +159,15 @@ bool expectUprightCaptureIsPortrait({
     final windowCwDeg = (_fullCircleDegrees - displayDeg) % _fullCircleDegrees;
     final residualCwDeg =
         ((captureOrientation.degrees - windowCwDeg) % _fullCircleDegrees +
-                _fullCircleDegrees) %
-            _fullCircleDegrees;
-    final swapsAxes = residualCwDeg == _quarterTurnDegrees ||
+            _fullCircleDegrees) %
+        _fullCircleDegrees;
+    final swapsAxes =
+        residualCwDeg == _quarterTurnDegrees ||
         residualCwDeg == _threeQuarterTurnDegrees;
     return swapsAxes ? !liveIsPortrait : liveIsPortrait;
   }
-  final sensorTurns = (sensorOrientation.degrees ~/ _quarterTurnDegrees) %
+  final sensorTurns =
+      (sensorOrientation.degrees ~/ _quarterTurnDegrees) %
       _quarterTurnsPerRevolution;
   final deviceTurns = switch (captureOrientation) {
     CaptureOrientation.deg0 => 0,

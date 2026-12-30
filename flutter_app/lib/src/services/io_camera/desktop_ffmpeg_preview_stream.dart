@@ -14,10 +14,7 @@ abstract final class DesktopProcessRunner {
   static const Duration _streamDrainTimeout = Duration(seconds: 2);
 
   /// Gracefully terminates [process] (`SIGTERM` -> `SIGKILL` on POSIX; `kill()` on Windows).
-  static Future<void> terminateProcess(
-    Process process,
-    String label,
-  ) async {
+  static Future<void> terminateProcess(Process process, String label) async {
     try {
       if (Platform.isWindows) {
         process.kill();
@@ -85,20 +82,20 @@ abstract final class DesktopProcessRunner {
             },
           )
         : process.stdout
-            .transform(const Utf8Decoder(allowMalformed: true))
-            .listen(
-              stdoutText.write,
-              onDone: () =>
-                  stdoutDone.isCompleted ? null : stdoutDone.complete(),
-              onError: (Object err, StackTrace st) {
-                debugPrint(
-                  '$logLabel: stdout decode error for $executable: $err\n$st',
-                );
-                if (!stdoutDone.isCompleted) {
-                  stdoutDone.complete();
-                }
-              },
-            );
+              .transform(const Utf8Decoder(allowMalformed: true))
+              .listen(
+                stdoutText.write,
+                onDone: () =>
+                    stdoutDone.isCompleted ? null : stdoutDone.complete(),
+                onError: (Object err, StackTrace st) {
+                  debugPrint(
+                    '$logLabel: stdout decode error for $executable: $err\n$st',
+                  );
+                  if (!stdoutDone.isCompleted) {
+                    stdoutDone.complete();
+                  }
+                },
+              );
     final stderrSub = process.stderr
         .transform(const Utf8Decoder(allowMalformed: true))
         .listen(
@@ -203,17 +200,18 @@ final class DesktopFfmpegPreviewStream {
           _handleStreamExit();
         },
       );
-      _stderrSub =
-          proc.stderr.transform(const Utf8Decoder(allowMalformed: true)).listen(
-        (chunk) {
-          if (_stderrTail.length < _maxStderrLogChars) {
-            _stderrTail.write(chunk);
-          }
-        },
-        onError: (Object err) {
-          debugPrint('$logLabel: preview stderr error ($deviceKey): $err');
-        },
-      );
+      _stderrSub = proc.stderr
+          .transform(const Utf8Decoder(allowMalformed: true))
+          .listen(
+            (chunk) {
+              if (_stderrTail.length < _maxStderrLogChars) {
+                _stderrTail.write(chunk);
+              }
+            },
+            onError: (Object err) {
+              debugPrint('$logLabel: preview stderr error ($deviceKey): $err');
+            },
+          );
       unawaited(
         proc.exitCode.then((code) {
           if (!_closed && code != 0) {

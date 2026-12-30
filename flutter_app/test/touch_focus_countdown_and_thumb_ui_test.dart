@@ -22,8 +22,7 @@ void main() {
     FilmicHapticService.instance.clearHistory();
   });
 
-  group('Touch-to-Focus Depth, 32-Countdown Drum & Thumb-Reachable Camera UI',
-      () {
+  group('Touch-to-Focus Depth, 32-Countdown Drum & Thumb-Reachable Camera UI', () {
     testWidgets(
       'tapping viewfinder regions updates focus depth & reticle, 32-countdown toggles, and bottom AE/M button opens ISO/SS quick chips',
       (tester) async {
@@ -89,7 +88,8 @@ void main() {
         expect(
           tester
               .widget<Text>(
-                  find.byKey(const Key('roll_remaining_counter_drum')))
+                find.byKey(const Key('roll_remaining_counter_drum')),
+              )
               .data,
           equals('0'),
         );
@@ -106,7 +106,8 @@ void main() {
         expect(
           tester
               .widget<Text>(
-                  find.byKey(const Key('roll_remaining_counter_drum')))
+                find.byKey(const Key('roll_remaining_counter_drum')),
+              )
               .data,
           equals('1'),
         );
@@ -134,8 +135,10 @@ void main() {
         // One control per value: the vernier wheel's step button (no
         // duplicate preset-pill row).
         expect(find.byKey(const Key('iso_quick_chip_800')), findsNothing);
-        final isoBefore =
-            container.read(filmicStudioControllerProvider).activeRecipe.iso;
+        final isoBefore = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe
+            .iso;
         await tester.tap(find.byKey(const Key('dial_step_up_button')));
         await tester.pump();
 
@@ -185,296 +188,304 @@ void main() {
   });
 
   group(
-      'Hardware Shutter Keys (Volume/Camera/iOS Camera Control) & Zero-Lag Capture',
-      () {
-    testWidgets(
-      'Volume Up, Volume Down, Camera, and Native HardwareShutterEvents fire only in Viewfinder and sync setHardwareShutterEnabled',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(430, 932));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
+    'Hardware Shutter Keys (Volume/Camera/iOS Camera Control) & Zero-Lag Capture',
+    () {
+      testWidgets(
+        'Volume Up, Volume Down, Camera, and Native HardwareShutterEvents fire only in Viewfinder and sync setHardwareShutterEnabled',
+        (tester) async {
+          await tester.binding.setSurfaceSize(const Size(430, 932));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
 
-        final locations = createTestStorageLocations();
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: <Override>[storageOverride(locations)],
-            child: const FilmicCameraApp(),
-          ),
-        );
-        await tester.pump();
+          final locations = createTestStorageLocations();
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: <Override>[storageOverride(locations)],
+              child: const FilmicCameraApp(),
+            ),
+          );
+          await tester.pump();
 
-        final element = tester.element(find.byType(FilmicCameraApp));
-        final container = ProviderScope.containerOf(element);
-        final controller = container.read(
-          filmicStudioControllerProvider.notifier,
-        );
-        final cameraService =
-            container.read(crossPlatformCameraServiceProvider);
-        final haptics = container.read(hapticServiceProvider);
+          final element = tester.element(find.byType(FilmicCameraApp));
+          final container = ProviderScope.containerOf(element);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
+          final cameraService = container.read(
+            crossPlatformCameraServiceProvider,
+          );
+          final haptics = container.read(hapticServiceProvider);
 
-        await controller.selectFeedSourceMode(
-          CameraFeedSourceMode.calibrationBench,
-        );
-        await tester.pump();
+          await controller.selectFeedSourceMode(
+            CameraFeedSourceMode.calibrationBench,
+          );
+          await tester.pump();
 
-        var expectedCaptures =
-            container.read(filmicStudioControllerProvider).capturedRoll.length;
-
-        // 1. Volume Down triggers shutter in Viewfinder (and key repeat is ignored)
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.audioVolumeDown);
-        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.audioVolumeDown);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.audioVolumeDown);
-        await tester.pump();
-        expectedCaptures += 1;
-        expect(
-          container.read(filmicStudioControllerProvider).capturedRoll.length,
-          equals(expectedCaptures),
-        );
-
-        // 2. Physical Camera key triggers shutter in Viewfinder
-        await tester.sendKeyDownEvent(
-          LogicalKeyboardKey.camera,
-          physicalKey: PhysicalKeyboardKey.audioVolumeUp,
-        );
-        await tester.sendKeyUpEvent(
-          LogicalKeyboardKey.camera,
-          physicalKey: PhysicalKeyboardKey.audioVolumeUp,
-        );
-        await tester.pump();
-        expectedCaptures += 1;
-        expect(
-          container.read(filmicStudioControllerProvider).capturedRoll.length,
-          equals(expectedCaptures),
-        );
-
-        // 3. Physical Camera Focus key triggers half-press focus lock
-        haptics.clearHistory();
-        await tester.sendKeyDownEvent(
-          LogicalKeyboardKey.cameraFocus,
-          physicalKey: PhysicalKeyboardKey.audioVolumeUp,
-        );
-        await tester.sendKeyUpEvent(
-          LogicalKeyboardKey.cameraFocus,
-          physicalKey: PhysicalKeyboardKey.audioVolumeUp,
-        );
-        await tester.pump();
-        expect(haptics.history, contains(HapticPattern.afLock));
-
-        // 4. Native Android/iOS HardwareShutterEvents (iOS Camera Control / Photo button)
-        cameraService.emitHardwareShutterEventForTesting(
-          const HardwareShutterEvent(
-            action: HardwareShutterAction.triggerShutter,
-          ),
-        );
-        await tester.pump();
-        expectedCaptures += 1;
-        expect(
-          container.read(filmicStudioControllerProvider).capturedRoll.length,
-          equals(expectedCaptures),
-        );
-
-        haptics.clearHistory();
-        cameraService.emitHardwareShutterEventForTesting(
-          const HardwareShutterEvent(
-            action: HardwareShutterAction.halfPressFocus,
-          ),
-        );
-        await tester.pump();
-        expect(haptics.history, contains(HapticPattern.afLock));
-
-        cameraService.emitHardwareShutterEventForTesting(
-          const HardwareShutterEvent(
-            action: HardwareShutterAction.exposureBiasChanged,
-            value: 1.0,
-          ),
-        );
-        await tester.pump();
-        expect(
-          container
+          var expectedCaptures = container
               .read(filmicStudioControllerProvider)
-              .activeRecipe
-              .exposureCompensation,
-          closeTo(1.0, 1e-3),
-        );
+              .capturedRoll
+              .length;
 
-        cameraService.emitHardwareShutterEventForTesting(
-          const HardwareShutterEvent(
-            action: HardwareShutterAction.zoomChanged,
-            value: 2.0,
-          ),
-        );
-        await tester.pump();
-        expect(
-          container.read(filmicStudioControllerProvider).effectiveLensFocalMm,
-          greaterThan(35.0),
-        );
+          // 1. Volume Down triggers shutter in Viewfinder (and key repeat is ignored)
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.audioVolumeDown);
+          await tester.sendKeyRepeatEvent(LogicalKeyboardKey.audioVolumeDown);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.audioVolumeDown);
+          await tester.pump();
+          expectedCaptures += 1;
+          expect(
+            container.read(filmicStudioControllerProvider).capturedRoll.length,
+            equals(expectedCaptures),
+          );
 
-        // 5. Switching away from Viewfinder disables volume-key shutter interception
-        controller.selectWorkspace(WorkspaceTab.darkroom);
-        await tester.pump();
+          // 2. Physical Camera key triggers shutter in Viewfinder
+          await tester.sendKeyDownEvent(
+            LogicalKeyboardKey.camera,
+            physicalKey: PhysicalKeyboardKey.audioVolumeUp,
+          );
+          await tester.sendKeyUpEvent(
+            LogicalKeyboardKey.camera,
+            physicalKey: PhysicalKeyboardKey.audioVolumeUp,
+          );
+          await tester.pump();
+          expectedCaptures += 1;
+          expect(
+            container.read(filmicStudioControllerProvider).capturedRoll.length,
+            equals(expectedCaptures),
+          );
 
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.audioVolumeUp);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.audioVolumeUp);
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.audioVolumeDown);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.audioVolumeDown);
-        cameraService.emitHardwareShutterEventForTesting(
-          const HardwareShutterEvent(
-            action: HardwareShutterAction.triggerShutter,
-          ),
-        );
-        await tester.pump();
-        expect(
-          container.read(filmicStudioControllerProvider).capturedRoll.length,
-          equals(expectedCaptures),
-        );
-      },
-    );
+          // 3. Physical Camera Focus key triggers half-press focus lock
+          haptics.clearHistory();
+          await tester.sendKeyDownEvent(
+            LogicalKeyboardKey.cameraFocus,
+            physicalKey: PhysicalKeyboardKey.audioVolumeUp,
+          );
+          await tester.sendKeyUpEvent(
+            LogicalKeyboardKey.cameraFocus,
+            physicalKey: PhysicalKeyboardKey.audioVolumeUp,
+          );
+          await tester.pump();
+          expect(haptics.history, contains(HapticPattern.afLock));
 
-    testWidgets(
-      'Shutter touch-down pre-locks AF/AE and captureStillPhoto dispatches with 0ms lag without waiting on GPS',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(430, 932));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
+          // 4. Native Android/iOS HardwareShutterEvents (iOS Camera Control / Photo button)
+          cameraService.emitHardwareShutterEventForTesting(
+            const HardwareShutterEvent(
+              action: HardwareShutterAction.triggerShutter,
+            ),
+          );
+          await tester.pump();
+          expectedCaptures += 1;
+          expect(
+            container.read(filmicStudioControllerProvider).capturedRoll.length,
+            equals(expectedCaptures),
+          );
 
-        final locations = createTestStorageLocations();
-        var halfPressCalls = 0;
-        var captureStillDispatchedSynchronously = false;
-        var gpsResolvedBeforeCaptureStill = false;
-        final gpsCompleter = Completer<void>();
+          haptics.clearHistory();
+          cameraService.emitHardwareShutterEventForTesting(
+            const HardwareShutterEvent(
+              action: HardwareShutterAction.halfPressFocus,
+            ),
+          );
+          await tester.pump();
+          expect(haptics.history, contains(HapticPattern.afLock));
 
-        final messenger =
-            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-        const methodsChannel = MethodChannel(HardwareCameraChannelName.methods);
-        const controlChannel = MethodChannel(HardwareCameraChannelName.control);
+          cameraService.emitHardwareShutterEventForTesting(
+            const HardwareShutterEvent(
+              action: HardwareShutterAction.exposureBiasChanged,
+              value: 1.0,
+            ),
+          );
+          await tester.pump();
+          expect(
+            container
+                .read(filmicStudioControllerProvider)
+                .activeRecipe
+                .exposureCompensation,
+            closeTo(1.0, 1e-3),
+          );
 
-        final tempJpgFile =
-            File('${locations.exportsDir}/zero_lag_test_capture.jpg')
-              ..createSync(recursive: true)
-              ..writeAsBytesSync(<int>[0xFF, 0xD8, 0xFF, 0xD9]);
+          cameraService.emitHardwareShutterEventForTesting(
+            const HardwareShutterEvent(
+              action: HardwareShutterAction.zoomChanged,
+              value: 2.0,
+            ),
+          );
+          await tester.pump();
+          expect(
+            container.read(filmicStudioControllerProvider).effectiveLensFocalMm,
+            greaterThan(35.0),
+          );
 
-        messenger.setMockMethodCallHandler(methodsChannel, (call) async {
-          switch (call.method) {
-            case 'probeCapabilities':
-              return <Object?, Object?>{
-                HardwareCameraKey.hasCameraHardware: true,
-                HardwareCameraKey.supportsRawSensor: false,
-                HardwareCameraKey.cameraId: '0',
-                HardwareCameraKey.deviceMake: 'TestMake',
-                HardwareCameraKey.deviceModel: 'TestCam',
-                HardwareCameraKey.cfaPattern: 'RGGB',
-                HardwareCameraKey.sensorWidth: 64,
-                HardwareCameraKey.sensorHeight: 48,
-                HardwareCameraKey.lensFacing: CameraLensFacing.back.wire,
-                HardwareCameraKey.sensorOrientationDegrees: 90,
-                HardwareCameraKey.rawResolutionMode:
-                    RawResolutionMode.standard.wire,
-                HardwareCameraKey.supportsFocusRegions: true,
-                HardwareCameraKey.supportsExposureRegions: true,
-                HardwareCameraKey.supportsAeLock: true,
-                HardwareCameraKey.supportsAfLock: true,
-              };
-            case 'startLiveStream':
-              return <Object?, Object?>{
-                HardwareCameraKey.started: true,
-                HardwareCameraKey.previewRenderMode:
-                    PreviewRenderMode.engineFrameStream.wire,
-              };
-            case 'pollPreviewFrame':
-              return <Object?, Object?>{
-                HardwareCameraKey.rgbBytes: Uint8List(64 * 48 * 3),
-                HardwareCameraKey.width: 64,
-                HardwareCameraKey.height: 48,
-              };
-            case 'prepareShutterHalfPress':
-              halfPressCalls += 1;
-              return true;
-            case 'captureStillPhoto':
-              captureStillDispatchedSynchronously = true;
-              if (!gpsCompleter.isCompleted) {
-                gpsCompleter.complete();
+          // 5. Switching away from Viewfinder disables volume-key shutter interception
+          controller.selectWorkspace(WorkspaceTab.darkroom);
+          await tester.pump();
+
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.audioVolumeUp);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.audioVolumeUp);
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.audioVolumeDown);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.audioVolumeDown);
+          cameraService.emitHardwareShutterEventForTesting(
+            const HardwareShutterEvent(
+              action: HardwareShutterAction.triggerShutter,
+            ),
+          );
+          await tester.pump();
+          expect(
+            container.read(filmicStudioControllerProvider).capturedRoll.length,
+            equals(expectedCaptures),
+          );
+        },
+      );
+
+      testWidgets(
+        'Shutter touch-down pre-locks AF/AE and captureStillPhoto dispatches with 0ms lag without waiting on GPS',
+        (tester) async {
+          await tester.binding.setSurfaceSize(const Size(430, 932));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+
+          final locations = createTestStorageLocations();
+          var halfPressCalls = 0;
+          var captureStillDispatchedSynchronously = false;
+          var gpsResolvedBeforeCaptureStill = false;
+          final gpsCompleter = Completer<void>();
+
+          final messenger =
+              TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+          const methodsChannel = MethodChannel(
+            HardwareCameraChannelName.methods,
+          );
+          const controlChannel = MethodChannel(
+            HardwareCameraChannelName.control,
+          );
+
+          final tempJpgFile =
+              File('${locations.exportsDir}/zero_lag_test_capture.jpg')
+                ..createSync(recursive: true)
+                ..writeAsBytesSync(<int>[0xFF, 0xD8, 0xFF, 0xD9]);
+
+          messenger.setMockMethodCallHandler(methodsChannel, (call) async {
+            switch (call.method) {
+              case 'probeCapabilities':
+                return <Object?, Object?>{
+                  HardwareCameraKey.hasCameraHardware: true,
+                  HardwareCameraKey.supportsRawSensor: false,
+                  HardwareCameraKey.cameraId: '0',
+                  HardwareCameraKey.deviceMake: 'TestMake',
+                  HardwareCameraKey.deviceModel: 'TestCam',
+                  HardwareCameraKey.cfaPattern: 'RGGB',
+                  HardwareCameraKey.sensorWidth: 64,
+                  HardwareCameraKey.sensorHeight: 48,
+                  HardwareCameraKey.lensFacing: CameraLensFacing.back.wire,
+                  HardwareCameraKey.sensorOrientationDegrees: 90,
+                  HardwareCameraKey.rawResolutionMode:
+                      RawResolutionMode.standard.wire,
+                  HardwareCameraKey.supportsFocusRegions: true,
+                  HardwareCameraKey.supportsExposureRegions: true,
+                  HardwareCameraKey.supportsAeLock: true,
+                  HardwareCameraKey.supportsAfLock: true,
+                };
+              case 'startLiveStream':
+                return <Object?, Object?>{
+                  HardwareCameraKey.started: true,
+                  HardwareCameraKey.previewRenderMode:
+                      PreviewRenderMode.engineFrameStream.wire,
+                };
+              case 'pollPreviewFrame':
+                return <Object?, Object?>{
+                  HardwareCameraKey.rgbBytes: Uint8List(64 * 48 * 3),
+                  HardwareCameraKey.width: 64,
+                  HardwareCameraKey.height: 48,
+                };
+              case 'prepareShutterHalfPress':
+                halfPressCalls += 1;
+                return true;
+              case 'captureStillPhoto':
+                captureStillDispatchedSynchronously = true;
+                if (!gpsCompleter.isCompleted) {
+                  gpsCompleter.complete();
+                }
+                return <Object?, Object?>{
+                  HardwareCameraKey.tier:
+                      HardwareCameraCaptureTier.hardwareJpegFallback.wire,
+                  HardwareCameraKey.width: 64,
+                  HardwareCameraKey.height: 48,
+                  HardwareCameraKey.deviceMake: 'TestMake',
+                  HardwareCameraKey.deviceModel: 'TestCam',
+                  HardwareCameraKey.lensFacing: CameraLensFacing.back.wire,
+                  HardwareCameraKey.sensorOrientationDegrees: 90,
+                  HardwareCameraKey.negatives: <Object?>[
+                    <Object?, Object?>{
+                      HardwareCameraKey.path: tempJpgFile.path,
+                      HardwareCameraKey.kind: NegativeKind.jpeg.wire,
+                    },
+                  ],
+                  HardwareCameraKey.rgbBytes: Uint8List(64 * 48 * 3),
+                };
+              default:
+                return true;
+            }
+          });
+
+          messenger.setMockMethodCallHandler(controlChannel, (call) async {
+            if (call.method == HardwareCameraMethod.queryGpsLocation.wire) {
+              await gpsCompleter.future;
+              if (!captureStillDispatchedSynchronously) {
+                gpsResolvedBeforeCaptureStill = true;
               }
               return <Object?, Object?>{
-                HardwareCameraKey.tier:
-                    HardwareCameraCaptureTier.hardwareJpegFallback.wire,
-                HardwareCameraKey.width: 64,
-                HardwareCameraKey.height: 48,
-                HardwareCameraKey.deviceMake: 'TestMake',
-                HardwareCameraKey.deviceModel: 'TestCam',
-                HardwareCameraKey.lensFacing: CameraLensFacing.back.wire,
-                HardwareCameraKey.sensorOrientationDegrees: 90,
-                HardwareCameraKey.negatives: <Object?>[
-                  <Object?, Object?>{
-                    HardwareCameraKey.path: tempJpgFile.path,
-                    HardwareCameraKey.kind: NegativeKind.jpeg.wire,
-                  },
-                ],
-                HardwareCameraKey.rgbBytes: Uint8List(64 * 48 * 3),
+                HardwareCameraKey.status: HardwareGpsStatus.unavailable.wire,
               };
-            default:
-              return true;
-          }
-        });
-
-        messenger.setMockMethodCallHandler(controlChannel, (call) async {
-          if (call.method == HardwareCameraMethod.queryGpsLocation.wire) {
-            await gpsCompleter.future;
-            if (!captureStillDispatchedSynchronously) {
-              gpsResolvedBeforeCaptureStill = true;
             }
-            return <Object?, Object?>{
-              HardwareCameraKey.status: HardwareGpsStatus.unavailable.wire,
-            };
-          }
-          return true;
-        });
+            return true;
+          });
 
-        final cameraService = CrossPlatformCameraService(
-          controllerOverride: PlatformWebCameraController(
-            platformOverride: HostCameraPlatform.android,
-          ),
-        );
-        addTearDown(cameraService.dispose);
+          final cameraService = CrossPlatformCameraService(
+            controllerOverride: PlatformWebCameraController(
+              platformOverride: HostCameraPlatform.android,
+            ),
+          );
+          addTearDown(cameraService.dispose);
 
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: <Override>[
-              storageOverride(locations),
-              crossPlatformCameraServiceProvider.overrideWithValue(
-                cameraService,
-              ),
-            ],
-            child: const FilmicCameraApp(),
-          ),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: <Override>[
+                storageOverride(locations),
+                crossPlatformCameraServiceProvider.overrideWithValue(
+                  cameraService,
+                ),
+              ],
+              child: const FilmicCameraApp(),
+            ),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
 
-        final element = tester.element(find.byType(FilmicCameraApp));
-        final container = ProviderScope.containerOf(element);
-        final controller = container.read(
-          filmicStudioControllerProvider.notifier,
-        );
-        await controller.connectLiveCamera(width: 64, height: 48);
-        await tester.pump();
+          final element = tester.element(find.byType(FilmicCameraApp));
+          final container = ProviderScope.containerOf(element);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
+          await controller.connectLiveCamera(width: 64, height: 48);
+          await tester.pump();
 
-        // Touching down on the shutter button immediately invokes prepareShutterHalfPress
-        final shutterFinder = find.byKey(const Key('shutter_release_button'));
-        expect(shutterFinder, findsOneWidget);
-        final gesture = await tester.startGesture(
-          tester.getCenter(shutterFinder),
-        );
-        await tester.pump();
-        expect(halfPressCalls, greaterThanOrEqualTo(1));
+          // Touching down on the shutter button immediately invokes prepareShutterHalfPress
+          final shutterFinder = find.byKey(const Key('shutter_release_button'));
+          expect(shutterFinder, findsOneWidget);
+          final gesture = await tester.startGesture(
+            tester.getCenter(shutterFinder),
+          );
+          await tester.pump();
+          expect(halfPressCalls, greaterThanOrEqualTo(1));
 
-        // Releasing the shutter dispatches captureStillPhoto immediately without waiting for GPS
-        await gesture.up();
-        await tester.pump();
-        expect(captureStillDispatchedSynchronously, isTrue);
-        expect(gpsResolvedBeforeCaptureStill, isFalse);
+          // Releasing the shutter dispatches captureStillPhoto immediately without waiting for GPS
+          await gesture.up();
+          await tester.pump();
+          expect(captureStillDispatchedSynchronously, isTrue);
+          expect(gpsResolvedBeforeCaptureStill, isFalse);
 
-        cameraService.dispose();
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump(const Duration(milliseconds: 50));
-      },
-    );
-  });
+          cameraService.dispose();
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(milliseconds: 50));
+        },
+      );
+    },
+  );
 }

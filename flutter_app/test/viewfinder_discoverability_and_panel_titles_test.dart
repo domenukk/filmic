@@ -89,8 +89,9 @@ void main() {
       'Film Lab stays in the symmetric bottom-right shutter slot without crowding the stock strip',
       (tester) async {
         final container = await pumpViewfinder(tester);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         final button = find.byKey(_filmLabNav);
         expect(button, findsOneWidget);
@@ -167,42 +168,40 @@ void main() {
         tester.getSize(grabber).height,
         LayoutConstants.deckPanelGrabberHeight,
       );
-      expect(
-        tester.getSemantics(grabber).label,
-        startsWith(kind.title!),
-      );
+      expect(tester.getSemantics(grabber).label, startsWith(kind.title!));
     }
 
     testWidgets(
-        'every deck panel exposes its name semantically with a clean grabber',
-        (tester) async {
-      final semanticsHandle = tester.ensureSemantics();
-      try {
-        final container = await pumpViewfinder(tester);
-        expect(find.byKey(_grabber), findsNothing);
+      'every deck panel exposes its name semantically with a clean grabber',
+      (tester) async {
+        final semanticsHandle = tester.ensureSemantics();
+        try {
+          final container = await pumpViewfinder(tester);
+          expect(find.byKey(_grabber), findsNothing);
 
-        await tapKey(tester, _dialsToggle);
-        expectCleanGrabberWithSemantics(tester, DeckPanelKind.manualDials);
+          await tapKey(tester, _dialsToggle);
+          expectCleanGrabberWithSemantics(tester, DeckPanelKind.manualDials);
 
-        await tapKey(tester, _toolsToggle);
-        expectCleanGrabberWithSemantics(tester, DeckPanelKind.cameraTools);
+          await tapKey(tester, _toolsToggle);
+          expectCleanGrabberWithSemantics(tester, DeckPanelKind.cameraTools);
 
-        await tapKey(tester, _formatTile);
-        expectCleanGrabberWithSemantics(tester, DeckPanelKind.formatMenu);
-        await tapKey(tester, _toolsToggle);
-        expect(find.byKey(_grabber), findsNothing);
+          await tapKey(tester, _formatTile);
+          expectCleanGrabberWithSemantics(tester, DeckPanelKind.formatMenu);
+          await tapKey(tester, _toolsToggle);
+          expect(find.byKey(_grabber), findsNothing);
 
-        await tapKey(tester, _aspectToggle);
-        expectCleanGrabberWithSemantics(tester, DeckPanelKind.aspectPicker);
+          await tapKey(tester, _aspectToggle);
+          expectCleanGrabberWithSemantics(tester, DeckPanelKind.aspectPicker);
 
-        await tapKey(tester, _toolsToggle);
-        await tapKey(tester, _scopesTile);
-        expect(stateOf(container).showLiveScopes, isTrue);
-        expectCleanGrabberWithSemantics(tester, DeckPanelKind.liveScopes);
-      } finally {
-        semanticsHandle.dispose();
-      }
-    });
+          await tapKey(tester, _toolsToggle);
+          await tapKey(tester, _scopesTile);
+          expect(stateOf(container).showLiveScopes, isTrue);
+          expectCleanGrabberWithSemantics(tester, DeckPanelKind.liveScopes);
+        } finally {
+          semanticsHandle.dispose();
+        }
+      },
+    );
 
     test('every panel kind except the resting strip has a distinct title', () {
       final titles = <String>{};
@@ -231,8 +230,9 @@ void main() {
       );
     });
 
-    testWidgets('the height estimate matches the rendered titled panel',
-        (tester) async {
+    testWidgets('the height estimate matches the rendered titled panel', (
+      tester,
+    ) async {
       final container = await pumpViewfinder(tester);
       await tapKey(tester, _toolsToggle);
       final state = stateOf(container);
@@ -293,13 +293,14 @@ void main() {
       },
     );
 
-    testWidgets('framing view appears and stores choice once view is cropped',
-        (tester) async {
+    testWidgets('framing view appears and stores choice once view is cropped', (
+      tester,
+    ) async {
       final container = await pumpViewfinder(tester);
-      final controller =
-          container.read(filmicStudioControllerProvider.notifier);
-      final cropStop = stateOf(container)
-          .focalStops
+      final controller = container.read(
+        filmicStudioControllerProvider.notifier,
+      );
+      final cropStop = stateOf(container).focalStops
           .where((stop) => stop.cropFactor > _cropStopMinFactor)
           .firstOrNull;
       expect(cropStop, isNotNull, reason: 'bench exposes a digital crop stop');
@@ -368,8 +369,9 @@ void main() {
       'Film Lab drag handle engraves the active section title with zero extra height',
       (tester) async {
         final container = await pumpViewfinder(tester);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await tapKey(tester, _filmLabNav);
         expect(stateOf(container).activeWorkspace, WorkspaceTab.filmLab);
@@ -455,9 +457,9 @@ void main() {
           await tester.runAsync(() => selectCalibrationBench(container));
           await tester.pump(_settle);
 
-          final controller = container
-              .read(filmicStudioControllerProvider.notifier)
-            ..selectWorkspace(WorkspaceTab.diagnostics);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          )..selectWorkspace(WorkspaceTab.diagnostics);
           await tester.pump(_settle);
 
           await tester.scrollUntilVisible(

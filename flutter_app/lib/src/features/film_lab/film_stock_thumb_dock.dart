@@ -110,8 +110,10 @@ class FilmStockThumbDock extends StatelessWidget {
       return;
     }
     if (_hasProviderScope(context)) {
-      final ctrl = ProviderScope.containerOf(context, listen: false)
-          .read(filmicStudioControllerProvider.notifier);
+      final ctrl = ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(filmicStudioControllerProvider.notifier);
       unawaited(showRecipeQrShareSheet(context, controller: ctrl));
     }
   }
@@ -139,13 +141,14 @@ class FilmStockThumbDock extends StatelessWidget {
         final isBuiltIn = _isBuiltInTitle(cur);
         final curDesc = state.activeRecipe.description.trim();
         final presetDesc = state.activeStockPreset.recipe.description.trim();
-        final initialDesc =
-            (!isBuiltIn && curDesc != presetDesc) ? curDesc : '';
+        final initialDesc = (!isBuiltIn && curDesc != presetDesc)
+            ? curDesc
+            : '';
         final existingCustom = isBuiltIn
             ? null
             : state.savedFilmicRecipes
-                .where((e) => e.recipe.name.trim() == cur)
-                .firstOrNull;
+                  .where((e) => e.recipe.name.trim() == cur)
+                  .firstOrNull;
         return FilmRecipeSaveShelf(
           initialName: isBuiltIn ? '' : cur,
           initialDescription: initialDesc,
@@ -170,28 +173,28 @@ class FilmStockThumbDock extends StatelessWidget {
   Widget _buildActiveShelf(BuildContext context, String stockName) {
     return switch (activeShelf) {
       FilmStockActiveShelf.none => const SizedBox.shrink(
-          key: FilmicFilmLabKeys.cubeLutEditorClosed,
-        ),
+        key: FilmicFilmLabKeys.cubeLutEditorClosed,
+      ),
       FilmStockActiveShelf.saveRecipe => KeyedSubtree(
-          key: FilmicFilmLabKeys.saveRecipeShelfOpen,
-          child: _buildSaveRecipeShelf(context, stockName),
-        ),
+        key: FilmicFilmLabKeys.saveRecipeShelfOpen,
+        child: _buildSaveRecipeShelf(context, stockName),
+      ),
       FilmStockActiveShelf.importRecipe => KeyedSubtree(
-          key: FilmicFilmLabKeys.importRecipeShelfOpen,
-          child: _hasProviderScope(context)
-              ? FilmRecipeImportShelf(
-                  onImported: () =>
-                      onActiveShelfChanged(FilmStockActiveShelf.none),
-                  onImportCustomCubeLut: onImportCustomCubeLut,
-                  onImportCustomCubeLutFromFile: onImportCustomCubeLutFromFile,
-                )
-              : StandaloneImportShelf(
-                  onImportCubeText: onImportCustomCubeLut,
-                  onImportCubeFilePath: onImportCustomCubeLutFromFile,
-                  onImported: () =>
-                      onActiveShelfChanged(FilmStockActiveShelf.none),
-                ),
-        ),
+        key: FilmicFilmLabKeys.importRecipeShelfOpen,
+        child: _hasProviderScope(context)
+            ? FilmRecipeImportShelf(
+                onImported: () =>
+                    onActiveShelfChanged(FilmStockActiveShelf.none),
+                onImportCustomCubeLut: onImportCustomCubeLut,
+                onImportCustomCubeLutFromFile: onImportCustomCubeLutFromFile,
+              )
+            : StandaloneImportShelf(
+                onImportCubeText: onImportCustomCubeLut,
+                onImportCubeFilePath: onImportCustomCubeLutFromFile,
+                onImported: () =>
+                    onActiveShelfChanged(FilmStockActiveShelf.none),
+              ),
+      ),
     };
   }
 
@@ -199,38 +202,39 @@ class FilmStockThumbDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final isSaveOpen = activeShelf == FilmStockActiveShelf.saveRecipe;
     final isImportOpen = activeShelf == FilmStockActiveShelf.importRecipe;
-    final activePreset =
-        catalog.where((p) => p.id == activeStockId).firstOrNull;
+    final activePreset = catalog
+        .where((p) => p.id == activeStockId)
+        .firstOrNull;
     final customDesc = activeRecipeExplanation?.trim() ?? '';
     final presetDesc = activePreset?.recipe.description.trim() ?? '';
-    final useBuiltInDesc = _hasProviderScope(context) &&
+    final useBuiltInDesc =
+        _hasProviderScope(context) &&
         _isBuiltInTitle(
-          ProviderScope.containerOf(context, listen: false)
-              .read(filmicStudioControllerProvider)
-              .activeRecipe
-              .name,
+          ProviderScope.containerOf(
+            context,
+            listen: false,
+          ).read(filmicStudioControllerProvider).activeRecipe.name,
         );
     final explanation = useBuiltInDesc
         ? (presetDesc.isNotEmpty
-            ? presetDesc
-            : (customDesc.isNotEmpty
-                ? customDesc
-                : (activePreset?.tagline ?? '')))
+              ? presetDesc
+              : (customDesc.isNotEmpty
+                    ? customDesc
+                    : (activePreset?.tagline ?? '')))
         : (customDesc.isNotEmpty
-            ? customDesc
-            : (presetDesc.isNotEmpty
-                ? presetDesc
-                : (activePreset?.tagline ?? '')));
-    final showExplanation = !isSaveOpen &&
+              ? customDesc
+              : (presetDesc.isNotEmpty
+                    ? presetDesc
+                    : (activePreset?.tagline ?? '')));
+    final showExplanation =
+        !isSaveOpen &&
         !isImportOpen &&
         customLutSummary == null &&
         explanation.isNotEmpty;
     final hasDockBody =
         showExplanation || isSaveOpen || isImportOpen || showActionBar;
     if (!hasDockBody) {
-      return const SizedBox.shrink(
-        key: FilmicFilmLabKeys.cubeLutEditorClosed,
-      );
+      return const SizedBox.shrink(key: FilmicFilmLabKeys.cubeLutEditorClosed);
     }
     return DecoratedBox(
       decoration: const BoxDecoration(
@@ -327,10 +331,10 @@ class FilmStockPresetActionBar extends StatelessWidget {
         final showLabels = !maxW.isFinite || maxW >= _minLabeledInlineWidth;
         final iconMinWidth =
             showLabels || !maxW.isFinite || maxW >= _fullIconTouchInlineWidth
-                ? LayoutConstants.minTouchTargetSize
-                : (maxW >= _mediumIconTouchInlineWidth
-                    ? _mediumIconTouchWidth
-                    : _compactIconTouchWidth);
+            ? LayoutConstants.minTouchTargetSize
+            : (maxW >= _mediumIconTouchInlineWidth
+                  ? _mediumIconTouchWidth
+                  : _compactIconTouchWidth);
         final row = Row(
           key: FilmicFilmLabKeys.stocksPresetActionBar,
           mainAxisSize: MainAxisSize.min,
@@ -353,9 +357,7 @@ class FilmStockPresetActionBar extends StatelessWidget {
               ),
               onTap: () => onToggleShelf(FilmStockActiveShelf.saveRecipe),
             ),
-            SizedBox(
-              width: showLabels ? LayoutConstants.space2 : 0.0,
-            ),
+            SizedBox(width: showLabels ? LayoutConstants.space2 : 0.0),
             _buildStocksActionChip(
               buttonKey: FilmicFilmLabKeys.stocksQuickImportButton,
               label: FilmicFilmLabStrings.stocksImportLabel,
@@ -373,9 +375,7 @@ class FilmStockPresetActionBar extends StatelessWidget {
               ),
               onTap: () => onToggleShelf(FilmStockActiveShelf.importRecipe),
             ),
-            SizedBox(
-              width: showLabels ? LayoutConstants.space2 : 0.0,
-            ),
+            SizedBox(width: showLabels ? LayoutConstants.space2 : 0.0),
             _buildStocksActionChip(
               buttonKey: FilmicFilmLabKeys.stocksQuickSharePresetButton,
               label: FilmicFilmLabStrings.stocksShareLabel,
@@ -433,9 +433,7 @@ class FilmStockPresetActionBar extends StatelessWidget {
                         ),
                         onTap: () => ref
                             .read(filmicStudioControllerProvider.notifier)
-                            .deleteSavedFilmicRecipe(
-                              selectedCustom.filePath,
-                            ),
+                            .deleteSavedFilmicRecipe(selectedCustom.filePath),
                       ),
                     ],
                   );
@@ -513,8 +511,9 @@ Widget _buildStocksActionChip({
                             color: isActive
                                 ? FilmicColors.silverHalidePrimary
                                 : FilmicColors.seleniumSecondary,
-                            fontWeight:
-                                isActive ? FontWeight.w600 : FontWeight.w500,
+                            fontWeight: isActive
+                                ? FontWeight.w600
+                                : FontWeight.w500,
                           ),
                         ),
                       ],

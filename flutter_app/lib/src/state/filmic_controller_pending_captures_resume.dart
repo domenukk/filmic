@@ -24,7 +24,8 @@ extension FilmicStudioControllerPendingCapturesResumeX
       for (final key in entry.inputBlobKeys)
         _rollStore.describePendingCaptureKey(key),
     ];
-    final allInputsIntact = stagedPaths.isNotEmpty &&
+    final allInputsIntact =
+        stagedPaths.isNotEmpty &&
         stagedPaths.every((p) => _recipeIo.fileByteLength(p) > 0);
     if (allInputsIntact) {
       if (entry.mergeInputs) {
@@ -65,10 +66,7 @@ extension FilmicStudioControllerPendingCapturesResumeX
     return (inputPaths: const <String>[], mergeInputs: false);
   }
 
-  bool _isRecoveryFrameIdOccupied(
-    FilmicStudioState cur,
-    String candidateId,
-  ) =>
+  bool _isRecoveryFrameIdOccupied(FilmicStudioState cur, String candidateId) =>
       cur.capturedRoll.any((r) => r.id == candidateId) ||
       cur.trashedRoll.any((r) => r.id == candidateId) ||
       cur.damagedRollEntries.any((d) => d.id == candidateId) ||
@@ -76,7 +74,7 @@ extension FilmicStudioControllerPendingCapturesResumeX
       cur.trashedVideoClips.any((v) => v.id == candidateId);
 
   Future<({int frameNumber, String frameId})?>
-      _resolveCollisionFreeRecoveryFrameId({
+  _resolveCollisionFreeRecoveryFrameId({
     required Object session,
     required PendingPhotoCaptureEntry entry,
   }) async {
@@ -146,9 +144,7 @@ extension FilmicStudioControllerPendingCapturesResumeX
             savedCubeLutId: entry.savedCubeLutId,
             customLutMixStrength: entry.customLutMixStrength,
           )
-        : CustomLutSessionSnapshot(
-            mixStrength: priorCameraLut.mixStrength,
-          );
+        : CustomLutSessionSnapshot(mixStrength: priorCameraLut.mixStrength);
     final expectedLutEpoch = ++_lutRestoreEpoch;
     _applyEngineCustomLutSnapshot(
       targetLut,
@@ -174,32 +170,31 @@ extension FilmicStudioControllerPendingCapturesResumeX
   String _buildRecoveredFileSummary(
     PendingPhotoCaptureEntry entry,
     DevelopedCaptureFile developedFile,
-  ) =>
-      switch (entry.captureTier) {
-        HardwareCameraCaptureTier.hardwareRaw16Dng =>
-          FilmicStudioControllerCaptureX._prefixAutoLoadedRollSummary(
-            entry.autoLoadedRollNumber,
-            'Developed 16-bit Hardware RAW DNG '
-            '(${entry.cameraMake} ${entry.cameraModel}, '
-            '${developedFile.manifest.rawMetadata?.cfaPattern ?? "RAW"}) in '
-            '${developedFile.manifest.processingTimeMs.toStringAsFixed(1)} ms',
-          ),
-        HardwareCameraCaptureTier.hardwareBayerBurst16 =>
-          FilmicStudioControllerCaptureX._prefixAutoLoadedRollSummary(
-            entry.autoLoadedRollNumber,
-            'Stacked & merged ${entry.inputBlobKeys.length}× 16-bit Hardware '
-            'RAW DNG (${entry.cameraMake} ${entry.cameraModel}) in '
-            '${developedFile.manifest.processingTimeMs.toStringAsFixed(1)} ms',
-          ),
-        HardwareCameraCaptureTier.hardwareJpegFallback =>
-          FilmicStudioControllerCaptureX._prefixAutoLoadedRollSummary(
-            entry.autoLoadedRollNumber,
-            'Developed Hardware ${entry.photoFormat.code} '
-            '(${entry.cameraMake} ${entry.cameraModel}, '
-            '${developedFile.manifest.width}x${developedFile.manifest.height}) '
-            'in ${developedFile.manifest.processingTimeMs.toStringAsFixed(1)} ms',
-          ),
-      };
+  ) => switch (entry.captureTier) {
+    HardwareCameraCaptureTier.hardwareRaw16Dng =>
+      FilmicStudioControllerCaptureX._prefixAutoLoadedRollSummary(
+        entry.autoLoadedRollNumber,
+        'Developed 16-bit Hardware RAW DNG '
+        '(${entry.cameraMake} ${entry.cameraModel}, '
+        '${developedFile.manifest.rawMetadata?.cfaPattern ?? "RAW"}) in '
+        '${developedFile.manifest.processingTimeMs.toStringAsFixed(1)} ms',
+      ),
+    HardwareCameraCaptureTier.hardwareBayerBurst16 =>
+      FilmicStudioControllerCaptureX._prefixAutoLoadedRollSummary(
+        entry.autoLoadedRollNumber,
+        'Stacked & merged ${entry.inputBlobKeys.length}× 16-bit Hardware '
+        'RAW DNG (${entry.cameraMake} ${entry.cameraModel}) in '
+        '${developedFile.manifest.processingTimeMs.toStringAsFixed(1)} ms',
+      ),
+    HardwareCameraCaptureTier.hardwareJpegFallback =>
+      FilmicStudioControllerCaptureX._prefixAutoLoadedRollSummary(
+        entry.autoLoadedRollNumber,
+        'Developed Hardware ${entry.photoFormat.code} '
+        '(${entry.cameraMake} ${entry.cameraModel}, '
+        '${developedFile.manifest.width}x${developedFile.manifest.height}) '
+        'in ${developedFile.manifest.processingTimeMs.toStringAsFixed(1)} ms',
+      ),
+  };
 
   /// Automatically resumes all journaled pending photo captures in FIFO order
   /// after roll restore completes, deduplicating post-commit entries, finishing
@@ -230,7 +225,8 @@ extension FilmicStudioControllerPendingCapturesResumeX
             .where((r) => r.id == commitId && !r.isDeveloping)
             .firstOrNull;
         if (existing != null) {
-          final needsAutoSave = (existing.savedJpegLibraryUri == null ||
+          final needsAutoSave =
+              (existing.savedJpegLibraryUri == null ||
                   existing.savedJpegLibraryUri!.isEmpty) &&
               !existing.isImported &&
               !cur.filmRollSession.arePreviewsHidden;
@@ -274,9 +270,7 @@ extension FilmicStudioControllerPendingCapturesResumeX
       effectiveRecipe = _bridge.sanitize(
         _bridge.fromJson(entry.effectiveRecipeJson),
       );
-      baseRecipe = _bridge.sanitize(
-        _bridge.fromJson(entry.baseRecipeJson),
-      );
+      baseRecipe = _bridge.sanitize(_bridge.fromJson(entry.baseRecipeJson));
     } on Object catch (err) {
       debugPrint(
         'FilmicStudioController: pending capture ${entry.jobId} recipe decode '
@@ -286,7 +280,8 @@ extension FilmicStudioControllerPendingCapturesResumeX
       return;
     }
 
-    final stockPreset = _currentState.filmStockCatalog
+    final stockPreset =
+        _currentState.filmStockCatalog
             .where((p) => p.id == entry.stockId)
             .firstOrNull ??
         _bridge.presetForStock(entry.stockId);
@@ -393,10 +388,10 @@ extension FilmicStudioControllerPendingCapturesResumeX
   }) {
     _reservedRollExposures[resolvedFrame.frameNumber] =
         _RollExposureReservation(
-      rollNumber: entry.rollNumber,
-      rollFrameNumber: entry.rollFrameNumber ?? resolvedFrame.frameNumber,
-      didAdvanceActiveRoll: entry.rollExposureAlreadyReserved,
-    );
+          rollNumber: entry.rollNumber,
+          rollFrameNumber: entry.rollFrameNumber ?? resolvedFrame.frameNumber,
+          didAdvanceActiveRoll: entry.rollExposureAlreadyReserved,
+        );
     _activePendingPhotoJobIds.add(entry.jobId);
     _pendingPhotoJobIdByFrameId[resolvedFrame.frameId] = entry.jobId;
     _insertProvisionalQueuedCaptureRecord(
@@ -479,8 +474,9 @@ extension FilmicStudioControllerPendingCapturesResumeX
         : null;
     final isJpegTier =
         entry.captureTier == HardwareCameraCaptureTier.hardwareJpegFallback;
-    final negativePath =
-        isJpegTier ? null : (outputDngPath ?? inputPaths.first);
+    final negativePath = isJpegTier
+        ? null
+        : (outputDngPath ?? inputPaths.first);
     final originalJpegPath = isJpegTier ? inputPaths.first : null;
     var latestAttempts = entry.recoveryAttempts;
 
@@ -489,10 +485,7 @@ extension FilmicStudioControllerPendingCapturesResumeX
         frameId: frameId,
         inputPath: inputPaths.first,
         outputJpegPath: outputPhotoPath,
-        additionalInputPaths: <String>[
-          ...inputPaths.skip(1),
-          if (outputDngPath != null) outputDngPath,
-        ],
+        additionalInputPaths: <String>[...inputPaths.skip(1), ?outputDngPath],
         recipe: effectiveRecipe,
         finishing: entry.finishing,
       ),
@@ -502,8 +495,9 @@ extension FilmicStudioControllerPendingCapturesResumeX
             _isFrameCancelledOrTrashed(frameId)) {
           return null;
         }
-        latestAttempts =
-            await _rollStore.incrementPendingPhotoCaptureAttempts(entry.jobId);
+        latestAttempts = await _rollStore.incrementPendingPhotoCaptureAttempts(
+          entry.jobId,
+        );
         if (!identical(_session, session) ||
             _captureQueue.isDisposed ||
             _isFrameCancelledOrTrashed(frameId)) {
@@ -645,11 +639,13 @@ extension FilmicStudioControllerPendingCapturesResumeX
     var latestAttempts = entry.recoveryAttempts;
 
     Future<({DevelopedPhotoResult developed, RawMetadataInfo? metadata})>
-        developBlobTask() async {
-      latestAttempts =
-          await _rollStore.incrementPendingPhotoCaptureAttempts(entry.jobId);
+    developBlobTask() async {
+      latestAttempts = await _rollStore.incrementPendingPhotoCaptureAttempts(
+        entry.jobId,
+      );
       return _runWithScopedPendingCubeLut<
-          ({DevelopedPhotoResult developed, RawMetadataInfo? metadata})>(
+        ({DevelopedPhotoResult developed, RawMetadataInfo? metadata})
+      >(
         session: session,
         entry: entry,
         action: () async {
@@ -658,21 +654,21 @@ extension FilmicStudioControllerPendingCapturesResumeX
               if (entry.mergeInputs && blobs.length >= 2) {
                 final frames = List<Uint8List>.of(blobs);
                 if (!entry.isInMemoryTiff) {
-                  final converted =
-                      await _captureWorker.developInMemoryRawOrDngCropped(
-                    bytes: frames.last,
-                    isTiff: false,
-                    sensorWidth: entry.sensorWidth,
-                    sensorHeight: entry.sensorHeight,
-                    deviceMake: entry.cameraMake,
-                    deviceModel: entry.cameraModel,
-                    recipe: effectiveRecipe,
-                    stockId: entry.stockId,
-                    cropFactor: entry.cropFactor,
-                    includeDng: true,
-                    format: entry.photoFormat.toRust,
-                    quality: entry.photoQuality,
-                  );
+                  final converted = await _captureWorker
+                      .developInMemoryRawOrDngCropped(
+                        bytes: frames.last,
+                        isTiff: false,
+                        sensorWidth: entry.sensorWidth,
+                        sensorHeight: entry.sensorHeight,
+                        deviceMake: entry.cameraMake,
+                        deviceModel: entry.cameraModel,
+                        recipe: effectiveRecipe,
+                        stockId: entry.stockId,
+                        cropFactor: entry.cropFactor,
+                        includeDng: true,
+                        format: entry.photoFormat.toRust,
+                        quality: entry.photoQuality,
+                      );
                   if (converted.developed.dngBytes != null &&
                       converted.developed.dngBytes!.isNotEmpty) {
                     frames[frames.length - 1] = converted.developed.dngBytes!;
@@ -688,32 +684,27 @@ extension FilmicStudioControllerPendingCapturesResumeX
                   format: entry.photoFormat.toRust,
                   quality: entry.photoQuality,
                 );
-                return (
-                  developed: merged.developed,
-                  metadata: merged.metadata,
-                );
+                return (developed: merged.developed, metadata: merged.metadata);
               }
-              final single =
-                  await _captureWorker.developInMemoryRawOrDngCropped(
-                bytes: blobs.first,
-                isTiff: entry.isInMemoryTiff,
-                sensorWidth: entry.sensorWidth,
-                sensorHeight: entry.sensorHeight,
-                deviceMake: entry.cameraMake,
-                deviceModel: entry.cameraModel,
-                recipe: effectiveRecipe,
-                stockId: entry.stockId,
-                cropFactor: entry.cropFactor,
-                includeDng: entry.mode == CaptureMode.singleRawDng ||
-                    entry.mode == CaptureMode.photo ||
-                    entry.mode == CaptureMode.multiExposure2x,
-                format: entry.photoFormat.toRust,
-                quality: entry.photoQuality,
-              );
-              return (
-                developed: single.developed,
-                metadata: single.metadata,
-              );
+              final single = await _captureWorker
+                  .developInMemoryRawOrDngCropped(
+                    bytes: blobs.first,
+                    isTiff: entry.isInMemoryTiff,
+                    sensorWidth: entry.sensorWidth,
+                    sensorHeight: entry.sensorHeight,
+                    deviceMake: entry.cameraMake,
+                    deviceModel: entry.cameraModel,
+                    recipe: effectiveRecipe,
+                    stockId: entry.stockId,
+                    cropFactor: entry.cropFactor,
+                    includeDng:
+                        entry.mode == CaptureMode.singleRawDng ||
+                        entry.mode == CaptureMode.photo ||
+                        entry.mode == CaptureMode.multiExposure2x,
+                    format: entry.photoFormat.toRust,
+                    quality: entry.photoQuality,
+                  );
+              return (developed: single.developed, metadata: single.metadata);
             case HardwareCameraCaptureTier.hardwareBayerBurst16:
               final merged = await _captureWorker.mergeAndDevelopBurstFrames(
                 frames: blobs,
@@ -730,7 +721,8 @@ extension FilmicStudioControllerPendingCapturesResumeX
               final developed = (entry.mergeInputs && blobs.length >= 2)
                   ? _bridge.compositeAndDevelop(
                       frames: blobs,
-                      blendMode: entry.multiExposureBlendMode ??
+                      blendMode:
+                          entry.multiExposureBlendMode ??
                           MultiExposureBlendMode.additive,
                       autoEv: entry.multiExposureAutoEv,
                       recipe: effectiveRecipe,
@@ -757,11 +749,10 @@ extension FilmicStudioControllerPendingCapturesResumeX
 
     Future<void> run() async {
       try {
-        final resolved = await _captureQueue.enqueueCustomTask<
-            ({DevelopedPhotoResult developed, RawMetadataInfo? metadata})>(
-          frameId: frameId,
-          task: developBlobTask,
-        );
+        final resolved = await _captureQueue
+            .enqueueCustomTask<
+              ({DevelopedPhotoResult developed, RawMetadataInfo? metadata})
+            >(frameId: frameId, task: developBlobTask);
         if (!identical(_session, session) || _captureQueue.isDisposed) {
           return;
         }
@@ -816,7 +807,8 @@ extension FilmicStudioControllerPendingCapturesResumeX
           lensFocalMm: entry.lensFocalMm,
           lensApertureF: entry.lensApertureF,
           fallbackReason: entry.fallbackReason,
-          originalJpegBytes: entry.captureTier ==
+          originalJpegBytes:
+              entry.captureTier ==
                   HardwareCameraCaptureTier.hardwareJpegFallback
               ? blobs.last
               : null,

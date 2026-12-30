@@ -24,16 +24,17 @@ typedef _Card = DarkroomLocationMapCard;
 
 /// Translucent cartographic location map & coordinate editor (`S52.1b`).
 class DarkroomLocationMapCard extends StatefulWidget {
-  const DarkroomLocationMapCard(
-      {super.key,
-      this.coordinates,
-      this.rollPeerCoordinates = const <GpsCoordinates>[],
-      this.parseCoordinateInput,
-      required this.onSaveCoordinates,
-      this.onRequestCurrentGps,
-      required this.onClearCoordinates,
-      this.onOpenExternalMaps,
-      this.isCompact = false});
+  const DarkroomLocationMapCard({
+    super.key,
+    this.coordinates,
+    this.rollPeerCoordinates = const <GpsCoordinates>[],
+    this.parseCoordinateInput,
+    required this.onSaveCoordinates,
+    this.onRequestCurrentGps,
+    required this.onClearCoordinates,
+    this.onOpenExternalMaps,
+    this.isCompact = false,
+  });
 
   static const openInMapsButtonKey =
       FilmicDarkroomKeys.darkroomInfoOpenMapsButton;
@@ -134,8 +135,8 @@ class _DarkroomLocationMapCardState extends State<DarkroomLocationMapCard> {
     final resolved = raw.isEmpty
         ? null
         : (draft != null && raw == _fmt(draft))
-            ? draft
-            : widget.parseCoordinateInput?.call(raw);
+        ? draft
+        : widget.parseCoordinateInput?.call(raw);
     resolved == null
         ? _setErr(_SC.darkroomLocationInvalidInputHint)
         : _commitAndClose(resolved);
@@ -176,7 +177,8 @@ class _DarkroomLocationMapCardState extends State<DarkroomLocationMapCard> {
         Uri.parse('https://maps.apple.com/?ll=$lat,$lon&q=$lat,$lon'),
       Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lon'),
       Uri.parse(
-          'https://www.openstreetmap.org/?mlat=$lat&mlon=$lon#map=15/$lat/$lon'),
+        'https://www.openstreetmap.org/?mlat=$lat&mlon=$lon#map=15/$lat/$lon',
+      ),
     ];
     for (final uri in candidates) {
       try {
@@ -194,9 +196,7 @@ class _DarkroomLocationMapCardState extends State<DarkroomLocationMapCard> {
         SnackBar(
           backgroundColor: _FC.safelightRedAccent,
           behavior: SnackBarBehavior.floating,
-          duration: const Duration(
-            seconds: _LC.errorSnackBarDurationSeconds,
-          ),
+          duration: const Duration(seconds: _LC.errorSnackBarDurationSeconds),
           content: Text(
             _SC.couldNotOpenLinkMessage,
             style: _FT.captionMonoStyle.copyWith(
@@ -216,10 +216,16 @@ class _DarkroomLocationMapCardState extends State<DarkroomLocationMapCard> {
       return;
     }
     _haptic();
-    setState(() => _setEdit(
+    setState(
+      () => _setEdit(
         on: true,
-        draft: FilmicCartographicMapPainter.offsetToCoordinates(pos, s,
-            altitudeM: widget.coordinates?.altitudeM)));
+        draft: FilmicCartographicMapPainter.offsetToCoordinates(
+          pos,
+          s,
+          altitudeM: widget.coordinates?.altitudeM,
+        ),
+      ),
+    );
   }
 
   void _onTextChanged(String raw) {
@@ -230,16 +236,23 @@ class _DarkroomLocationMapCardState extends State<DarkroomLocationMapCard> {
     });
   }
 
-  Widget _pill(Key k, String tip, VoidCallback fn,
-          {String lbl = '', Widget? ic, bool on = false, Color? col}) =>
-      DarkroomActionPill(
-          buttonKey: k,
-          label: lbl,
-          tooltip: tip,
-          isActive: on,
-          accentColor: col,
-          iconWidget: ic,
-          onTap: fn);
+  Widget _pill(
+    Key k,
+    String tip,
+    VoidCallback fn, {
+    String lbl = '',
+    Widget? ic,
+    bool on = false,
+    Color? col,
+  }) => DarkroomActionPill(
+    buttonKey: k,
+    label: lbl,
+    tooltip: tip,
+    isActive: on,
+    accentColor: col,
+    iconWidget: ic,
+    onTap: fn,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -251,17 +264,18 @@ class _DarkroomLocationMapCardState extends State<DarkroomLocationMapCard> {
     return Padding(
       padding: EdgeInsets.fromLTRB(_LC.space12, vTop, _LC.space12, vBottom),
       child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            _buildHeaderRow(widget.coordinates),
-            const SizedBox(height: _LC.space4),
-            _buildMapCanvas(_pin, mapH),
-            if (_isEditing) ...<Widget>[
-              const SizedBox(height: _LC.space6),
-              _buildEditorSection()
-            ],
-          ]),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          _buildHeaderRow(widget.coordinates),
+          const SizedBox(height: _LC.space4),
+          _buildMapCanvas(_pin, mapH),
+          if (_isEditing) ...<Widget>[
+            const SizedBox(height: _LC.space6),
+            _buildEditorSection(),
+          ],
+        ],
+      ),
     );
   }
 
@@ -280,8 +294,9 @@ class _DarkroomLocationMapCardState extends State<DarkroomLocationMapCard> {
     final has = coords != null;
     const sz = _LC.locationMapActionIconSize;
     const muted = _FC.seleniumSecondary, accent = _FC.brassDialAccent;
-    final editTip =
-        has ? _SC.darkroomEditLocationTooltip : _SC.darkroomSetLocationTooltip;
+    final editTip = has
+        ? _SC.darkroomEditLocationTooltip
+        : _SC.darkroomSetLocationTooltip;
     final label = has ? formatGpsDms(coords) : _SC.darkroomNoLocationLabel;
     final labelStyle = _FT.captionMonoStyle.copyWith(
       color: has ? _FC.silverHalidePrimary : _FC.engravingMuted,
@@ -292,68 +307,73 @@ class _DarkroomLocationMapCardState extends State<DarkroomLocationMapCard> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Row(children: <Widget>[
-          const DarkroomMetadataVectorIcon(
-            kind: DarkroomMetadataIconKind.compass,
-            size: _LC.locationMapHeaderIconSize,
-            color: muted,
-          ),
-          const SizedBox(width: _LC.space6),
-          Text(_SC.darkroomLocationSectionHeader,
+        Row(
+          children: <Widget>[
+            const DarkroomMetadataVectorIcon(
+              kind: DarkroomMetadataIconKind.compass,
+              size: _LC.locationMapHeaderIconSize,
+              color: muted,
+            ),
+            const SizedBox(width: _LC.space6),
+            Text(
+              _SC.darkroomLocationSectionHeader,
               style: _FT.microEngravedStyle.copyWith(
+                color: muted,
+                fontWeight: FontWeight.w700,
+                letterSpacing: _LC.headerLetterSpacing,
+              ),
+            ),
+            const Spacer(),
+            if (has)
+              _pill(
+                _Card.openInMapsButtonKey,
+                _SC.darkroomOpenInMapsTooltip,
+                () => unawaited(_openInMaps(coords)),
+                ic: const DarkroomMetadataVectorIcon(
+                  kind: DarkroomMetadataIconKind.externalMaps,
+                  size: sz,
                   color: muted,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: _LC.headerLetterSpacing)),
-          const Spacer(),
-          if (has)
+                ),
+              ),
+            if (has)
+              _pill(
+                _Card.copyLocationButtonKey,
+                _SC.darkroomCopyLocationTooltip,
+                () => _onCopy(coords),
+                ic: const DarkroomMetadataVectorIcon(
+                  kind: DarkroomMetadataIconKind.copyCoordinates,
+                  size: sz,
+                  color: muted,
+                ),
+              ),
             _pill(
-              _Card.openInMapsButtonKey,
-              _SC.darkroomOpenInMapsTooltip,
-              () => unawaited(_openInMaps(coords)),
-              ic: const DarkroomMetadataVectorIcon(
-                kind: DarkroomMetadataIconKind.externalMaps,
+              _Card.editLocationButtonKey,
+              editTip,
+              () {
+                _haptic();
+                setState(
+                  () => _setEdit(on: !_isEditing, draft: widget.coordinates),
+                );
+              },
+              on: _isEditing,
+              ic: DarkroomMetadataVectorIcon(
+                kind: DarkroomMetadataIconKind.targetReticle,
                 size: sz,
-                color: muted,
+                color: _isEditing ? accent : muted,
               ),
             ),
-          if (has)
-            _pill(
-              _Card.copyLocationButtonKey,
-              _SC.darkroomCopyLocationTooltip,
-              () => _onCopy(coords),
-              ic: const DarkroomMetadataVectorIcon(
-                kind: DarkroomMetadataIconKind.copyCoordinates,
-                size: sz,
-                color: muted,
+            if (has)
+              _pill(
+                _Card.clearLocationButtonKey,
+                _SC.darkroomClearLocationTooltip,
+                _onClear,
+                ic: const ClosePanelVectorIcon(
+                  size: _LC.rewindPromptDismissIconSize,
+                  color: muted,
+                ),
               ),
-            ),
-          _pill(
-            _Card.editLocationButtonKey,
-            editTip,
-            () {
-              _haptic();
-              setState(
-                () => _setEdit(on: !_isEditing, draft: widget.coordinates),
-              );
-            },
-            on: _isEditing,
-            ic: DarkroomMetadataVectorIcon(
-              kind: DarkroomMetadataIconKind.targetReticle,
-              size: sz,
-              color: _isEditing ? accent : muted,
-            ),
-          ),
-          if (has)
-            _pill(
-              _Card.clearLocationButtonKey,
-              _SC.darkroomClearLocationTooltip,
-              _onClear,
-              ic: const ClosePanelVectorIcon(
-                size: _LC.rewindPromptDismissIconSize,
-                color: muted,
-              ),
-            ),
-        ]),
+          ],
+        ),
         Text(
           label,
           maxLines: 1,
@@ -366,35 +386,46 @@ class _DarkroomLocationMapCardState extends State<DarkroomLocationMapCard> {
 
   Widget _buildMapOverlay(GpsCoordinates? pin, BorderRadius radius, bool top) {
     final badgeBox = BoxDecoration(
-        color:
-            _FC.obsidianChassis.withValues(alpha: _LC.locationMapBadgeBgAlpha),
-        borderRadius: BorderRadius.circular(_LC.radiusPill));
-    final badgeStyle = _FT.microEngravedStyle
-        .copyWith(color: _FC.silverHalidePrimary, fontWeight: FontWeight.w600);
+      color: _FC.obsidianChassis.withValues(alpha: _LC.locationMapBadgeBgAlpha),
+      borderRadius: BorderRadius.circular(_LC.radiusPill),
+    );
+    final badgeStyle = _FT.microEngravedStyle.copyWith(
+      color: _FC.silverHalidePrimary,
+      fontWeight: FontWeight.w600,
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
-          color: _FC.obsidianChassis
-              .withValues(alpha: _LC.frostedOverlayInnerRowTintAlpha),
-          borderRadius: radius),
+        color: _FC.obsidianChassis.withValues(
+          alpha: _LC.frostedOverlayInnerRowTintAlpha,
+        ),
+        borderRadius: radius,
+      ),
       child: ClipRRect(
         borderRadius: radius,
-        child: Stack(fit: StackFit.expand, children: <Widget>[
-          CustomPaint(
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            CustomPaint(
               painter: FilmicCartographicMapPainter(
-                  activeCoordinates: pin,
-                  peerCoordinates: widget.rollPeerCoordinates)),
-          if (pin != null)
-            Align(
-              alignment: top ? Alignment.topLeft : Alignment.bottomLeft,
-              child: Container(
-                margin: const EdgeInsets.all(_LC.space6),
-                padding: const EdgeInsets.symmetric(
-                    horizontal: _LC.space8, vertical: _LC.space2),
-                decoration: badgeBox,
-                child: Text(_Card.formatDecimalBadge(pin), style: badgeStyle),
+                activeCoordinates: pin,
+                peerCoordinates: widget.rollPeerCoordinates,
               ),
             ),
-        ]),
+            if (pin != null)
+              Align(
+                alignment: top ? Alignment.topLeft : Alignment.bottomLeft,
+                child: Container(
+                  margin: const EdgeInsets.all(_LC.space6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: _LC.space8,
+                    vertical: _LC.space2,
+                  ),
+                  decoration: badgeBox,
+                  child: Text(_Card.formatDecimalBadge(pin), style: badgeStyle),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -403,87 +434,110 @@ class _DarkroomLocationMapCardState extends State<DarkroomLocationMapCard> {
     final radius = BorderRadius.circular(_LC.radiusMedium);
     return SizedBox(
       height: mapHeight,
-      child: LayoutBuilder(builder: (context, constraints) {
-        final s = Size(constraints.maxWidth, mapHeight);
-        final p = activePin != null
-            ? FilmicCartographicMapPainter.coordinatesToOffset(activePin, s)
-            : null;
-        final top = p != null &&
-            p.dx < s.width * _Card._avoidLeft &&
-            p.dy > s.height * _Card._avoidBottom;
-        return GestureDetector(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final s = Size(constraints.maxWidth, mapHeight);
+          final p = activePin != null
+              ? FilmicCartographicMapPainter.coordinatesToOffset(activePin, s)
+              : null;
+          final top =
+              p != null &&
+              p.dx < s.width * _Card._avoidLeft &&
+              p.dy > s.height * _Card._avoidBottom;
+          return GestureDetector(
             key: _Card.mapCanvasKey,
             behavior: HitTestBehavior.opaque,
             onTapUp: (d) => _onTapCanvas(d.localPosition, s),
-            child: _buildMapOverlay(activePin, radius, top));
-      }),
+            child: _buildMapOverlay(activePin, radius, top),
+          );
+        },
+      ),
     );
   }
 
   InputDecoration get _fieldDeco {
     final border = OutlineInputBorder(
-        borderRadius: BorderRadius.circular(_LC.radiusSmall),
-        borderSide: BorderSide.none);
+      borderRadius: BorderRadius.circular(_LC.radiusSmall),
+      borderSide: BorderSide.none,
+    );
     return InputDecoration(
-        isDense: true,
-        filled: true,
-        fillColor: _FC.silverHalidePrimary
-            .withValues(alpha: _LC.frostedOverlayInputTintAlpha),
-        hintText: _SC.darkroomLocationInputHint,
-        hintStyle: _FT.microEngravedStyle,
-        contentPadding: const EdgeInsets.all(_LC.space8),
-        border: border,
-        enabledBorder: border,
-        focusedBorder: border);
+      isDense: true,
+      filled: true,
+      fillColor: _FC.silverHalidePrimary.withValues(
+        alpha: _LC.frostedOverlayInputTintAlpha,
+      ),
+      hintText: _SC.darkroomLocationInputHint,
+      hintStyle: _FT.microEngravedStyle,
+      contentPadding: const EdgeInsets.all(_LC.space8),
+      border: border,
+      enabledBorder: border,
+      focusedBorder: border,
+    );
   }
 
   Widget _buildEditorSection() {
     final gpsBtn = widget.onRequestCurrentGps == null
         ? null
-        : _pill(_Card.useCurrentGpsButtonKey, _SC.darkroomUseCurrentGpsTooltip,
+        : _pill(
+            _Card.useCurrentGpsButtonKey,
+            _SC.darkroomUseCurrentGpsTooltip,
             () => unawaited(_handleRequestCurrentGps()),
             lbl: _SC.darkroomUseCurrentGpsLabel,
             on: true,
-            col: _FC.silverHalidePrimary);
+            col: _FC.silverHalidePrimary,
+          );
     final field = TextField(
-        key: _Card.locationFieldKey,
-        controller: _ctrl,
-        onChanged: _onTextChanged,
-        onSubmitted: (_) => _handleApplyInput(),
-        style: _FT.captionMonoStyle.copyWith(color: _FC.silverHalidePrimary),
-        decoration: _fieldDeco);
+      key: _Card.locationFieldKey,
+      controller: _ctrl,
+      onChanged: _onTextChanged,
+      onSubmitted: (_) => _handleApplyInput(),
+      style: _FT.captionMonoStyle.copyWith(color: _FC.silverHalidePrimary),
+      decoration: _fieldDeco,
+    );
     return Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(children: <Widget>[
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
             Expanded(child: field),
             if (gpsBtn != null) ...<Widget>[
               const SizedBox(width: _LC.space4),
-              gpsBtn
+              gpsBtn,
             ],
             const SizedBox(width: _LC.space4),
-            _pill(_Card.applyLocationButtonKey,
-                _SC.darkroomApplyLocationTooltip, _handleApplyInput,
-                lbl: _SC.darkroomApplyLocationLabel, on: true),
-          ]),
-          if (_error case final String err)
-            Padding(
-                padding: const EdgeInsets.only(top: _LC.space4),
-                child: Text(err,
-                    key: _Card.validationErrorKey,
-                    style: _FT.microEngravedStyle
-                        .copyWith(color: _FC.safelightRedAccent))),
-        ]);
+            _pill(
+              _Card.applyLocationButtonKey,
+              _SC.darkroomApplyLocationTooltip,
+              _handleApplyInput,
+              lbl: _SC.darkroomApplyLocationLabel,
+              on: true,
+            ),
+          ],
+        ),
+        if (_error case final String err)
+          Padding(
+            padding: const EdgeInsets.only(top: _LC.space4),
+            child: Text(
+              err,
+              key: _Card.validationErrorKey,
+              style: _FT.microEngravedStyle.copyWith(
+                color: _FC.safelightRedAccent,
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }
 
 /// Pure vector Equirectangular world continental coastline, graticule, roll
 /// peer dot, and brass rangefinder pin `CustomPainter` with zero network I/O.
 class FilmicCartographicMapPainter extends CustomPainter {
-  const FilmicCartographicMapPainter(
-      {this.activeCoordinates,
-      this.peerCoordinates = const <GpsCoordinates>[]});
+  const FilmicCartographicMapPainter({
+    this.activeCoordinates,
+    this.peerCoordinates = const <GpsCoordinates>[],
+  });
 
   final GpsCoordinates? activeCoordinates;
   final List<GpsCoordinates> peerCoordinates;
@@ -526,12 +580,15 @@ class FilmicCartographicMapPainter extends CustomPainter {
     ..strokeCap = StrokeCap.round;
 
   static Offset coordinatesToOffset(GpsCoordinates c, Size s) => Offset(
-      ((c.longitudeDeg.clamp(_minLon, _maxLon) + _maxLon) / _lonSpan) * s.width,
-      ((_maxLat - c.latitudeDeg.clamp(_minLat, _maxLat)) / _latSpan) *
-          s.height);
+    ((c.longitudeDeg.clamp(_minLon, _maxLon) + _maxLon) / _lonSpan) * s.width,
+    ((_maxLat - c.latitudeDeg.clamp(_minLat, _maxLat)) / _latSpan) * s.height,
+  );
 
-  static GpsCoordinates offsetToCoordinates(Offset pos, Size s,
-      {double? altitudeM}) {
+  static GpsCoordinates offsetToCoordinates(
+    Offset pos,
+    Size s, {
+    double? altitudeM,
+  }) {
     final nx = s.width > 0.0 ? (pos.dx / s.width).clamp(0.0, 1.0) : 0.5;
     final ny = s.height > 0.0 ? (pos.dy / s.height).clamp(0.0, 1.0) : 0.5;
     final lon =
@@ -541,7 +598,10 @@ class FilmicCartographicMapPainter extends CustomPainter {
         (((_maxLat - ny * _latSpan) * _round4Dp).roundToDouble() / _round4Dp)
             .clamp(_minLat, _maxLat);
     return GpsCoordinates(
-        latitudeDeg: lat, longitudeDeg: lon, altitudeM: altitudeM);
+      latitudeDeg: lat,
+      longitudeDeg: lon,
+      altitudeM: altitudeM,
+    );
   }
 
   @override
@@ -551,14 +611,20 @@ class FilmicCartographicMapPainter extends CustomPainter {
     final eq = Size(s.width, s.height * 2.0);
     Path sc(String d) =>
         FilmicSvgPathSpecs.parseToScaledPath(d, eq, viewBox: _lonSpan);
-    canvas.drawPath(sc(_graticuleSvgPath),
-        _stroke(silver, _LC.locationMapGraticuleAlpha, _gridW));
-    canvas.drawPath(sc(_primeAxesSvgPath),
-        _stroke(silver, _LC.locationMapPrimeAxisAlpha, _primeW));
+    canvas.drawPath(
+      sc(_graticuleSvgPath),
+      _stroke(silver, _LC.locationMapGraticuleAlpha, _gridW),
+    );
+    canvas.drawPath(
+      sc(_primeAxesSvgPath),
+      _stroke(silver, _LC.locationMapPrimeAxisAlpha, _primeW),
+    );
     final coast = sc(_worldCoastSvgPath);
     canvas.drawPath(coast, _fill(silver, _LC.locationMapLandmassFillAlpha));
     canvas.drawPath(
-        coast, _stroke(silver, _LC.locationMapCoastlineStrokeAlpha, _coastW));
+      coast,
+      _stroke(silver, _LC.locationMapCoastlineStrokeAlpha, _coastW),
+    );
     final active = activeCoordinates;
     final peerPaint = _fill(silver, _LC.locationMapPeerPinAlpha);
     for (final p in peerCoordinates) {
@@ -566,15 +632,21 @@ class FilmicCartographicMapPainter extends CustomPainter {
           (p.latitudeDeg - active.latitudeDeg).abs() > _samePinEps ||
           (p.longitudeDeg - active.longitudeDeg).abs() > _samePinEps) {
         canvas.drawCircle(
-            coordinatesToOffset(p, s), _LC.locationMapPeerPinRadius, peerPaint);
+          coordinatesToOffset(p, s),
+          _LC.locationMapPeerPinRadius,
+          peerPaint,
+        );
       }
     }
     if (active != null) {
       final c = coordinatesToOffset(active, s);
       const r = _LC.locationMapActiveRingRadius;
       const rt = r + _LC.locationMapActiveTickLength;
-      canvas.drawCircle(c, _LC.locationMapActivePinGlowRadius,
-          _fill(brass, _LC.locationMapActivePinGlowAlpha));
+      canvas.drawCircle(
+        c,
+        _LC.locationMapActivePinGlowRadius,
+        _fill(brass, _LC.locationMapActivePinGlowAlpha),
+      );
       final ring = _stroke(brass, 1.0, _pinW);
       canvas.drawCircle(c, r, ring);
       canvas.drawLine(Offset(c.dx, c.dy - rt), Offset(c.dx, c.dy - r), ring);
@@ -582,7 +654,10 @@ class FilmicCartographicMapPainter extends CustomPainter {
       canvas.drawLine(Offset(c.dx - rt, c.dy), Offset(c.dx - r, c.dy), ring);
       canvas.drawLine(Offset(c.dx + r, c.dy), Offset(c.dx + rt, c.dy), ring);
       canvas.drawCircle(
-          c, _LC.locationMapActiveDotRadius, Paint()..color = brass);
+        c,
+        _LC.locationMapActiveDotRadius,
+        Paint()..color = brass,
+      );
     }
   }
 

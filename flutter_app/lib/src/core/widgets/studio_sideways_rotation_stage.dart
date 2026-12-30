@@ -22,15 +22,15 @@ class DarkroomViewportQuarterTurnsScope extends InheritedWidget {
   static int quarterTurnsOf(BuildContext context) =>
       context
           .dependOnInheritedWidgetOfExactType<
-              DarkroomViewportQuarterTurnsScope>()
+            DarkroomViewportQuarterTurnsScope
+          >()
           ?.quarterTurns ??
       0;
 
   @override
   bool updateShouldNotify(
     covariant DarkroomViewportQuarterTurnsScope oldWidget,
-  ) =>
-      oldWidget.quarterTurns != quarterTurns;
+  ) => oldWidget.quarterTurns != quarterTurns;
 }
 
 /// Shared layout geometry helpers for unified landscape & sideways studios
@@ -122,24 +122,24 @@ class StudioSidewaysRotationStage extends StatefulWidget {
       0 => insets,
       // +90° CW (`quarterTurns == 1`): local left=top, top=right, right=bottom, bottom=left.
       1 => EdgeInsets.fromLTRB(
-          insets.top,
-          insets.right,
-          insets.bottom,
-          insets.left,
-        ),
+        insets.top,
+        insets.right,
+        insets.bottom,
+        insets.left,
+      ),
       2 => EdgeInsets.fromLTRB(
-          insets.right,
-          insets.bottom,
-          insets.left,
-          insets.top,
-        ),
+        insets.right,
+        insets.bottom,
+        insets.left,
+        insets.top,
+      ),
       // -90° CCW (`quarterTurns == -1` / `3`): local left=bottom, top=left, right=top, bottom=right.
       _ => EdgeInsets.fromLTRB(
-          insets.bottom,
-          insets.left,
-          insets.top,
-          insets.right,
-        ),
+        insets.bottom,
+        insets.left,
+        insets.top,
+        insets.right,
+      ),
     };
   }
 
@@ -223,31 +223,28 @@ class _StudioSidewaysRotationStageState
           return child!;
         }
         return ClipRect(
-          child: Transform.rotate(
-            angle: angle,
-            child: child,
-          ),
+          child: Transform.rotate(angle: angle, child: child),
         );
       },
     );
   }
 
   Widget _rotatedStageContent() => _RotatedMediaQuery(
-        quarterTurns: widget.quarterTurns,
-        child: DarkroomViewportQuarterTurnsScope(
-          quarterTurns: widget.quarterTurns,
-          child: Overlay.wrap(
-            child: ScaffoldMessenger(
-              key: widget.messengerKey,
-              child: Scaffold(
-                backgroundColor: Colors.transparent,
-                resizeToAvoidBottomInset: false,
-                body: widget.child,
-              ),
-            ),
+    quarterTurns: widget.quarterTurns,
+    child: DarkroomViewportQuarterTurnsScope(
+      quarterTurns: widget.quarterTurns,
+      child: Overlay.wrap(
+        child: ScaffoldMessenger(
+          key: widget.messengerKey,
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            resizeToAvoidBottomInset: false,
+            body: widget.child,
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// Exposes the stage's turn animation to [StudioSidewaysWorldLockedBox].
@@ -299,19 +296,14 @@ class StudioSidewaysWorldLockedBox extends StatelessWidget {
     return AnimatedBuilder(
       animation: scope.animation,
       child: rotated,
-      builder: (context, child) => Transform.rotate(
-        angle: -scope.residualAngleRadians(),
-        child: child,
-      ),
+      builder: (context, child) =>
+          Transform.rotate(angle: -scope.residualAngleRadians(), child: child),
     );
   }
 }
 
 class _RotatedMediaQuery extends StatelessWidget {
-  const _RotatedMediaQuery({
-    required this.quarterTurns,
-    required this.child,
-  });
+  const _RotatedMediaQuery({required this.quarterTurns, required this.child});
 
   final int quarterTurns;
   final Widget child;
@@ -323,13 +315,16 @@ class _RotatedMediaQuery extends StatelessWidget {
       return child;
     }
     final isOddQuarter = quarterTurns.abs().isOdd;
-    final rotatedSize =
-        isOddQuarter ? Size(mq.size.height, mq.size.width) : mq.size;
+    final rotatedSize = isOddQuarter
+        ? Size(mq.size.height, mq.size.width)
+        : mq.size;
     return MediaQuery(
       data: mq.copyWith(
         size: rotatedSize,
         padding: StudioSidewaysRotationStage.rotateEdgeInsets(
-            mq.padding, quarterTurns),
+          mq.padding,
+          quarterTurns,
+        ),
         viewPadding: StudioSidewaysRotationStage.rotateEdgeInsets(
           mq.viewPadding,
           quarterTurns,

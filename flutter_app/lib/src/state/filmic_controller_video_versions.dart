@@ -26,8 +26,9 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
     final originalPhoto = _photoRecordBeforeEdit;
     if (originalPhoto != null) {
       final stillEdited = _sanitizeStillPhotoRecipe(editedRecipe);
-      final stillOriginal =
-          _sanitizeStillPhotoRecipe(originalPhoto.recipeSnapshot);
+      final stillOriginal = _sanitizeStillPhotoRecipe(
+        originalPhoto.recipeSnapshot,
+      );
       final livePhoto = _currentState.capturedRoll
           .where((r) => r.id == originalPhoto.id)
           .firstOrNull;
@@ -71,16 +72,18 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
   /// grade at box speed so users can immediately inspect or start from the
   /// natural 10-bit Log / 16-bit RAW source (recorded into Undo/Redo history).
   void resetEditToNeutralSource() {
-    final isLogVideo = _currentState.filmLabGradesSelectedPhoto &&
+    final isLogVideo =
+        _currentState.filmLabGradesSelectedPhoto &&
         (_currentState.selectedVideoClip?.is10BitLog ?? false);
-    final isRawPhoto = _currentState.filmLabGradesSelectedPhoto &&
+    final isRawPhoto =
+        _currentState.filmLabGradesSelectedPhoto &&
         _currentState.selectedVideoClip == null &&
         (_currentState.selectedCapture?.summary.hasNegative ?? false);
     final historyLabel = isLogVideo
         ? FilmicFilmLabStrings.filmLabResetNeutralLogHistoryLabel
         : (isRawPhoto
-            ? FilmicFilmLabStrings.filmLabResetNeutralRawHistoryLabel
-            : FilmicFilmLabStrings.filmLabResetNeutralHistoryLabel);
+              ? FilmicFilmLabStrings.filmLabResetNeutralRawHistoryLabel
+              : FilmicFilmLabStrings.filmLabResetNeutralHistoryLabel);
     selectFilmStock(
       FilmStockId.standard,
       historyLabel: historyLabel,
@@ -130,7 +133,8 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
     }
     final target = cur.capturedVideoClips[clipIdx];
     final resolvedStackId = target.effectiveStackId;
-    final hasMultiple = cur.capturedVideoClips
+    final hasMultiple =
+        cur.capturedVideoClips
             .where((c) => c.effectiveStackId == resolvedStackId)
             .length >
         1;
@@ -140,9 +144,10 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
             resolvedStackId: target.id,
           })
         : cur.activeRenderIdByStackId;
-    final stoppedOthers = cur.capturedVideoClips.any(
-      (c) => c.id != target.id && c.isPlayingInline,
-    )
+    final stoppedOthers =
+        cur.capturedVideoClips.any(
+          (c) => c.id != target.id && c.isPlayingInline,
+        )
         ? <VideoRollItem>[
             for (final c in cur.capturedVideoClips)
               c.id != target.id && c.isPlayingInline
@@ -176,8 +181,9 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
       return primaryCandidate;
     }
     var suffix = newOrdinal + 1;
-    while (existing
-        .contains('$rawBase${AppConstants.renderVariantIdInfix}$suffix')) {
+    while (existing.contains(
+      '$rawBase${AppConstants.renderVariantIdInfix}$suffix',
+    )) {
       suffix += 1;
     }
     return '$rawBase${AppConstants.renderVariantIdInfix}$suffix';
@@ -192,7 +198,8 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
       return SynchronousFuture<VideoRollItem?>(null);
     }
     final selectedClip = _currentState.selectedVideoClip!;
-    final liveClip = _currentState.capturedVideoClips
+    final liveClip =
+        _currentState.capturedVideoClips
             .where((c) => c.id == selectedClip.id)
             .firstOrNull ??
         (selectedClip.isStacked ? selectedClip.copyWith() : selectedClip);
@@ -217,7 +224,7 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
     final editedPanY = liveClip.panY;
     final previousActiveId =
         _currentState.activeRenderIdByStackId[baseClip.effectiveStackId] ??
-            baseClip.id;
+        baseClip.id;
 
     // Restore the existing version untouched and restore the camera's live recipe first.
     finishPhotoEdit(keepChanges: false, returnTo: WorkspaceTab.darkroom);
@@ -227,10 +234,12 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
       targetStockPreset: newStockPreset,
       targetRecipe: newRecipe,
       targetPushPullStop: newPushPull,
-      targetSavedCubeLutId:
-          newLut.hasActiveLut ? newLut.activeSavedCubeLutId : null,
-      targetCustomLutMixStrength:
-          newLut.hasActiveLut ? newLut.mixStrength : null,
+      targetSavedCubeLutId: newLut.hasActiveLut
+          ? newLut.activeSavedCubeLutId
+          : null,
+      targetCustomLutMixStrength: newLut.hasActiveLut
+          ? newLut.mixStrength
+          : null,
       initialPosterBytes: initialPoster,
       initialScopes: initialScopes,
       selectedPreviewFrameIndex: selectedFrameIdx,
@@ -258,9 +267,9 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
       final targetId = sourceClipId.trim();
       baseClip =
           cur.capturedVideoClips.where((c) => c.id == targetId).firstOrNull ??
-              cur.capturedVideoClips
-                  .where((c) => c.effectiveStackId == targetId)
-                  .lastOrNull;
+          cur.capturedVideoClips
+              .where((c) => c.effectiveStackId == targetId)
+              .lastOrNull;
     } else {
       baseClip = cur.selectedVideoClip;
     }
@@ -287,10 +296,12 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
       targetStockPreset: targetStock,
       targetRecipe: targetRecipe,
       targetPushPullStop: targetPushPull,
-      targetSavedCubeLutId:
-          stockOverride == null ? baseClip.savedCubeLutId : null,
-      targetCustomLutMixStrength:
-          stockOverride == null ? baseClip.customLutMixStrength : null,
+      targetSavedCubeLutId: stockOverride == null
+          ? baseClip.savedCubeLutId
+          : null,
+      targetCustomLutMixStrength: stockOverride == null
+          ? baseClip.customLutMixStrength
+          : null,
       initialPosterBytes: baseClip.posterBmpBytes,
       initialScopes: baseClip.scopes,
       selectedPreviewFrameIndex: baseClip.selectedPreviewFrameIndex,
@@ -334,8 +345,10 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
     ];
     final newOrdinal = nextVideoRenderVariantOrdinal(stackId, allVideos);
     final newClipId = nextVideoRenderVariantId(stackId, allVideos);
-    final variantBasename =
-        _allocateVideoVariantExportBasename(baseClip, newOrdinal);
+    final variantBasename = _allocateVideoVariantExportBasename(
+      baseClip,
+      newOrdinal,
+    );
     final variantClip = VideoRollItem(
       id: newClipId,
       stackId: stackId,
@@ -347,7 +360,8 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
       fileStatus: baseClip.fileStatus,
       xmpSidecarPath: baseClip.xmpSidecarPath,
       posterBmpBytes: initialPosterBytes,
-      rawLogPosterBmpBytes: baseClip.rawLogPosterBmpBytes ??
+      rawLogPosterBmpBytes:
+          baseClip.rawLogPosterBmpBytes ??
           (baseClip.is10BitLog &&
                   baseClip.developedVideoPath == null &&
                   baseClip.posterBmpBytes.isNotEmpty
@@ -382,8 +396,9 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
       panY: panY,
     );
 
-    final anchorIdx = cur.capturedVideoClips
-        .lastIndexWhere((c) => c.effectiveStackId == stackId);
+    final anchorIdx = cur.capturedVideoClips.lastIndexWhere(
+      (c) => c.effectiveStackId == stackId,
+    );
     final insertAt = anchorIdx >= 0 ? anchorIdx + 1 : 0;
     final nextVideos = List<VideoRollItem>.of(cur.capturedVideoClips)
       ..insert(insertAt, variantClip);
@@ -458,7 +473,8 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
     if (current == null) {
       return;
     }
-    final target = current.capturedVideoClips
+    final target =
+        current.capturedVideoClips
             .where((c) => c.id == createdClipId)
             .firstOrNull ??
         current.trashedVideoClips
@@ -489,8 +505,9 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
       current.copyWith(
         capturedVideoClips: nextVideos,
         trashedVideoClips: nextTrashed,
-        activeRenderIdByStackId:
-            Map<String, String>.unmodifiable(nextActiveMap),
+        activeRenderIdByStackId: Map<String, String>.unmodifiable(
+          nextActiveMap,
+        ),
         selectedRollItemId: stackId ?? current.selectedRollItemId,
         selectedVideoClipId: fallbackClip?.id,
         clearInspectedDngMetadata: true,
@@ -498,10 +515,10 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
       remainingTopLabel,
     );
     if (target != null) {
-      await _rollStore.deleteVideoClipPermanently(
-        target,
-        <VideoRollItem>[...nextVideos, ...nextTrashed],
-      );
+      await _rollStore.deleteVideoClipPermanently(target, <VideoRollItem>[
+        ...nextVideos,
+        ...nextTrashed,
+      ]);
     } else {
       await _rollStore.persistVideoRoll(<VideoRollItem>[
         ...nextVideos,
@@ -524,8 +541,9 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
     if (cur == null) {
       return false;
     }
-    final clip =
-        cur.capturedVideoClips.where((c) => c.id == trimmed).firstOrNull;
+    final clip = cur.capturedVideoClips
+        .where((c) => c.id == trimmed)
+        .firstOrNull;
     if (clip == null || clip.isDeveloping) {
       return false;
     }
@@ -544,8 +562,8 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
     final nextPoster = (ungradedPoster != null && ungradedPoster.isNotEmpty)
         ? ungradedPoster
         : ((rawPoster != null && rawPoster.isNotEmpty)
-            ? rawPoster
-            : clip.posterBmpBytes);
+              ? rawPoster
+              : clip.posterBmpBytes);
     final banner = _pushPhotoLookOrFrameQuickUndo(
       label:
           '${StringConstants.undoLabelRemovedVideoGradePrefix}${clip.id}${StringConstants.undoLabelKeptLogSuffix}',
@@ -677,13 +695,13 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
   /// of the selected (or [clipId]) video clip to the system library / downloads
   /// with a `_LOG` filename suffix, leaving the graded positive untouched.
   Future<String?> exportSelectedVideoLogMaster({String? clipId}) async {
-    final targetId =
-        (clipId ?? _currentState.selectedVideoClip?.id ?? '').trim();
+    final targetId = (clipId ?? _currentState.selectedVideoClip?.id ?? '')
+        .trim();
     final clip = targetId.isEmpty
         ? null
         : _currentState.capturedVideoClips
-            .where((c) => c.id == targetId)
-            .firstOrNull;
+              .where((c) => c.id == targetId)
+              .firstOrNull;
     if (clip == null || !clip.hasLogMaster) {
       _setState(
         _currentState.copyWith(
@@ -699,8 +717,9 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
       _trailingRenderVariantSuffixPattern,
       '',
     );
-    final logStem =
-        AppConstants.safeFileStem('$baseStem$_logMasterExportSuffix');
+    final logStem = AppConstants.safeFileStem(
+      '$baseStem$_logMasterExportSuffix',
+    );
     final defaultMime = sourcePath.toLowerCase().endsWith(_movSuffix)
         ? _quicktimeMime
         : _mp4Mime;
@@ -745,13 +764,13 @@ extension FilmicStudioControllerVideoVersionsX on FilmicStudioController {
   /// via the native Share Sheet with a `<stem>_LOG.<ext>` filename, scrubbing
   /// GPS/XMP/timestamps into temporary staging when `stripMetadataOnShare` is on.
   Future<bool> shareSelectedVideoLogMaster({String? clipId}) async {
-    final targetId =
-        (clipId ?? _currentState.selectedVideoClip?.id ?? '').trim();
+    final targetId = (clipId ?? _currentState.selectedVideoClip?.id ?? '')
+        .trim();
     final clip = targetId.isEmpty
         ? null
         : _currentState.capturedVideoClips
-            .where((c) => c.id == targetId)
-            .firstOrNull;
+              .where((c) => c.id == targetId)
+              .firstOrNull;
     if (clip == null || !clip.hasLogMaster) {
       return false;
     }

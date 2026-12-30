@@ -65,11 +65,13 @@ double resolveViewfinderUiCounterRotationTurnsForContext(
   bool? hasFoldableSplitOverride,
 }) {
   final scoped = ViewfinderRotationScope.maybeOf(context);
-  final size = viewportSizeOverride ??
+  final size =
+      viewportSizeOverride ??
       scoped?.viewportSize ??
       MediaQuery.maybeSizeOf(context) ??
       Size.zero;
-  final hasSplit = hasFoldableSplitOverride ??
+  final hasSplit =
+      hasFoldableSplitOverride ??
       scoped?.hasFoldableSplit ??
       ViewfinderRotationScope.hasFoldableSplitOf(context);
   return resolveViewfinderUiCounterRotationTurns(

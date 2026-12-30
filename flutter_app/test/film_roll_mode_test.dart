@@ -47,9 +47,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       final container = ProviderContainer(
-        overrides: <Override>[
-          ...testStorageOverrides(testLocations),
-        ],
+        overrides: <Override>[...testStorageOverrides(testLocations)],
       );
       addTearDown(container.dispose);
 
@@ -90,7 +88,9 @@ void main() {
 
       // Viewfinder exposure drum displays exposuresTaken/capacity ('0' + '/24').
       expect(
-          find.byKey(const Key('roll_remaining_counter_drum')), findsOneWidget);
+        find.byKey(const Key('roll_remaining_counter_drum')),
+        findsOneWidget,
+      );
       expect(
         tester
             .widget<Text>(find.byKey(const Key('roll_remaining_counter_drum')))
@@ -131,9 +131,7 @@ void main() {
 
       // Simulate app restart with a fresh ProviderContainer reading from the same storage.
       final restartContainer = ProviderContainer(
-        overrides: <Override>[
-          ...testStorageOverrides(testLocations),
-        ],
+        overrides: <Override>[...testStorageOverrides(testLocations)],
       );
       addTearDown(restartContainer.dispose);
 
@@ -141,12 +139,15 @@ void main() {
       restartContainer.read(filmicStudioControllerProvider);
       await tester.pump(const Duration(milliseconds: 100));
 
-      final restoredState =
-          restartContainer.read(filmicStudioControllerProvider);
+      final restoredState = restartContainer.read(
+        filmicStudioControllerProvider,
+      );
       expect(restoredState.filmRollSession.phase, FilmRollPhase.active);
       expect(restoredState.filmRollSession.rollNumber, 1);
-      expect(restoredState.filmRollSession.lockedStockId,
-          FilmStockId.tungsten800T);
+      expect(
+        restoredState.filmRollSession.lockedStockId,
+        FilmStockId.tungsten800T,
+      );
       expect(restoredState.filmRollSession.exposuresTaken, 2);
       expect(restoredState.filmRollSession.remainingExposures, 22);
       expect(restoredState.activeStockId, FilmStockId.tungsten800T);
@@ -163,9 +164,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       final container = ProviderContainer(
-        overrides: <Override>[
-          ...testStorageOverrides(testLocations),
-        ],
+        overrides: <Override>[...testStorageOverrides(testLocations)],
       );
       addTearDown(container.dispose);
 
@@ -221,8 +220,9 @@ void main() {
 
       // Files are saved immediately on disk despite No Peeking hiding previews.
       final firstFrame = state.capturedRoll.last;
-      final savedJpegBeforeDevelop =
-          await controller.loadDevelopedJpeg(firstFrame.id);
+      final savedJpegBeforeDevelop = await controller.loadDevelopedJpeg(
+        firstFrame.id,
+      );
       expect(savedJpegBeforeDevelop, isNotEmpty);
 
       // Rewind button is rendered on the viewfinder deck when readyToRewind.
@@ -306,9 +306,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       final container = ProviderContainer(
-        overrides: <Override>[
-          ...testStorageOverrides(testLocations),
-        ],
+        overrides: <Override>[...testStorageOverrides(testLocations)],
       );
       addTearDown(container.dispose);
 
@@ -364,8 +362,9 @@ void main() {
       await controller.setPrintWithBorders(true);
       final borderedBundle = await controller.exportSelectedCaptureBundle();
       expect(borderedBundle, isNotNull);
-      final exportedBorderedBytes =
-          File(borderedBundle!.jpgPath).readAsBytesSync();
+      final exportedBorderedBytes = File(
+        borderedBundle!.jpgPath,
+      ).readAsBytesSync();
       expect(exportedBorderedBytes.isNotEmpty, isTrue);
       expect(exportedBorderedBytes, isNot(equals(cleanJpegFromRoll)));
       expect(
@@ -384,8 +383,10 @@ void main() {
       await controller.toggleCaptureRollCharacterFresh(frame.id);
       await tester.pump();
 
-      final freshFrame =
-          container.read(filmicStudioControllerProvider).capturedRoll.first;
+      final freshFrame = container
+          .read(filmicStudioControllerProvider)
+          .capturedRoll
+          .first;
       expect(freshFrame.rollCharacterBypassed, isTrue);
       expect(freshFrame.recipeSnapshot.grainAmount, lessThan(agedGrain));
       expect(freshFrame.recipeSnapshot.lightLeakIntensity, lessThan(agedLeak));

@@ -96,10 +96,7 @@ Future<ProviderContainer> vfAuditPumpStudioApp(
           child: const FilmicCameraApp(),
         );
   await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: container,
-      child: app,
-    ),
+    UncontrolledProviderScope(container: container, child: app),
   );
   await tester.pump(_settlePump);
   return container;
@@ -109,8 +106,7 @@ Future<ProviderContainer> _pumpStudioApp(
   WidgetTester tester,
   Size window, {
   EdgeInsets mediaPadding = EdgeInsets.zero,
-}) =>
-    vfAuditPumpStudioApp(tester, window, mediaPadding: mediaPadding);
+}) => vfAuditPumpStudioApp(tester, window, mediaPadding: mediaPadding);
 
 Future<void> vfAuditPumpInScaffold(WidgetTester tester, Widget child) {
   return tester.pumpWidget(MaterialApp(home: Scaffold(body: child)));
@@ -132,8 +128,9 @@ void main() {
   });
 
   group('V1 viewfinder frame pinned under the top bar', () {
-    testWidgets('430x932: lens pills and DoF badge sit in the band below',
-        (tester) async {
+    testWidgets('430x932: lens pills and DoF badge sit in the band below', (
+      tester,
+    ) async {
       final scope = await _pumpStudioApp(tester, _phoneWindow);
 
       final frameRect = tester.getRect(find.byKey(_frameKey));
@@ -175,12 +172,10 @@ void main() {
         zoomToShutterGap,
         greaterThanOrEqualTo(LayoutConstants.zoomToShutterClearance),
       );
-      expect(
-        zoomToShutterGap,
-        lessThan(LayoutConstants.filmStockStripHeight),
-      );
-      final initialStop =
-          scope.read(filmicStudioControllerProvider).activeFocalStop;
+      expect(zoomToShutterGap, lessThan(LayoutConstants.filmStockStripHeight));
+      final initialStop = scope
+          .read(filmicStudioControllerProvider)
+          .activeFocalStop;
       await tester.tapAt(Offset(shutterRect.center.dx, shutterRect.top - 2.0));
       await tester.pump(_settlePump);
       expect(
@@ -189,8 +184,9 @@ void main() {
       );
     });
 
-    testWidgets('opening scopes and dials falls back to the overlay',
-        (tester) async {
+    testWidgets('opening scopes and dials falls back to the overlay', (
+      tester,
+    ) async {
       await _pumpStudioApp(tester, _phoneWindow);
       final initialFrameRect = tester.getRect(find.byKey(_frameKey));
       await tester.tap(find.byKey(vfAuditToggleDialsPillKey));
@@ -254,136 +250,162 @@ void main() {
     );
 
     testWidgets(
-        'tablet viewport docks shutter, zoom, timing, and ISO together on right/left side or bottom bar via TabletShutterPlacement',
-        (tester) async {
-      const sideDockKey = Key('viewfinder_tablet_side_shutter_dock');
-      await _pumpStudioApp(tester, _tabletWindow);
-      expect(find.byKey(sideDockKey), findsNothing);
-      final landscapeTablet = Size(_tabletWindow.height, _tabletWindow.width);
-      final scope = await _pumpStudioApp(tester, landscapeTablet);
-      const sideZoomDockKey = Key('viewfinder_tablet_side_zoom_dock');
-      expect(find.byKey(sideDockKey), findsOneWidget);
-      expect(find.byKey(sideZoomDockKey), findsOneWidget);
-      final rightDockRect = tester.getRect(find.byKey(sideDockKey));
-      expect(
-          rightDockRect.center.dx, greaterThan(landscapeTablet.width * 0.75));
-      final rightZoomRect = tester.getRect(find.byKey(_lensPill50Key));
-      final rightTelemetryRect =
-          tester.getRect(find.byKey(vfAuditToggleDialsPillKey));
-      expect(
-          rightZoomRect.center.dx, greaterThan(landscapeTablet.width * 0.70));
-      expect((rightDockRect.left - rightZoomRect.right).abs(), lessThan(48.0));
-      expect((rightZoomRect.center.dy - rightDockRect.center.dy).abs(),
-          lessThan(140.0));
-      expect(
-          rightTelemetryRect.right, greaterThan(landscapeTablet.width * 0.35));
+      'tablet viewport docks shutter, zoom, timing, and ISO together on right/left side or bottom bar via TabletShutterPlacement',
+      (tester) async {
+        const sideDockKey = Key('viewfinder_tablet_side_shutter_dock');
+        await _pumpStudioApp(tester, _tabletWindow);
+        expect(find.byKey(sideDockKey), findsNothing);
+        final landscapeTablet = Size(_tabletWindow.height, _tabletWindow.width);
+        final scope = await _pumpStudioApp(tester, landscapeTablet);
+        const sideZoomDockKey = Key('viewfinder_tablet_side_zoom_dock');
+        expect(find.byKey(sideDockKey), findsOneWidget);
+        expect(find.byKey(sideZoomDockKey), findsOneWidget);
+        final rightDockRect = tester.getRect(find.byKey(sideDockKey));
+        expect(
+          rightDockRect.center.dx,
+          greaterThan(landscapeTablet.width * 0.75),
+        );
+        final rightZoomRect = tester.getRect(find.byKey(_lensPill50Key));
+        final rightTelemetryRect = tester.getRect(
+          find.byKey(vfAuditToggleDialsPillKey),
+        );
+        expect(
+          rightZoomRect.center.dx,
+          greaterThan(landscapeTablet.width * 0.70),
+        );
+        expect(
+          (rightDockRect.left - rightZoomRect.right).abs(),
+          lessThan(48.0),
+        );
+        expect(
+          (rightZoomRect.center.dy - rightDockRect.center.dy).abs(),
+          lessThan(140.0),
+        );
+        expect(
+          rightTelemetryRect.right,
+          greaterThan(landscapeTablet.width * 0.35),
+        );
 
-      // 2. Switch to Left Side in Settings -> shutter and zoom move together to the left edge.
-      final controller = scope.read(filmicStudioControllerProvider.notifier)
-        ..selectWorkspace(WorkspaceTab.diagnostics);
-      await tester.pump(_settlePump);
-      final leftPill =
-          find.byKey(const Key('tablet_shutter_placement_leftSide'));
-      await tester.ensureVisible(leftPill);
-      await tester.tap(leftPill);
-      await tester.pump(_settlePump);
-      controller.selectWorkspace(WorkspaceTab.viewfinder);
-      await tester.pump(_settlePump);
+        // 2. Switch to Left Side in Settings -> shutter and zoom move together to the left edge.
+        final controller = scope.read(filmicStudioControllerProvider.notifier)
+          ..selectWorkspace(WorkspaceTab.diagnostics);
+        await tester.pump(_settlePump);
+        final leftPill = find.byKey(
+          const Key('tablet_shutter_placement_leftSide'),
+        );
+        await tester.ensureVisible(leftPill);
+        await tester.tap(leftPill);
+        await tester.pump(_settlePump);
+        controller.selectWorkspace(WorkspaceTab.viewfinder);
+        await tester.pump(_settlePump);
 
-      expect(find.byKey(sideDockKey), findsOneWidget);
-      expect(find.byKey(sideZoomDockKey), findsOneWidget);
-      final leftDockRect = tester.getRect(find.byKey(sideDockKey));
-      expect(leftDockRect.center.dx, lessThan(landscapeTablet.width * 0.25));
-      final leftZoomRect = tester.getRect(find.byKey(_lensPill50Key));
-      expect(leftZoomRect.center.dx, lessThan(landscapeTablet.width * 0.30));
-      expect((leftZoomRect.left - leftDockRect.right).abs(), lessThan(48.0));
-      expect((leftZoomRect.center.dy - leftDockRect.center.dy).abs(),
-          lessThan(140.0));
+        expect(find.byKey(sideDockKey), findsOneWidget);
+        expect(find.byKey(sideZoomDockKey), findsOneWidget);
+        final leftDockRect = tester.getRect(find.byKey(sideDockKey));
+        expect(leftDockRect.center.dx, lessThan(landscapeTablet.width * 0.25));
+        final leftZoomRect = tester.getRect(find.byKey(_lensPill50Key));
+        expect(leftZoomRect.center.dx, lessThan(landscapeTablet.width * 0.30));
+        expect((leftZoomRect.left - leftDockRect.right).abs(), lessThan(48.0));
+        expect(
+          (leftZoomRect.center.dy - leftDockRect.center.dy).abs(),
+          lessThan(140.0),
+        );
 
-      // 3. Switch to Bottom Bar -> side dock disappears and horizontal shutter sits at bottom.
-      controller
-        ..setTabletShutterPlacement(TabletShutterPlacement.bottomBar)
-        ..selectWorkspace(WorkspaceTab.viewfinder);
-      await tester.pump(_settlePump);
-      expect(find.byKey(sideDockKey), findsNothing);
-      expect(find.byType(ShutterControlDeck), findsOneWidget);
+        // 3. Switch to Bottom Bar -> side dock disappears and horizontal shutter sits at bottom.
+        controller
+          ..setTabletShutterPlacement(TabletShutterPlacement.bottomBar)
+          ..selectWorkspace(WorkspaceTab.viewfinder);
+        await tester.pump(_settlePump);
+        expect(find.byKey(sideDockKey), findsNothing);
+        expect(find.byType(ShutterControlDeck), findsOneWidget);
 
-      // 4. Verify AE stock box ISO vs Manual ISO preservation & effectiveLiveOrCaptureRecipe.
-      expect(scope.read(filmicStudioControllerProvider).isAutoExposure, isTrue);
-      controller.selectFilmStock(FilmStockId.tungsten800T);
-      expect(
-        scope.read(filmicStudioControllerProvider).activeRecipe.iso,
-        equals(800),
-      );
-      controller.selectFilmStock(FilmStockId.chrome64);
-      expect(
-        scope.read(filmicStudioControllerProvider).activeRecipe.iso,
-        equals(64),
-      );
-      controller.setIso(1600);
-      expect(
-          scope.read(filmicStudioControllerProvider).isAutoExposure, isFalse);
-      controller.selectFilmStock(FilmStockId.vivid400);
-      expect(
-        scope.read(filmicStudioControllerProvider).activeRecipe.iso,
-        equals(1600),
-      );
-      // On a live camera without hardware ISO/SS ranges, effectiveLiveOrCaptureRecipe
-      // applies software compensation; when hardware ranges are supported, it does not double-apply.
-      final limitedCameraState =
-          scope.read(filmicStudioControllerProvider).copyWith(
-                feedSourceMode: CameraFeedSourceMode.webOrDeviceCamera,
-                hardwareCapabilities: const HardwareCameraCapabilities(
-                  hasCameraHardware: true,
-                  supportsRawSensor: false,
-                  deviceMake: 'Test',
-                  deviceModel: 'Webcam',
-                  cfaPattern: 'NONE',
-                  sensorWidth: 1920,
-                  sensorHeight: 1080,
-                  lensFacing: CameraLensFacing.front,
-                  sensorOrientation: SensorMountOrientation.deg0,
-                  rawResolutionMode: RawResolutionMode.none,
-                ),
-              );
-      expect(
-        limitedCameraState.effectiveLiveOrCaptureRecipe.exposureCompensation,
-        greaterThan(limitedCameraState.activeRecipe.exposureCompensation),
-      );
-      final rollCharacterRecipe = limitedCameraState.activeRecipe.copyWith(
-        tint: 14.0,
-        contrast: 1.18,
-      );
-      final adjustedRollRecipe = limitedCameraState
-          .applySoftwareManualExposureFallback(rollCharacterRecipe);
-      expect(adjustedRollRecipe.tint, equals(14.0));
-      expect(adjustedRollRecipe.contrast, closeTo(1.18, 1e-4));
-      expect(
-        adjustedRollRecipe.exposureCompensation,
-        greaterThan(rollCharacterRecipe.exposureCompensation),
-      );
-      final hwCapableCameraState = limitedCameraState.copyWith(
-        hardwareCapabilities: const HardwareCameraCapabilities(
-          hasCameraHardware: true,
-          supportsRawSensor: true,
-          deviceMake: 'Test',
-          deviceModel: 'ProPhone',
-          cfaPattern: 'RGGB',
-          sensorWidth: 4032,
-          sensorHeight: 3024,
-          lensFacing: CameraLensFacing.back,
-          sensorOrientation: SensorMountOrientation.deg90,
-          rawResolutionMode: RawResolutionMode.standard,
-          exposureTimeRangeNs:
-              ExposureTimeRange(minNs: 100000, maxNs: 1000000000),
-          isoRange: IsoRange(minIso: 50, maxIso: 6400),
-        ),
-      );
-      expect(
-        hwCapableCameraState.effectiveLiveOrCaptureRecipe.exposureCompensation,
-        equals(hwCapableCameraState.activeRecipe.exposureCompensation),
-      );
-    });
+        // 4. Verify AE stock box ISO vs Manual ISO preservation & effectiveLiveOrCaptureRecipe.
+        expect(
+          scope.read(filmicStudioControllerProvider).isAutoExposure,
+          isTrue,
+        );
+        controller.selectFilmStock(FilmStockId.tungsten800T);
+        expect(
+          scope.read(filmicStudioControllerProvider).activeRecipe.iso,
+          equals(800),
+        );
+        controller.selectFilmStock(FilmStockId.chrome64);
+        expect(
+          scope.read(filmicStudioControllerProvider).activeRecipe.iso,
+          equals(64),
+        );
+        controller.setIso(1600);
+        expect(
+          scope.read(filmicStudioControllerProvider).isAutoExposure,
+          isFalse,
+        );
+        controller.selectFilmStock(FilmStockId.vivid400);
+        expect(
+          scope.read(filmicStudioControllerProvider).activeRecipe.iso,
+          equals(1600),
+        );
+        // On a live camera without hardware ISO/SS ranges, effectiveLiveOrCaptureRecipe
+        // applies software compensation; when hardware ranges are supported, it does not double-apply.
+        final limitedCameraState = scope
+            .read(filmicStudioControllerProvider)
+            .copyWith(
+              feedSourceMode: CameraFeedSourceMode.webOrDeviceCamera,
+              hardwareCapabilities: const HardwareCameraCapabilities(
+                hasCameraHardware: true,
+                supportsRawSensor: false,
+                deviceMake: 'Test',
+                deviceModel: 'Webcam',
+                cfaPattern: 'NONE',
+                sensorWidth: 1920,
+                sensorHeight: 1080,
+                lensFacing: CameraLensFacing.front,
+                sensorOrientation: SensorMountOrientation.deg0,
+                rawResolutionMode: RawResolutionMode.none,
+              ),
+            );
+        expect(
+          limitedCameraState.effectiveLiveOrCaptureRecipe.exposureCompensation,
+          greaterThan(limitedCameraState.activeRecipe.exposureCompensation),
+        );
+        final rollCharacterRecipe = limitedCameraState.activeRecipe.copyWith(
+          tint: 14.0,
+          contrast: 1.18,
+        );
+        final adjustedRollRecipe = limitedCameraState
+            .applySoftwareManualExposureFallback(rollCharacterRecipe);
+        expect(adjustedRollRecipe.tint, equals(14.0));
+        expect(adjustedRollRecipe.contrast, closeTo(1.18, 1e-4));
+        expect(
+          adjustedRollRecipe.exposureCompensation,
+          greaterThan(rollCharacterRecipe.exposureCompensation),
+        );
+        final hwCapableCameraState = limitedCameraState.copyWith(
+          hardwareCapabilities: const HardwareCameraCapabilities(
+            hasCameraHardware: true,
+            supportsRawSensor: true,
+            deviceMake: 'Test',
+            deviceModel: 'ProPhone',
+            cfaPattern: 'RGGB',
+            sensorWidth: 4032,
+            sensorHeight: 3024,
+            lensFacing: CameraLensFacing.back,
+            sensorOrientation: SensorMountOrientation.deg90,
+            rawResolutionMode: RawResolutionMode.standard,
+            exposureTimeRangeNs: ExposureTimeRange(
+              minNs: 100000,
+              maxNs: 1000000000,
+            ),
+            isoRange: IsoRange(minIso: 50, maxIso: 6400),
+          ),
+        );
+        expect(
+          hwCapableCameraState
+              .effectiveLiveOrCaptureRecipe
+              .exposureCompensation,
+          equals(hwCapableCameraState.activeRecipe.exposureCompensation),
+        );
+      },
+    );
 
     for (final window in <Size>[
       _smallPhoneWindow,
@@ -575,16 +597,18 @@ void main() {
       return tapped;
     }
 
-    testWidgets('band mode: a tap in the bottom 64dp sets the focus point',
-        (tester) async {
+    testWidgets('band mode: a tap in the bottom 64dp sets the focus point', (
+      tester,
+    ) async {
       final tapped = await tapNearImageBottom(tester, _bandCanvasSize);
       expect(find.byKey(_belowFrameChromeKey), findsOneWidget);
       expect(tapped, isNotNull);
       expect(tapped!.dy, greaterThan(_bottomFocusMinNormalizedY));
     });
 
-    testWidgets('overlay fallback: a tap in the bottom 64dp is ignored',
-        (tester) async {
+    testWidgets('overlay fallback: a tap in the bottom 64dp is ignored', (
+      tester,
+    ) async {
       final tapped = await tapNearImageBottom(tester, _overlayCanvasSize);
       expect(find.byKey(_belowFrameChromeKey), findsNothing);
       expect(tapped, isNull);
@@ -592,10 +616,7 @@ void main() {
   });
 
   group('V2 bench scene chips', () {
-    Future<void> pumpTools(
-      WidgetTester tester,
-      FilmicStudioState studioState,
-    ) {
+    Future<void> pumpTools(WidgetTester tester, FilmicStudioState studioState) {
       return vfAuditPumpInScaffold(
         tester,
         ProToolsHudBar(
@@ -609,13 +630,15 @@ void main() {
       );
     }
 
-    testWidgets('never appear in the tools sheet (they live in Settings)',
-        (tester) async {
+    testWidgets('never appear in the tools sheet (they live in Settings)', (
+      tester,
+    ) async {
       final container = createTestContainer();
       await selectCalibrationBench(container);
       final benchState = container.read(filmicStudioControllerProvider);
-      final sceneChip = find
-          .byKey(Key('scene_chip_${SyntheticScenePreset.values.first.name}'));
+      final sceneChip = find.byKey(
+        Key('scene_chip_${SyntheticScenePreset.values.first.name}'),
+      );
 
       await pumpTools(tester, benchState);
       expect(sceneChip, findsNothing);
@@ -625,14 +648,16 @@ void main() {
   });
 
   group('V3 single reticle', () {
-    testWidgets('tap AF/AE point hides the centre rangefinder patch',
-        (tester) async {
+    testWidgets('tap AF/AE point hides the centre rangefinder patch', (
+      tester,
+    ) async {
       await _pumpStudioApp(tester, _phoneWindow);
       expect(_gridPainter(tester).showRangefinderBrightlines, isTrue);
       expect(_gridPainter(tester).showCoupledRangefinderPatch, isTrue);
 
-      await tester
-          .tap(find.byKey(const Key('focus_exposure_hud_gesture_area')));
+      await tester.tap(
+        find.byKey(const Key('focus_exposure_hud_gesture_area')),
+      );
       await tester.pump(_settlePump);
 
       expect(find.byKey(const Key('viewfinder_focus_reticle')), findsOneWidget);

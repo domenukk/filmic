@@ -165,24 +165,24 @@ SimulatedFrameDevelopOutput renderSimulatedViewfinderFrameAndPatchSync(
       : null;
   final afTrackingUpdate =
       (afTrackingRequest != null && decodedUngraded != null)
-          ? bridge.evaluateAfSubjectTracking(
-              rgbBytes: decodedUngraded.rgbBytes,
-              request: AfTrackingRequest(
-                mode: afTrackingRequest.mode,
-                width: decodedUngraded.width,
-                height: decodedUngraded.height,
-                hardwareFaces: afTrackingRequest.hardwareFaces,
-                hasAnchorPoint: afTrackingRequest.hasAnchorPoint,
-                anchorXNorm: afTrackingRequest.anchorXNorm,
-                anchorYNorm: afTrackingRequest.anchorYNorm,
-                hasPreviousTrack: afTrackingRequest.hasPreviousTrack,
-                prevCenterXNorm: afTrackingRequest.prevCenterXNorm,
-                prevCenterYNorm: afTrackingRequest.prevCenterYNorm,
-                prevWidthNorm: afTrackingRequest.prevWidthNorm,
-                prevHeightNorm: afTrackingRequest.prevHeightNorm,
-              ),
-            )
-          : null;
+      ? bridge.evaluateAfSubjectTracking(
+          rgbBytes: decodedUngraded.rgbBytes,
+          request: AfTrackingRequest(
+            mode: afTrackingRequest.mode,
+            width: decodedUngraded.width,
+            height: decodedUngraded.height,
+            hardwareFaces: afTrackingRequest.hardwareFaces,
+            hasAnchorPoint: afTrackingRequest.hasAnchorPoint,
+            anchorXNorm: afTrackingRequest.anchorXNorm,
+            anchorYNorm: afTrackingRequest.anchorYNorm,
+            hasPreviousTrack: afTrackingRequest.hasPreviousTrack,
+            prevCenterXNorm: afTrackingRequest.prevCenterXNorm,
+            prevCenterYNorm: afTrackingRequest.prevCenterYNorm,
+            prevWidthNorm: afTrackingRequest.prevWidthNorm,
+            prevHeightNorm: afTrackingRequest.prevHeightNorm,
+          ),
+        )
+      : null;
   return (
     liveFrame: liveFrame,
     patchState: patchState,

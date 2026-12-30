@@ -10,8 +10,10 @@ import '../rust/recipe.dart';
 const int defaultQueuedJpegQuality = 95;
 
 /// Signature for running background Rust capture development (`S6`).
-typedef CaptureDevelopmentExecutor = Future<rust_capture.DevelopedCaptureFile>
-    Function(CaptureDevelopmentJob job);
+typedef CaptureDevelopmentExecutor =
+    Future<rust_capture.DevelopedCaptureFile> Function(
+      CaptureDevelopmentJob job,
+    );
 
 /// Cohesive parameter bundle for a queued capture development job (`S6` / `S68.2`).
 final class CaptureDevelopmentJob {
@@ -116,16 +118,15 @@ final class QueuedCaptureTicket {
     QueuedCaptureTicketState? state,
     bool? previewShimmerActive,
     bool? readyForNextShot,
-  }) =>
-      QueuedCaptureTicket(
-        ticketId: ticketId,
-        frameId: frameId,
-        queuedAt: queuedAt,
-        state: state ?? this.state,
-        previewShimmerActive: previewShimmerActive ?? this.previewShimmerActive,
-        whenCompleted: whenCompleted,
-        readyForNextShot: readyForNextShot ?? this.readyForNextShot,
-      );
+  }) => QueuedCaptureTicket(
+    ticketId: ticketId,
+    frameId: frameId,
+    queuedAt: queuedAt,
+    state: state ?? this.state,
+    previewShimmerActive: previewShimmerActive ?? this.previewShimmerActive,
+    whenCompleted: whenCompleted,
+    readyForNextShot: readyForNextShot ?? this.readyForNextShot,
+  );
 }
 
 final class _PendingQueueEntry {
@@ -153,10 +154,11 @@ class CaptureQueueService {
     CaptureDevelopmentExecutor? executor,
     FilmStockId? defaultStockId,
     int jpegQuality = defaultQueuedJpegQuality,
-  })  : _executor =
-            executor ?? _defaultRustExecutor(defaultStockId, jpegQuality),
-        _ticketController =
-            StreamController<QueuedCaptureTicket>.broadcast(sync: true);
+  }) : _executor =
+           executor ?? _defaultRustExecutor(defaultStockId, jpegQuality),
+       _ticketController = StreamController<QueuedCaptureTicket>.broadcast(
+         sync: true,
+       );
 
   /// Maximum number of completed/cancelled/failed lightweight terminal tickets
   /// retained in [_ticketsById] before FIFO eviction (`S68.2`).
@@ -207,9 +209,9 @@ class CaptureQueueService {
 
   /// Snapshot of input and output file paths owned by active or queued development jobs.
   Set<String> get activeAndQueuedPaths => <String>{
-        ..._activeJobPaths,
-        for (final entry in _fifo) ...entry.job.allOwnedPaths,
-      };
+    ..._activeJobPaths,
+    for (final entry in _fifo) ...entry.job.allOwnedPaths,
+  };
 
   /// Whether the shutter can immediately accept another capture (`< 1 ms` non-blocking queue).
   bool get isReadyForNextShot => true;
@@ -326,11 +328,7 @@ class CaptureQueueService {
   QueuedCaptureTicket enqueueCaptureDevelopment({
     required CaptureDevelopmentJob job,
     Future<rust_capture.DevelopedCaptureFile?> Function()? developTask,
-  }) =>
-      _enqueueInternal(
-        job: job,
-        customTask: developTask,
-      );
+  }) => _enqueueInternal(job: job, customTask: developTask);
 
   /// Enqueues a typed background capture/import/composite [task] in FIFO order
   /// and resolves to `null` if cancelled via [cancelByFrameId].
@@ -378,10 +376,7 @@ class CaptureQueueService {
         if (!localResultCompleter.isCompleted) {
           localResultCompleter.complete(null);
         }
-        Error.throwWithStackTrace(
-          error,
-          StackTrace.current,
-        );
+        Error.throwWithStackTrace(error, StackTrace.current);
     }
   }
 
@@ -443,8 +438,9 @@ class CaptureQueueService {
         final stopwatch = Stopwatch()..start();
         try {
           final custom = entry.customTask;
-          final rawResult =
-              custom != null ? await custom() : await _executor(entry.job);
+          final rawResult = custom != null
+              ? await custom()
+              : await _executor(entry.job);
           stopwatch.stop();
           if (_cancelledFrameIds.contains(entry.job.frameId)) {
             _completeEntry(entry, const QueuedCancelled());
@@ -601,22 +597,21 @@ class CaptureQueueService {
   static CaptureDevelopmentExecutor _defaultRustExecutor(
     FilmStockId? stockId,
     int jpegQuality,
-  ) =>
-      (job) {
-        final recipe = job.recipe;
-        final finishing = job.finishing;
-        if (recipe == null || finishing == null) {
-          throw StateError(
-            'CaptureDevelopmentJob requires recipe and finishing when using the default Rust executor',
-          );
-        }
-        return rust_capture.developCaptureFile(
-          inputPath: job.inputPath,
-          outputJpegPath: job.outputJpegPath,
-          recipe: recipe,
-          stockId: stockId,
-          finishing: finishing,
-          jpegQuality: jpegQuality,
-        );
-      };
+  ) => (job) {
+    final recipe = job.recipe;
+    final finishing = job.finishing;
+    if (recipe == null || finishing == null) {
+      throw StateError(
+        'CaptureDevelopmentJob requires recipe and finishing when using the default Rust executor',
+      );
+    }
+    return rust_capture.developCaptureFile(
+      inputPath: job.inputPath,
+      outputJpegPath: job.outputJpegPath,
+      recipe: recipe,
+      stockId: stockId,
+      finishing: finishing,
+      jpegQuality: jpegQuality,
+    );
+  };
 }

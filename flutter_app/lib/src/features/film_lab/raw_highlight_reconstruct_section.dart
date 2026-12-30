@@ -36,8 +36,8 @@ class RawHighlightReconstructSection extends StatelessWidget {
 
   static Color _accentFor(double value, double defaultValue) =>
       (value - defaultValue).abs() > LayoutConstants.fineFloatComparisonEpsilon
-          ? FilmicColors.brassDialAccent
-          : FilmicColors.silverHalidePrimary;
+      ? FilmicColors.brassDialAccent
+      : FilmicColors.silverHalidePrimary;
 
   static String _formatPercent(double value) =>
       '${(value * LayoutConstants.percentScale).round()}${StringConstants.percentSuffix}';
@@ -53,7 +53,8 @@ class RawHighlightReconstructSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cfg = recipe.highlightReconstruct;
-    final baseCfg = baselineRecipe?.highlightReconstruct ??
+    final baseCfg =
+        baselineRecipe?.highlightReconstruct ??
         HighlightReconstructConfigCopyX.defaultConfig;
     final whiteScale = cfg.whiteLevelScale.clamp(
       S79GradingBounds.hlreconMinWhiteLevelScale,

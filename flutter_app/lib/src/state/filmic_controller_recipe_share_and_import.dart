@@ -53,9 +53,7 @@ extension FilmicStudioControllerRecipeShareAndImportX
   /// Shares the active (or selected Darkroom item's) recipe link and metadata via the
   /// native/W3C Share Sheet, invoking `shareText` before clipboard I/O so Web user
   /// activation never expires.
-  Future<bool> shareActiveRecipe({
-    bool preferSelectedRollItem = false,
-  }) async {
+  Future<bool> shareActiveRecipe({bool preferSelectedRollItem = false}) async {
     final targetRecipe = _resolveShareableFilmSimRecipe(
       preferSelectedRollItem: preferSelectedRollItem,
     );
@@ -102,11 +100,11 @@ extension FilmicStudioControllerRecipeShareAndImportX
 
   /// Opens a system/browser file picker for a Filmic-graded JPEG, PNG, JXL, WebP, or DNG photo and extracts its embedded XMP Film Sim.
   Future<bool> pickAndImportPhotoXmpRecipe({bool saveToLibrary = true}) async {
-    final result =
-        await const PhotoImportService().pickFileWithExtensionsResult(
-      allowedExtensions: PhotoImportService.photoXmpRecipeExtensions,
-      recipeIo: _recipeIo,
-    );
+    final result = await const PhotoImportService()
+        .pickFileWithExtensionsResult(
+          allowedExtensions: PhotoImportService.photoXmpRecipeExtensions,
+          recipeIo: _recipeIo,
+        );
     if (_session == null) {
       return false;
     }
@@ -128,11 +126,11 @@ extension FilmicStudioControllerRecipeShareAndImportX
 
   /// Opens a system/browser file picker for an Adobe/Iridas `.cube` 3D LUT file and activates it.
   Future<CustomLutSummary?> pickAndImportCubeLutFile() async {
-    final result =
-        await const PhotoImportService().pickFileWithExtensionsResult(
-      allowedExtensions: const <String>[_cubeBareExtension],
-      recipeIo: _recipeIo,
-    );
+    final result = await const PhotoImportService()
+        .pickFileWithExtensionsResult(
+          allowedExtensions: const <String>[_cubeBareExtension],
+          recipeIo: _recipeIo,
+        );
     if (_session == null) {
       return null;
     }

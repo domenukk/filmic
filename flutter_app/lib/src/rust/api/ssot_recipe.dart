@@ -32,10 +32,13 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 /// Derives a concise, human-readable label for a [`FilmRecipe`] transition across all recipe
 /// parameters (matching Film Lab undo/redo history labels).
-String describeRecipeEditDelta(
-        {required FilmRecipe previous, required FilmRecipe next}) =>
-    RustLib.instance.api.crateApiSsotRecipeDescribeRecipeEditDelta(
-        previous: previous, next: next);
+String describeRecipeEditDelta({
+  required FilmRecipe previous,
+  required FilmRecipe next,
+}) => RustLib.instance.api.crateApiSsotRecipeDescribeRecipeEditDelta(
+  previous: previous,
+  next: next,
+);
 
 /// Extracts a reusable Film Simulation [`FilmRecipe`] preserving creative emulsion, curves,
 /// chemistry, HSL, split-toning, grain, optical character, and Film Sim WB/EV offsets while
@@ -46,46 +49,54 @@ FilmRecipe extractFilmSimRecipe({required FilmRecipe recipe}) =>
 /// Applies `film_sim` onto an existing photo's `raw_state`, adopting all creative emulsion/look
 /// parameters from `film_sim` while preserving `raw_state`'s explicit per-shot exposure, white
 /// balance, dynamic range recovery, sensor calibration, perspective, and framing overlays.
-FilmRecipe applyFilmSimPreservingRawDevelop(
-        {required FilmRecipe filmSim, required FilmRecipe rawState}) =>
-    RustLib.instance.api.crateApiSsotRecipeApplyFilmSimPreservingRawDevelop(
-        filmSim: filmSim, rawState: rawState);
+FilmRecipe applyFilmSimPreservingRawDevelop({
+  required FilmRecipe filmSim,
+  required FilmRecipe rawState,
+}) => RustLib.instance.api.crateApiSsotRecipeApplyFilmSimPreservingRawDevelop(
+  filmSim: filmSim,
+  rawState: rawState,
+);
 
 /// Applies a non-destructive lab push/pull development delta (`delta_stops`, e.g. `-1.0`, `0.0`,
 /// `+1.0`, `+2.0`) onto `recipe`, matching the canonical `roll_character::PushPull` stop profiles
 /// bit-for-bit at integer stops and smoothly interpolating intermediate stops.
-FilmRecipe applyFilmPushPullStops(
-        {required FilmRecipe recipe, required double deltaStops}) =>
-    RustLib.instance.api.crateApiSsotRecipeApplyFilmPushPullStops(
-        recipe: recipe, deltaStops: deltaStops);
+FilmRecipe applyFilmPushPullStops({
+  required FilmRecipe recipe,
+  required double deltaStops,
+}) => RustLib.instance.api.crateApiSsotRecipeApplyFilmPushPullStops(
+  recipe: recipe,
+  deltaStops: deltaStops,
+);
 
 /// Applies a monochrome optical Wratten glass [`MonoContrastFilter`] to `recipe` while preserving
 /// the monochrome stock's calibrated panchromatic/IR `color_matrix` (and restoring
 /// `baseline_color_matrix` when returning to [`MonoContrastFilter::None`] if valid 16-element
 /// finite matrix bytes are supplied).
-FilmRecipe applyMonoContrastFilterPreservingMatrix(
-        {required FilmRecipe recipe,
-        required MonoContrastFilter filter,
-        required List<double> baselineColorMatrix}) =>
-    RustLib.instance.api
-        .crateApiSsotRecipeApplyMonoContrastFilterPreservingMatrix(
-            recipe: recipe,
-            filter: filter,
-            baselineColorMatrix: baselineColorMatrix);
+FilmRecipe applyMonoContrastFilterPreservingMatrix({
+  required FilmRecipe recipe,
+  required MonoContrastFilter filter,
+  required List<double> baselineColorMatrix,
+}) => RustLib.instance.api
+    .crateApiSsotRecipeApplyMonoContrastFilterPreservingMatrix(
+      recipe: recipe,
+      filter: filter,
+      baselineColorMatrix: baselineColorMatrix,
+    );
 
 /// Resolves target preview dimensions `(dst_width, dst_height)` for a source frame under the
 /// requested [`FrbInteractiveLodMode`] (`Full` vs `Scrubbing` clamped to `2..=8`) and optional
 /// `target_max_edge` ceiling (`0` = no extra long-edge clamp).
-(int, int) resolveInteractiveLodPreviewDims(
-        {required int fullWidth,
-        required int fullHeight,
-        required FrbInteractiveLodMode mode,
-        required int targetMaxEdge}) =>
-    RustLib.instance.api.crateApiSsotRecipeResolveInteractiveLodPreviewDims(
-        fullWidth: fullWidth,
-        fullHeight: fullHeight,
-        mode: mode,
-        targetMaxEdge: targetMaxEdge);
+(int, int) resolveInteractiveLodPreviewDims({
+  required int fullWidth,
+  required int fullHeight,
+  required FrbInteractiveLodMode mode,
+  required int targetMaxEdge,
+}) => RustLib.instance.api.crateApiSsotRecipeResolveInteractiveLodPreviewDims(
+  fullWidth: fullWidth,
+  fullHeight: fullHeight,
+  mode: mode,
+  targetMaxEdge: targetMaxEdge,
+);
 
 /// Applies the requested [`FrbInteractiveLodMode`] policy to `recipe`:
 /// [`FrbInteractiveLodKind::Full`] preserves full-resolution fidelity (`sanitize_recipe`), while
@@ -94,18 +105,24 @@ FilmRecipe applyMonoContrastFilterPreservingMatrix(
 /// (`denoise_*`, `defringe`, `moire`, `sharpening`, `< 0.05` `diffusion`) while preserving 100%
 /// of stock color, 3D LUT, tone curves, monochrome filters, split toning, vignette, clarity,
 /// halation, and grain during active slider/wheel drags.
-FilmRecipe applyInteractiveLodMode(
-        {required FilmRecipe recipe, required FrbInteractiveLodMode mode}) =>
-    RustLib.instance.api
-        .crateApiSsotRecipeApplyInteractiveLodMode(recipe: recipe, mode: mode);
+FilmRecipe applyInteractiveLodMode({
+  required FilmRecipe recipe,
+  required FrbInteractiveLodMode mode,
+}) => RustLib.instance.api.crateApiSsotRecipeApplyInteractiveLodMode(
+  recipe: recipe,
+  mode: mode,
+);
 
 /// Uniformly samples a freeform monotone cubic spline defined by `points` at `sample_count`
 /// positions across `[0.0, 1.0]` (`sample_count` clamped to `2..=256`), matching the GPU/CPU tone
 /// curve LUT evaluator 1:1 with zero duplicated frontend curve math.
-Float32List sampleFreeformSplineCurve(
-        {required List<SplineControlPoint> points, required int sampleCount}) =>
-    RustLib.instance.api.crateApiSsotRecipeSampleFreeformSplineCurve(
-        points: points, sampleCount: sampleCount);
+Float32List sampleFreeformSplineCurve({
+  required List<SplineControlPoint> points,
+  required int sampleCount,
+}) => RustLib.instance.api.crateApiSsotRecipeSampleFreeformSplineCurve(
+  points: points,
+  sampleCount: sampleCount,
+);
 
 /// Interactive Level-of-Detail (`lod_interact`) scaling policy kind exposed over FRB without `freezed`.
 enum FrbInteractiveLodKind {
@@ -114,7 +131,6 @@ enum FrbInteractiveLodKind {
 
   /// Coarse preview resolution dividing both dimensions by `scrubbing_divisor` (clamped `2..=8`).
   scrubbing,
-  ;
 }
 
 /// Flat strongly-typed FRB projection of [`InteractiveLodMode`] (zero `freezed` dependency).

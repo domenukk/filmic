@@ -19,5 +19,4 @@ enum InfraredMode {
 
   /// `SuperColor` 590nm Goldie (golden amber foliage, cyan sky).
   superColor590,
-  ;
 }

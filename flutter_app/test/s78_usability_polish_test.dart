@@ -198,15 +198,10 @@ void main() {
           ),
           findsOneWidget,
         );
-        final videoTopOffset = tester.getTopLeft(videoBadgeFinder).dy -
+        final videoTopOffset =
+            tester.getTopLeft(videoBadgeFinder).dy -
             tester.getTopLeft(videoCardFinder).dy;
-        expect(
-          videoTopOffset,
-          closeTo(
-            LayoutConstants.space4,
-            _geomEpsilonPx,
-          ),
-        );
+        expect(videoTopOffset, closeTo(LayoutConstants.space4, _geomEpsilonPx));
 
         // Suppressed while developing, and isRawOnly remains photo-only.
         expect(
@@ -228,7 +223,8 @@ void main() {
           FilmicDarkroomKeys.contactSheetStackBadge(_photoFrameId),
         );
         expect(photoBadgeFinder, findsOneWidget);
-        final photoTopOffset = tester.getTopLeft(photoBadgeFinder).dy -
+        final photoTopOffset =
+            tester.getTopLeft(photoBadgeFinder).dy -
             tester.getTopLeft(photoCardFinder).dy;
         expect(
           photoTopOffset,
@@ -247,8 +243,9 @@ void main() {
         final container = createTestContainer();
         addTearDown(container.dispose);
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         controller.selectWorkspace(WorkspaceTab.filmLab);
 
         await tester.pumpWidget(
@@ -325,9 +322,7 @@ void main() {
               .copyWith(contrast: _modifiedContrast),
         );
         await tester.pump(_settleDuration);
-        await tester.longPress(
-          find.byKey(FilmicFilmLabKeys.filmLabUndoButton),
-        );
+        await tester.longPress(find.byKey(FilmicFilmLabKeys.filmLabUndoButton));
         await tester.pump(_settleDuration);
         expect(
           find.descendant(
@@ -454,25 +449,24 @@ void main() {
             cfaPattern: _cfaRggb,
             make: _pixelMake,
             model: _pixelModel,
-            wbCoeffs: Float32List.fromList(
-              const <double>[_wbRedGain, 1.0, _wbBlueGain, 1.0],
-            ),
-            blackLevels: Uint16List.fromList(
-              const <int>[
-                _blackLevel64,
-                _blackLevel64,
-                _blackLevel64,
-                _blackLevel64,
-              ],
-            ),
-            whiteLevels: Uint16List.fromList(
-              const <int>[
-                _whiteLevel1023,
-                _whiteLevel1023,
-                _whiteLevel1023,
-                _whiteLevel1023,
-              ],
-            ),
+            wbCoeffs: Float32List.fromList(const <double>[
+              _wbRedGain,
+              1.0,
+              _wbBlueGain,
+              1.0,
+            ]),
+            blackLevels: Uint16List.fromList(const <int>[
+              _blackLevel64,
+              _blackLevel64,
+              _blackLevel64,
+              _blackLevel64,
+            ]),
+            whiteLevels: Uint16List.fromList(const <int>[
+              _whiteLevel1023,
+              _whiteLevel1023,
+              _whiteLevel1023,
+              _whiteLevel1023,
+            ]),
           ),
           developed: DevelopedFrameSummary(
             width: _photoWidth3000,
@@ -561,9 +555,9 @@ void main() {
         final container = createTestContainer();
         addTearDown(container.dispose);
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller = container
-            .read(filmicStudioControllerProvider.notifier)
-          ..setCaptureMode(CaptureMode.video);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        )..setCaptureMode(CaptureMode.video);
 
         await tester.runAsync(() async {
           await controller.startVideoCapture();
@@ -662,10 +656,12 @@ void main() {
           ),
         );
         await tester.pump();
-        final badgeRect =
-            tester.getRect(find.byKey(DarkroomVideoDevelopingBadge.badgeKey));
-        final indicatorRect =
-            tester.getRect(find.byType(LinearProgressIndicator));
+        final badgeRect = tester.getRect(
+          find.byKey(DarkroomVideoDevelopingBadge.badgeKey),
+        );
+        final indicatorRect = tester.getRect(
+          find.byType(LinearProgressIndicator),
+        );
         expect(find.text(_expectedZeroPercent), findsOneWidget);
         expect(
           indicatorRect.left - badgeRect.left,
@@ -678,8 +674,9 @@ void main() {
 
         // Portrait Darkroom suppresses embedded developing badge when Details opens.
         _configureViewport(tester, _coverPortraitViewport);
-        final activeClip =
-            container.read(filmicStudioControllerProvider).selectedVideoClip!;
+        final activeClip = container
+            .read(filmicStudioControllerProvider)
+            .selectedVideoClip!;
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
@@ -707,8 +704,9 @@ void main() {
         final container = createTestContainer();
         addTearDown(container.dispose);
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final preset = container
             .read(filmicStudioControllerProvider)
             .filmStockCatalog
@@ -741,10 +739,9 @@ void main() {
         expect(recordedLogClip.isLogOnly, isTrue);
 
         controller
-          ..seedVideoRollItemsForTest(
-            <VideoRollItem>[recordedLogClip],
-            selectedClipId: recordedLogClip.id,
-          )
+          ..seedVideoRollItemsForTest(<VideoRollItem>[
+            recordedLogClip,
+          ], selectedClipId: recordedLogClip.id)
           ..selectWorkspace(WorkspaceTab.darkroom);
 
         await tester.pumpWidget(
@@ -771,9 +768,9 @@ void main() {
         expect(bridge, isNotNull);
         final expectedRecordedClearance =
             LayoutConstants.darkroomExifBarHeight +
-                _gestureInsetBottom +
-                kMinInteractiveDimension +
-                LayoutConstants.space8;
+            _gestureInsetBottom +
+            kMinInteractiveDimension +
+            LayoutConstants.space8;
         expect(
           recordedPreview.bottomOverlayClearance,
           closeTo(expectedRecordedClearance, _geomEpsilonPx),
@@ -821,10 +818,9 @@ void main() {
           fileStatus: VideoClipFileStatus.placeholder,
         );
         expect(placeholderLogClip.isLogOnly, isTrue);
-        controller.seedVideoRollItemsForTest(
-          <VideoRollItem>[placeholderLogClip],
-          selectedClipId: placeholderLogClip.id,
-        );
+        controller.seedVideoRollItemsForTest(<VideoRollItem>[
+          placeholderLogClip,
+        ], selectedClipId: placeholderLogClip.id);
         await tester.pump(_settleDuration);
 
         final placeholderPreview = tester.widget<DarkroomVideoPreview>(
@@ -832,8 +828,8 @@ void main() {
         );
         final expectedPlaceholderClearance =
             LayoutConstants.darkroomExifBarHeight +
-                _gestureInsetBottom +
-                LayoutConstants.space8;
+            _gestureInsetBottom +
+            LayoutConstants.space8;
         expect(
           placeholderPreview.bottomOverlayClearance,
           closeTo(expectedPlaceholderClearance, _geomEpsilonPx),
@@ -849,15 +845,18 @@ void main() {
         final container = createTestContainer();
         addTearDown(container.dispose);
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
 
         await tester.runAsync(() async {
           await controller.triggerShutterCapture();
           await controller.waitForPendingCaptureFlushes();
         });
-        final firstPhoto =
-            container.read(filmicStudioControllerProvider).capturedRoll.first;
+        final firstPhoto = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll
+            .first;
         await tester.runAsync(
           () => controller.duplicateCaptureAsNewRender(
             sourceRenderId: firstPhoto.id,
@@ -890,7 +889,9 @@ void main() {
         await tester.longPress(chip1);
         await tester.pumpAndSettle();
         expect(
-            find.byKey(DarkroomStackSwitcherPill.chipMenuKey), findsOneWidget);
+          find.byKey(DarkroomStackSwitcherPill.chipMenuKey),
+          findsOneWidget,
+        );
         expect(
           find.byKey(DarkroomStackSwitcherPill.chipDuplicateItemKey),
           findsOneWidget,

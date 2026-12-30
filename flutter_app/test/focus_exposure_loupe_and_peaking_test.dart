@@ -41,28 +41,27 @@ final class _ManualFocusStreamingDriver extends DelayedHardwareCameraDriver {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      HardwareCameraCapabilities(
-        hasCameraHardware: true,
-        supportsRawSensor: false,
-        deviceMake: 'TestMake',
-        deviceModel: 'TestModel',
-        cfaPattern: 'RGGB',
-        sensorWidth: sampleRgbFrame.width,
-        sensorHeight: sampleRgbFrame.height,
-        lensFacing: lensFacing,
-        sensorOrientation: SensorMountOrientation.deg90,
-        rawResolutionMode: RawResolutionMode.none,
-        cameraId: '0',
-        supportsManualFocus: true,
-        focusDistanceCalibration: FocusScaleCalibration.calibrated,
-        minFocusDistanceDiopters: 10.0,
-        exposureTimeRangeNs: const ExposureTimeRange(
-          minNs: 125000,
-          maxNs: 1000000000,
-        ),
-        isoRange: const IsoRange(minIso: 50, maxIso: 6400),
-      );
+  }) async => HardwareCameraCapabilities(
+    hasCameraHardware: true,
+    supportsRawSensor: false,
+    deviceMake: 'TestMake',
+    deviceModel: 'TestModel',
+    cfaPattern: 'RGGB',
+    sensorWidth: sampleRgbFrame.width,
+    sensorHeight: sampleRgbFrame.height,
+    lensFacing: lensFacing,
+    sensorOrientation: SensorMountOrientation.deg90,
+    rawResolutionMode: RawResolutionMode.none,
+    cameraId: '0',
+    supportsManualFocus: true,
+    focusDistanceCalibration: FocusScaleCalibration.calibrated,
+    minFocusDistanceDiopters: 10.0,
+    exposureTimeRangeNs: const ExposureTimeRange(
+      minNs: 125000,
+      maxNs: 1000000000,
+    ),
+    isoRange: const IsoRange(minIso: 50, maxIso: 6400),
+  );
 }
 
 void main() {
@@ -123,10 +122,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('5× PEAK'), findsOneWidget);
-        expect(
-          find.byKey(const Key('zone_focus_dof_badge')),
-          findsOneWidget,
-        );
+        expect(find.byKey(const Key('zone_focus_dof_badge')), findsOneWidget);
         expect(
           find.descendant(
             of: find.byKey(const Key('zone_focus_dof_badge')),
@@ -220,363 +216,366 @@ void main() {
   });
 
   group(
-      'S5 Off-Center Reticle Loupe Alignment & Transient MF Loupe Peaking Isolation',
-      () {
-    testWidgets(
-      'Long-press AE·AF L focuses at atPoint first, setAutoFocus preserves Manual Exposure, and FocusLoupeWindowWidget magnifies active reticle',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(430, 932));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
+    'S5 Off-Center Reticle Loupe Alignment & Transient MF Loupe Peaking Isolation',
+    () {
+      testWidgets(
+        'Long-press AE·AF L focuses at atPoint first, setAutoFocus preserves Manual Exposure, and FocusLoupeWindowWidget magnifies active reticle',
+        (tester) async {
+          await tester.binding.setSurfaceSize(const Size(430, 932));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
 
-        final cameraService = RecordingCameraService();
-        final locations = createTestStorageLocations();
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: <Override>[
-              storageOverride(locations),
-              crossPlatformCameraServiceProvider.overrideWithValue(
-                cameraService,
-              ),
-            ],
-            child: const FilmicCameraApp(),
-          ),
-        );
-        await tester.pump();
-
-        final element = tester.element(find.byType(FilmicCameraApp));
-        final container = ProviderScope.containerOf(element);
-        final controller = container.read(
-          filmicStudioControllerProvider.notifier,
-        );
-        await controller.selectFeedSourceMode(
-          CameraFeedSourceMode.calibrationBench,
-        );
-        await tester.pump();
-
-        // 1. Long-press AE·AF L at off-center point (0.25, 0.75) focuses/meters at atPoint FIRST before locking:
-        cameraService.focusMeteringCalls.clear();
-        cameraService.aeAfLockCalls.clear();
-        await controller.toggleAeAfLock(atPoint: const Offset(0.25, 0.75));
-        await tester.pump();
-
-        expect(cameraService.focusMeteringCalls, isNotEmpty);
-        expect(cameraService.aeAfLockCalls.last, isTrue);
-        var state = container.read(filmicStudioControllerProvider);
-        expect(state.focusExposureHud.aeAfLocked, isTrue);
-        expect(
-          state.focusExposureHud.focusReticleNormalized,
-          equals(const Offset(0.25, 0.75)),
-        );
-
-        // Single-tapping while AE·AF L is engaged explicitly releases hardware AE/AF lock first.
-        cameraService.aeAfLockCalls.clear();
-        cameraService.focusMeteringCalls.clear();
-        await controller.tapFocusAndMeterAt(
-          const Offset(0.65, 0.35),
-          viewportSize: const Size(844.0, 390.0),
-        );
-        await tester.pump();
-        expect(cameraService.aeAfLockCalls, equals(<bool>[false]));
-        expect(cameraService.focusMeteringCalls, isNotEmpty);
-        state = container.read(filmicStudioControllerProvider);
-        expect(state.focusExposureHud.aeAfLocked, isFalse);
-        expect(
-          state.focusExposureHud.focusReticleNormalized,
-          equals(const Offset(0.65, 0.35)),
-        );
-
-        // 2. Dial Manual Exposure (1/500s, ISO 800), switch to Manual Focus, then back to Auto Focus (`setAutoFocus()`):
-        // Manual Exposure MUST be preserved without resetting to Auto Exposure!
-        await controller.clearTapFocusReticle();
-        await controller.setManualSensorExposure(
-          shutterDenominator: 500,
-          iso: 800,
-        );
-        await tester.pump();
-        expect(
-          container.read(filmicStudioControllerProvider).isAutoExposure,
-          isFalse,
-        );
-
-        await controller.tapFocusAndMeterAt(const Offset(0.22, 0.78));
-        await tester.pump();
-        await controller.setManualFocusWithLoupe(0.8);
-        await tester.pump();
-        state = container.read(filmicStudioControllerProvider);
-        expect(state.isAutoFocus, isFalse);
-        expect(state.isAutoExposure, isFalse);
-        expect(state.activeRecipe.iso, equals(800));
-        expect(state.shutterSpeedS, closeTo(1.0 / 500.0, 1e-5));
-
-        // FocusLoupeWindowWidget centers magnification on active reticle `(0.22, 0.78)` instead of `(0.5, 0.5)`:
-        expect(
-          state.focusExposureHud.effectiveLoupeCenterNormalized,
-          equals(const Offset(0.22, 0.78)),
-        );
-        final expectedAlign =
-            FocusLoupeWindowWidget.magnificationAlignmentForTarget(
-          const Offset(0.22, 0.78),
-          5.0,
-        );
-        expect(expectedAlign, isNot(equals(Alignment.center)));
-        expect(expectedAlign.x, lessThan(-0.5));
-        expect(expectedAlign.y, greaterThan(0.5));
-
-        final loupeTransform = tester.widget<Transform>(
-          find.byKey(const Key('focus_loupe_magnified_transform')),
-        );
-        expect(loupeTransform.alignment, equals(expectedAlign));
-
-        // Switch MF -> AF (`setAutoFocus()`): preserves Manual Exposure (`isAutoExposure == false`, `ISO 800`, `1/500s`)!
-        controller.setAutoFocus();
-        await tester.pump();
-        state = container.read(filmicStudioControllerProvider);
-        expect(state.isAutoFocus, isTrue);
-        expect(state.isAutoExposure, isFalse);
-        expect(state.activeRecipe.iso, equals(800));
-        expect(state.shutterSpeedS, closeTo(1.0 / 500.0, 1e-5));
-      },
-    );
-
-    testWidgets(
-      'transient MF focus-loupe peaking does not leak into persisted settings, dirty live/gyro ticks, workspace switches, or photo edits',
-      (tester) async {
-        final locations = createTestStorageLocations();
-        final trackingBlobs = WriteTrackingRollBlobs(
-          openCaptureRollBlobs(locations),
-        );
-        final sampleRgb = Uint8List.fromList(
-          List<int>.generate(
-            _liveLoupeWidth * _liveLoupeHeight * _liveLoupeChannels,
-            (i) => i & _liveLoupeByteMask,
-          ),
-        );
-        const bridge = FilmicBridgeService();
-        final sim = bridge.renderSimulatedViewfinderFrame(
-          scene: SyntheticScenePreset.goldenHourPortrait,
-          width: _liveLoupeWidth,
-          height: _liveLoupeHeight,
-          recipe: bridge.presetForStock(FilmStockId.chrome64).recipe,
-          stockId: FilmStockId.chrome64,
-          iso: _meteredIsoA,
-          shutterSpeedS: 1.0 / 125.0,
-          focusDistanceM: _testLoupeFocusM,
-          timeSec: 0.0,
-          useBayerRawPipeline: false,
-        );
-        final liveDriver = _ManualFocusStreamingDriver(
-          sampleRgbFrame: CapturedRgbCameraFrame(
-            width: _liveLoupeWidth,
-            height: _liveLoupeHeight,
-            rgbBytes: sampleRgb,
-            sensorExposureTimeNs: _meteredExposureTimeNsA,
-            sensorIso: _meteredIsoA,
-          ),
-          sampleEncodedBytes: sim.ungradedBmpBytes,
-        );
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: <Override>[
-              storageOverride(locations),
-              systemPhotoLibraryOverride(locations),
-              captureRollStoreProvider.overrideWithValue(
-                CaptureRollStore(blobs: trackingBlobs, bridge: bridge),
-              ),
-              crossPlatformCameraServiceProvider.overrideWithValue(
-                CrossPlatformCameraService(driverOverride: liveDriver),
-              ),
-            ],
-            child: const FilmicCameraApp(),
-          ),
-        );
-        await tester.pump(_liveFramePumpStep);
-
-        final element = tester.element(find.byType(FilmicCameraApp));
-        final container = ProviderScope.containerOf(element);
-        final controller = container.read(
-          filmicStudioControllerProvider.notifier,
-        );
-
-        await controller.selectFeedSourceMode(
-          CameraFeedSourceMode.webOrDeviceCamera,
-        );
-        await tester.pump(_liveFramePumpStep);
-        expect(
-          container
-              .read(filmicStudioControllerProvider)
-              .activeRecipe
-              .peakingSensitivity,
-          closeTo(_zeroPeaking, _peakingTolerance),
-        );
-
-        // Engage temporary MF loupe peaking (`0.0 -> 0.75`).
-        trackingBlobs.clearLog();
-        await controller.setManualFocusWithLoupe(_testLoupeFocusM);
-        await tester.pump();
-        expect(
-          container
-              .read(filmicStudioControllerProvider)
-              .activeRecipe
-              .peakingSensitivity,
-          greaterThan(0.5),
-        );
-
-        // (a) Live camera frames, live AE metering swaps, and gyro/gravity IMU ticks
-        // while MF loupe is open must NOT mark settings dirty or write `studio_settings.json`.
-        trackingBlobs.clearLog();
-        liveDriver.pushPreviewFrame(
-          CapturedRgbCameraFrame(
-            width: _liveLoupeWidth,
-            height: _liveLoupeHeight,
-            rgbBytes: sampleRgb,
-            sensorExposureTimeNs: _meteredExposureTimeNsA,
-            sensorIso: _meteredIsoA,
-          ),
-        );
-        await tester.pump(_liveFramePumpStep);
-        liveDriver.pushPreviewFrame(
-          CapturedRgbCameraFrame(
-            width: _liveLoupeWidth,
-            height: _liveLoupeHeight,
-            rgbBytes: sampleRgb,
-            sensorExposureTimeNs: _meteredExposureTimeNsB,
-            sensorIso: _meteredIsoB,
-          ),
-        );
-        await tester.pump(_liveFramePumpStep);
-        controller
-          ..updateGyroMotion(_testGyroRadPerSec)
-          ..updateGravity(
-            const GravityVector(
-              x: _testGravityX,
-              y: _testGravityY,
-              z: _testGravityZ,
-              source: GravitySource.gravity,
+          final cameraService = RecordingCameraService();
+          final locations = createTestStorageLocations();
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: <Override>[
+                storageOverride(locations),
+                crossPlatformCameraServiceProvider.overrideWithValue(
+                  cameraService,
+                ),
+              ],
+              child: const FilmicCameraApp(),
             ),
-          )
-          ..flushPersistedStudioSettings();
-        await tester.pump();
-        expect(
-          trackingBlobs.writtenKeys.where(
-            (key) => key == StorageConstants.studioSettingsFileName,
-          ),
-          isEmpty,
-        );
+          );
+          await tester.pump();
 
-        // Make sure another dirty setting persists while the loupe is open; neither
-        // `studio_settings.json` nor `camera_session.json` may capture temporary `0.75` peaking.
-        controller.toggleHorizonLevelIndicator();
-        await tester.pump();
-        controller.flushPersistedStudioSettings();
-        await controller.flushPersistedCameraSession();
-        await tester.pump();
+          final element = tester.element(find.byType(FilmicCameraApp));
+          final container = ProviderScope.containerOf(element);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
+          await controller.selectFeedSourceMode(
+            CameraFeedSourceMode.calibrationBench,
+          );
+          await tester.pump();
 
-        final reader = CaptureRollStore(
-          blobs: openCaptureRollBlobs(locations),
-          bridge: bridge,
-        );
-        final loaded = await reader.load();
-        expect(loaded.studioSettings, isNotNull);
-        expect(loaded.studioSettings!.activeRecipe, isNotNull);
-        expect(
-          loaded.studioSettings!.activeRecipe!.peakingSensitivity,
-          closeTo(_zeroPeaking, _peakingTolerance),
-        );
-        expect(loaded.cameraSession, isNotNull);
-        expect(
-          loaded.cameraSession!.activeRecipe.peakingSensitivity,
-          closeTo(_zeroPeaking, _peakingTolerance),
-        );
+          // 1. Long-press AE·AF L at off-center point (0.25, 0.75) focuses/meters at atPoint FIRST before locking:
+          cameraService.focusMeteringCalls.clear();
+          cameraService.aeAfLockCalls.clear();
+          await controller.toggleAeAfLock(atPoint: const Offset(0.25, 0.75));
+          await tester.pump();
 
-        // (b) Switching away from Viewfinder (`selectWorkspace(WorkspaceTab.filmLab)`) flushes
-        // `endManualFocusGesture()` so `0.75` peaking never shows in Film Lab.
-        controller.selectWorkspace(WorkspaceTab.filmLab);
-        await tester.pump();
-        final inFilmLab = container.read(filmicStudioControllerProvider);
-        expect(inFilmLab.activeWorkspace, equals(WorkspaceTab.filmLab));
-        expect(inFilmLab.focusExposureHud.isMfDialActive, isFalse);
-        expect(
-          inFilmLab.focusExposureHud.activeLoupe,
-          equals(FocusLoupeMagnification.off),
-        );
-        expect(
-          inFilmLab.activeRecipe.peakingSensitivity,
-          closeTo(_zeroPeaking, _peakingTolerance),
-        );
+          expect(cameraService.focusMeteringCalls, isNotEmpty);
+          expect(cameraService.aeAfLockCalls.last, isTrue);
+          var state = container.read(filmicStudioControllerProvider);
+          expect(state.focusExposureHud.aeAfLocked, isTrue);
+          expect(
+            state.focusExposureHud.focusReticleNormalized,
+            equals(const Offset(0.25, 0.75)),
+          );
 
-        // Return to Viewfinder, capture a bench frame, re-engage MF loupe, and verify
-        // `openSelectedPhotoInFilmLab()` flushes the loupe before stashing `_cameraRecipeBeforePhotoEdit`.
-        controller.selectWorkspace(WorkspaceTab.viewfinder);
-        await controller.selectFeedSourceMode(
-          CameraFeedSourceMode.calibrationBench,
-        );
-        await captureBenchFrame(container, CaptureMode.singleFilmJpeg);
-        await controller.waitForPendingCaptureFlushes();
-        await tester.pump();
+          // Single-tapping while AE·AF L is engaged explicitly releases hardware AE/AF lock first.
+          cameraService.aeAfLockCalls.clear();
+          cameraService.focusMeteringCalls.clear();
+          await controller.tapFocusAndMeterAt(
+            const Offset(0.65, 0.35),
+            viewportSize: const Size(844.0, 390.0),
+          );
+          await tester.pump();
+          expect(cameraService.aeAfLockCalls, equals(<bool>[false]));
+          expect(cameraService.focusMeteringCalls, isNotEmpty);
+          state = container.read(filmicStudioControllerProvider);
+          expect(state.focusExposureHud.aeAfLocked, isFalse);
+          expect(
+            state.focusExposureHud.focusReticleNormalized,
+            equals(const Offset(0.65, 0.35)),
+          );
 
-        await controller.setManualFocusWithLoupe(_testLoupeFocusM);
-        await tester.pump();
-        expect(
-          container
-              .read(filmicStudioControllerProvider)
-              .activeRecipe
-              .peakingSensitivity,
-          greaterThan(0.5),
-        );
+          // 2. Dial Manual Exposure (1/500s, ISO 800), switch to Manual Focus, then back to Auto Focus (`setAutoFocus()`):
+          // Manual Exposure MUST be preserved without resetting to Auto Exposure!
+          await controller.clearTapFocusReticle();
+          await controller.setManualSensorExposure(
+            shutterDenominator: 500,
+            iso: 800,
+          );
+          await tester.pump();
+          expect(
+            container.read(filmicStudioControllerProvider).isAutoExposure,
+            isFalse,
+          );
 
-        controller.openSelectedPhotoInFilmLab();
-        await tester.pump();
-        final duringPhotoEdit = container.read(filmicStudioControllerProvider);
-        expect(duringPhotoEdit.filmLabGradesSelectedPhoto, isTrue);
-        expect(duringPhotoEdit.focusExposureHud.isMfDialActive, isFalse);
-        expect(
-          duringPhotoEdit.activeRecipe.peakingSensitivity,
-          closeTo(_zeroPeaking, _peakingTolerance),
-        );
+          await controller.tapFocusAndMeterAt(const Offset(0.22, 0.78));
+          await tester.pump();
+          await controller.setManualFocusWithLoupe(0.8);
+          await tester.pump();
+          state = container.read(filmicStudioControllerProvider);
+          expect(state.isAutoFocus, isFalse);
+          expect(state.isAutoExposure, isFalse);
+          expect(state.activeRecipe.iso, equals(800));
+          expect(state.shutterSpeedS, closeTo(1.0 / 500.0, 1e-5));
 
-        controller.toggleHorizonLevelIndicator();
-        controller.flushPersistedStudioSettings();
-        await controller.flushPersistedCameraSession();
-        final loadedDuringEdit = await CaptureRollStore(
-          blobs: openCaptureRollBlobs(locations),
-          bridge: bridge,
-        ).load();
-        expect(loadedDuringEdit.studioSettings?.activeRecipe, isNotNull);
-        expect(
-          loadedDuringEdit.studioSettings!.activeRecipe!.peakingSensitivity,
-          closeTo(_zeroPeaking, _peakingTolerance),
-        );
-        expect(loadedDuringEdit.cameraSession, isNotNull);
-        expect(
-          loadedDuringEdit.cameraSession!.activeRecipe.peakingSensitivity,
-          closeTo(_zeroPeaking, _peakingTolerance),
-        );
+          // FocusLoupeWindowWidget centers magnification on active reticle `(0.22, 0.78)` instead of `(0.5, 0.5)`:
+          expect(
+            state.focusExposureHud.effectiveLoupeCenterNormalized,
+            equals(const Offset(0.22, 0.78)),
+          );
+          final expectedAlign =
+              FocusLoupeWindowWidget.magnificationAlignmentForTarget(
+                const Offset(0.22, 0.78),
+                5.0,
+              );
+          expect(expectedAlign, isNot(equals(Alignment.center)));
+          expect(expectedAlign.x, lessThan(-0.5));
+          expect(expectedAlign.y, greaterThan(0.5));
 
-        controller.finishPhotoEdit(
-          keepChanges: false,
-          returnTo: WorkspaceTab.viewfinder,
-        );
-        await tester.pump();
-        expect(
-          container
-              .read(filmicStudioControllerProvider)
-              .activeRecipe
-              .peakingSensitivity,
-          closeTo(_zeroPeaking, _peakingTolerance),
-        );
+          final loupeTransform = tester.widget<Transform>(
+            find.byKey(const Key('focus_loupe_magnified_transform')),
+          );
+          expect(loupeTransform.alignment, equals(expectedAlign));
 
-        // App lifecycle pause (`inactive`) dismisses the transient loupe & restores `0.0`.
-        await controller.setManualFocusWithLoupe(_testLoupeFocusM);
-        await tester.pump();
-        controller.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-        await tester.pump();
-        final afterPause = container.read(filmicStudioControllerProvider);
-        expect(afterPause.focusExposureHud.isMfDialActive, isFalse);
-        expect(
-          afterPause.activeRecipe.peakingSensitivity,
-          closeTo(_zeroPeaking, _peakingTolerance),
-        );
-      },
-    );
-  });
+          // Switch MF -> AF (`setAutoFocus()`): preserves Manual Exposure (`isAutoExposure == false`, `ISO 800`, `1/500s`)!
+          controller.setAutoFocus();
+          await tester.pump();
+          state = container.read(filmicStudioControllerProvider);
+          expect(state.isAutoFocus, isTrue);
+          expect(state.isAutoExposure, isFalse);
+          expect(state.activeRecipe.iso, equals(800));
+          expect(state.shutterSpeedS, closeTo(1.0 / 500.0, 1e-5));
+        },
+      );
+
+      testWidgets(
+        'transient MF focus-loupe peaking does not leak into persisted settings, dirty live/gyro ticks, workspace switches, or photo edits',
+        (tester) async {
+          final locations = createTestStorageLocations();
+          final trackingBlobs = WriteTrackingRollBlobs(
+            openCaptureRollBlobs(locations),
+          );
+          final sampleRgb = Uint8List.fromList(
+            List<int>.generate(
+              _liveLoupeWidth * _liveLoupeHeight * _liveLoupeChannels,
+              (i) => i & _liveLoupeByteMask,
+            ),
+          );
+          const bridge = FilmicBridgeService();
+          final sim = bridge.renderSimulatedViewfinderFrame(
+            scene: SyntheticScenePreset.goldenHourPortrait,
+            width: _liveLoupeWidth,
+            height: _liveLoupeHeight,
+            recipe: bridge.presetForStock(FilmStockId.chrome64).recipe,
+            stockId: FilmStockId.chrome64,
+            iso: _meteredIsoA,
+            shutterSpeedS: 1.0 / 125.0,
+            focusDistanceM: _testLoupeFocusM,
+            timeSec: 0.0,
+            useBayerRawPipeline: false,
+          );
+          final liveDriver = _ManualFocusStreamingDriver(
+            sampleRgbFrame: CapturedRgbCameraFrame(
+              width: _liveLoupeWidth,
+              height: _liveLoupeHeight,
+              rgbBytes: sampleRgb,
+              sensorExposureTimeNs: _meteredExposureTimeNsA,
+              sensorIso: _meteredIsoA,
+            ),
+            sampleEncodedBytes: sim.ungradedBmpBytes,
+          );
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: <Override>[
+                storageOverride(locations),
+                systemPhotoLibraryOverride(locations),
+                captureRollStoreProvider.overrideWithValue(
+                  CaptureRollStore(blobs: trackingBlobs, bridge: bridge),
+                ),
+                crossPlatformCameraServiceProvider.overrideWithValue(
+                  CrossPlatformCameraService(driverOverride: liveDriver),
+                ),
+              ],
+              child: const FilmicCameraApp(),
+            ),
+          );
+          await tester.pump(_liveFramePumpStep);
+
+          final element = tester.element(find.byType(FilmicCameraApp));
+          final container = ProviderScope.containerOf(element);
+          final controller = container.read(
+            filmicStudioControllerProvider.notifier,
+          );
+
+          await controller.selectFeedSourceMode(
+            CameraFeedSourceMode.webOrDeviceCamera,
+          );
+          await tester.pump(_liveFramePumpStep);
+          expect(
+            container
+                .read(filmicStudioControllerProvider)
+                .activeRecipe
+                .peakingSensitivity,
+            closeTo(_zeroPeaking, _peakingTolerance),
+          );
+
+          // Engage temporary MF loupe peaking (`0.0 -> 0.75`).
+          trackingBlobs.clearLog();
+          await controller.setManualFocusWithLoupe(_testLoupeFocusM);
+          await tester.pump();
+          expect(
+            container
+                .read(filmicStudioControllerProvider)
+                .activeRecipe
+                .peakingSensitivity,
+            greaterThan(0.5),
+          );
+
+          // (a) Live camera frames, live AE metering swaps, and gyro/gravity IMU ticks
+          // while MF loupe is open must NOT mark settings dirty or write `studio_settings.json`.
+          trackingBlobs.clearLog();
+          liveDriver.pushPreviewFrame(
+            CapturedRgbCameraFrame(
+              width: _liveLoupeWidth,
+              height: _liveLoupeHeight,
+              rgbBytes: sampleRgb,
+              sensorExposureTimeNs: _meteredExposureTimeNsA,
+              sensorIso: _meteredIsoA,
+            ),
+          );
+          await tester.pump(_liveFramePumpStep);
+          liveDriver.pushPreviewFrame(
+            CapturedRgbCameraFrame(
+              width: _liveLoupeWidth,
+              height: _liveLoupeHeight,
+              rgbBytes: sampleRgb,
+              sensorExposureTimeNs: _meteredExposureTimeNsB,
+              sensorIso: _meteredIsoB,
+            ),
+          );
+          await tester.pump(_liveFramePumpStep);
+          controller
+            ..updateGyroMotion(_testGyroRadPerSec)
+            ..updateGravity(
+              const GravityVector(
+                x: _testGravityX,
+                y: _testGravityY,
+                z: _testGravityZ,
+                source: GravitySource.gravity,
+              ),
+            )
+            ..flushPersistedStudioSettings();
+          await tester.pump();
+          expect(
+            trackingBlobs.writtenKeys.where(
+              (key) => key == StorageConstants.studioSettingsFileName,
+            ),
+            isEmpty,
+          );
+
+          // Make sure another dirty setting persists while the loupe is open; neither
+          // `studio_settings.json` nor `camera_session.json` may capture temporary `0.75` peaking.
+          controller.toggleHorizonLevelIndicator();
+          await tester.pump();
+          controller.flushPersistedStudioSettings();
+          await controller.flushPersistedCameraSession();
+          await tester.pump();
+
+          final reader = CaptureRollStore(
+            blobs: openCaptureRollBlobs(locations),
+            bridge: bridge,
+          );
+          final loaded = await reader.load();
+          expect(loaded.studioSettings, isNotNull);
+          expect(loaded.studioSettings!.activeRecipe, isNotNull);
+          expect(
+            loaded.studioSettings!.activeRecipe!.peakingSensitivity,
+            closeTo(_zeroPeaking, _peakingTolerance),
+          );
+          expect(loaded.cameraSession, isNotNull);
+          expect(
+            loaded.cameraSession!.activeRecipe.peakingSensitivity,
+            closeTo(_zeroPeaking, _peakingTolerance),
+          );
+
+          // (b) Switching away from Viewfinder (`selectWorkspace(WorkspaceTab.filmLab)`) flushes
+          // `endManualFocusGesture()` so `0.75` peaking never shows in Film Lab.
+          controller.selectWorkspace(WorkspaceTab.filmLab);
+          await tester.pump();
+          final inFilmLab = container.read(filmicStudioControllerProvider);
+          expect(inFilmLab.activeWorkspace, equals(WorkspaceTab.filmLab));
+          expect(inFilmLab.focusExposureHud.isMfDialActive, isFalse);
+          expect(
+            inFilmLab.focusExposureHud.activeLoupe,
+            equals(FocusLoupeMagnification.off),
+          );
+          expect(
+            inFilmLab.activeRecipe.peakingSensitivity,
+            closeTo(_zeroPeaking, _peakingTolerance),
+          );
+
+          // Return to Viewfinder, capture a bench frame, re-engage MF loupe, and verify
+          // `openSelectedPhotoInFilmLab()` flushes the loupe before stashing `_cameraRecipeBeforePhotoEdit`.
+          controller.selectWorkspace(WorkspaceTab.viewfinder);
+          await controller.selectFeedSourceMode(
+            CameraFeedSourceMode.calibrationBench,
+          );
+          await captureBenchFrame(container, CaptureMode.singleFilmJpeg);
+          await controller.waitForPendingCaptureFlushes();
+          await tester.pump();
+
+          await controller.setManualFocusWithLoupe(_testLoupeFocusM);
+          await tester.pump();
+          expect(
+            container
+                .read(filmicStudioControllerProvider)
+                .activeRecipe
+                .peakingSensitivity,
+            greaterThan(0.5),
+          );
+
+          controller.openSelectedPhotoInFilmLab();
+          await tester.pump();
+          final duringPhotoEdit = container.read(
+            filmicStudioControllerProvider,
+          );
+          expect(duringPhotoEdit.filmLabGradesSelectedPhoto, isTrue);
+          expect(duringPhotoEdit.focusExposureHud.isMfDialActive, isFalse);
+          expect(
+            duringPhotoEdit.activeRecipe.peakingSensitivity,
+            closeTo(_zeroPeaking, _peakingTolerance),
+          );
+
+          controller.toggleHorizonLevelIndicator();
+          controller.flushPersistedStudioSettings();
+          await controller.flushPersistedCameraSession();
+          final loadedDuringEdit = await CaptureRollStore(
+            blobs: openCaptureRollBlobs(locations),
+            bridge: bridge,
+          ).load();
+          expect(loadedDuringEdit.studioSettings?.activeRecipe, isNotNull);
+          expect(
+            loadedDuringEdit.studioSettings!.activeRecipe!.peakingSensitivity,
+            closeTo(_zeroPeaking, _peakingTolerance),
+          );
+          expect(loadedDuringEdit.cameraSession, isNotNull);
+          expect(
+            loadedDuringEdit.cameraSession!.activeRecipe.peakingSensitivity,
+            closeTo(_zeroPeaking, _peakingTolerance),
+          );
+
+          controller.finishPhotoEdit(
+            keepChanges: false,
+            returnTo: WorkspaceTab.viewfinder,
+          );
+          await tester.pump();
+          expect(
+            container
+                .read(filmicStudioControllerProvider)
+                .activeRecipe
+                .peakingSensitivity,
+            closeTo(_zeroPeaking, _peakingTolerance),
+          );
+
+          // App lifecycle pause (`inactive`) dismisses the transient loupe & restores `0.0`.
+          await controller.setManualFocusWithLoupe(_testLoupeFocusM);
+          await tester.pump();
+          controller.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+          await tester.pump();
+          final afterPause = container.read(filmicStudioControllerProvider);
+          expect(afterPause.focusExposureHud.isMfDialActive, isFalse);
+          expect(
+            afterPause.activeRecipe.peakingSensitivity,
+            closeTo(_zeroPeaking, _peakingTolerance),
+          );
+        },
+      );
+    },
+  );
 }

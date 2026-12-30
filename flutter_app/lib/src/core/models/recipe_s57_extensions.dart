@@ -11,27 +11,27 @@ import 'recipe_extensions.dart';
 extension FilmRecipeS57ControlsX on FilmRecipe {
   /// Reads the hue shift in degrees (`[-30.0, 30.0]`) for a specific [HslColorBand].
   double hueForBand(HslColorBand band) => switch (band) {
-        HslColorBand.reds => hslHueRed,
-        HslColorBand.oranges => hslHueOrange,
-        HslColorBand.yellows => hslHueYellow,
-        HslColorBand.greens => hslHueGreen,
-        HslColorBand.cyans => hslHueAqua,
-        HslColorBand.blues => hslHueBlue,
-        HslColorBand.purples => hslHuePurple,
-        HslColorBand.magentas => hslHueMagenta,
-      };
+    HslColorBand.reds => hslHueRed,
+    HslColorBand.oranges => hslHueOrange,
+    HslColorBand.yellows => hslHueYellow,
+    HslColorBand.greens => hslHueGreen,
+    HslColorBand.cyans => hslHueAqua,
+    HslColorBand.blues => hslHueBlue,
+    HslColorBand.purples => hslHuePurple,
+    HslColorBand.magentas => hslHueMagenta,
+  };
 
   /// Returns a copy of this [FilmRecipe] with the updated hue shift (`[-30.0, 30.0]°`) for [band].
   FilmRecipe withBandHue(HslColorBand band, double degrees) => switch (band) {
-        HslColorBand.reds => copyWith(hslHueRed: degrees),
-        HslColorBand.oranges => copyWith(hslHueOrange: degrees),
-        HslColorBand.yellows => copyWith(hslHueYellow: degrees),
-        HslColorBand.greens => copyWith(hslHueGreen: degrees),
-        HslColorBand.cyans => copyWith(hslHueAqua: degrees),
-        HslColorBand.blues => copyWith(hslHueBlue: degrees),
-        HslColorBand.purples => copyWith(hslHuePurple: degrees),
-        HslColorBand.magentas => copyWith(hslHueMagenta: degrees),
-      };
+    HslColorBand.reds => copyWith(hslHueRed: degrees),
+    HslColorBand.oranges => copyWith(hslHueOrange: degrees),
+    HslColorBand.yellows => copyWith(hslHueYellow: degrees),
+    HslColorBand.greens => copyWith(hslHueGreen: degrees),
+    HslColorBand.cyans => copyWith(hslHueAqua: degrees),
+    HslColorBand.blues => copyWith(hslHueBlue: degrees),
+    HslColorBand.purples => copyWith(hslHuePurple: degrees),
+    HslColorBand.magentas => copyWith(hslHueMagenta: degrees),
+  };
 
   /// Whether [band] has a non-zero Hue, Saturation, or Luminance adjustment.
   bool isBandModified(
@@ -80,11 +80,8 @@ extension FilmRecipeS57ControlsX on FilmRecipe {
       keystoneYaw.abs() > LayoutConstants.floatComparisonEpsilon;
 
   /// Resets horizon roll, vertical tilt, and horizontal tilt to `0.0`.
-  FilmRecipe resetPerspectiveAndHorizon() => copyWith(
-        horizonRollDeg: 0.0,
-        keystonePitch: 0.0,
-        keystoneYaw: 0.0,
-      );
+  FilmRecipe resetPerspectiveAndHorizon() =>
+      copyWith(horizonRollDeg: 0.0, keystonePitch: 0.0, keystoneYaw: 0.0);
 
   /// Whether a non-zero Film Sim AWB warmth or tint shift is configured.
   bool get hasCustomAwbShift =>
@@ -134,11 +131,11 @@ extension FilmRecipeS57ControlsX on FilmRecipe {
 
   /// Returns a copy of this [FilmRecipe] with restrained Filmic highlight headroom (`[0.0, 2.0] EV`) updated.
   FilmRecipe withHdrHeadroom(double stops) => copyWith(
-        hdrHeadroom: stops.isFinite
-            ? stops.clamp(
-                AppConstants.minFilmicHdrHeadroomStops,
-                AppConstants.maxFilmicHdrHeadroomStops,
-              )
-            : AppConstants.minFilmicHdrHeadroomStops,
-      );
+    hdrHeadroom: stops.isFinite
+        ? stops.clamp(
+            AppConstants.minFilmicHdrHeadroomStops,
+            AppConstants.maxFilmicHdrHeadroomStops,
+          )
+        : AppConstants.minFilmicHdrHeadroomStops,
+  );
 }

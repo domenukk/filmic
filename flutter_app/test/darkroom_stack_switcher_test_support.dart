@@ -185,8 +185,9 @@ DarkroomStackVariantSpec buildPresetSpec(
 }
 
 Uint8List makeStackTestSampleBmp() {
-  final pixels =
-      Uint8List(sampleBmpWidth * sampleBmpHeight * BmpRgbDecoder.rgbChannels);
+  final pixels = Uint8List(
+    sampleBmpWidth * sampleBmpHeight * BmpRgbDecoder.rgbChannels,
+  );
   for (var i = 0; i < pixels.length; i += BmpRgbDecoder.rgbChannels) {
     pixels[i] = sampleGrayR;
     pixels[i + 1] = sampleGrayG;
@@ -437,8 +438,8 @@ void expectCleanBorderlessSwitcherSurface(
     );
     final isOuterFrostedSurface =
         element.findAncestorWidgetOfExactType<FilmicFrostedOverlaySurface>() !=
-                null &&
-            element.findAncestorWidgetOfExactType<FilmicTallyChoice>() == null;
+            null &&
+        element.findAncestorWidgetOfExactType<FilmicTallyChoice>() == null;
     final isBrassTally =
         element.findAncestorWidgetOfExactType<FilmicBrassTally>() != null;
     if (!isOuterFrostedSurface && !isBrassTally) {
@@ -475,8 +476,9 @@ void expectActiveChipAndBrassTallyVisibleInScrollViewport({
   expect(scrollFinder, findsOneWidget);
   final scrollRect = tester.getRect(scrollFinder);
 
-  final activeChipFinder =
-      find.byKey(DarkroomStackSwitcherPill.renderChipKey(activeRenderId));
+  final activeChipFinder = find.byKey(
+    DarkroomStackSwitcherPill.renderChipKey(activeRenderId),
+  );
   expect(activeChipFinder, findsOneWidget);
   final chipRect = tester.getRect(activeChipFinder);
 

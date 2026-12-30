@@ -40,10 +40,9 @@ File _resolveRecipeFile(String path, String recipesDir) {
 String _resolveFilmicRecipeFileName({
   required String recipeName,
   String? customPath,
-}) =>
-    (customPath != null && customPath.trim().isNotEmpty)
-        ? AppConstants.ensureFilmicExtension(customPath.trim())
-        : AppConstants.slugifyFilmicFilename(recipeName);
+}) => (customPath != null && customPath.trim().isNotEmpty)
+    ? AppConstants.ensureFilmicExtension(customPath.trim())
+    : AppConstants.slugifyFilmicFilename(recipeName);
 
 String _writeFilmicRecipeFileSync({
   required String fileName,
@@ -60,15 +59,14 @@ String saveFilmicRecipePlatform({
   required String serializedFilmicJson,
   required String recipesDir,
   String? customPath,
-}) =>
-    _writeFilmicRecipeFileSync(
-      fileName: _resolveFilmicRecipeFileName(
-        recipeName: recipe.name,
-        customPath: customPath,
-      ),
-      serializedFilmicJson: serializedFilmicJson,
-      recipesDir: recipesDir,
-    );
+}) => _writeFilmicRecipeFileSync(
+  fileName: _resolveFilmicRecipeFileName(
+    recipeName: recipe.name,
+    customPath: customPath,
+  ),
+  serializedFilmicJson: serializedFilmicJson,
+  recipesDir: recipesDir,
+);
 
 String Function() _buildSaveFilmicRecipeTask({
   required String fileName,
@@ -76,10 +74,10 @@ String Function() _buildSaveFilmicRecipeTask({
   required String recipesDir,
 }) =>
     () => _writeFilmicRecipeFileSync(
-          fileName: fileName,
-          serializedFilmicJson: serializedFilmicJson,
-          recipesDir: recipesDir,
-        );
+      fileName: fileName,
+      serializedFilmicJson: serializedFilmicJson,
+      recipesDir: recipesDir,
+    );
 
 Future<String> saveFilmicRecipeAsyncPlatform({
   required FilmRecipe recipe,
@@ -114,15 +112,17 @@ List<_RawFilmicRecipeFile> _readRawFilmicRecipeFilesSync(String recipesDir) {
   if (!baseDir.existsSync()) {
     return const <_RawFilmicRecipeFile>[];
   }
-  final files = baseDir
-      .listSync()
-      .whereType<File>()
-      .where(
-        (file) =>
-            file.path.toLowerCase().endsWith(AppConstants.filmicFileExtension),
-      )
-      .toList()
-    ..sort((a, b) => a.path.compareTo(b.path));
+  final files =
+      baseDir
+          .listSync()
+          .whereType<File>()
+          .where(
+            (file) => file.path.toLowerCase().endsWith(
+              AppConstants.filmicFileExtension,
+            ),
+          )
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
 
   final rawFiles = <_RawFilmicRecipeFile>[];
   for (final file in files) {
@@ -130,9 +130,7 @@ List<_RawFilmicRecipeFile> _readRawFilmicRecipeFilesSync(String recipesDir) {
       final rawText = file.readAsStringSync();
       final nameSegments = file.uri.pathSegments;
       final fileName = nameSegments.isNotEmpty ? nameSegments.last : file.path;
-      rawFiles.add(
-        (filePath: file.path, fileName: fileName, rawText: rawText),
-      );
+      rawFiles.add((filePath: file.path, fileName: fileName, rawText: rawText));
     } on Object catch (err) {
       debugPrint(
         'filmic_recipe_io_native: skipping unreadable .filmic file ${file.path}: $err',
@@ -175,11 +173,10 @@ List<SavedFilmicRecipeEntry> _decodeRawFilmicRecipeFiles(
 List<SavedFilmicRecipeEntry> listSavedFilmicRecipesPlatform({
   required FilmRecipe Function(String) decodeFn,
   required String recipesDir,
-}) =>
-    _decodeRawFilmicRecipeFiles(
-      _readRawFilmicRecipeFilesSync(recipesDir),
-      decodeFn,
-    );
+}) => _decodeRawFilmicRecipeFiles(
+  _readRawFilmicRecipeFilesSync(recipesDir),
+  decodeFn,
+);
 
 Future<List<SavedFilmicRecipeEntry>> listSavedFilmicRecipesAsyncPlatform({
   required FilmRecipe Function(String) decodeFn,
@@ -387,11 +384,11 @@ String Function() _buildStageShareFileTask({
   required String exportDir,
 }) =>
     () => stageShareFilePlatform(
-          fileName: fileName,
-          mimeType: mimeType,
-          bytes: bytes,
-          exportDir: exportDir,
-        );
+      fileName: fileName,
+      mimeType: mimeType,
+      bytes: bytes,
+      exportDir: exportDir,
+    );
 
 Future<String> stageShareFileAsyncPlatform({
   required String fileName,
@@ -423,14 +420,12 @@ Future<String> stageShareFileAsyncPlatform({
 Future<({Uint8List bytes, String mimeType})?> readWebVideoBlobPlatform(
   String urlOrPath, {
   String? clipId,
-}) =>
-    SynchronousFuture<({Uint8List bytes, String mimeType})?>(null);
+}) => SynchronousFuture<({Uint8List bytes, String mimeType})?>(null);
 
 Future<void> persistWebVideoClipPlatform({
   required String clipId,
   required String blobUrl,
-}) =>
-    SynchronousFuture<void>(null);
+}) => SynchronousFuture<void>(null);
 
 Future<String?> restoreWebVideoClipUrlPlatform(String clipId) =>
     SynchronousFuture<String?>(null);
@@ -459,39 +454,24 @@ ExportedPhotoBundle _writeExportCaptureBundleWithSniffedExtensions({
   Uint8List? dngBytes,
   String? origSuffix,
   Uint8List? originalJpegBytes,
-}) =>
-    ExportedPhotoBundle(
-      jpgPath: _writeExportFile(
-        exportDir,
-        safeId,
-        primaryExt,
-        jpegBytes,
-      ),
-      filmicSidecarPath: _writeExportFile(
-        exportDir,
-        safeId,
-        AppConstants.filmicFileExtension,
-        utf8.encode(serializedFilmicJson),
-      ),
-      dngPath: (dngBytes != null && dngBytes.isNotEmpty && dngExt != null)
-          ? _writeExportFile(
-              exportDir,
-              safeId,
-              dngExt,
-              dngBytes,
-            )
-          : null,
-      originalJpgPath: (originalJpegBytes != null &&
-              originalJpegBytes.isNotEmpty &&
-              origSuffix != null)
-          ? _writeExportFile(
-              exportDir,
-              safeId,
-              origSuffix,
-              originalJpegBytes,
-            )
-          : null,
-    );
+}) => ExportedPhotoBundle(
+  jpgPath: _writeExportFile(exportDir, safeId, primaryExt, jpegBytes),
+  filmicSidecarPath: _writeExportFile(
+    exportDir,
+    safeId,
+    AppConstants.filmicFileExtension,
+    utf8.encode(serializedFilmicJson),
+  ),
+  dngPath: (dngBytes != null && dngBytes.isNotEmpty && dngExt != null)
+      ? _writeExportFile(exportDir, safeId, dngExt, dngBytes)
+      : null,
+  originalJpgPath:
+      (originalJpegBytes != null &&
+          originalJpegBytes.isNotEmpty &&
+          origSuffix != null)
+      ? _writeExportFile(exportDir, safeId, origSuffix, originalJpegBytes)
+      : null,
+);
 
 ExportedPhotoBundle Function() _buildWriteExportCaptureBundleTask({
   required String exportDir,
@@ -505,16 +485,16 @@ ExportedPhotoBundle Function() _buildWriteExportCaptureBundleTask({
   Uint8List? originalJpegBytes,
 }) =>
     () => _writeExportCaptureBundleWithSniffedExtensions(
-          exportDir: exportDir,
-          safeId: safeId,
-          primaryExt: primaryExt,
-          jpegBytes: jpegBytes,
-          serializedFilmicJson: serializedFilmicJson,
-          dngExt: dngExt,
-          dngBytes: dngBytes,
-          origSuffix: origSuffix,
-          originalJpegBytes: originalJpegBytes,
-        );
+      exportDir: exportDir,
+      safeId: safeId,
+      primaryExt: primaryExt,
+      jpegBytes: jpegBytes,
+      serializedFilmicJson: serializedFilmicJson,
+      dngExt: dngExt,
+      dngBytes: dngBytes,
+      origSuffix: origSuffix,
+      originalJpegBytes: originalJpegBytes,
+    );
 
 ExportedPhotoBundle exportCaptureBundlePlatform({
   required String frameId,
@@ -525,8 +505,9 @@ ExportedPhotoBundle exportCaptureBundlePlatform({
   Uint8List? originalJpegBytes,
 }) {
   final safeId = AppConstants.safeFileStem(frameId);
-  final primaryFmt =
-      FilmicRecipeIoService.sniffEncodedImageContainer(jpegBytes);
+  final primaryFmt = FilmicRecipeIoService.sniffEncodedImageContainer(
+    jpegBytes,
+  );
   final dngExt = (dngBytes != null && dngBytes.isNotEmpty)
       ? FilmicRecipeIoService.sniffRawNegativeContainer(dngBytes).ext
       : null;
@@ -567,8 +548,9 @@ Future<ExportedPhotoBundle> exportCaptureBundleAsyncPlatform({
     );
   }
   final safeId = AppConstants.safeFileStem(frameId);
-  final primaryFmt =
-      FilmicRecipeIoService.sniffEncodedImageContainer(jpegBytes);
+  final primaryFmt = FilmicRecipeIoService.sniffEncodedImageContainer(
+    jpegBytes,
+  );
   final dngExt = (dngBytes != null && dngBytes.isNotEmpty)
       ? FilmicRecipeIoService.sniffRawNegativeContainer(dngBytes).ext
       : null;
@@ -649,12 +631,7 @@ String exportRawNegativePlatform({
 }) {
   final safeId = AppConstants.safeFileStem(frameId);
   final rawFmt = FilmicRecipeIoService.sniffRawNegativeContainer(dngBytes);
-  return _writeExportFile(
-    exportDir,
-    safeId,
-    rawFmt.ext,
-    dngBytes,
-  );
+  return _writeExportFile(exportDir, safeId, rawFmt.ext, dngBytes);
 }
 
 Future<String> exportRawNegativeAsyncPlatform({
@@ -701,8 +678,9 @@ String _readCubeHeaderPrefixSync(File file) {
   final raf = file.openSync(mode: FileMode.read);
   try {
     final len = raf.lengthSync();
-    final toRead =
-        len < _cubeHeaderSniffMaxBytes ? len : _cubeHeaderSniffMaxBytes;
+    final toRead = len < _cubeHeaderSniffMaxBytes
+        ? len
+        : _cubeHeaderSniffMaxBytes;
     if (toRead <= 0) {
       return '';
     }
@@ -781,8 +759,10 @@ List<SavedCubeLutEntry> listSavedCubeLutsPlatform({
     try {
       final text = _readCubeHeaderPrefixSync(entity);
       final baseName = entity.uri.pathSegments.isNotEmpty
-          ? entity.uri.pathSegments.last
-              .replaceAll(RegExp(r'\.cube$', caseSensitive: false), '')
+          ? entity.uri.pathSegments.last.replaceAll(
+              RegExp(r'\.cube$', caseSensitive: false),
+              '',
+            )
           : 'Custom LUT';
       final hdr = _sniffCubeHeader(text, baseName);
       final stat = entity.statSync();
@@ -808,13 +788,9 @@ List<SavedCubeLutEntry> listSavedCubeLutsPlatform({
 String readSavedCubeLutTextPlatform(
   String filePath, {
   required String recipesDir,
-}) =>
-    readTextFilePlatform(filePath, recipesDir: recipesDir);
+}) => readTextFilePlatform(filePath, recipesDir: recipesDir);
 
-bool deleteSavedCubeLutPlatform(
-  String filePath, {
-  required String recipesDir,
-}) {
+bool deleteSavedCubeLutPlatform(String filePath, {required String recipesDir}) {
   final file = File(filePath);
   if (!file.existsSync()) {
     return false;

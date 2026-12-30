@@ -6,10 +6,10 @@ AfTrackingUpdate Function() _buildUpdateAfSubjectTrackerTask({
   required int height,
 }) =>
     () => const FilmicBridgeService().updateAfSubjectTracker(
-          rgbBytes: rgbBytes,
-          width: width,
-          height: height,
-        );
+      rgbBytes: rgbBytes,
+      width: width,
+      height: height,
+    );
 
 const int _displayRotationQuarterTurnDeg = 90;
 const int _displayRotationHalfTurnDeg = 180;
@@ -23,7 +23,8 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
   /// so preview mapping matches `yuv_log::compute_relative_preview_rotation_degrees_for_facing`.
   CaptureOrientation _previewSurfaceOrientation() =>
       switch (normalizeDisplayRotationDegrees(
-          _currentState.displayRotationDegrees)) {
+        _currentState.displayRotationDegrees,
+      )) {
         _displayRotationQuarterTurnDeg => CaptureOrientation.deg270,
         _displayRotationHalfTurnDeg => CaptureOrientation.deg180,
         _displayRotationThreeQuarterTurnDeg => CaptureOrientation.deg90,
@@ -44,17 +45,18 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
         : LayoutConstants.defaultMainCameraPixelHeight;
     final effectiveCropFactor =
         _currentState.framingViewMode == FramingViewMode.cropView
-            ? _currentState.effectiveViewfinderCropFactor
-            : LayoutConstants.unscaledCropFactor;
-    final scaledHalfSizeNorm = (defaultMeteringRegionHalfSizeNorm /
-            effectiveCropFactor.clamp(
-              LayoutConstants.unscaledCropFactor,
-              maxMeteringCropFactorClamp,
-            ))
-        .clamp(
-      minMeteringRegionHalfSizeNorm,
-      defaultMeteringRegionHalfSizeNorm,
-    );
+        ? _currentState.effectiveViewfinderCropFactor
+        : LayoutConstants.unscaledCropFactor;
+    final scaledHalfSizeNorm =
+        (defaultMeteringRegionHalfSizeNorm /
+                effectiveCropFactor.clamp(
+                  LayoutConstants.unscaledCropFactor,
+                  maxMeteringCropFactorClamp,
+                ))
+            .clamp(
+              minMeteringRegionHalfSizeNorm,
+              defaultMeteringRegionHalfSizeNorm,
+            );
     final lensFacing = switch (caps.lensFacing) {
       CameraLensFacing.front => LensFacing.front,
       CameraLensFacing.external => LensFacing.external_,
@@ -62,10 +64,7 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
     };
 
     return mapViewPointToSensor(
-      point: ViewPoint(
-        xNorm: clampedOffset.dx,
-        yNorm: clampedOffset.dy,
-      ),
+      point: ViewPoint(xNorm: clampedOffset.dx, yNorm: clampedOffset.dy),
       transform: ViewTransform(
         viewportWidth: effectiveViewport.width > 0.0
             ? effectiveViewport.width
@@ -93,9 +92,11 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
     required double widthNorm,
     required double heightNorm,
   }) {
-    final halfWidth = widthNorm * LayoutConstants.verticalCenterRatio +
+    final halfWidth =
+        widthNorm * LayoutConstants.verticalCenterRatio +
         LayoutConstants.afFaceTapHitMarginNorm;
-    final halfHeight = heightNorm * LayoutConstants.verticalCenterRatio +
+    final halfHeight =
+        heightNorm * LayoutConstants.verticalCenterRatio +
         LayoutConstants.afFaceTapHitMarginNorm;
     return (screenPoint.dx - centerXNorm).abs() <= halfWidth &&
         (screenPoint.dy - centerYNorm).abs() <= halfHeight;
@@ -106,7 +107,8 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
     List<HardwareFaceRect>? hardwareFaces,
     AfTrackingUpdate? candidateFaceUpdate,
   }) {
-    final faces = hardwareFaces ??
+    final faces =
+        hardwareFaces ??
         _lastLiveCameraFrame?.detectedFaces ??
         const <HardwareFaceRect>[];
     for (final face in faces) {
@@ -145,8 +147,8 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
     }
     final isUnlatchedFaceMode =
         hud.afTrackingMode == AfTrackingMode.facePriority ||
-            (hud.afTrackingMode == AfTrackingMode.faceAndObject &&
-                !_isSubjectTrackerLatched);
+        (hud.afTrackingMode == AfTrackingMode.faceAndObject &&
+            !_isSubjectTrackerLatched);
     if (!isUnlatchedFaceMode || _tapTargetsDetectedFace) {
       return false;
     }
@@ -187,8 +189,9 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
     final wasAutoFocus = _currentState.isAutoFocus;
     final currentAnchor =
         _currentState.focusExposureHud.trackingAnchorNormalized ??
-            _currentState.focusExposureHud.focusReticleNormalized;
-    _tapTargetsDetectedFace = currentAnchor != null &&
+        _currentState.focusExposureHud.focusReticleNormalized;
+    _tapTargetsDetectedFace =
+        currentAnchor != null &&
         _isScreenPointOnDetectedFace(
           currentAnchor,
           candidateFaceUpdate: _currentState.focusExposureHud.trackedSubject,
@@ -230,7 +233,8 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
       return;
     }
     await setAfTrackingMode(
-        _currentState.focusExposureHud.afTrackingMode.nextMode);
+      _currentState.focusExposureHud.afTrackingMode.nextMode,
+    );
   }
 
   Future<void> _evaluateAfTrackingOnCurrentLiveFrame() async {
@@ -248,8 +252,8 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
     }
     final liveCam =
         _currentState.feedSourceMode == CameraFeedSourceMode.webOrDeviceCamera
-            ? _lastLiveCameraFrame
-            : null;
+        ? _lastLiveCameraFrame
+        : null;
     await _evaluateAndApplyAfTracking(
       rgbBytes: decoded.rgbBytes,
       width: decoded.width,
@@ -274,8 +278,10 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
         height <= 0) {
       return null;
     }
-    final suppressFaceHijack =
-        _shouldSuppressFaceHijackForTap(hud, hardwareFaces: hardwareFaces);
+    final suppressFaceHijack = _shouldSuppressFaceHijackForTap(
+      hud,
+      hardwareFaces: hardwareFaces,
+    );
     if (suppressFaceHijack &&
         hud.afTrackingMode == AfTrackingMode.facePriority &&
         hardwareFaces.isNotEmpty) {
@@ -283,10 +289,11 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
     }
     final effectiveMode =
         suppressFaceHijack && hud.afTrackingMode == AfTrackingMode.faceAndObject
-            ? AfTrackingMode.objectTracking
-            : hud.afTrackingMode;
-    final effectiveFaces =
-        suppressFaceHijack ? const <HardwareFaceRect>[] : hardwareFaces;
+        ? AfTrackingMode.objectTracking
+        : hud.afTrackingMode;
+    final effectiveFaces = suppressFaceHijack
+        ? const <HardwareFaceRect>[]
+        : hardwareFaces;
     final anchor = hud.trackingAnchorNormalized ?? hud.focusReticleNormalized;
     final prevTrack = hud.trackedSubject;
     final hasPrev = prevTrack != null && prevTrack.trackingLocked;
@@ -334,18 +341,20 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
     }
     final prevTrack = hud.trackedSubject;
     final prevRegion = hud.lastMappedSensorRegion;
-    final hasLiveHardwareDiopters = _currentState.feedSourceMode ==
+    final hasLiveHardwareDiopters =
+        _currentState.feedSourceMode ==
             CameraFeedSourceMode.webOrDeviceCamera &&
         _lastLiveCameraFrame?.sensorFocusDistanceDiopters != null &&
         _lastLiveCameraFrame!.sensorFocusDistanceDiopters! >= 0.0;
     final hasBenchTapReticle =
         _currentState.feedSourceMode == CameraFeedSourceMode.calibrationBench &&
-            hud.focusReticleNormalized != null;
+        hud.focusReticleNormalized != null;
     final effectiveFocusDistanceM =
         (hasLiveHardwareDiopters || hasBenchTapReticle)
-            ? _currentState.focusDistanceM
-            : update.estimatedFocusDistanceM;
-    final hasAuthoritativeDistance = hasLiveHardwareDiopters ||
+        ? _currentState.focusDistanceM
+        : update.estimatedFocusDistanceM;
+    final hasAuthoritativeDistance =
+        hasLiveHardwareDiopters ||
         _currentState.feedSourceMode == CameraFeedSourceMode.calibrationBench;
     if (!update.trackingLocked) {
       if (!usesSmartDefault) {
@@ -366,7 +375,8 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
         _bridge,
         focusDistanceMOverride: effectiveFocusDistanceM,
       );
-      final shouldDispatchSmartAf = _currentState.feedSourceMode ==
+      final shouldDispatchSmartAf =
+          _currentState.feedSourceMode ==
               CameraFeedSourceMode.webOrDeviceCamera &&
           _currentState.canTapToFocus &&
           (prevRegion == null ||
@@ -381,8 +391,9 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
           focusExposureHud: _currentState.focusExposureHud.copyWith(
             trackedSubject: hud.afTrackingMode.isEnabled ? update : null,
             clearTrackedSubject: !hud.afTrackingMode.isEnabled,
-            halFocusDistanceM:
-                hasAuthoritativeDistance ? effectiveFocusDistanceM : null,
+            halFocusDistanceM: hasAuthoritativeDistance
+                ? effectiveFocusDistanceM
+                : null,
             clearHalFocusDistance: !hasAuthoritativeDistance,
             dofZone: dofZone,
             lastMappedSensorRegion: region,
@@ -409,7 +420,8 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
       _bridge,
       focusDistanceMOverride: effectiveFocusDistanceM,
     );
-    final shouldDispatchHardwareAf = _currentState.canTapToFocus &&
+    final shouldDispatchHardwareAf =
+        _currentState.canTapToFocus &&
         (prevTrack == null ||
             !prevTrack.trackingLocked ||
             prevTrack.kind != update.kind ||
@@ -424,8 +436,9 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
         focusDistanceM: effectiveFocusDistanceM,
         focusExposureHud: _currentState.focusExposureHud.copyWith(
           trackedSubject: update,
-          halFocusDistanceM:
-              hasAuthoritativeDistance ? effectiveFocusDistanceM : null,
+          halFocusDistanceM: hasAuthoritativeDistance
+              ? effectiveFocusDistanceM
+              : null,
           clearHalFocusDistance: !hasAuthoritativeDistance,
           dofZone: dofZone,
           lastMappedSensorRegion: region,
@@ -451,21 +464,19 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
   static AfTrackingUpdate _mirrorUpdateXIfFront(
     AfTrackingUpdate update, {
     required bool isFront,
-  }) =>
-      !isFront
-          ? update
-          : AfTrackingUpdate(
-              mode: update.mode,
-              subjectKind: update.subjectKind,
-              trackingLocked: update.trackingLocked,
-              centerXNorm:
-                  _mirrorXForFrontRgb(update.centerXNorm, isFront: true),
-              centerYNorm: update.centerYNorm,
-              widthNorm: update.widthNorm,
-              heightNorm: update.heightNorm,
-              confidence: update.confidence,
-              estimatedDistanceM: update.estimatedDistanceM,
-            );
+  }) => !isFront
+      ? update
+      : AfTrackingUpdate(
+          mode: update.mode,
+          subjectKind: update.subjectKind,
+          trackingLocked: update.trackingLocked,
+          centerXNorm: _mirrorXForFrontRgb(update.centerXNorm, isFront: true),
+          centerYNorm: update.centerYNorm,
+          widthNorm: update.widthNorm,
+          heightNorm: update.heightNorm,
+          confidence: update.confidence,
+          estimatedDistanceM: update.estimatedDistanceM,
+        );
 
   AfTrackingUpdate? _tryLatchSubjectTrackerAtScreenPoint(
     Offset screenPoint, {
@@ -474,11 +485,11 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
     final liveCam = _lastLiveCameraFrame;
     final decoded = (liveCam != null && liveCam.width > 0 && liveCam.height > 0)
         ? (BmpRgbDecoder.extractRgb8Frame(
-              liveCam.rgbBytes,
-              width: liveCam.width,
-              height: liveCam.height,
-            ) ??
-            _extractLiveRgbFrame())
+                liveCam.rgbBytes,
+                width: liveCam.width,
+                height: liveCam.height,
+              ) ??
+              _extractLiveRgbFrame())
         : _extractLiveRgbFrame();
     if (decoded == null) {
       return null;
@@ -512,8 +523,9 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
         width: width,
         height: height,
         mode: mode,
-        centerXNorm:
-            seedEval.trackingLocked ? seedEval.centerXNorm : rgbCenterX,
+        centerXNorm: seedEval.trackingLocked
+            ? seedEval.centerXNorm
+            : rgbCenterX,
         centerYNorm: seedEval.trackingLocked
             ? seedEval.centerYNorm
             : screenPoint.dy.clamp(0.0, 1.0),
@@ -543,7 +555,8 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
             (screenRequest.mode == AfTrackingMode.faceAndObject &&
                 screenRequest.hardwareFaces.isEmpty &&
                 screenRequest.hasAnchorPoint))) {
-      final updatedRaw = (isNativeRustOffloadSynchronous ||
+      final updatedRaw =
+          (isNativeRustOffloadSynchronous ||
               _captureWorker.runsSynchronouslyInTests)
           ? _bridge.updateAfSubjectTracker(
               rgbBytes: rgbBytes,
@@ -572,8 +585,10 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
             hardwareFaces: <HardwareFaceRect>[
               for (final face in screenRequest.hardwareFaces)
                 HardwareFaceRect(
-                  centerXNorm:
-                      _mirrorXForFrontRgb(face.centerXNorm, isFront: true),
+                  centerXNorm: _mirrorXForFrontRgb(
+                    face.centerXNorm,
+                    isFront: true,
+                  ),
                   centerYNorm: face.centerYNorm,
                   widthNorm: face.widthNorm,
                   heightNorm: face.heightNorm,
@@ -581,8 +596,10 @@ extension FilmicStudioControllerAfAndManualExposureX on FilmicStudioController {
                 ),
             ],
             hasAnchorPoint: screenRequest.hasAnchorPoint,
-            anchorXNorm:
-                _mirrorXForFrontRgb(screenRequest.anchorXNorm, isFront: true),
+            anchorXNorm: _mirrorXForFrontRgb(
+              screenRequest.anchorXNorm,
+              isFront: true,
+            ),
             anchorYNorm: screenRequest.anchorYNorm,
             hasPreviousTrack: screenRequest.hasPreviousTrack,
             prevCenterXNorm: _mirrorXForFrontRgb(

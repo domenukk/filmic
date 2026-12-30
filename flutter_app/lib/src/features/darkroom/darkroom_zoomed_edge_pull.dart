@@ -60,8 +60,8 @@ class ZoomedEdgePull {
         distance >= LayoutConstants.zoomedEdgePageTurnDistance;
     final flicked =
         distance >= LayoutConstants.zoomedEdgePageTurnFlickDistance &&
-            velocityX * pull > 0.0 &&
-            velocityX.abs() >= LayoutConstants.swipeVelocityThreshold;
+        velocityX * pull > 0.0 &&
+        velocityX.abs() >= LayoutConstants.swipeVelocityThreshold;
     if (!pulledFarEnough && !flicked) {
       return null;
     }

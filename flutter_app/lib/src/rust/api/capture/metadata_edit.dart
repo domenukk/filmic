@@ -39,11 +39,14 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// # Errors
 ///
 /// Returns an error string for unsupported containers, invalid GPS, or EXIF/XMP encoding errors.
-Uint8List reStampEncodedPhotoMetadata(
-        {required List<int> encodedBytes,
-        required PhotoMetadataRestampRequest request}) =>
+Uint8List reStampEncodedPhotoMetadata({
+  required List<int> encodedBytes,
+  required PhotoMetadataRestampRequest request,
+}) =>
     RustLib.instance.api.crateApiCaptureMetadataEditReStampEncodedPhotoMetadata(
-        encodedBytes: encodedBytes, request: request);
+      encodedBytes: encodedBytes,
+      request: request,
+    );
 
 /// Losslessly updates `TAG_XMP` (`0x02BC`) and `GPSInfoIFD` (`0x8825`) inside a DNG negative
 /// without re-encoding Bayer pixel strips.
@@ -51,18 +54,19 @@ Uint8List reStampEncodedPhotoMetadata(
 /// # Errors
 ///
 /// Returns an error string for invalid DNG headers, invalid GPS, or XMP/GPS encoding failures.
-Uint8List reStampDngMetadata(
-        {required List<int> dngBytes,
-        required FilmRecipe recipe,
-        FilmStockId? stockId,
-        GpsCoordinates? gps,
-        String? userCaption}) =>
-    RustLib.instance.api.crateApiCaptureMetadataEditReStampDngMetadata(
-        dngBytes: dngBytes,
-        recipe: recipe,
-        stockId: stockId,
-        gps: gps,
-        userCaption: userCaption);
+Uint8List reStampDngMetadata({
+  required List<int> dngBytes,
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  GpsCoordinates? gps,
+  String? userCaption,
+}) => RustLib.instance.api.crateApiCaptureMetadataEditReStampDngMetadata(
+  dngBytes: dngBytes,
+  recipe: recipe,
+  stockId: stockId,
+  gps: gps,
+  userCaption: userCaption,
+);
 
 /// Losslessly updates `TAG_XMP` (`0x02BC`), `GPSInfoIFD` (`0x8825`), and optionally EXIF
 /// `DateTimeOriginal` / `OffsetTimeOriginal` / `SubSecTimeOriginal` inside a DNG negative without
@@ -71,50 +75,58 @@ Uint8List reStampDngMetadata(
 /// # Errors
 ///
 /// Returns an error string for invalid DNG headers, invalid GPS, or XMP/GPS/timestamp failures.
-Uint8List reStampDngMetadataWithTimestamp(
-        {required List<int> dngBytes,
-        required FilmRecipe recipe,
-        FilmStockId? stockId,
-        GpsCoordinates? gps,
-        String? userCaption,
-        CaptureTimestamp? captureTimestamp}) =>
-    RustLib.instance.api
-        .crateApiCaptureMetadataEditReStampDngMetadataWithTimestamp(
-            dngBytes: dngBytes,
-            recipe: recipe,
-            stockId: stockId,
-            gps: gps,
-            userCaption: userCaption,
-            captureTimestamp: captureTimestamp);
+Uint8List reStampDngMetadataWithTimestamp({
+  required List<int> dngBytes,
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  GpsCoordinates? gps,
+  String? userCaption,
+  CaptureTimestamp? captureTimestamp,
+}) => RustLib.instance.api
+    .crateApiCaptureMetadataEditReStampDngMetadataWithTimestamp(
+      dngBytes: dngBytes,
+      recipe: recipe,
+      stockId: stockId,
+      gps: gps,
+      userCaption: userCaption,
+      captureTimestamp: captureTimestamp,
+    );
 
 /// Extracts `filmic:UserCaption` from the XMP packet of a JPEG, `WebP`, or DNG buffer, if present.
 String? extractPhotoUserCaption({required List<int> photoBytes}) => RustLib
-    .instance.api
+    .instance
+    .api
     .crateApiCaptureMetadataEditExtractPhotoUserCaption(photoBytes: photoBytes);
 
 /// Parses human GPS coordinate input (decimal, hemisphere, ISO-6709, or DMS) into [`GpsCoordinates`].
-GpsCoordinates? parseUserGpsCoordinates({required String input}) =>
-    RustLib.instance.api
-        .crateApiCaptureMetadataEditParseUserGpsCoordinates(input: input);
+GpsCoordinates? parseUserGpsCoordinates({required String input}) => RustLib
+    .instance
+    .api
+    .crateApiCaptureMetadataEditParseUserGpsCoordinates(input: input);
 
 /// Parses human civil capture timestamp input into [`CaptureTimestamp`].
-CaptureTimestamp? parseUserCaptureTimestamp(
-        {required String input, required int defaultUtcOffsetMinutes}) =>
-    RustLib.instance.api.crateApiCaptureMetadataEditParseUserCaptureTimestamp(
-        input: input, defaultUtcOffsetMinutes: defaultUtcOffsetMinutes);
+CaptureTimestamp? parseUserCaptureTimestamp({
+  required String input,
+  required int defaultUtcOffsetMinutes,
+}) => RustLib.instance.api.crateApiCaptureMetadataEditParseUserCaptureTimestamp(
+  input: input,
+  defaultUtcOffsetMinutes: defaultUtcOffsetMinutes,
+);
 
 /// Inspects EXIF optical, exposure, camera identity, civil timestamp, and GPS metadata from any
 /// supported image buffer (`JPEG`, `WebP`, `JPEG XL`, `PNG`, or `TIFF`/`DNG`) in Rust.
-ParsedPhotoExifInfo inspectPhotoExif({required List<int> photoBytes}) =>
-    RustLib.instance.api
-        .crateApiCaptureMetadataEditInspectPhotoExif(photoBytes: photoBytes);
+ParsedPhotoExifInfo inspectPhotoExif({required List<int> photoBytes}) => RustLib
+    .instance
+    .api
+    .crateApiCaptureMetadataEditInspectPhotoExif(photoBytes: photoBytes);
 
 /// Sniffs image container magic bytes (`JPEG XL`, `WebP`, `PNG`, `TIFF`, `BMP`, or `JPEG`) and
 /// extracts header pixel dimensions `(width, height)` in O(1) in Rust.
-EncodedImageHeaderInfo inspectEncodedImageHeader(
-        {required List<int> photoBytes}) =>
-    RustLib.instance.api.crateApiCaptureMetadataEditInspectEncodedImageHeader(
-        photoBytes: photoBytes);
+EncodedImageHeaderInfo inspectEncodedImageHeader({
+  required List<int> photoBytes,
+}) => RustLib.instance.api.crateApiCaptureMetadataEditInspectEncodedImageHeader(
+  photoBytes: photoBytes,
+);
 
 /// Fail-closed, strict-allowlist metadata scrubber across JPEG (including MPF gain maps), PNG,
 /// `WebP`, `JPEG XL`, Classic TIFF/DNG, and `MP4`/`MOV` containers. Preserves pixel bitstreams,
@@ -126,7 +138,8 @@ EncodedImageHeaderInfo inspectEncodedImageHeader(
 /// Returns an error string if the container is empty, malformed, truncated, or unsupported.
 Uint8List stripMetadataForShare({required List<int> encodedBytes}) =>
     RustLib.instance.api.crateApiCaptureMetadataEditStripMetadataForShare(
-        encodedBytes: encodedBytes);
+      encodedBytes: encodedBytes,
+    );
 
 /// Losslessly strips ONLY location metadata (`GPSInfoIFD` `0x8825`, `filmic:GpsIso6709`,
 /// `exif:GPS*`, `photoshop:City`/`State`/`Country`, and `Iptc4xmpCore`/`Iptc4xmpExt` location)
@@ -139,7 +152,8 @@ Uint8List stripMetadataForShare({required List<int> encodedBytes}) =>
 /// Returns an error string if the container is empty, malformed, `BigTIFF`, or unsupported.
 Uint8List stripPhotoLocationForShare({required List<int> photoBytes}) =>
     RustLib.instance.api.crateApiCaptureMetadataEditStripPhotoLocationForShare(
-        photoBytes: photoBytes);
+      photoBytes: photoBytes,
+    );
 
 /// Fail-closed, offset-preserving, strict-allowlist Classic TIFF / Adobe DNG metadata scrubber.
 ///
@@ -147,7 +161,8 @@ Uint8List stripPhotoLocationForShare({required List<int> photoBytes}) =>
 ///
 /// Returns an error if `dng_bytes` is malformed, `BigTIFF`, or not a Classic TIFF/DNG container.
 Uint8List scrubDngMetadataForShare({required List<int> dngBytes}) => RustLib
-    .instance.api
+    .instance
+    .api
     .crateApiCaptureMetadataEditScrubDngMetadataForShare(dngBytes: dngBytes);
 
 /// Fail-closed, chunk-offset-preserving, strict-allowlist in-memory `MP4`/`MOV` metadata scrubber.
@@ -157,7 +172,8 @@ Uint8List scrubDngMetadataForShare({required List<int> dngBytes}) => RustLib
 /// Returns an error if `video_bytes` is malformed, truncated, or not an ISO-BMFF/`QuickTime` file.
 Uint8List scrubVideoMetadataForShare({required List<int> videoBytes}) =>
     RustLib.instance.api.crateApiCaptureMetadataEditScrubVideoMetadataForShare(
-        videoBytes: videoBytes);
+      videoBytes: videoBytes,
+    );
 
 /// Fail-closed, chunk-offset-preserving in-memory `MP4`/`MOV` **location-only** scrubber: wipes
 /// `©xyz`, `loci`, `xyz `, `GPS `, `gps `, `QuickTime` `meta`/`keys`/`ilst` location items, and
@@ -169,7 +185,8 @@ Uint8List scrubVideoMetadataForShare({required List<int> videoBytes}) =>
 /// Returns an error if `video_bytes` is malformed, truncated, or not an ISO-BMFF/`QuickTime` file.
 Uint8List scrubVideoLocationForShare({required List<int> videoBytes}) =>
     RustLib.instance.api.crateApiCaptureMetadataEditScrubVideoLocationForShare(
-        videoBytes: videoBytes);
+      videoBytes: videoBytes,
+    );
 
 /// Streaming `O(1)`-memory `MP4`/`MOV` **location-only** scrubber for files on disk using atomic
 /// sibling temporary staging + rename (safe both when `input_path == output_path` and for distinct
@@ -178,11 +195,14 @@ Uint8List scrubVideoLocationForShare({required List<int> videoBytes}) =>
 /// # Errors
 ///
 /// Returns an error if `input_path` is unavailable, I/O fails, or the video container is malformed.
-void scrubVideoLocationFileForShare(
-        {required String inputPath, required String outputPath}) =>
-    RustLib.instance.api
-        .crateApiCaptureMetadataEditScrubVideoLocationFileForShare(
-            inputPath: inputPath, outputPath: outputPath);
+void scrubVideoLocationFileForShare({
+  required String inputPath,
+  required String outputPath,
+}) => RustLib.instance.api
+    .crateApiCaptureMetadataEditScrubVideoLocationFileForShare(
+      inputPath: inputPath,
+      outputPath: outputPath,
+    );
 
 /// Copies `source_path` into `filmic_share_staging` and scrubs all non-allowlisted `MP4`/`MOV`
 /// metadata boxes in place in `O(1)` memory without buffering `mdat` video frames. Deletes any
@@ -191,11 +211,14 @@ void scrubVideoLocationFileForShare(
 /// # Errors
 ///
 /// Returns an error if `source_path` cannot be copied/opened or if scrubbing fails.
-Future<String> stageScrubbedVideoFileForShare(
-        {required String sourcePath, required String displayFileName}) =>
-    RustLib.instance.api
-        .crateApiCaptureMetadataEditStageScrubbedVideoFileForShare(
-            sourcePath: sourcePath, displayFileName: displayFileName);
+Future<String> stageScrubbedVideoFileForShare({
+  required String sourcePath,
+  required String displayFileName,
+}) => RustLib.instance.api
+    .crateApiCaptureMetadataEditStageScrubbedVideoFileForShare(
+      sourcePath: sourcePath,
+      displayFileName: displayFileName,
+    );
 
 /// Deletes a staged share file strictly confined to `filmic_share_staging`.
 ///
@@ -210,33 +233,43 @@ bool deleteStagedShareFile({required String stagedPath}) => RustLib.instance.api
 /// # Errors
 ///
 /// Returns an error if directory listing or file deletion fails.
-BigInt sweepExpiredStagedShareFiles({required BigInt maxAgeSeconds}) =>
-    RustLib.instance.api
-        .crateApiCaptureMetadataEditSweepExpiredStagedShareFiles(
-            maxAgeSeconds: maxAgeSeconds);
+BigInt sweepExpiredStagedShareFiles({required BigInt maxAgeSeconds}) => RustLib
+    .instance
+    .api
+    .crateApiCaptureMetadataEditSweepExpiredStagedShareFiles(
+      maxAgeSeconds: maxAgeSeconds,
+    );
 
 /// Formats decimal GPS coordinates into a human-readable DMS string (e.g. `47°22'35"N 8°32'53"E`).
 String formatGpsDms({required double latitude, required double longitude}) =>
     RustLib.instance.api.crateApiCaptureMetadataEditFormatGpsDms(
-        latitude: latitude, longitude: longitude);
+      latitude: latitude,
+      longitude: longitude,
+    );
 
 /// Formats decimal GPS coordinates with an optional altitude in meters into a human-readable DMS
 /// string (e.g. `47°22'35"N 8°32'53"E 408m`).
-String formatGpsDmsWithAltitude(
-        {required double latitude,
-        required double longitude,
-        double? altitudeM}) =>
-    RustLib.instance.api.crateApiCaptureMetadataEditFormatGpsDmsWithAltitude(
-        latitude: latitude, longitude: longitude, altitudeM: altitudeM);
+String formatGpsDmsWithAltitude({
+  required double latitude,
+  required double longitude,
+  double? altitudeM,
+}) => RustLib.instance.api.crateApiCaptureMetadataEditFormatGpsDmsWithAltitude(
+  latitude: latitude,
+  longitude: longitude,
+  altitudeM: altitudeM,
+);
 
 /// Formats decimal GPS coordinates (with optional altitude in meters) into standard ISO-6709
 /// representation (e.g. `+47.376900+008.541700+408.0/` or `+47.376900+008.541700/`).
-String formatGpsIso6709(
-        {required double latitude,
-        required double longitude,
-        double? altitudeM}) =>
-    RustLib.instance.api.crateApiCaptureMetadataEditFormatGpsIso6709(
-        latitude: latitude, longitude: longitude, altitudeM: altitudeM);
+String formatGpsIso6709({
+  required double latitude,
+  required double longitude,
+  double? altitudeM,
+}) => RustLib.instance.api.crateApiCaptureMetadataEditFormatGpsIso6709(
+  latitude: latitude,
+  longitude: longitude,
+  altitudeM: altitudeM,
+);
 
 /// Strongly-typed FRB request for [`re_stamp_encoded_photo_metadata`].
 class PhotoMetadataRestampRequest {

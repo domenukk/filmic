@@ -8,23 +8,30 @@ import 'package:flutter/widgets.dart';
 abstract final class GradingToolsKeys {
   static const Key stockIntensityDial = Key('filmic_stock_intensity_dial');
   static const Key wbEyedropperButton = Key('filmic_wb_eyedropper_button');
-  static const Key colorSlicePickerButton =
-      Key('filmic_color_slice_picker_button');
-  static const Key hslRowColorPickerShortcut =
-      Key('filmic_hsl_row_color_picker_shortcut');
-  static const Key colorSliceHueRangeBar =
-      Key('filmic_color_slice_hue_range_bar');
-  static const Key colorSliceIsolateToggle =
-      Key('filmic_color_slice_isolate_toggle');
-  static const Key colorSliceClearButton =
-      Key('filmic_color_slice_clear_button');
+  static const Key colorSlicePickerButton = Key(
+    'filmic_color_slice_picker_button',
+  );
+  static const Key hslRowColorPickerShortcut = Key(
+    'filmic_hsl_row_color_picker_shortcut',
+  );
+  static const Key colorSliceHueRangeBar = Key(
+    'filmic_color_slice_hue_range_bar',
+  );
+  static const Key colorSliceIsolateToggle = Key(
+    'filmic_color_slice_isolate_toggle',
+  );
+  static const Key colorSliceClearButton = Key(
+    'filmic_color_slice_clear_button',
+  );
   static const Key colorSliceHueDial = Key('filmic_color_slice_hue_dial');
   static const Key colorSliceSatDial = Key('filmic_color_slice_sat_dial');
   static const Key colorSliceLumaDial = Key('filmic_color_slice_luma_dial');
-  static const Key colorSliceSmoothnessDial =
-      Key('filmic_color_slice_smoothness_dial');
-  static const Key colorSliceUniformityDial =
-      Key('filmic_color_slice_uniformity_dial');
+  static const Key colorSliceSmoothnessDial = Key(
+    'filmic_color_slice_smoothness_dial',
+  );
+  static const Key colorSliceUniformityDial = Key(
+    'filmic_color_slice_uniformity_dial',
+  );
   static Key colorSliceSwatch(int index) =>
       Key('filmic_color_slice_swatch_$index');
   static Key colorSliceDelete(int index) =>
@@ -35,24 +42,33 @@ abstract final class GradingToolsKeys {
   static const Key colorWheelMidtones = Key('filmic_color_wheel_midtones');
   static const Key colorWheelHighlights = Key('filmic_color_wheel_highlights');
   static const Key colorWheelShadowsTab = Key('filmic_color_wheel_tab_shadows');
-  static const Key colorWheelMidtonesTab =
-      Key('filmic_color_wheel_tab_midtones');
-  static const Key colorWheelHighlightsTab =
-      Key('filmic_color_wheel_tab_highlights');
-  static const Key colorWheelShadowsLuma =
-      Key('filmic_color_wheel_luma_shadows');
-  static const Key colorWheelMidtonesLuma =
-      Key('filmic_color_wheel_luma_midtones');
-  static const Key colorWheelHighlightsLuma =
-      Key('filmic_color_wheel_luma_highlights');
-  static const Key colorWheelsResetButton =
-      Key('filmic_color_wheels_reset_button');
-  static const Key colorWheelExpandedOverlay =
-      Key('filmic_color_wheel_expanded_overlay');
-  static const Key colorWheelExpandedDisc =
-      Key('filmic_color_wheel_expanded_disc');
-  static const Key colorWheelExpandedLuma =
-      Key('filmic_color_wheel_expanded_luma');
+  static const Key colorWheelMidtonesTab = Key(
+    'filmic_color_wheel_tab_midtones',
+  );
+  static const Key colorWheelHighlightsTab = Key(
+    'filmic_color_wheel_tab_highlights',
+  );
+  static const Key colorWheelShadowsLuma = Key(
+    'filmic_color_wheel_luma_shadows',
+  );
+  static const Key colorWheelMidtonesLuma = Key(
+    'filmic_color_wheel_luma_midtones',
+  );
+  static const Key colorWheelHighlightsLuma = Key(
+    'filmic_color_wheel_luma_highlights',
+  );
+  static const Key colorWheelsResetButton = Key(
+    'filmic_color_wheels_reset_button',
+  );
+  static const Key colorWheelExpandedOverlay = Key(
+    'filmic_color_wheel_expanded_overlay',
+  );
+  static const Key colorWheelExpandedDisc = Key(
+    'filmic_color_wheel_expanded_disc',
+  );
+  static const Key colorWheelExpandedLuma = Key(
+    'filmic_color_wheel_expanded_luma',
+  );
 
   static const Key localMasksSection = Key('filmic_local_masks_section');
   static Key localMaskAddKind(String kindName) =>
@@ -61,53 +77,71 @@ abstract final class GradingToolsKeys {
       Key('filmic_local_mask_layer_$index');
   static Key localMaskLayerDelete(int index) =>
       Key('filmic_local_mask_delete_$index');
-  static const Key localMaskOverlayToggle =
-      Key('filmic_local_mask_overlay_toggle');
-  static const Key localMaskInvertToggle =
-      Key('filmic_local_mask_invert_toggle');
-  static const Key localMaskEnabledToggle =
-      Key('filmic_local_mask_enabled_toggle');
-  static const Key localMaskResetDialsButton =
-      Key('filmic_local_mask_reset_dials');
-  static const Key localMaskCanvasEditButton =
-      Key('filmic_local_mask_canvas_edit');
-  static const Key localMaskClearSeedsButton =
-      Key('filmic_local_mask_clear_seeds');
-  static const Key localMaskExposureDial =
-      Key('filmic_local_mask_exposure_dial');
-  static const Key localMaskContrastDial =
-      Key('filmic_local_mask_contrast_dial');
-  static const Key localMaskHighlightsDial =
-      Key('filmic_local_mask_highlights_dial');
+  static const Key localMaskOverlayToggle = Key(
+    'filmic_local_mask_overlay_toggle',
+  );
+  static const Key localMaskInvertToggle = Key(
+    'filmic_local_mask_invert_toggle',
+  );
+  static const Key localMaskEnabledToggle = Key(
+    'filmic_local_mask_enabled_toggle',
+  );
+  static const Key localMaskResetDialsButton = Key(
+    'filmic_local_mask_reset_dials',
+  );
+  static const Key localMaskCanvasEditButton = Key(
+    'filmic_local_mask_canvas_edit',
+  );
+  static const Key localMaskClearSeedsButton = Key(
+    'filmic_local_mask_clear_seeds',
+  );
+  static const Key localMaskExposureDial = Key(
+    'filmic_local_mask_exposure_dial',
+  );
+  static const Key localMaskContrastDial = Key(
+    'filmic_local_mask_contrast_dial',
+  );
+  static const Key localMaskHighlightsDial = Key(
+    'filmic_local_mask_highlights_dial',
+  );
   static const Key localMaskShadowsDial = Key('filmic_local_mask_shadows_dial');
   static const Key localMaskTempDial = Key('filmic_local_mask_temp_dial');
   static const Key localMaskTintDial = Key('filmic_local_mask_tint_dial');
-  static const Key localMaskSaturationDial =
-      Key('filmic_local_mask_saturation_dial');
+  static const Key localMaskSaturationDial = Key(
+    'filmic_local_mask_saturation_dial',
+  );
   static const Key localMaskClarityDial = Key('filmic_local_mask_clarity_dial');
   static const Key localMaskDehazeDial = Key('filmic_local_mask_dehaze_dial');
   static const Key localMaskFeatherDial = Key('filmic_local_mask_feather_dial');
-  static const Key localMaskSelectivityDial =
-      Key('filmic_local_mask_selectivity_dial');
+  static const Key localMaskSelectivityDial = Key(
+    'filmic_local_mask_selectivity_dial',
+  );
   static const Key localMaskOpacityDial = Key('filmic_local_mask_opacity_dial');
-  static const Key localMaskLumaMinDial =
-      Key('filmic_local_mask_luma_min_dial');
-  static const Key localMaskLumaMaxDial =
-      Key('filmic_local_mask_luma_max_dial');
+  static const Key localMaskLumaMinDial = Key(
+    'filmic_local_mask_luma_min_dial',
+  );
+  static const Key localMaskLumaMaxDial = Key(
+    'filmic_local_mask_luma_max_dial',
+  );
 
-  static const Key magicSeedPolarityPositive =
-      Key('filmic_magic_seed_polarity_positive');
-  static const Key magicSeedPolarityNegative =
-      Key('filmic_magic_seed_polarity_negative');
+  static const Key magicSeedPolarityPositive = Key(
+    'filmic_magic_seed_polarity_positive',
+  );
+  static const Key magicSeedPolarityNegative = Key(
+    'filmic_magic_seed_polarity_negative',
+  );
 
   static const Key autoLevelButton = Key('filmic_optics_auto_level_button');
-  static const Key autoLevelStatusReadout =
-      Key('filmic_optics_auto_level_status');
-  static const Key drawHorizonLineButton =
-      Key('filmic_optics_draw_horizon_line_button');
+  static const Key autoLevelStatusReadout = Key(
+    'filmic_optics_auto_level_status',
+  );
+  static const Key drawHorizonLineButton = Key(
+    'filmic_optics_draw_horizon_line_button',
+  );
   static const Key autoDustButton = Key('filmic_spot_heal_auto_dust_button');
-  static const Key autoDustStatusReadout =
-      Key('filmic_spot_heal_auto_dust_status');
+  static const Key autoDustStatusReadout = Key(
+    'filmic_spot_heal_auto_dust_status',
+  );
 
   static const Key spotHealToggleButton = Key('filmic_spot_heal_toggle_button');
   static const Key spotHealModeHeal = Key('filmic_spot_heal_mode_heal');
@@ -125,14 +159,16 @@ abstract final class GradingToolsKeys {
 
   static const Key matchPhotoLookButton = Key('filmic_match_photo_look_button');
   static const Key matchPairLutButton = Key('filmic_match_pair_lut_button');
-  static const Key matchLookApplyRecipeButton =
-      Key('filmic_match_look_apply_recipe');
+  static const Key matchLookApplyRecipeButton = Key(
+    'filmic_match_look_apply_recipe',
+  );
   static const Key matchLookApplyLutButton = Key('filmic_match_look_apply_lut');
   static const Key matchLookDismissButton = Key('filmic_match_look_dismiss');
 
   static const Key selectivePasteDialog = Key('filmic_selective_paste_dialog');
-  static const Key selectivePasteConfirmButton =
-      Key('filmic_selective_paste_confirm');
+  static const Key selectivePasteConfirmButton = Key(
+    'filmic_selective_paste_confirm',
+  );
 
   static const Key filterStackPanel = Key('film_lab_filter_stack_panel');
   static const Key filterStackSaveButton = Key('filter_stack_save_button');
@@ -147,8 +183,9 @@ abstract final class GradingToolsKeys {
       Key('filter_remove_$kindName');
   static Key darkroomQuickFilter(String spec) =>
       Key('darkroom_quick_filter_$spec');
-  static const Key viewfinderActiveModifiersCluster =
-      Key('viewfinder_active_modifiers_cluster');
+  static const Key viewfinderActiveModifiersCluster = Key(
+    'viewfinder_active_modifiers_cluster',
+  );
   static const Key colorAutoWbButton = Key('color_auto_wb_button');
   static const Key toneAutoButton = Key('tone_auto_button');
   static const Key rawAutoDenoiseButton = Key('raw_auto_denoise_button');

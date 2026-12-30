@@ -24,8 +24,7 @@ HardwareShutterEvent? decodeHardwareShutterEvent(Object? raw) {
         (raw[HardwareCameraArg.filmStockIndex] as num?)?.toDouble(),
       HardwareShutterAction.triggerShutter ||
       HardwareShutterAction.halfPressFocus ||
-      HardwareShutterAction.cancelHalfPress =>
-        null,
+      HardwareShutterAction.cancelHalfPress => null,
     };
     return HardwareShutterEvent(action: action, value: value);
   }
@@ -42,8 +41,9 @@ DevelopedVideoClip decodeDevelopedVideoClip(Map<Object?, Object?> map) {
     );
   }
   final rawPoster = map[HardwareCameraKey.posterBmpBytes];
-  final posterBmpBytes =
-      rawPoster is Uint8List && rawPoster.isNotEmpty ? rawPoster : null;
+  final posterBmpBytes = rawPoster is Uint8List && rawPoster.isNotEmpty
+      ? rawPoster
+      : null;
   return DevelopedVideoClip(
     videoFilePath: videoFilePath,
     frames:
@@ -51,7 +51,7 @@ DevelopedVideoClip decodeDevelopedVideoClip(Map<Object?, Object?> map) {
     elapsed: Duration(
       milliseconds:
           reader.optionalNonNegativeInt(HardwareCameraKey.developElapsedMs) ??
-              0,
+          0,
     ),
     posterBmpBytes: posterBmpBytes,
   );
@@ -86,13 +86,15 @@ RecordedVideoClip decodeRecordedVideoClip(Map<Object?, Object?> map) {
       'stopVideoRecording: 10-bit Log clip must report a valid logSource',
     );
   }
-  final xmpSidecarPath =
-      reader.optionalString(HardwareCameraKey.xmpSidecarPath);
+  final xmpSidecarPath = reader.optionalString(
+    HardwareCameraKey.xmpSidecarPath,
+  );
   final rawPoster = map[HardwareCameraKey.posterBmpBytes];
   // No poster from the plugin stays empty: the controller then uses the last
   // viewfinder frame, and the UI its placeholder — never a fake black frame.
-  final posterBmpBytes =
-      rawPoster is Uint8List && rawPoster.isNotEmpty ? rawPoster : Uint8List(0);
+  final posterBmpBytes = rawPoster is Uint8List && rawPoster.isNotEmpty
+      ? rawPoster
+      : Uint8List(0);
   final rawColr = map[HardwareCameraKey.mp4ColrBoxBytes];
   final mp4ColrBoxBytes = rawColr is Uint8List
       ? rawColr
@@ -120,8 +122,10 @@ List<VideoModeOption> decodeVideoBenchmarkModes(Object? raw) {
   if (raw is List<Object?>) {
     entries = raw;
   } else if (raw is Map<Object?, Object?>) {
-    final reader =
-        _MapReader(raw, HardwareCameraMethod.benchmarkVideoModes.wire);
+    final reader = _MapReader(
+      raw,
+      HardwareCameraMethod.benchmarkVideoModes.wire,
+    );
     entries = reader.requireList(HardwareCameraKey.modes);
   } else {
     throw HardwareCameraProtocolException(
@@ -144,7 +148,8 @@ VideoModeOption _decodeVideoModeOption(Object? entry) {
   final droppedFrames =
       reader.optionalNonNegativeInt(HardwareCameraKey.droppedFrames) ?? 0;
   final fpsPreset = VideoFrameRate.fromFps(fpsValue);
-  final isSustainable = reader.optionalBool(HardwareCameraKey.isSustainable) ??
+  final isSustainable =
+      reader.optionalBool(HardwareCameraKey.isSustainable) ??
       (measuredFrameMs <= fpsPreset.frameBudgetMs && droppedFrames == 0);
   return VideoModeOption(
     resolution: VideoResolutionPreset.fromDimensions(width, height),
@@ -201,10 +206,13 @@ HardwareCameraCapabilities decodeCapabilities(Map<Object?, Object?> map) {
       reader.requireString(HardwareCameraKey.rawResolutionMode),
     ),
     cameraId: reader.optionalString(HardwareCameraKey.cameraId),
-    activePhysicalCameraId:
-        reader.optionalString(HardwareCameraKey.activePhysicalCameraId),
-    apertureFNumber:
-        _optionalPositiveDouble(reader, HardwareCameraKey.apertureFNumber),
+    activePhysicalCameraId: reader.optionalString(
+      HardwareCameraKey.activePhysicalCameraId,
+    ),
+    apertureFNumber: _optionalPositiveDouble(
+      reader,
+      HardwareCameraKey.apertureFNumber,
+    ),
     fallbackReason: reader.optionalString(HardwareCameraKey.fallbackReason),
     physicalCameras: physicalCameras,
     supportsFocusRegions:
@@ -222,7 +230,7 @@ HardwareCameraCapabilities decodeCapabilities(Map<Object?, Object?> map) {
     focusDistanceCalibration: focusCalibration,
     minFocusDistanceDiopters:
         reader.optionalDouble(HardwareCameraKey.minFocusDistanceDiopters) ??
-            0.0,
+        0.0,
     exposureCompensationRangeStops: evRange,
     exposureTimeRangeNs: exposureTimeRange,
     isoRange: isoRange,
@@ -231,33 +239,34 @@ HardwareCameraCapabilities decodeCapabilities(Map<Object?, Object?> map) {
         reader.optionalBool(HardwareCameraKey.supports10BitHdrEncode) ?? false,
     supportsVariableAperture:
         reader.optionalBool(HardwareCameraKey.supportsVariableAperture) ??
-            false,
+        false,
     supportsFlash:
         reader.optionalBool(HardwareCameraKey.supportsFlash) ?? false,
     supportsTorch:
         reader.optionalBool(HardwareCameraKey.supportsTorch) ?? false,
     supportsVariableTorchStrength:
         reader.optionalBool(HardwareCameraKey.supportsVariableTorchStrength) ??
-            false,
-    supportsCameraFlip:
-        reader.optionalBool(HardwareCameraKey.supportsCameraFlip),
-    supportsCameraSwitchWhileRecording: reader.optionalBool(
+        false,
+    supportsCameraFlip: reader.optionalBool(
+      HardwareCameraKey.supportsCameraFlip,
+    ),
+    supportsCameraSwitchWhileRecording:
+        reader.optionalBool(
           HardwareCameraKey.supportsCameraSwitchWhileRecording,
         ) ??
         false,
-    supportsStillCaptureWhileRecording: reader.optionalBool(
+    supportsStillCaptureWhileRecording:
+        reader.optionalBool(
           HardwareCameraKey.supportsStillCaptureWhileRecording,
         ) ??
         false,
     maxVideoFps:
         reader.optionalNonNegativeInt(HardwareCameraKey.maxVideoFps) ?? 0,
-    supportsOpticalStabilization: reader.optionalBool(
-          HardwareCameraKey.supportsOpticalStabilization,
-        ) ??
+    supportsOpticalStabilization:
+        reader.optionalBool(HardwareCameraKey.supportsOpticalStabilization) ??
         false,
-    supportsVideoStabilization: reader.optionalBool(
-          HardwareCameraKey.supportsVideoStabilization,
-        ) ??
+    supportsVideoStabilization:
+        reader.optionalBool(HardwareCameraKey.supportsVideoStabilization) ??
         false,
   );
 }
@@ -309,13 +318,15 @@ PhysicalCameraSpec _decodePhysicalCameraSpec(Object? entry) {
     sensorHeightMm: reader.requireDouble(HardwareCameraKey.sensorHeightMm),
     pixelWidth: reader.requirePositiveInt(HardwareCameraKey.pixelWidth),
     pixelHeight: reader.requirePositiveInt(HardwareCameraKey.pixelHeight),
-    equivalentFocalMm:
-        reader.requireDouble(HardwareCameraKey.equivalentFocalMm),
+    equivalentFocalMm: reader.requireDouble(
+      HardwareCameraKey.equivalentFocalMm,
+    ),
     hasCalibratedFocalLength:
         reader.optionalBool(HardwareCameraKey.hasCalibratedFocalLength) ?? true,
     apertureFNumber: reader.optionalDouble(HardwareCameraKey.apertureFNumber),
-    minFocusDistanceDiopters:
-        reader.optionalDouble(HardwareCameraKey.minFocusDistanceDiopters),
+    minFocusDistanceDiopters: reader.optionalDouble(
+      HardwareCameraKey.minFocusDistanceDiopters,
+    ),
   );
 }
 
@@ -362,14 +373,12 @@ LiveStreamState decodeLiveStreamResult(Object? raw) {
     final hasValidTexDims =
         rawTexW != null && rawTexW > 0 && rawTexH != null && rawTexH > 0;
     final started = reader.optionalBool(HardwareCameraKey.started) ?? true;
-    final modeWire = reader.optionalString(
-      HardwareCameraKey.previewRenderMode,
-    );
+    final modeWire = reader.optionalString(HardwareCameraKey.previewRenderMode);
     final renderMode = modeWire != null
         ? PreviewRenderMode.fromWire(modeWire)
         : (textureId != null
-            ? PreviewRenderMode.flutterTexture
-            : PreviewRenderMode.engineFrameStream);
+              ? PreviewRenderMode.flutterTexture
+              : PreviewRenderMode.engineFrameStream);
     return LiveStreamState(
       started: started,
       previewRenderMode: renderMode,
@@ -431,10 +440,13 @@ HardwareCameraPhotoPayload decodePhotoPayload(Map<Object?, Object?> map) {
       reader.requireString(HardwareCameraKey.lensFacing),
     ),
     cameraId: reader.optionalString(HardwareCameraKey.cameraId),
-    activePhysicalCameraId:
-        reader.optionalString(HardwareCameraKey.activePhysicalCameraId),
-    apertureFNumber:
-        _optionalPositiveDouble(reader, HardwareCameraKey.apertureFNumber),
+    activePhysicalCameraId: reader.optionalString(
+      HardwareCameraKey.activePhysicalCameraId,
+    ),
+    apertureFNumber: _optionalPositiveDouble(
+      reader,
+      HardwareCameraKey.apertureFNumber,
+    ),
     fallbackReason: reader.optionalString(HardwareCameraKey.fallbackReason),
     exposureLatencyMs:
         reader.optionalNonNegativeInt(HardwareCameraKey.exposureLatencyMs) ?? 0,
@@ -453,26 +465,32 @@ CapturedRgbCameraFrame decodePreviewFrame(Map<Object?, Object?> map) {
     rgbBytes: reader.requireBytes(HardwareCameraKey.rgbBytes),
     cropFactor: reader.optionalDouble(HardwareCameraKey.cropFactor) ?? 1.0,
     cameraId: reader.optionalString(HardwareCameraKey.cameraId),
-    activePhysicalCameraId:
-        reader.optionalString(HardwareCameraKey.activePhysicalCameraId),
-    apertureFNumber:
-        _optionalPositiveDouble(reader, HardwareCameraKey.apertureFNumber),
+    activePhysicalCameraId: reader.optionalString(
+      HardwareCameraKey.activePhysicalCameraId,
+    ),
+    apertureFNumber: _optionalPositiveDouble(
+      reader,
+      HardwareCameraKey.apertureFNumber,
+    ),
     afSceneChanged:
         reader.optionalBool(HardwareCameraKey.afSceneChanged) ?? false,
     detectedFaces: _decodeHardwareFaces(
       reader.optionalList(HardwareCameraKey.detectedFaces),
     ),
-    sensorExposureTimeNs:
-        reader.optionalPositiveInt(HardwareCameraArg.exposureTimeNs),
+    sensorExposureTimeNs: reader.optionalPositiveInt(
+      HardwareCameraArg.exposureTimeNs,
+    ),
     sensorIso: reader.optionalPositiveInt(HardwareCameraArg.iso),
-    aeExposureTargetOffsetEv:
-        reader.optionalDouble(HardwareCameraKey.aeExposureTargetOffsetEv),
+    aeExposureTargetOffsetEv: reader.optionalDouble(
+      HardwareCameraKey.aeExposureTargetOffsetEv,
+    ),
     isAdjustingExposure:
         reader.optionalBool(HardwareCameraKey.isAdjustingExposure) ?? false,
     sensorExposureShortfallEv:
         reader.optionalDouble(HardwareCameraKey.exposureShortfallEv) ?? 0.0,
-    sensorFocusDistanceDiopters:
-        reader.optionalDouble(HardwareCameraArg.focusDioptersOrNorm),
+    sensorFocusDistanceDiopters: reader.optionalDouble(
+      HardwareCameraArg.focusDioptersOrNorm,
+    ),
     hardwareAfState: HardwareAfState.fromWire(
       reader.optionalString(HardwareCameraKey.afState),
     ),
@@ -580,23 +598,29 @@ StartedVideoRecordingInfo? decodeStartedVideoRecordingInfo(
   required VideoRecordingRequest fallbackRequest,
 }) {
   final reader = _MapReader(map, HardwareCameraMethod.startVideoRecording.wire);
-  final videoFilePath =
-      reader.optionalString(HardwareCameraKey.videoFilePath)?.trim();
+  final videoFilePath = reader
+      .optionalString(HardwareCameraKey.videoFilePath)
+      ?.trim();
   if (videoFilePath == null || videoFilePath.isEmpty) {
     return null;
   }
-  final xmpRaw =
-      reader.optionalString(HardwareCameraKey.xmpSidecarPath)?.trim();
-  final width = reader.optionalPositiveInt(HardwareCameraKey.width) ??
+  final xmpRaw = reader
+      .optionalString(HardwareCameraKey.xmpSidecarPath)
+      ?.trim();
+  final width =
+      reader.optionalPositiveInt(HardwareCameraKey.width) ??
       fallbackRequest.width;
-  final height = reader.optionalPositiveInt(HardwareCameraKey.height) ??
+  final height =
+      reader.optionalPositiveInt(HardwareCameraKey.height) ??
       fallbackRequest.height;
-  final fps = reader.optionalPositiveInt(HardwareCameraKey.fps) ??
+  final fps =
+      reader.optionalPositiveInt(HardwareCameraKey.fps) ??
       fallbackRequest.fpsValue;
   final orientationDegrees =
       reader.optionalInt(HardwareCameraKey.orientationDegrees) ??
-          fallbackRequest.orientationDegrees;
-  final is10BitLog = reader.optionalBool(HardwareCameraKey.is10BitLog) ??
+      fallbackRequest.orientationDegrees;
+  final is10BitLog =
+      reader.optionalBool(HardwareCameraKey.is10BitLog) ??
       fallbackRequest.record10BitLog;
   final logSourceWire = reader.optionalString(HardwareCameraKey.logSource);
   final logSource = logSourceWire != null
@@ -633,8 +657,9 @@ RecoveredVideoClipInspection decodeRecoveredVideoClipInspection(
   final orientationDegrees =
       reader.optionalInt(HardwareCameraKey.orientationDegrees) ?? 0;
   final rawPoster = map[HardwareCameraKey.posterBmpBytes];
-  final posterBmpBytes =
-      rawPoster is Uint8List && rawPoster.isNotEmpty ? rawPoster : Uint8List(0);
+  final posterBmpBytes = rawPoster is Uint8List && rawPoster.isNotEmpty
+      ? rawPoster
+      : Uint8List(0);
   final rawIs10BitLog =
       reader.optionalBool(HardwareCameraKey.is10BitLog) ?? false;
   final rawLogSourceWire = reader.optionalString(HardwareCameraKey.logSource);
@@ -645,8 +670,8 @@ RecoveredVideoClipInspection decodeRecoveredVideoClipInspection(
       rawIs10BitLog || decodedLogSource != HardwareLogSource.none;
   final effectiveLogSource = effectiveIs10BitLog
       ? (decodedLogSource != HardwareLogSource.none
-          ? decodedLogSource
-          : HardwareLogSource.hlg10)
+            ? decodedLogSource
+            : HardwareLogSource.hlg10)
       : HardwareLogSource.none;
   return RecoveredVideoClipInspection(
     valid: true,
@@ -665,26 +690,25 @@ RecoveredVideoClipInspection decodeRecoveredVideoClipInspection(
 /// [GravityOrientationSample]s (carrying both gravity and optional display rotation).
 Stream<GravityOrientationSample> transformNativeOrientationStream(
   Stream<Object?> rawEvents,
-) =>
-    rawEvents.transform(
-      StreamTransformer<Object?, GravityOrientationSample>.fromHandlers(
-        handleData: (event, sink) {
-          try {
-            sink.add(decodeGravityOrientationSample(event));
-          } on Object catch (err, stack) {
-            sink.addError(err, stack);
-          }
-        },
-        handleError: (error, stack, sink) {
-          sink.addError(
-            error is PlatformException
-                ? GravitySensorException('${error.code}: ${error.message}')
-                : error,
-            stack,
-          );
-        },
-      ),
-    );
+) => rawEvents.transform(
+  StreamTransformer<Object?, GravityOrientationSample>.fromHandlers(
+    handleData: (event, sink) {
+      try {
+        sink.add(decodeGravityOrientationSample(event));
+      } on Object catch (err, stack) {
+        sink.addError(err, stack);
+      }
+    },
+    handleError: (error, stack, sink) {
+      sink.addError(
+        error is PlatformException
+            ? GravitySensorException('${error.code}: ${error.message}')
+            : error,
+        stack,
+      );
+    },
+  ),
+);
 
 FileNegative _decodeFileNegative(Object? entry) {
   final reader = _MapReader.fromEntry(entry, HardwareCameraKey.negatives);
@@ -716,8 +740,7 @@ void _validateNegativesForTier(
     HardwareCameraCaptureTier.hardwareBayerBurst16 =>
       negatives.length >= _minimumBurstFrames,
     HardwareCameraCaptureTier.hardwareRaw16Dng ||
-    HardwareCameraCaptureTier.hardwareJpegFallback =>
-      negatives.length == 1,
+    HardwareCameraCaptureTier.hardwareJpegFallback => negatives.length == 1,
   };
   if (!countIsValid) {
     throw HardwareCameraProtocolException(

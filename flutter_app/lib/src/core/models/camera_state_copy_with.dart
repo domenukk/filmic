@@ -201,12 +201,12 @@ extension FilmicStudioStateCopyWithX on FilmicStudioState {
           : (previewTextureId ?? this.previewTextureId),
       previewTextureWidth:
           (clearPreviewTextureId || clearPreviewTextureDimensions)
-              ? null
-              : (previewTextureWidth ?? this.previewTextureWidth),
+          ? null
+          : (previewTextureWidth ?? this.previewTextureWidth),
       previewTextureHeight:
           (clearPreviewTextureId || clearPreviewTextureDimensions)
-              ? null
-              : (previewTextureHeight ?? this.previewTextureHeight),
+          ? null
+          : (previewTextureHeight ?? this.previewTextureHeight),
       previewRenderMode: previewRenderMode ?? this.previewRenderMode,
       activeWorkspace: activeWorkspace ?? this.activeWorkspace,
       activeFilmLabSection: activeFilmLabSection ?? this.activeFilmLabSection,
@@ -225,13 +225,14 @@ extension FilmicStudioStateCopyWithX on FilmicStudioState {
       focusDistanceM: focusDistanceM ?? this.focusDistanceM,
       isAutoFocus: isAutoFocus ?? this.isAutoFocus,
       isAutoExposure: isAutoExposure ?? this.isAutoExposure,
-      exposureControlMode: exposureControlMode ??
+      exposureControlMode:
+          exposureControlMode ??
           (isAutoExposure == false
               ? ExposureControlMode.manual
               : (isAutoExposure == true &&
-                      this.exposureControlMode == ExposureControlMode.manual
-                  ? ExposureControlMode.auto
-                  : this.exposureControlMode)),
+                        this.exposureControlMode == ExposureControlMode.manual
+                    ? ExposureControlMode.auto
+                    : this.exposureControlMode)),
       hasManualEvOverride: hasManualEvOverride ?? this.hasManualEvOverride,
       hasManualWbOverride: hasManualWbOverride ?? this.hasManualWbOverride,
       selfTimer: selfTimer ?? this.selfTimer,
@@ -297,7 +298,8 @@ extension FilmicStudioStateCopyWithX on FilmicStudioState {
       capturedVideoClips: capturedVideoClips != null
           ? pruneVideoRollRecordedFrameBmps(
               capturedVideoClips,
-              pinnedClipId: syncedSelection.selectedVideoClipId ??
+              pinnedClipId:
+                  syncedSelection.selectedVideoClipId ??
                   syncedSelection.selectedRollItemId,
             )
           : this.capturedVideoClips,
@@ -370,9 +372,10 @@ extension FilmicStudioStateCopyWithX on FilmicStudioState {
           : (displayedAutoShutterSpeedS ?? this.displayedAutoShutterSpeedS),
       aeExposureTargetOffsetEv:
           (clearDisplayedAutoExposure || clearAeExposureTargetOffsetEv)
-              ? null
-              : (aeExposureTargetOffsetEv ?? this.aeExposureTargetOffsetEv),
-      isHardwareAdjustingExposure: (clearDisplayedAutoExposure ||
+          ? null
+          : (aeExposureTargetOffsetEv ?? this.aeExposureTargetOffsetEv),
+      isHardwareAdjustingExposure:
+          (clearDisplayedAutoExposure ||
               (clearAeExposureTargetOffsetEv &&
                   isHardwareAdjustingExposure == null))
           ? false

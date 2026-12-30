@@ -25,5 +25,4 @@ enum DarkroomToner {
 
   /// Gold Chloride (AuCl₃): Cool slate-blue highlight preservation and protection.
   goldChloride,
-  ;
 }

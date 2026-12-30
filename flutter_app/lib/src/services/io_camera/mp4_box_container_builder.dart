@@ -12,13 +12,12 @@ Uint8List buildMinimalMp4ContainerBytes({
   required int orientationDegrees,
   required Uint8List? colrBoxBytes,
   required String payloadTag,
-}) =>
-    buildMinimalMp4Container(
-      width: width < 0 ? 0 : width,
-      height: height < 0 ? 0 : height,
-      fps: fps < 0 ? 0 : fps,
-      durationMs: durationMs < 0 ? 0 : durationMs,
-      orientationDegrees: orientationDegrees,
-      colrBoxBytes: colrBoxBytes,
-      payloadTag: payloadTag,
-    );
+}) => buildMinimalMp4Container(
+  width: width < 0 ? 0 : width,
+  height: height < 0 ? 0 : height,
+  fps: fps < 0 ? 0 : fps,
+  durationMs: durationMs < 0 ? 0 : durationMs,
+  orientationDegrees: orientationDegrees,
+  colrBoxBytes: colrBoxBytes,
+  payloadTag: payloadTag,
+);

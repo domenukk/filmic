@@ -120,8 +120,9 @@ void main() {
   });
 
   group('V7 hidden quick-video slot blocks stray taps', () {
-    testWidgets('QuickVideoRecordButton ignores pointer hits when hidden',
-        (tester) async {
+    testWidgets('QuickVideoRecordButton ignores pointer hits when hidden', (
+      tester,
+    ) async {
       var tapCount = 0;
       await vfAuditPumpInScaffold(
         tester,
@@ -131,18 +132,16 @@ void main() {
           onTap: () => tapCount += 1,
         ),
       );
-      await tester.tap(
-        find.byKey(_quickVideoKey),
-        warnIfMissed: false,
-      );
+      await tester.tap(find.byKey(_quickVideoKey), warnIfMissed: false);
       await tester.pump();
       expect(tapCount, 0);
     });
   });
 
   group('V8 no-camera plate', () {
-    testWidgets('drops a subtitle that only restates the title',
-        (tester) async {
+    testWidgets('drops a subtitle that only restates the title', (
+      tester,
+    ) async {
       final defaultReason =
           const HardwareCameraCapabilities.noHardware().fallbackReason!;
       await vfAuditPumpInScaffold(
@@ -223,7 +222,9 @@ void main() {
           await vfAuditPumpInScaffold(
             tester,
             ViewfinderPlate(
-                kind: ViewfinderPlateKind.noCamera, detail: rawProbe),
+              kind: ViewfinderPlateKind.noCamera,
+              detail: rawProbe,
+            ),
           );
           expect(
             find.text(ViewfinderPlate.webGpuUnavailablePlateTitle),

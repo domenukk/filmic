@@ -29,8 +29,9 @@ ExternalLibrary? resolveNativeExternalLibrary() {
   final executableParent = File(Platform.resolvedExecutable).parent;
   final executableDir = executableParent.path;
   if (Platform.isIOS) {
-    final bundledFramework =
-        File('$executableDir/${AppConstants.iosFrameworkRelativePath}');
+    final bundledFramework = File(
+      '$executableDir/${AppConstants.iosFrameworkRelativePath}',
+    );
     if (bundledFramework.existsSync()) {
       return ExternalLibrary.open(bundledFramework.path);
     }
@@ -38,7 +39,8 @@ ExternalLibrary? resolveNativeExternalLibrary() {
       return ExternalLibrary.open(AppConstants.iosFrameworkLoaderPath);
     } on Object catch (err, st) {
       debugPrint(
-          'library_locator_io: failed to open iOS loader path: $err\n$st');
+        'library_locator_io: failed to open iOS loader path: $err\n$st',
+      );
       return ExternalLibrary.process(iKnowHowToUseIt: true);
     }
   }
@@ -94,8 +96,8 @@ ExternalLibrary? resolveNativeExternalLibrary() {
     final expectedLibName = Platform.isWindows
         ? AppConstants.windowsDllName
         : (Platform.isMacOS
-            ? AppConstants.macosDylibName
-            : AppConstants.linuxSoName);
+              ? AppConstants.macosDylibName
+              : AppConstants.linuxSoName);
     throw StateError(
       'Could not find $expectedLibName on desktop. '
       'Checked candidate paths:\n  - ${candidatePaths.join('\n  - ')}\n'

@@ -17,11 +17,7 @@ final class PickedFilePayload {
 /// Selected photo, RAW, or video media item returned by [PhotoImportService].
 @immutable
 final class PickedMediaPayload {
-  const PickedMediaPayload({
-    required this.name,
-    this.bytes,
-    this.path,
-  });
+  const PickedMediaPayload({required this.name, this.bytes, this.path});
 
   final Uint8List? bytes;
   final String? path;
@@ -113,18 +109,16 @@ class PhotoImportService {
     'webm',
   };
 
-  static final List<String> supportedExtensions =
-      List<String>.unmodifiable(<String>[
-    ...rawExtensions,
-    ..._nonRawImageExtensions,
-  ]);
+  static final List<String> supportedExtensions = List<String>.unmodifiable(
+    <String>[...rawExtensions, ..._nonRawImageExtensions],
+  );
 
   /// Combined photo, RAW, and video extensions for the unified Darkroom import picker.
   static final List<String> supportedMediaExtensions =
       List<String>.unmodifiable(<String>[
-    ...supportedExtensions,
-    ...videoExtensions,
-  ]);
+        ...supportedExtensions,
+        ...videoExtensions,
+      ]);
 
   /// Returns `true` when [fileName] has a supported external video extension.
   static bool isVideoFileName(String fileName) {
@@ -202,23 +196,21 @@ class PhotoImportService {
     );
     return switch (result) {
       MediaPickSelected<PickedFilePayload>(:final value) => (
-          bytes: value.bytes,
-          name: value.name,
-        ),
+        bytes: value.bytes,
+        name: value.name,
+      ),
       MediaPickCancelled<PickedFilePayload>() ||
-      MediaPickFailed<PickedFilePayload>() =>
-        null,
+      MediaPickFailed<PickedFilePayload>() => null,
     };
   }
 
   /// Prompts the system file picker and returns the selected photo/RAW file's bytes and filename.
   Future<({Uint8List bytes, String name})?> pickPhoto({
     FilmicRecipeIoService? recipeIo,
-  }) =>
-      pickFileWithExtensions(
-        allowedExtensions: supportedExtensions,
-        recipeIo: recipeIo,
-      );
+  }) => pickFileWithExtensions(
+    allowedExtensions: supportedExtensions,
+    recipeIo: recipeIo,
+  );
 
   /// Prompts the unified media picker (RAW, photos, and `.mp4`/`.mov`/`.m4v` videos)
   /// and returns a typed [MediaPickResult] distinguishing selection, cancellation,
@@ -278,13 +270,12 @@ class PhotoImportService {
     final result = await pickMediaResult(recipeIo: recipeIo);
     return switch (result) {
       MediaPickSelected<PickedMediaPayload>(:final value) => (
-          bytes: value.bytes,
-          path: value.path,
-          name: value.name,
-        ),
+        bytes: value.bytes,
+        path: value.path,
+        name: value.name,
+      ),
       MediaPickCancelled<PickedMediaPayload>() ||
-      MediaPickFailed<PickedMediaPayload>() =>
-        null,
+      MediaPickFailed<PickedMediaPayload>() => null,
     };
   }
 }

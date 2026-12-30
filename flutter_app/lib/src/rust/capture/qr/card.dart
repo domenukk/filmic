@@ -13,5 +13,4 @@ enum RecipeQrCardStyle {
 
   /// Warm museum-rag white gallery card with ink-black typography and brass accent.
   galleryWhite,
-  ;
 }

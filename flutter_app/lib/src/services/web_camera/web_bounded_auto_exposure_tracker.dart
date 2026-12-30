@@ -64,13 +64,13 @@ final class WebBoundedAutoExposureTracker {
     final resolvedMinNs = minExposureTimeNs > 0
         ? minExposureTimeNs
         : (fastestShutterSeconds > 0.0
-            ? (fastestShutterSeconds * nanosecondsPerSecond).round()
-            : 0);
+              ? (fastestShutterSeconds * nanosecondsPerSecond).round()
+              : 0);
     var resolvedMaxNs = maxExposureTimeNs > 0
         ? maxExposureTimeNs
         : (slowestShutterSeconds > 0.0
-            ? (slowestShutterSeconds * nanosecondsPerSecond).round()
-            : 0);
+              ? (slowestShutterSeconds * nanosecondsPerSecond).round()
+              : 0);
     final safeFactor = reciprocalSafetyFactor.clamp(
       minReciprocalSafetyFactor,
       maxReciprocalSafetyFactor,
@@ -89,10 +89,12 @@ final class WebBoundedAutoExposureTracker {
     _limits = AutoExposureLimits(
       minIso: minIso > 0 ? minIso : 0,
       maxIso: maxIso > 0 ? maxIso : 0,
-      minShutterSpeedS:
-          resolvedMaxNs > 0 ? resolvedMaxNs / nanosecondsPerSecond : 0.0,
-      maxShutterSpeedS:
-          resolvedMinNs > 0 ? resolvedMinNs / nanosecondsPerSecond : 0.0,
+      minShutterSpeedS: resolvedMaxNs > 0
+          ? resolvedMaxNs / nanosecondsPerSecond
+          : 0.0,
+      maxShutterSpeedS: resolvedMinNs > 0
+          ? resolvedMinNs / nanosecondsPerSecond
+          : 0.0,
       reciprocalFocalMinShutter: enforceReciprocalShutter,
     );
   }
@@ -106,14 +108,17 @@ final class WebBoundedAutoExposureTracker {
     required AutoExposureLimits limits,
     double focalLengthMm = defaultEquivalentFocalMm,
   }) {
-    final sMin =
-        expRange.isSupported ? expRange.minNs : minSensorExposureTimeNs;
-    final sMax =
-        expRange.isSupported ? expRange.maxNs : maxSensorExposureTimeNs;
+    final sMin = expRange.isSupported
+        ? expRange.minNs
+        : minSensorExposureTimeNs;
+    final sMax = expRange.isSupported
+        ? expRange.maxNs
+        : maxSensorExposureTimeNs;
     final iMin = isoRange.isSupported ? isoRange.minIso : minSensorIso;
     final iMax = isoRange.isSupported ? isoRange.maxIso : maxSensorIso;
-    final safeFocalMm =
-        focalLengthMm > 0.0 ? focalLengthMm : defaultEquivalentFocalMm;
+    final safeFocalMm = focalLengthMm > 0.0
+        ? focalLengthMm
+        : defaultEquivalentFocalMm;
     final solved = solveBoundedAutoExposure(
       metered: MeteredExposureInput(
         shutterS: meteredNs / nanosecondsPerSecond,
@@ -137,15 +142,14 @@ final class WebBoundedAutoExposureTracker {
     required int meteredIso,
     required ExposureTimeRange expRange,
     required IsoRange isoRange,
-  }) =>
-      clampBoundedExposureStatic(
-        meteredNs: meteredNs,
-        meteredIso: meteredIso,
-        expRange: expRange,
-        isoRange: isoRange,
-        limits: _limits,
-        focalLengthMm: _effectiveFocalLengthMm,
-      );
+  }) => clampBoundedExposureStatic(
+    meteredNs: meteredNs,
+    meteredIso: meteredIso,
+    expRange: expRange,
+    isoRange: isoRange,
+    limits: _limits,
+    focalLengthMm: _effectiveFocalLengthMm,
+  );
 
   rust_ssot_camera.WebAutoExposureDecision _solveStep({
     required ExposureTimeRange expRange,
@@ -153,33 +157,32 @@ final class WebBoundedAutoExposureTracker {
     required int meteredNs,
     required int meteredIso,
     double? measuredLumaY,
-  }) =>
-      rust_ssot_camera.solveWebBoundedAutoExposureStep(
-        input: rust_ssot_camera.WebAutoExposureInput(
-          limits: _limits,
-          effectiveFocalLengthMm: _effectiveFocalLengthMm,
-          sensorMinExposureNs: BigInt.from(
-            expRange.isSupported && expRange.minNs > 0 ? expRange.minNs : 0,
-          ),
-          sensorMaxExposureNs: BigInt.from(
-            expRange.maxNs > 0 ? expRange.maxNs : 0,
-          ),
-          sensorMinIso:
-              isoRange.isSupported && isoRange.minIso > 0 ? isoRange.minIso : 0,
-          sensorMaxIso: isoRange.maxIso > 0 ? isoRange.maxIso : 0,
-          boundedActive: _boundedActive,
-          meteredExposureNs: BigInt.from(meteredNs > 0 ? meteredNs : 0),
-          meteredIso: meteredIso > 0 ? meteredIso : 0,
-          appliedClampedExposureNs: BigInt.from(
-            _appliedClampedExposureNs > 0 ? _appliedClampedExposureNs : 0,
-          ),
-          appliedClampedIso:
-              _appliedClampedIso > 0 ? _appliedClampedIso : defaultMeteredIso,
-          referenceConvergedLumaY: _referenceConvergedLumaY,
-          measuredLumaY: measuredLumaY,
-          hysteresisRatio: releaseHysteresisRatio,
-        ),
-      );
+  }) => rust_ssot_camera.solveWebBoundedAutoExposureStep(
+    input: rust_ssot_camera.WebAutoExposureInput(
+      limits: _limits,
+      effectiveFocalLengthMm: _effectiveFocalLengthMm,
+      sensorMinExposureNs: BigInt.from(
+        expRange.isSupported && expRange.minNs > 0 ? expRange.minNs : 0,
+      ),
+      sensorMaxExposureNs: BigInt.from(expRange.maxNs > 0 ? expRange.maxNs : 0),
+      sensorMinIso: isoRange.isSupported && isoRange.minIso > 0
+          ? isoRange.minIso
+          : 0,
+      sensorMaxIso: isoRange.maxIso > 0 ? isoRange.maxIso : 0,
+      boundedActive: _boundedActive,
+      meteredExposureNs: BigInt.from(meteredNs > 0 ? meteredNs : 0),
+      meteredIso: meteredIso > 0 ? meteredIso : 0,
+      appliedClampedExposureNs: BigInt.from(
+        _appliedClampedExposureNs > 0 ? _appliedClampedExposureNs : 0,
+      ),
+      appliedClampedIso: _appliedClampedIso > 0
+          ? _appliedClampedIso
+          : defaultMeteredIso,
+      referenceConvergedLumaY: _referenceConvergedLumaY,
+      measuredLumaY: measuredLumaY,
+      hysteresisRatio: releaseHysteresisRatio,
+    ),
+  );
 
   /// Reconciles active [limits] against the W3C `MediaStreamTrack` via Rust
   /// [rust_ssot_camera.solveWebBoundedAutoExposureStep] without self-poisoning
@@ -189,7 +192,7 @@ final class WebBoundedAutoExposureTracker {
     required IsoRange isoRange,
     required (int, int) Function() readMeteredTrackExposure,
     required Future<bool> Function(int exposureTimeNs, int iso)
-        applyManualExposure,
+    applyManualExposure,
     required Future<bool> Function() restoreContinuousExposure,
   }) async {
     if (expRange.maxNs <= 0 && isoRange.maxIso <= 0) {
@@ -230,7 +233,7 @@ final class WebBoundedAutoExposureTracker {
     required IsoRange isoRange,
     required (int, int) Function() readMeteredTrackExposure,
     required Future<bool> Function(int exposureTimeNs, int iso)
-        applyManualExposure,
+    applyManualExposure,
     required Future<bool> Function() restoreContinuousExposure,
   }) async {
     if (!meanLumaY.isFinite || meanLumaY <= 0.0) {

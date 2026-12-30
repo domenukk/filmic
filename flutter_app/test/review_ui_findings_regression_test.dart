@@ -115,17 +115,19 @@ void main() {
     await FilmicBridgeService.ensureInitialized();
   });
 
-  group(
-      'Code review UI regressions (#5, #6, #7, #9, #11, #12, #13, #14, #16, #17)',
-      () {
+  group('Code review UI regressions (#5, #6, #7, #9, #11, #12, #13, #14, #16, #17)', () {
     test(
       '#5: Open-gate brightlines stay full-frame (never relocate mid-screen) and hide occluded bottom/right brackets',
       () async {
         const inset = LayoutConstants.rangefinderBrightlineInset;
         const arm = LayoutConstants.rangefinderCornerBracketLength;
         final w = _fold4x3StageSize.width.round();
-        final topLeftBand =
-            Rect.fromLTWH(inset - 4, inset - 4, arm + 8, arm + 8);
+        final topLeftBand = Rect.fromLTWH(
+          inset - 4,
+          inset - 4,
+          arm + 8,
+          arm + 8,
+        );
         final topRightBand = Rect.fromLTWH(
           _fold4x3StageSize.width - inset - arm - 4,
           inset - 4,
@@ -154,14 +156,22 @@ void main() {
           splitCompareRatio: 0.5,
           showRangefinderBrightlines: true,
         );
-        final baseBytes =
-            await _rasterizePainter(openNoOverlap, _fold4x3StageSize);
+        final baseBytes = await _rasterizePainter(
+          openNoOverlap,
+          _fold4x3StageSize,
+        );
         expect(
-            _countLitPixelsInRect(baseBytes, w, topLeftBand), greaterThan(0));
+          _countLitPixelsInRect(baseBytes, w, topLeftBand),
+          greaterThan(0),
+        );
         expect(
-            _countLitPixelsInRect(baseBytes, w, topRightBand), greaterThan(0));
-        expect(_countLitPixelsInRect(baseBytes, w, bottomLeftBand),
-            greaterThan(0));
+          _countLitPixelsInRect(baseBytes, w, topRightBand),
+          greaterThan(0),
+        );
+        expect(
+          _countLitPixelsInRect(baseBytes, w, bottomLeftBand),
+          greaterThan(0),
+        );
 
         const openWithScopes = ViewfinderGridPainter(
           gridMode: ViewfinderGridMode.none,
@@ -173,12 +183,18 @@ void main() {
           showRangefinderBrightlines: true,
           visibleBottomInset: _largeScopesOverlapDp,
         );
-        final scopesBytes =
-            await _rasterizePainter(openWithScopes, _fold4x3StageSize);
+        final scopesBytes = await _rasterizePainter(
+          openWithScopes,
+          _fold4x3StageSize,
+        );
         expect(
-            _countLitPixelsInRect(scopesBytes, w, topLeftBand), greaterThan(0));
-        expect(_countLitPixelsInRect(scopesBytes, w, topRightBand),
-            greaterThan(0));
+          _countLitPixelsInRect(scopesBytes, w, topLeftBand),
+          greaterThan(0),
+        );
+        expect(
+          _countLitPixelsInRect(scopesBytes, w, topRightBand),
+          greaterThan(0),
+        );
         expect(
           _countLitPixelsInRect(scopesBytes, w, bottomLeftBand),
           equals(0),
@@ -201,10 +217,14 @@ void main() {
           showRangefinderBrightlines: true,
           visibleRightInset: _sideDockOverlapDp,
         );
-        final rightDockBytes =
-            await _rasterizePainter(openWithRightDock, _fold4x3StageSize);
-        expect(_countLitPixelsInRect(rightDockBytes, w, topLeftBand),
-            greaterThan(0));
+        final rightDockBytes = await _rasterizePainter(
+          openWithRightDock,
+          _fold4x3StageSize,
+        );
+        expect(
+          _countLitPixelsInRect(rightDockBytes, w, topLeftBand),
+          greaterThan(0),
+        );
         expect(
           _countLitPixelsInRect(rightDockBytes, w, topRightBand),
           equals(0),
@@ -263,8 +283,9 @@ void main() {
         final container = createTestContainer();
         addTearDown(container.dispose);
         await tester.runAsync(() => selectCalibrationBench(container));
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         final state = container.read(filmicStudioControllerProvider);
 
         Future<void> pumpForAspect(double aspect) async {
@@ -274,8 +295,7 @@ void main() {
               child: MaterialApp(
                 theme: FilmicTheme.buildDarkTheme(),
                 home: Scaffold(
-                  body:
-                      ViewfinderSideDockAndBanners.buildTabletSideShutterStack(
+                  body: ViewfinderSideDockAndBanners.buildTabletSideShutterStack(
                     constraints: BoxConstraints.tight(_foldUnfoldedViewport),
                     studioState: state,
                     liveFrame: state.liveFrame,
@@ -284,7 +304,7 @@ void main() {
                     showToolsBar: false,
                     showManualDials: false,
                     showSideZoomDock: true,
-                    viewfinderBuilder: (_, __, ___) => const SizedBox.expand(),
+                    viewfinderBuilder: (_, _, _) => const SizedBox.expand(),
                     sideShutter: ShutterControlDeck(
                       studioState: state,
                       axis: Axis.vertical,
@@ -294,10 +314,10 @@ void main() {
                     ),
                     sideZoomDock:
                         ViewfinderSideDockAndBanners.buildTabletSideZoomDock(
-                      studioState: state,
-                      controller: controller,
-                      dofBadge: null,
-                    ),
+                          studioState: state,
+                          controller: controller,
+                          dofBadge: null,
+                        ),
                     sideControls: const SizedBox.shrink(),
                   ),
                 ),
@@ -309,10 +329,12 @@ void main() {
 
         // Full-width 4:3 overlaps preview -> two separate frosted surfaces.
         await pumpForAspect(LayoutConstants.defaultSensorLandscapeAspectRatio);
-        final zoomFinder =
-            find.byKey(FilmicViewfinderKeys.viewfinderTabletSideZoomDock);
-        final shutterFinder =
-            find.byKey(ShutterControlDeck.tabletSideShutterDockKey);
+        final zoomFinder = find.byKey(
+          FilmicViewfinderKeys.viewfinderTabletSideZoomDock,
+        );
+        final shutterFinder = find.byKey(
+          ShutterControlDeck.tabletSideShutterDockKey,
+        );
         final zoomSurfaceFinder = find.ancestor(
           of: zoomFinder,
           matching: find.byType(FilmicFrostedOverlaySurface),
@@ -346,7 +368,8 @@ void main() {
         final shutterBtnRect = tester.getRect(
           find.byKey(FilmicViewfinderKeys.shutterReleaseButton),
         );
-        final leverTipRightX = shutterBtnRect.center.dx +
+        final leverTipRightX =
+            shutterBtnRect.center.dx +
             LayoutConstants.compactThumbLeverMaxRightReach;
         expect(
           shutterSurfaceRect.right - leverTipRightX,
@@ -419,8 +442,9 @@ void main() {
           await tester.pump();
 
           expect(find.text('RGB Parade · 2.4 EV'), findsOneWidget);
-          final wbBtn =
-              find.byKey(FilmicViewfinderKeys.scopesLockWhiteBalanceButton);
+          final wbBtn = find.byKey(
+            FilmicViewfinderKeys.scopesLockWhiteBalanceButton,
+          );
           expect(
             tester
                 .widget<ProToolChipVectorIcon>(
@@ -593,7 +617,8 @@ void main() {
           await tester.pump();
           return tester
               .getTopLeft(
-                  find.byKey(FilmicViewfinderKeys.viewfinderFocusReticle))
+                find.byKey(FilmicViewfinderKeys.viewfinderFocusReticle),
+              )
               .dy;
         }
 
@@ -608,10 +633,7 @@ void main() {
           unclampedTop - explicitClampedTop,
           closeTo(_reticleBottomSafeInsetDp, _geomEpsilon),
         );
-        expect(
-          scopedClampedTop,
-          closeTo(explicitClampedTop, _geomEpsilon),
-        );
+        expect(scopedClampedTop, closeTo(explicitClampedTop, _geomEpsilon));
       },
     );
 
@@ -619,17 +641,19 @@ void main() {
       '#12, #13, #14, #17: Darkroom Details aligns right labels with Exp. Bias, uses 2-line DMS header, clears draft across frame switch, lifts caption fill, fits map above fold, and avoids 3:4 drawer overlap',
       (tester) async {
         // #17 geometry check on 1.20:1 unfolded Pixel Fold (2208x1840 @ 2.625 dpr).
-        final baseStage =
-            StudioStageGeometry.solve(_foldUnfoldedViewport).sensorStageRect;
-        const rightClearance = _landscapeDrawerWidthDp +
+        final baseStage = StudioStageGeometry.solve(
+          _foldUnfoldedViewport,
+        ).sensorStageRect;
+        const rightClearance =
+            _landscapeDrawerWidthDp +
             2 * LayoutConstants.studioFloatingEdgeMargin;
         final shiftedPortrait =
             StudioStagePositionedFrame.shiftStageIntoUnusedLeftSpace(
-          viewport: _foldUnfoldedViewport,
-          baseRect: baseStage,
-          rightClearance: rightClearance,
-          contentAspectRatio: LayoutConstants.defaultSensorAspectRatio,
-        );
+              viewport: _foldUnfoldedViewport,
+              baseRect: baseStage,
+              rightClearance: rightClearance,
+              contentAspectRatio: LayoutConstants.defaultSensorAspectRatio,
+            );
         final fittedPortraitWidth =
             shiftedPortrait.height * LayoutConstants.defaultSensorAspectRatio;
         final fittedPortraitRight =
@@ -637,7 +661,8 @@ void main() {
         expect(
           fittedPortraitRight,
           lessThanOrEqualTo(
-              _foldUnfoldedViewport.width - rightClearance + _geomEpsilon),
+            _foldUnfoldedViewport.width - rightClearance + _geomEpsilon,
+          ),
         );
         expect(
           shiftedPortrait.center.dy,
@@ -645,15 +670,17 @@ void main() {
         );
 
         // Landscape 4:3 on 1024x768 must remain full 1024x768.
-        final base1024 =
-            StudioStageGeometry.solve(_tablet1024x768).sensorStageRect;
+        final base1024 = StudioStageGeometry.solve(
+          _tablet1024x768,
+        ).sensorStageRect;
         final shifted1024 =
             StudioStagePositionedFrame.shiftStageIntoUnusedLeftSpace(
-          viewport: _tablet1024x768,
-          baseRect: base1024,
-          rightClearance: rightClearance,
-          contentAspectRatio: LayoutConstants.defaultSensorLandscapeAspectRatio,
-        );
+              viewport: _tablet1024x768,
+              baseRect: base1024,
+              rightClearance: rightClearance,
+              contentAspectRatio:
+                  LayoutConstants.defaultSensorLandscapeAspectRatio,
+            );
         expect(shifted1024, equals(base1024));
 
         // #12, #13, #14, #17 live DarkroomOverviewInfoSheet widget check on 841x701.
@@ -671,8 +698,9 @@ void main() {
         );
         final container = createTestContainer();
         addTearDown(container.dispose);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await tester.runAsync(() async {
           await selectCalibrationBench(container);
           controller.updateRecipe(
@@ -719,8 +747,9 @@ void main() {
           await tester.pump();
         }
 
-        final roll =
-            container.read(filmicStudioControllerProvider).capturedRoll;
+        final roll = container
+            .read(filmicStudioControllerProvider)
+            .capturedRoll;
         expect(roll.length, greaterThanOrEqualTo(2));
         controller.selectCapturedFrame(0);
         await pumpSheet();
@@ -785,8 +814,9 @@ void main() {
           find.byKey(DarkroomLocationMapCard.editLocationButtonKey),
         );
         await tester.pump();
-        final locFieldFinder =
-            find.byKey(DarkroomLocationMapCard.locationFieldKey);
+        final locFieldFinder = find.byKey(
+          DarkroomLocationMapCard.locationFieldKey,
+        );
         expect(locFieldFinder, findsOneWidget);
         expect(
           tester.widget<TextField>(locFieldFinder).decoration?.fillColor,
@@ -859,10 +889,7 @@ void main() {
           find.byKey(DarkroomLocationMapCard.locationFieldKey),
           findsNothing,
         );
-        expect(
-          find.text(formatGpsDms(coords!)),
-          findsOneWidget,
-        );
+        expect(find.text(formatGpsDms(coords!)), findsOneWidget);
       },
     );
   });

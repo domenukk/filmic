@@ -100,10 +100,9 @@ class _HslColorMixerPanelState extends State<HslColorMixerPanel> {
     double defaultValue,
     Color activeAccent, {
     double epsilon = LayoutConstants.fineFloatComparisonEpsilon,
-  }) =>
-      (value - defaultValue).abs() <= epsilon
-          ? FilmicColors.silverHalidePrimary
-          : activeAccent;
+  }) => (value - defaultValue).abs() <= epsilon
+      ? FilmicColors.silverHalidePrimary
+      : activeAccent;
 
   @override
   Widget build(BuildContext context) {
@@ -152,10 +151,12 @@ class _HslColorMixerPanelState extends State<HslColorMixerPanel> {
         : (base?.temperature ?? _neutralWhiteBalanceTempK);
 
     final tintVal = isSmartAwb ? recipe.awbShiftTint : recipe.tint;
-    final tintMin =
-        isSmartAwb ? AppConstants.minAwbShiftTint : AppConstants.minTint;
-    final tintMax =
-        isSmartAwb ? AppConstants.maxAwbShiftTint : AppConstants.maxTint;
+    final tintMin = isSmartAwb
+        ? AppConstants.minAwbShiftTint
+        : AppConstants.minTint;
+    final tintMax = isSmartAwb
+        ? AppConstants.maxAwbShiftTint
+        : AppConstants.maxTint;
     final tintDefault = isSmartAwb
         ? (base?.awbShiftTint ?? widget.baselineAwbShiftTint)
         : (base?.tint ?? _neutralTintOffset);
@@ -183,14 +184,8 @@ class _HslColorMixerPanelState extends State<HslColorMixerPanel> {
             FilmicColors.brassDialAccent,
             epsilon: _tempActiveEpsilonK,
           ),
-          formatted: _formatTempReadout(
-            tempVal,
-            isSmartAwb: isSmartAwb,
-          ),
-          formatValue: (val) => _formatTempReadout(
-            val,
-            isSmartAwb: isSmartAwb,
-          ),
+          formatted: _formatTempReadout(tempVal, isSmartAwb: isSmartAwb),
+          formatValue: (val) => _formatTempReadout(val, isSmartAwb: isSmartAwb),
           onChanged: (val) => onUpdateRecipe(
             isSmartAwb
                 ? recipe.copyWith(awbShiftKelvin: val, smartAwb: true)
@@ -379,12 +374,14 @@ class _HslColorMixerPanelState extends State<HslColorMixerPanel> {
                                       StringConstants.modeAutoWhiteBalanceShort,
                                   icon: AwbBadgeVectorIcon(
                                     size: _wbIconSize,
-                                    hasShift: widget.onAutoSolveWb == null &&
+                                    hasShift:
+                                        widget.onAutoSolveWb == null &&
                                         recipe.hasCustomAwbShift,
                                     color: isSmartAwb
                                         ? (recipe.hasCustomAwbShift
-                                            ? FilmicColors.brassDialAccent
-                                            : FilmicColors.silverHalidePrimary)
+                                              ? FilmicColors.brassDialAccent
+                                              : FilmicColors
+                                                    .silverHalidePrimary)
                                         : FilmicColors.seleniumSecondary,
                                   ),
                                   isSelected: isSmartAwb,
@@ -444,7 +441,8 @@ class _HslColorMixerPanelState extends State<HslColorMixerPanel> {
                               ValueListenableBuilder<FilmLabCanvasToolState>(
                                 valueListenable: filmLabCanvasToolNotifier,
                                 builder: (context, toolState, _) {
-                                  final isPickingWb = toolState.mode ==
+                                  final isPickingWb =
+                                      toolState.mode ==
                                       FilmLabCanvasToolMode.wbEyedropper;
                                   return _WbModePill(
                                     pillKey:
@@ -543,8 +541,9 @@ class _WbModePill extends StatelessWidget {
                             fontSize:
                                 LayoutConstants.chemistryOptionChipFontSize,
                             color: fgColor,
-                            fontWeight:
-                                isSelected ? FontWeight.w700 : FontWeight.w500,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
                           ),
                         ),
                       ],

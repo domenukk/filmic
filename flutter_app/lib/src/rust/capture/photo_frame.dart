@@ -103,5 +103,4 @@ enum PhotoFrameStyle {
 
   /// Solid-black 35mm sprocketed film rebate with amber-gold latent edge markings.
   filmRebate35Mm,
-  ;
 }

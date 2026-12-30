@@ -115,11 +115,11 @@ final class RollStorageBreakdown {
 
   @override
   int get hashCode => Object.hash(
-        rawNegativesBytes,
-        developedPhotosBytes,
-        videoClipsBytes,
-        tempAndCacheBytes,
-      );
+    rawNegativesBytes,
+    developedPhotosBytes,
+    videoClipsBytes,
+    tempAndCacheBytes,
+  );
 }
 
 /// Complete immutable state of the Filmic Rangefinder & Darkroom Studio.
@@ -281,9 +281,9 @@ class FilmicStudioState {
   /// Default Calibration Bench aperture map (`ƒ/1.8` on main simulated camera `0`) (`B10`).
   static const Map<String, double> defaultCameraApertureFNumbers =
       <String, double>{
-    StringConstants.defaultMainCameraId:
-        AppConstants.defaultBenchApertureFNumber,
-  };
+        StringConstants.defaultMainCameraId:
+            AppConstants.defaultBenchApertureFNumber,
+      };
 
   final EngineStatusInfo engineInfo;
   final List<FilmStockPreset> filmStockCatalog;
@@ -458,8 +458,7 @@ class FilmicStudioState {
     }
     return switch (modeResolved) {
       FlashMode.off => FlashMode.off,
-      FlashMode.auto ||
-      FlashMode.on =>
+      FlashMode.auto || FlashMode.on =>
         hardwareCapabilities.supportsFlash ? modeResolved : FlashMode.off,
       FlashMode.torch =>
         hardwareCapabilities.supportsTorch ? FlashMode.torch : FlashMode.off,
@@ -696,8 +695,8 @@ class FilmicStudioState {
   /// Shutter duration in seconds displayed in viewfinder telemetry (stabilized in live AE; exact sensor/manual value otherwise).
   double get displayedShutterSpeedS =>
       (isAutoExposure && displayedAutoShutterSpeedS != null)
-          ? displayedAutoShutterSpeedS!
-          : shutterSpeedS;
+      ? displayedAutoShutterSpeedS!
+      : shutterSpeedS;
 
   /// Active photo frame template & metadata imprint configuration for Darkroom previews and exports.
   final PhotoFrameConfig photoFrameConfig;

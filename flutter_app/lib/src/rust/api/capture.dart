@@ -55,10 +55,13 @@ GpsTaggingMode defaultGpsTaggingMode() =>
 
 /// Canonical media stem `FMC_YYYYMMDD_HHMMSS` (local civil time of `timestamp`), with a `_NN`
 /// suffix for same-second burst frames (`sequence > 1`).
-String formatFmcCaptureStem(
-        {required CaptureTimestamp timestamp, required int sequence}) =>
-    RustLib.instance.api.crateApiCaptureFormatFmcCaptureStem(
-        timestamp: timestamp, sequence: sequence);
+String formatFmcCaptureStem({
+  required CaptureTimestamp timestamp,
+  required int sequence,
+}) => RustLib.instance.api.crateApiCaptureFormatFmcCaptureStem(
+  timestamp: timestamp,
+  sequence: sequence,
+);
 
 /// Losslessly recompresses the staged DNG negative at `path` in place (DNG 1.4 Deflate +
 /// horizontal predictor; atomic rename; no-op for already compressed files) for background roll
@@ -71,36 +74,41 @@ Future<ArchivalDngReport> compressDngArchivalLossless({required String path}) =>
     RustLib.instance.api.crateApiCaptureCompressDngArchivalLossless(path: path);
 
 /// Evaluates the complete electronic horizon / 2D plumb level state from a gravity sample.
-HorizonLevelState evaluateHorizonLevel(
-        {required GravityVector gravity,
-        required HorizonLevelState previous}) =>
-    RustLib.instance.api.crateApiCaptureEvaluateHorizonLevel(
-        gravity: gravity, previous: previous);
+HorizonLevelState evaluateHorizonLevel({
+  required GravityVector gravity,
+  required HorizonLevelState previous,
+}) => RustLib.instance.api.crateApiCaptureEvaluateHorizonLevel(
+  gravity: gravity,
+  previous: previous,
+);
 
 /// TIFF/EXIF orientation for the DNG `Orientation` tag and the JPEG rotation.
 ///
 /// # Errors
 ///
 /// Returns [`CaptureErrorKind::InvalidInput`] if the sensor orientation is not 0/90/180/270.
-TiffOrientation dngTiffOrientation(
-        {required int sensorOrientationDegrees,
-        required LensFacing lensFacing,
-        required CaptureOrientation captureOrientation}) =>
-    RustLib.instance.api.crateApiCaptureDngTiffOrientation(
-        sensorOrientationDegrees: sensorOrientationDegrees,
-        lensFacing: lensFacing,
-        captureOrientation: captureOrientation);
+TiffOrientation dngTiffOrientation({
+  required int sensorOrientationDegrees,
+  required LensFacing lensFacing,
+  required CaptureOrientation captureOrientation,
+}) => RustLib.instance.api.crateApiCaptureDngTiffOrientation(
+  sensorOrientationDegrees: sensorOrientationDegrees,
+  lensFacing: lensFacing,
+  captureOrientation: captureOrientation,
+);
 
 /// Routes a 35 mm-equivalent focal length to a physical camera, or `None` if unreachable.
 ///
 /// # Errors
 ///
 /// Returns [`CaptureErrorKind::InvalidInput`] for a non-positive target or invalid optics.
-LensRoute? routeLens(
-        {required double targetFocalMm,
-        required List<PhysicalCamera> cameras}) =>
-    RustLib.instance.api.crateApiCaptureRouteLens(
-        targetFocalMm: targetFocalMm, cameras: cameras);
+LensRoute? routeLens({
+  required double targetFocalMm,
+  required List<PhysicalCamera> cameras,
+}) => RustLib.instance.api.crateApiCaptureRouteLens(
+  targetFocalMm: targetFocalMm,
+  cameras: cameras,
+);
 
 /// Device-specific lens-selector stops (each camera native plus 2× crops), widest first.
 ///
@@ -115,14 +123,15 @@ List<LensRoute> planFocalStops({required List<PhysicalCamera> cameras}) =>
 /// # Errors
 ///
 /// Returns [`CaptureErrorKind::InvalidInput`] for an empty sensor or invalid framing.
-FinishingPlan planCaptureFraming(
-        {required int sensorWidth,
-        required int sensorHeight,
-        required CaptureFinishing finishing}) =>
-    RustLib.instance.api.crateApiCapturePlanCaptureFraming(
-        sensorWidth: sensorWidth,
-        sensorHeight: sensorHeight,
-        finishing: finishing);
+FinishingPlan planCaptureFraming({
+  required int sensorWidth,
+  required int sensorHeight,
+  required CaptureFinishing finishing,
+}) => RustLib.instance.api.crateApiCapturePlanCaptureFraming(
+  sensorWidth: sensorWidth,
+  sensorHeight: sensorHeight,
+  finishing: finishing,
+);
 
 /// Maps a normalized viewfinder tap (`point`) to a [`SensorRegion`] in sensor active-array space.
 ///
@@ -130,17 +139,23 @@ FinishingPlan planCaptureFraming(
 ///
 /// Returns [`CaptureErrorKind::InvalidInput`] if the viewport/sensor dimensions, `point`,
 /// `crop_factor`, `sensor_orientation_degrees`, or `region_half_size_norm` are invalid.
-SensorRegion mapViewPointToSensor(
-        {required ViewPoint point, required ViewTransform transform}) =>
-    RustLib.instance.api.crateApiCaptureMapViewPointToSensor(
-        point: point, transform: transform);
+SensorRegion mapViewPointToSensor({
+  required ViewPoint point,
+  required ViewTransform transform,
+}) => RustLib.instance.api.crateApiCaptureMapViewPointToSensor(
+  point: point,
+  transform: transform,
+);
 
 /// Evaluates autofocus face and/or object subject tracking (`S5`) on an 8-bit RGB preview frame
 /// and/or hardware Camera2 face rectangles.
-AfTrackingUpdate evaluateAfSubjectTracking(
-        {required List<int> rgbBytes, required AfTrackingRequest request}) =>
-    RustLib.instance.api.crateApiCaptureEvaluateAfSubjectTracking(
-        rgbBytes: rgbBytes, request: request);
+AfTrackingUpdate evaluateAfSubjectTracking({
+  required List<int> rgbBytes,
+  required AfTrackingRequest request,
+}) => RustLib.instance.api.crateApiCaptureEvaluateAfSubjectTracking(
+  rgbBytes: rgbBytes,
+  request: request,
+);
 
 /// Exports a 33³ `.cube` 3D LUT mapping `ACEScct` AP1 `[0.0, 1.0]` inputs to Rec.709 / sRGB
 /// through `recipe` and `stock_id`.
@@ -148,23 +163,27 @@ AfTrackingUpdate evaluateAfSubjectTracking(
 /// # Errors
 ///
 /// Returns a descriptive error string if LUT generation or validation fails.
-String exportAcesCctLookCubeLut(
-        {required FilmRecipe recipe,
-        FilmStockId? stockId,
-        required String title}) =>
-    RustLib.instance.api.crateApiCaptureExportAcesCctLookCubeLut(
-        recipe: recipe, stockId: stockId, title: title);
+String exportAcesCctLookCubeLut({
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  required String title,
+}) => RustLib.instance.api.crateApiCaptureExportAcesCctLookCubeLut(
+  recipe: recipe,
+  stockId: stockId,
+  title: title,
+);
 
 /// Applies deterministic [`RollCharacter`] adjustments (batch seed, film expiry, push/pull,
 /// and frame-1 authentic leader fog) to `base` and returns the sanitized [`FilmRecipe`].
-FilmRecipe applyRollCharacter(
-        {required FilmRecipe base,
-        required RollCharacter character,
-        required int frameIndexOneBased}) =>
-    RustLib.instance.api.crateApiCaptureApplyRollCharacter(
-        base: base,
-        character: character,
-        frameIndexOneBased: frameIndexOneBased);
+FilmRecipe applyRollCharacter({
+  required FilmRecipe base,
+  required RollCharacter character,
+  required int frameIndexOneBased,
+}) => RustLib.instance.api.crateApiCaptureApplyRollCharacter(
+  base: base,
+  character: character,
+  frameIndexOneBased: frameIndexOneBased,
+);
 
 /// Develops a captured DNG/RAW negative (or a hardware JPEG when the device has no RAW) into a
 /// cropped, rotated, resized JPEG at `output_jpeg_path`.
@@ -177,20 +196,21 @@ FilmRecipe applyRollCharacter(
 /// Returns a typed [`CaptureError`]: `Io` for unreadable/unwritable paths, `Decode` /
 /// `UnsupportedFormat` / `UnsupportedCfa` for negatives that cannot be developed,
 /// `InvalidInput` for bad framing or quality, `Encode` when JPEG encoding fails.
-Future<DevelopedCaptureFile> developCaptureFile(
-        {required String inputPath,
-        required String outputJpegPath,
-        required FilmRecipe recipe,
-        FilmStockId? stockId,
-        required CaptureFinishing finishing,
-        required int jpegQuality}) =>
-    RustLib.instance.api.crateApiCaptureDevelopCaptureFile(
-        inputPath: inputPath,
-        outputJpegPath: outputJpegPath,
-        recipe: recipe,
-        stockId: stockId,
-        finishing: finishing,
-        jpegQuality: jpegQuality);
+Future<DevelopedCaptureFile> developCaptureFile({
+  required String inputPath,
+  required String outputJpegPath,
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  required CaptureFinishing finishing,
+  required int jpegQuality,
+}) => RustLib.instance.api.crateApiCaptureDevelopCaptureFile(
+  inputPath: inputPath,
+  outputJpegPath: outputJpegPath,
+  recipe: recipe,
+  stockId: stockId,
+  finishing: finishing,
+  jpegQuality: jpegQuality,
+);
 
 /// Like [`develop_capture_file`], with explicit delivery format (JPEG/WebP), quality, and
 /// capture timestamp; an uncompressed staged source DNG is losslessly archived afterwards.
@@ -198,20 +218,21 @@ Future<DevelopedCaptureFile> developCaptureFile(
 /// # Errors
 ///
 /// See [`develop_capture_file`].
-Future<DeliveredCaptureFile> developCaptureFileWithDelivery(
-        {required String inputPath,
-        required String outputPhotoPath,
-        required FilmRecipe recipe,
-        FilmStockId? stockId,
-        required CaptureFinishing finishing,
-        required CaptureDeliveryOptions delivery}) =>
-    RustLib.instance.api.crateApiCaptureDevelopCaptureFileWithDelivery(
-        inputPath: inputPath,
-        outputPhotoPath: outputPhotoPath,
-        recipe: recipe,
-        stockId: stockId,
-        finishing: finishing,
-        delivery: delivery);
+Future<DeliveredCaptureFile> developCaptureFileWithDelivery({
+  required String inputPath,
+  required String outputPhotoPath,
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  required CaptureFinishing finishing,
+  required CaptureDeliveryOptions delivery,
+}) => RustLib.instance.api.crateApiCaptureDevelopCaptureFileWithDelivery(
+  inputPath: inputPath,
+  outputPhotoPath: outputPhotoPath,
+  recipe: recipe,
+  stockId: stockId,
+  finishing: finishing,
+  delivery: delivery,
+);
 
 /// Like [`merge_and_develop_burst_dng_files`], with explicit delivery format, quality, and
 /// capture timestamp (defaulting to the first frame's embedded timestamp, which is also written
@@ -220,23 +241,24 @@ Future<DeliveredCaptureFile> developCaptureFileWithDelivery(
 /// # Errors
 ///
 /// See [`merge_and_develop_burst_dng_files`].
-Future<DeliveredCaptureFile> mergeAndDevelopBurstDngFilesWithDelivery(
-        {required List<String> inputPaths,
-        required String outputPhotoPath,
-        String? outputDngPath,
-        required FilmRecipe recipe,
-        FilmStockId? stockId,
-        required CaptureFinishing finishing,
-        required CaptureDeliveryOptions delivery}) =>
-    RustLib.instance.api
-        .crateApiCaptureMergeAndDevelopBurstDngFilesWithDelivery(
-            inputPaths: inputPaths,
-            outputPhotoPath: outputPhotoPath,
-            outputDngPath: outputDngPath,
-            recipe: recipe,
-            stockId: stockId,
-            finishing: finishing,
-            delivery: delivery);
+Future<DeliveredCaptureFile> mergeAndDevelopBurstDngFilesWithDelivery({
+  required List<String> inputPaths,
+  required String outputPhotoPath,
+  String? outputDngPath,
+  required FilmRecipe recipe,
+  FilmStockId? stockId,
+  required CaptureFinishing finishing,
+  required CaptureDeliveryOptions delivery,
+}) => RustLib.instance.api
+    .crateApiCaptureMergeAndDevelopBurstDngFilesWithDelivery(
+      inputPaths: inputPaths,
+      outputPhotoPath: outputPhotoPath,
+      outputDngPath: outputDngPath,
+      recipe: recipe,
+      stockId: stockId,
+      finishing: finishing,
+      delivery: delivery,
+    );
 
 /// Composites 2 or more DNG/RAW or encoded image frames in Rust using [`MultiExposureBlendMode`]
 /// (`pipeline::multi_exposure`) and develops the result in `request.format` (`Jpeg` or `Webp`).
@@ -245,10 +267,11 @@ Future<DeliveredCaptureFile> mergeAndDevelopBurstDngFilesWithDelivery(
 ///
 /// Returns a descriptive error string if fewer than 2 frames are supplied, decoding fails, or
 /// pipeline grading/encoding fails.
-DevelopedPhotoResult compositeAndDevelopFrames(
-        {required CompositeFramesRequest request}) =>
-    RustLib.instance.api
-        .crateApiCaptureCompositeAndDevelopFrames(request: request);
+DevelopedPhotoResult compositeAndDevelopFrames({
+  required CompositeFramesRequest request,
+}) => RustLib.instance.api.crateApiCaptureCompositeAndDevelopFrames(
+  request: request,
+);
 
 /// Extracts and validates an embedded `.filmic` [`FilmRecipe`] from a shared Filmic JPEG, PNG,
 /// WebP, JXL, or DNG byte buffer (`S6`), falling back to scanning an embedded Filmic QR code
@@ -260,7 +283,8 @@ DevelopedPhotoResult compositeAndDevelopFrames(
 /// [`CaptureErrorKind::Decode`] if neither Filmic XMP nor a Filmic QR recipe is found.
 FilmRecipe extractRecipeFromPhotoBytes({required List<int> jpegOrDngBytes}) =>
     RustLib.instance.api.crateApiCaptureExtractRecipeFromPhotoBytes(
-        jpegOrDngBytes: jpegOrDngBytes);
+      jpegOrDngBytes: jpegOrDngBytes,
+    );
 
 /// Reads a shared Filmic JPEG or DNG file at `path` and returns its embedded [`FilmRecipe`] (`S6`).
 ///
@@ -310,7 +334,6 @@ enum CaptureTier {
 
   /// Developed from the camera's hardware JPEG (the device offered no RAW).
   hardwareJpeg,
-  ;
 }
 
 /// Strongly-typed FRB request for [`composite_and_develop_frames`].

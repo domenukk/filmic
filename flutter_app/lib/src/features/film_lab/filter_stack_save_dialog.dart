@@ -24,57 +24,52 @@ FrbRecipeModifier _copyModifier(
   String? customLutTitle,
   String? customLutPath,
   PhotoFrameStyle? printFrameStyle,
-}) =>
-    FrbRecipeModifier(
-      id: m.id,
-      enabled: m.enabled,
-      strength: strength ?? m.strength,
-      blendMode: m.blendMode,
-      kind: m.kind,
-      stageScope: m.stageScope,
-      mediaSupport: m.mediaSupport,
-      supportsStripToZero: m.supportsStripToZero,
-      allowedWhileRollLocked: m.allowedWhileRollLocked,
-      grainGauge: grainGauge ?? m.grainGauge,
-      grainRoughness: m.grainRoughness,
-      grainColorCorrelation: m.grainColorCorrelation,
-      halationBounces: halationBounces ?? m.halationBounces,
-      halationResponseMode: m.halationResponseMode,
-      mistProfile: mistProfile ?? m.mistProfile,
-      mistScale: m.mistScale,
-      mistWarmth: m.mistWarmth,
-      spectralGlassFilter: spectralGlassFilter ?? m.spectralGlassFilter,
-      monoContrastFilter: monoContrastFilter ?? m.monoContrastFilter,
-      infraredMode: infraredMode ?? m.infraredMode,
-      flareAnamorphicStreak: flareAnamorphicStreak ?? m.flareAnamorphicStreak,
-      flareStreakTint: flareStreakTint ?? m.flareStreakTint,
-      flareGhostIntensity: flareGhostIntensity ?? m.flareGhostIntensity,
-      flareSpectralDispersion:
-          flareSpectralDispersion ?? m.flareSpectralDispersion,
-      flareApertureBlades: flareApertureBlades ?? m.flareApertureBlades,
-      denoiseLuma: denoiseLuma ?? m.denoiseLuma,
-      denoiseChroma: denoiseChroma ?? m.denoiseChroma,
-      pushPullStops: pushPullStops ?? m.pushPullStops,
-      crossProcessMode: crossProcessMode ?? m.crossProcessMode,
-      bleachBypassMode: bleachBypassMode ?? m.bleachBypassMode,
-      paperToner: paperToner ?? m.paperToner,
-      paperTonerBalance: m.paperTonerBalance,
-      solarizationMode: solarizationMode ?? m.solarizationMode,
-      solarizationThreshold: m.solarizationThreshold,
-      customLutTitle: customLutTitle ?? m.customLutTitle,
-      customLutPath: customLutPath ?? m.customLutPath,
-      printFrameStyle: printFrameStyle ?? m.printFrameStyle,
-      printFrameVisibility: m.printFrameVisibility,
-      printFrameCaptionLabel: m.printFrameCaptionLabel,
-    );
+}) => FrbRecipeModifier(
+  id: m.id,
+  enabled: m.enabled,
+  strength: strength ?? m.strength,
+  blendMode: m.blendMode,
+  kind: m.kind,
+  stageScope: m.stageScope,
+  mediaSupport: m.mediaSupport,
+  supportsStripToZero: m.supportsStripToZero,
+  allowedWhileRollLocked: m.allowedWhileRollLocked,
+  grainGauge: grainGauge ?? m.grainGauge,
+  grainRoughness: m.grainRoughness,
+  grainColorCorrelation: m.grainColorCorrelation,
+  halationBounces: halationBounces ?? m.halationBounces,
+  halationResponseMode: m.halationResponseMode,
+  mistProfile: mistProfile ?? m.mistProfile,
+  mistScale: m.mistScale,
+  mistWarmth: m.mistWarmth,
+  spectralGlassFilter: spectralGlassFilter ?? m.spectralGlassFilter,
+  monoContrastFilter: monoContrastFilter ?? m.monoContrastFilter,
+  infraredMode: infraredMode ?? m.infraredMode,
+  flareAnamorphicStreak: flareAnamorphicStreak ?? m.flareAnamorphicStreak,
+  flareStreakTint: flareStreakTint ?? m.flareStreakTint,
+  flareGhostIntensity: flareGhostIntensity ?? m.flareGhostIntensity,
+  flareSpectralDispersion: flareSpectralDispersion ?? m.flareSpectralDispersion,
+  flareApertureBlades: flareApertureBlades ?? m.flareApertureBlades,
+  denoiseLuma: denoiseLuma ?? m.denoiseLuma,
+  denoiseChroma: denoiseChroma ?? m.denoiseChroma,
+  pushPullStops: pushPullStops ?? m.pushPullStops,
+  crossProcessMode: crossProcessMode ?? m.crossProcessMode,
+  bleachBypassMode: bleachBypassMode ?? m.bleachBypassMode,
+  paperToner: paperToner ?? m.paperToner,
+  paperTonerBalance: m.paperTonerBalance,
+  solarizationMode: solarizationMode ?? m.solarizationMode,
+  solarizationThreshold: m.solarizationThreshold,
+  customLutTitle: customLutTitle ?? m.customLutTitle,
+  customLutPath: customLutPath ?? m.customLutPath,
+  printFrameStyle: printFrameStyle ?? m.printFrameStyle,
+  printFrameVisibility: m.printFrameVisibility,
+  printFrameCaptionLabel: m.printFrameCaptionLabel,
+);
 
 /// Crisp 1.5px vector icon replacing text glyphs for [ModifierBlendMode]
 /// (plus, equals, and slashed circle).
 final class _ModifierBlendModePainter extends CustomPainter {
-  const _ModifierBlendModePainter({
-    required this.mode,
-    required this.color,
-  });
+  const _ModifierBlendModePainter({required this.mode, required this.color});
 
   final ModifierBlendMode mode;
   final Color color;
@@ -130,10 +125,7 @@ final class _ModifierBlendModePainter extends CustomPainter {
 }
 
 /// Choice emitted by [showDualSaveRecipeOrStackDialog].
-enum DualSaveDocumentChoice {
-  filmRecipe,
-  filterStack,
-}
+enum DualSaveDocumentChoice { filmRecipe, filterStack }
 
 /// Result returned when the user confirms [showDualSaveRecipeOrStackDialog].
 @immutable
@@ -184,15 +176,17 @@ class _DualSaveDialog extends StatefulWidget {
 }
 
 class _DualSaveDialogState extends State<_DualSaveDialog> {
-  late final TextEditingController _nameController =
-      TextEditingController(text: widget.suggestedName);
+  late final TextEditingController _nameController = TextEditingController(
+    text: widget.suggestedName,
+  );
   late DualSaveDocumentChoice _choice = widget.initialChoice;
   bool _includePointColor = false;
 
   static const OutlineInputBorder _borderlessFieldBorder = OutlineInputBorder(
     borderSide: BorderSide.none,
-    borderRadius:
-        BorderRadius.all(Radius.circular(LayoutConstants.radiusSmall)),
+    borderRadius: BorderRadius.all(
+      Radius.circular(LayoutConstants.radiusSmall),
+    ),
   );
 
   @override
@@ -319,11 +313,12 @@ class _DualSaveDialogState extends State<_DualSaveDialog> {
                       Navigator.of(context).pop(
                         DualSaveDialogResult(
                           choice: _choice,
-                          name:
-                              trimmed.isEmpty ? widget.suggestedName : trimmed,
+                          name: trimmed.isEmpty
+                              ? widget.suggestedName
+                              : trimmed,
                           includePointColor:
                               _choice == DualSaveDocumentChoice.filmRecipe &&
-                                  _includePointColor,
+                              _includePointColor,
                         ),
                       );
                     },
@@ -369,8 +364,9 @@ class _DualSaveDialogState extends State<_DualSaveDialog> {
                     color: _includePointColor
                         ? FilmicColors.brassDialAccent
                         : FilmicColors.seleniumSecondary,
-                    fontWeight:
-                        _includePointColor ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: _includePointColor
+                        ? FontWeight.w700
+                        : FontWeight.w500,
                   ),
                 ),
               ),
@@ -426,8 +422,9 @@ class _DualSaveDialogState extends State<_DualSaveDialog> {
                           color: selected
                               ? FilmicColors.brassDialAccent
                               : FilmicColors.silverHalidePrimary,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
                         ),
                       ),
                       Text(
@@ -461,10 +458,7 @@ class _DualSaveDialogState extends State<_DualSaveDialog> {
 }
 
 final class _DialogCheckMarkPainter extends CustomPainter {
-  const _DialogCheckMarkPainter({
-    required this.color,
-    required this.isChecked,
-  });
+  const _DialogCheckMarkPainter({required this.color, required this.isChecked});
 
   final Color color;
   final bool isChecked;

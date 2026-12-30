@@ -40,11 +40,11 @@ enum PreviewRenderMode {
   final String wire;
 
   static PreviewRenderMode fromWire(String wire) => parseHardwareWireEnum(
-        values: values,
-        wireOf: (m) => m.wire,
-        wire: wire,
-        label: 'preview render mode',
-      );
+    values: values,
+    wireOf: (m) => m.wire,
+    wire: wire,
+    label: 'preview render mode',
+  );
 }
 
 /// Active viewfinder registration returned by `startLiveStream` (`S1`).

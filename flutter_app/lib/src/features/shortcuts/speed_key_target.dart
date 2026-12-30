@@ -195,25 +195,23 @@ enum SpeedKeyTarget {
       (activePhysicalKey != null
           ? event.physicalKey == activePhysicalKey
           : (shiftedDigitPhysicalKey != null &&
-              event.physicalKey == shiftedDigitPhysicalKey));
+                event.physicalKey == shiftedDigitPhysicalKey));
 
   /// Reads this parameter's effective current numeric value from [recipe].
   double readValue(FilmRecipe recipe) => switch (this) {
-        SpeedKeyTarget.exposure => recipe.exposureCompensation,
-        SpeedKeyTarget.contrast => recipe.contrast,
-        SpeedKeyTarget.temperature => recipe.effectiveTemperatureK,
-        SpeedKeyTarget.tint =>
-          recipe.smartAwb ? recipe.awbShiftTint : recipe.tint,
-        SpeedKeyTarget.highlightRolloff => recipe.highlightRolloff,
-        SpeedKeyTarget.shadowLift => recipe.shadowLift,
-        SpeedKeyTarget.hdToe => recipe.hdToe,
-        SpeedKeyTarget.hdShoulder => recipe.hdShoulder,
-        SpeedKeyTarget.saturation => recipe.saturation,
-        SpeedKeyTarget.clarity => recipe.clarity,
-        SpeedKeyTarget.dehaze => recipe.dehazeAmount,
-        SpeedKeyTarget.grain => recipe.grainAmount,
-      }
-          .clamp(minValue, maxValue);
+    SpeedKeyTarget.exposure => recipe.exposureCompensation,
+    SpeedKeyTarget.contrast => recipe.contrast,
+    SpeedKeyTarget.temperature => recipe.effectiveTemperatureK,
+    SpeedKeyTarget.tint => recipe.smartAwb ? recipe.awbShiftTint : recipe.tint,
+    SpeedKeyTarget.highlightRolloff => recipe.highlightRolloff,
+    SpeedKeyTarget.shadowLift => recipe.shadowLift,
+    SpeedKeyTarget.hdToe => recipe.hdToe,
+    SpeedKeyTarget.hdShoulder => recipe.hdShoulder,
+    SpeedKeyTarget.saturation => recipe.saturation,
+    SpeedKeyTarget.clarity => recipe.clarity,
+    SpeedKeyTarget.dehaze => recipe.dehazeAmount,
+    SpeedKeyTarget.grain => recipe.grainAmount,
+  }.clamp(minValue, maxValue);
 
   /// Normalized `[0.0, 1.0]` position of this parameter on [recipe].
   double normalizedValue(FilmRecipe recipe) =>
@@ -222,19 +220,18 @@ enum SpeedKeyTarget {
   /// Whether this target expands bi-directionally around an interior neutral/baseline
   /// origin (`true`) rather than left-anchored from `0.0` (`highlightRolloff`, `grain`).
   bool get isOriginAnchored => switch (this) {
-        SpeedKeyTarget.highlightRolloff || SpeedKeyTarget.grain => false,
-        SpeedKeyTarget.exposure ||
-        SpeedKeyTarget.contrast ||
-        SpeedKeyTarget.temperature ||
-        SpeedKeyTarget.tint ||
-        SpeedKeyTarget.shadowLift ||
-        SpeedKeyTarget.hdToe ||
-        SpeedKeyTarget.hdShoulder ||
-        SpeedKeyTarget.saturation ||
-        SpeedKeyTarget.clarity ||
-        SpeedKeyTarget.dehaze =>
-          true,
-      };
+    SpeedKeyTarget.highlightRolloff || SpeedKeyTarget.grain => false,
+    SpeedKeyTarget.exposure ||
+    SpeedKeyTarget.contrast ||
+    SpeedKeyTarget.temperature ||
+    SpeedKeyTarget.tint ||
+    SpeedKeyTarget.shadowLift ||
+    SpeedKeyTarget.hdToe ||
+    SpeedKeyTarget.hdShoulder ||
+    SpeedKeyTarget.saturation ||
+    SpeedKeyTarget.clarity ||
+    SpeedKeyTarget.dehaze => true,
+  };
 
   /// Normalized `[0.0, 1.0]` origin anchor for the HUD progress bar, derived from
   /// [baseline] for origin-anchored targets (`null` for unipolar `0..1` targets).
@@ -256,31 +253,34 @@ enum SpeedKeyTarget {
   double baselineValue(
     FilmRecipe baseline, {
     double exposurePushPullOffset = 0.0,
-  }) =>
-      switch (this) {
-        SpeedKeyTarget.exposure =>
-          (baseline.defaultExposureEv + exposurePushPullOffset)
-              .clamp(minValue, maxValue),
-        SpeedKeyTarget.contrast => baseline.contrast.clamp(minValue, maxValue),
-        SpeedKeyTarget.temperature =>
-          baseline.effectiveTemperatureK.clamp(minValue, maxValue),
-        SpeedKeyTarget.tint =>
-          (baseline.smartAwb ? baseline.awbShiftTint : baseline.tint)
-              .clamp(minValue, maxValue),
-        SpeedKeyTarget.highlightRolloff =>
-          baseline.highlightRolloff.clamp(minValue, maxValue),
-        SpeedKeyTarget.shadowLift =>
-          baseline.shadowLift.clamp(minValue, maxValue),
-        SpeedKeyTarget.hdToe => baseline.hdToe.clamp(minValue, maxValue),
-        SpeedKeyTarget.hdShoulder =>
-          baseline.hdShoulder.clamp(minValue, maxValue),
-        SpeedKeyTarget.saturation =>
-          baseline.saturation.clamp(minValue, maxValue),
-        SpeedKeyTarget.clarity => baseline.clarity.clamp(minValue, maxValue),
-        SpeedKeyTarget.dehaze =>
-          baseline.dehazeAmount.clamp(minValue, maxValue),
-        SpeedKeyTarget.grain => baseline.grainAmount.clamp(minValue, maxValue),
-      };
+  }) => switch (this) {
+    SpeedKeyTarget.exposure =>
+      (baseline.defaultExposureEv + exposurePushPullOffset).clamp(
+        minValue,
+        maxValue,
+      ),
+    SpeedKeyTarget.contrast => baseline.contrast.clamp(minValue, maxValue),
+    SpeedKeyTarget.temperature => baseline.effectiveTemperatureK.clamp(
+      minValue,
+      maxValue,
+    ),
+    SpeedKeyTarget.tint =>
+      (baseline.smartAwb ? baseline.awbShiftTint : baseline.tint).clamp(
+        minValue,
+        maxValue,
+      ),
+    SpeedKeyTarget.highlightRolloff => baseline.highlightRolloff.clamp(
+      minValue,
+      maxValue,
+    ),
+    SpeedKeyTarget.shadowLift => baseline.shadowLift.clamp(minValue, maxValue),
+    SpeedKeyTarget.hdToe => baseline.hdToe.clamp(minValue, maxValue),
+    SpeedKeyTarget.hdShoulder => baseline.hdShoulder.clamp(minValue, maxValue),
+    SpeedKeyTarget.saturation => baseline.saturation.clamp(minValue, maxValue),
+    SpeedKeyTarget.clarity => baseline.clarity.clamp(minValue, maxValue),
+    SpeedKeyTarget.dehaze => baseline.dehazeAmount.clamp(minValue, maxValue),
+    SpeedKeyTarget.grain => baseline.grainAmount.clamp(minValue, maxValue),
+  };
 
   /// Returns a copy of [recipe] with this parameter updated to clamped [value].
   FilmRecipe writeValue(FilmRecipe recipe, double value) {
@@ -289,19 +289,20 @@ enum SpeedKeyTarget {
       SpeedKeyTarget.exposure => recipe.copyWith(exposureCompensation: clamped),
       SpeedKeyTarget.contrast => recipe.copyWith(contrast: clamped),
       SpeedKeyTarget.temperature => recipe.copyWith(
-          temperature: clamped,
-          tint: recipe.smartAwb ? recipe.awbShiftTint : recipe.tint,
-          smartAwb: false,
-        ),
+        temperature: clamped,
+        tint: recipe.smartAwb ? recipe.awbShiftTint : recipe.tint,
+        smartAwb: false,
+      ),
       SpeedKeyTarget.tint => recipe.copyWith(
-          tint: clamped,
-          temperature: recipe.smartAwb
-              ? recipe.effectiveTemperatureK
-              : recipe.temperature,
-          smartAwb: false,
-        ),
-      SpeedKeyTarget.highlightRolloff =>
-        recipe.copyWith(highlightRolloff: clamped),
+        tint: clamped,
+        temperature: recipe.smartAwb
+            ? recipe.effectiveTemperatureK
+            : recipe.temperature,
+        smartAwb: false,
+      ),
+      SpeedKeyTarget.highlightRolloff => recipe.copyWith(
+        highlightRolloff: clamped,
+      ),
       SpeedKeyTarget.shadowLift => recipe.copyWith(shadowLift: clamped),
       SpeedKeyTarget.hdToe => recipe.withHdToe(clamped),
       SpeedKeyTarget.hdShoulder => recipe.withHdShoulder(clamped),
@@ -323,8 +324,11 @@ enum SpeedKeyTarget {
       exposurePushPullOffset: exposurePushPullOffset,
     );
     return switch (this) {
-      SpeedKeyTarget.temperature =>
-        _resetTemperature(current, baseline, baseVal),
+      SpeedKeyTarget.temperature => _resetTemperature(
+        current,
+        baseline,
+        baseVal,
+      ),
       SpeedKeyTarget.tint => _resetTint(current, baseline, baseVal),
       SpeedKeyTarget.exposure ||
       SpeedKeyTarget.contrast ||
@@ -335,8 +339,7 @@ enum SpeedKeyTarget {
       SpeedKeyTarget.saturation ||
       SpeedKeyTarget.clarity ||
       SpeedKeyTarget.dehaze ||
-      SpeedKeyTarget.grain =>
-        writeValue(current, baseVal),
+      SpeedKeyTarget.grain => writeValue(current, baseVal),
     };
   }
 
@@ -354,7 +357,8 @@ enum SpeedKeyTarget {
         temperature: baseline.temperature,
       );
     }
-    final tintMatchesBaseline = (currentTint - baseTint).abs() <=
+    final tintMatchesBaseline =
+        (currentTint - baseTint).abs() <=
         LayoutConstants.floatComparisonEpsilon;
     if (baseline.smartAwb && tintMatchesBaseline) {
       return current.copyWith(
@@ -419,8 +423,7 @@ enum SpeedKeyTarget {
       SpeedKeyTarget.hdToe ||
       SpeedKeyTarget.hdShoulder ||
       SpeedKeyTarget.clarity ||
-      SpeedKeyTarget.dehaze =>
-        _formatSignedDecimal(clamped),
+      SpeedKeyTarget.dehaze => _formatSignedDecimal(clamped),
       SpeedKeyTarget.saturation => DialReadoutFormat.multiplier(clamped),
       SpeedKeyTarget.grain => DialReadoutFormat.percent(clamped),
     };
@@ -430,8 +433,9 @@ enum SpeedKeyTarget {
     if (ev.abs() < _evZeroDisplayEpsilon) {
       return StringConstants.speedKeyZeroEvReadout;
     }
-    final sign =
-        ev > 0.0 ? StringConstants.positiveSignPrefix : _negativeSignPrefix;
+    final sign = ev > 0.0
+        ? StringConstants.positiveSignPrefix
+        : _negativeSignPrefix;
     return '$sign${ev.abs().toStringAsFixed(AppConstants.dialReadoutDecimalPlaces)}'
         '${StringConstants.rangefinderTopPlateStopsSuffix}';
   }
@@ -440,8 +444,9 @@ enum SpeedKeyTarget {
     if (value.abs() < _signedZeroDisplayEpsilon) {
       return StringConstants.speedKeyZeroSignedReadout;
     }
-    final sign =
-        value > 0.0 ? StringConstants.positiveSignPrefix : _negativeSignPrefix;
+    final sign = value > 0.0
+        ? StringConstants.positiveSignPrefix
+        : _negativeSignPrefix;
     return '$sign${value.abs().toStringAsFixed(AppConstants.dialReadoutDecimalPlaces)}';
   }
 
@@ -450,8 +455,9 @@ enum SpeedKeyTarget {
       return StringConstants.tintNeutralReadout;
     }
     final rounded = value.roundToDouble();
-    final sign =
-        value > 0.0 ? StringConstants.positiveSignPrefix : _negativeSignPrefix;
+    final sign = value > 0.0
+        ? StringConstants.positiveSignPrefix
+        : _negativeSignPrefix;
     final absVal = value.abs();
     if ((value - rounded).abs() < _tintIntegerEpsilon) {
       return '$sign${absVal.round()}';

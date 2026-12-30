@@ -5,9 +5,9 @@ extension PlatformWebCameraSwitching on PlatformWebCameraController {
   Stream<GravityOrientationSample> get orientationSamples {
     final override = _driverOverride;
     if (override != null) {
-      return override
-          .gravityVectors()
-          .map((gravity) => GravityOrientationSample(gravity: gravity));
+      return override.gravityVectors().map(
+        (gravity) => GravityOrientationSample(gravity: gravity),
+      );
     }
     if (!_platform.hasGravitySensor) {
       return Stream<GravityOrientationSample>.value(
@@ -24,8 +24,8 @@ extension PlatformWebCameraSwitching on PlatformWebCameraController {
 
   PreviewRenderMode get requestedNativePreviewRenderModePlatform =>
       _platform == HostCameraPlatform.android && _adbTetherBridge == null
-          ? PreviewRenderMode.flutterTexture
-          : PreviewRenderMode.engineFrameStream;
+      ? PreviewRenderMode.flutterTexture
+      : PreviewRenderMode.engineFrameStream;
 
   Duration resolveActivePollIntervalPlatform() {
     if (_liveStreamState.usesFlutterTexture &&
@@ -54,8 +54,8 @@ extension PlatformWebCameraSwitching on PlatformWebCameraController {
     final rawTextureId = map[HardwareCameraKey.previewTextureId];
     final nextTextureId =
         nextMode == PreviewRenderMode.flutterTexture && rawTextureId is int
-            ? rawTextureId
-            : null;
+        ? rawTextureId
+        : null;
     final rawTexW = map[HardwareCameraKey.previewTextureWidth];
     final rawTexH = map[HardwareCameraKey.previewTextureHeight];
     final hasExplicitDims =
@@ -63,17 +63,17 @@ extension PlatformWebCameraSwitching on PlatformWebCameraController {
     final int? nextTexW = nextTextureId == null
         ? null
         : (hasExplicitDims
-            ? rawTexW
-            : (nextTextureId == _liveStreamState.previewTextureId
-                ? _liveStreamState.previewTextureWidth
-                : null));
+              ? rawTexW
+              : (nextTextureId == _liveStreamState.previewTextureId
+                    ? _liveStreamState.previewTextureWidth
+                    : null));
     final int? nextTexH = nextTextureId == null
         ? null
         : (hasExplicitDims
-            ? rawTexH
-            : (nextTextureId == _liveStreamState.previewTextureId
-                ? _liveStreamState.previewTextureHeight
-                : null));
+              ? rawTexH
+              : (nextTextureId == _liveStreamState.previewTextureId
+                    ? _liveStreamState.previewTextureHeight
+                    : null));
     if (_liveStreamState.previewRenderMode == nextMode &&
         _liveStreamState.previewTextureId == nextTextureId &&
         _liveStreamState.previewTextureWidth == nextTexW &&
@@ -100,7 +100,8 @@ extension PlatformWebCameraSwitching on PlatformWebCameraController {
   Future<List<WindowsCameraDevice>> _findWindowsCameras() =>
       WindowsCameraDevice.findAll(
         processRunner: _windowsProcessRunnerOverride,
-        forcePlatformCheck: _windowsProcessRunnerOverride == null &&
+        forcePlatformCheck:
+            _windowsProcessRunnerOverride == null &&
             _platform != HostCameraPlatform.windows,
       );
 
@@ -173,8 +174,9 @@ extension PlatformWebCameraSwitching on PlatformWebCameraController {
   Future<bool> selectWindowsPhysicalCameraPlatform(String cameraId) async {
     final previousCamera = _windowsCamera;
     final winCameras = await _findWindowsCameras();
-    final matchesDiscovered =
-        winCameras.any((cam) => cam.deviceName == cameraId);
+    final matchesDiscovered = winCameras.any(
+      (cam) => cam.deviceName == cameraId,
+    );
     if (!matchesDiscovered && previousCamera?.deviceName != cameraId) {
       return false;
     }
@@ -319,8 +321,9 @@ extension PlatformWebCameraSwitching on PlatformWebCameraController {
     final currentIndex = allCameras.indexWhere(
       (c) => c.devicePath == previousCaps.cameraId,
     );
-    final nextIndex =
-        currentIndex >= 0 ? (currentIndex + 1) % allCameras.length : 0;
+    final nextIndex = currentIndex >= 0
+        ? (currentIndex + 1) % allCameras.length
+        : 0;
     final nextCamera = allCameras[nextIndex];
     if (nextCamera.devicePath == previousCaps.cameraId) {
       return false;

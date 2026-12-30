@@ -38,23 +38,25 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 /// Compiles a 3-layer [`FrbPhotoEditDocument`] down to the flat [`FilmRecipe`] (`< 5 µs`, pure CPU).
 FilmRecipe compilePhotoEditDocument({required FrbPhotoEditDocument doc}) =>
-    RustLib.instance.api
-        .crateApiSsotRecipeEditDocApiCompilePhotoEditDocument(doc: doc);
+    RustLib.instance.api.crateApiSsotRecipeEditDocApiCompilePhotoEditDocument(
+      doc: doc,
+    );
 
 /// Losslessly decomposes a flat [`FilmRecipe`] into a 3-layer [`FrbPhotoEditDocument`].
-FrbPhotoEditDocument decomposeRecipeToEditDocument(
-        {required FilmRecipe recipe}) =>
-    RustLib.instance.api
-        .crateApiSsotRecipeEditDocApiDecomposeRecipeToEditDocument(
-            recipe: recipe);
+FrbPhotoEditDocument decomposeRecipeToEditDocument({
+  required FilmRecipe recipe,
+}) => RustLib.instance.api
+    .crateApiSsotRecipeEditDocApiDecomposeRecipeToEditDocument(recipe: recipe);
 
 /// Switches Layer 2 base emulsion stock while preserving all Layer-1 per-image edits and Layer-3 modifiers.
-FrbPhotoEditDocument switchDocumentStockPreservingLayers(
-        {required FrbPhotoEditDocument doc,
-        required FilmRecipe newStockRecipe}) =>
-    RustLib.instance.api
-        .crateApiSsotRecipeEditDocApiSwitchDocumentStockPreservingLayers(
-            doc: doc, newStockRecipe: newStockRecipe);
+FrbPhotoEditDocument switchDocumentStockPreservingLayers({
+  required FrbPhotoEditDocument doc,
+  required FilmRecipe newStockRecipe,
+}) => RustLib.instance.api
+    .crateApiSsotRecipeEditDocApiSwitchDocumentStockPreservingLayers(
+      doc: doc,
+      newStockRecipe: newStockRecipe,
+    );
 
 /// Builds a default enabled [`FrbRecipeModifier`] for `kind` with monotonic id placeholder `0`.
 FrbRecipeModifier createDefaultModifierForKind({required ModifierKind kind}) =>
@@ -66,106 +68,139 @@ FrbRecipeModifier createDefaultModifierForKind({required ModifierKind kind}) =>
 /// # Errors
 ///
 /// Returns an error string if the modifier is locked by an active Film Roll.
-FrbPhotoEditDocument upsertDocumentModifier(
-        {required FrbPhotoEditDocument doc,
-        required FrbRecipeModifier modifier,
-        required bool isStockLocked}) =>
-    RustLib.instance.api.crateApiSsotRecipeEditDocApiUpsertDocumentModifier(
-        doc: doc, modifier: modifier, isStockLocked: isStockLocked);
+FrbPhotoEditDocument upsertDocumentModifier({
+  required FrbPhotoEditDocument doc,
+  required FrbRecipeModifier modifier,
+  required bool isStockLocked,
+}) => RustLib.instance.api.crateApiSsotRecipeEditDocApiUpsertDocumentModifier(
+  doc: doc,
+  modifier: modifier,
+  isStockLocked: isStockLocked,
+);
 
 /// Toggles `enabled` on the Layer-3 modifier identified by `id`.
 ///
 /// # Errors
 ///
 /// Returns an error string if `id` is missing or locked by an active Film Roll.
-FrbPhotoEditDocument toggleDocumentModifier(
-        {required FrbPhotoEditDocument doc,
-        required BigInt id,
-        required bool isStockLocked}) =>
-    RustLib.instance.api.crateApiSsotRecipeEditDocApiToggleDocumentModifier(
-        doc: doc, id: id, isStockLocked: isStockLocked);
+FrbPhotoEditDocument toggleDocumentModifier({
+  required FrbPhotoEditDocument doc,
+  required BigInt id,
+  required bool isStockLocked,
+}) => RustLib.instance.api.crateApiSsotRecipeEditDocApiToggleDocumentModifier(
+  doc: doc,
+  id: id,
+  isStockLocked: isStockLocked,
+);
 
 /// Updates `strength` on the Layer-3 modifier identified by `id`.
 ///
 /// # Errors
 ///
 /// Returns an error string if `id` is missing or locked by an active Film Roll.
-FrbPhotoEditDocument setDocumentModifierStrength(
-        {required FrbPhotoEditDocument doc,
-        required BigInt id,
-        required double strength,
-        required bool isStockLocked}) =>
-    RustLib.instance.api
-        .crateApiSsotRecipeEditDocApiSetDocumentModifierStrength(
-            doc: doc, id: id, strength: strength, isStockLocked: isStockLocked);
+FrbPhotoEditDocument setDocumentModifierStrength({
+  required FrbPhotoEditDocument doc,
+  required BigInt id,
+  required double strength,
+  required bool isStockLocked,
+}) => RustLib.instance.api
+    .crateApiSsotRecipeEditDocApiSetDocumentModifierStrength(
+      doc: doc,
+      id: id,
+      strength: strength,
+      isStockLocked: isStockLocked,
+    );
 
 /// Cycles [`ModifierBlendMode`] (`+` -> `=` -> `⊘` -> `+`) on modifier `id`.
 ///
 /// # Errors
 ///
 /// Returns an error string if `id` is missing or locked by an active Film Roll.
-FrbPhotoEditDocument cycleDocumentModifierBlendMode(
-        {required FrbPhotoEditDocument doc,
-        required BigInt id,
-        required bool isStockLocked}) =>
-    RustLib.instance.api
-        .crateApiSsotRecipeEditDocApiCycleDocumentModifierBlendMode(
-            doc: doc, id: id, isStockLocked: isStockLocked);
+FrbPhotoEditDocument cycleDocumentModifierBlendMode({
+  required FrbPhotoEditDocument doc,
+  required BigInt id,
+  required bool isStockLocked,
+}) => RustLib.instance.api
+    .crateApiSsotRecipeEditDocApiCycleDocumentModifierBlendMode(
+      doc: doc,
+      id: id,
+      isStockLocked: isStockLocked,
+    );
 
 /// Removes the Layer-3 modifier identified by `id`.
 ///
 /// # Errors
 ///
 /// Returns an error string if `id` is missing or locked by an active Film Roll.
-FrbPhotoEditDocument removeDocumentModifier(
-        {required FrbPhotoEditDocument doc,
-        required BigInt id,
-        required bool isStockLocked}) =>
-    RustLib.instance.api.crateApiSsotRecipeEditDocApiRemoveDocumentModifier(
-        doc: doc, id: id, isStockLocked: isStockLocked);
+FrbPhotoEditDocument removeDocumentModifier({
+  required FrbPhotoEditDocument doc,
+  required BigInt id,
+  required bool isStockLocked,
+}) => RustLib.instance.api.crateApiSsotRecipeEditDocApiRemoveDocumentModifier(
+  doc: doc,
+  id: id,
+  isStockLocked: isStockLocked,
+);
 
 /// Reorders a Layer-3 modifier from `from_index` to `to_index`.
-FrbPhotoEditDocument reorderDocumentModifier(
-        {required FrbPhotoEditDocument doc,
-        required BigInt fromIndex,
-        required BigInt toIndex}) =>
-    RustLib.instance.api.crateApiSsotRecipeEditDocApiReorderDocumentModifier(
-        doc: doc, fromIndex: fromIndex, toIndex: toIndex);
+FrbPhotoEditDocument reorderDocumentModifier({
+  required FrbPhotoEditDocument doc,
+  required BigInt fromIndex,
+  required BigInt toIndex,
+}) => RustLib.instance.api.crateApiSsotRecipeEditDocApiReorderDocumentModifier(
+  doc: doc,
+  fromIndex: fromIndex,
+  toIndex: toIndex,
+);
 
 /// Clears unlocked Layer-3 modifiers from `doc`.
-FrbPhotoEditDocument clearDocumentModifiers(
-        {required FrbPhotoEditDocument doc, required bool isStockLocked}) =>
-    RustLib.instance.api.crateApiSsotRecipeEditDocApiClearDocumentModifiers(
-        doc: doc, isStockLocked: isStockLocked);
+FrbPhotoEditDocument clearDocumentModifiers({
+  required FrbPhotoEditDocument doc,
+  required bool isStockLocked,
+}) => RustLib.instance.api.crateApiSsotRecipeEditDocApiClearDocumentModifiers(
+  doc: doc,
+  isStockLocked: isStockLocked,
+);
 
 /// Extracts a reusable Film Recipe preset (`Layer 2 + Layer 3`), optionally including `POINT COLOR`.
-FilmRecipe extractFilmRecipePresetFromDocument(
-        {required FrbPhotoEditDocument doc, required bool includePointColor}) =>
-    RustLib.instance.api
-        .crateApiSsotRecipeEditDocApiExtractFilmRecipePresetFromDocument(
-            doc: doc, includePointColor: includePointColor);
+FilmRecipe extractFilmRecipePresetFromDocument({
+  required FrbPhotoEditDocument doc,
+  required bool includePointColor,
+}) => RustLib.instance.api
+    .crateApiSsotRecipeEditDocApiExtractFilmRecipePresetFromDocument(
+      doc: doc,
+      includePointColor: includePointColor,
+    );
 
 /// Extracts a standalone reusable [`FrbSavedFilterStackDocument`] (`Layer 3` only).
-FrbSavedFilterStackDocument extractFilterStackFromDocument(
-        {required FrbPhotoEditDocument doc,
-        required String name,
-        required String description}) =>
-    RustLib.instance.api
-        .crateApiSsotRecipeEditDocApiExtractFilterStackFromDocument(
-            doc: doc, name: name, description: description);
+FrbSavedFilterStackDocument extractFilterStackFromDocument({
+  required FrbPhotoEditDocument doc,
+  required String name,
+  required String description,
+}) => RustLib.instance.api
+    .crateApiSsotRecipeEditDocApiExtractFilterStackFromDocument(
+      doc: doc,
+      name: name,
+      description: description,
+    );
 
 /// Applies a [`FrbSavedFilterStackDocument`] onto `doc` (`append == false` replaces unlocked stack).
 ///
 /// # Errors
 ///
 /// Returns an error string if any modifier in `stack` is blocked by Film Roll locking.
-FrbPhotoEditDocument applyFilterStackToDocument(
-        {required FrbPhotoEditDocument doc,
-        required FrbSavedFilterStackDocument stack,
-        required bool append,
-        required bool isStockLocked}) =>
+FrbPhotoEditDocument applyFilterStackToDocument({
+  required FrbPhotoEditDocument doc,
+  required FrbSavedFilterStackDocument stack,
+  required bool append,
+  required bool isStockLocked,
+}) =>
     RustLib.instance.api.crateApiSsotRecipeEditDocApiApplyFilterStackToDocument(
-        doc: doc, stack: stack, append: append, isStockLocked: isStockLocked);
+      doc: doc,
+      stack: stack,
+      append: append,
+      isStockLocked: isStockLocked,
+    );
 
 /// Serializes a [`FrbSavedFilterStackDocument`] to pretty `filmic-filter-stack-v1` JSON.
 ///
@@ -173,40 +208,46 @@ FrbPhotoEditDocument applyFilterStackToDocument(
 ///
 /// Returns an error string if serialization fails.
 String savedFilterStackToJson({required FrbSavedFilterStackDocument stack}) =>
-    RustLib.instance.api
-        .crateApiSsotRecipeEditDocApiSavedFilterStackToJson(stack: stack);
+    RustLib.instance.api.crateApiSsotRecipeEditDocApiSavedFilterStackToJson(
+      stack: stack,
+    );
 
 /// Parses an inline CLI `--filter <spec>` string into a strongly-typed [`FrbRecipeModifier`].
 ///
 /// # Errors
 ///
 /// Returns a descriptive error string when `spec` is invalid.
-FrbRecipeModifier parseModifierCliSpec({required String spec}) =>
-    RustLib.instance.api
-        .crateApiSsotRecipeEditDocApiParseModifierCliSpec(spec: spec);
+FrbRecipeModifier parseModifierCliSpec({required String spec}) => RustLib
+    .instance
+    .api
+    .crateApiSsotRecipeEditDocApiParseModifierCliSpec(spec: spec);
 
 /// Propagates a clip-wide base film stock switch and/or Layer-3 Filter Stack modifier delta across
 /// existing [`FrbVideoGradeKeyframe`] entries without wiping per-keyframe WB/EV, `POINT COLOR`,
 /// local masks, color curves, reframe (`crop_zoom`, `pan_x`, `pan_y`), or interpolation `easing`.
-List<FrbVideoGradeKeyframe> applyClipLayerChangeToVideoKeyframes(
-        {required List<FrbVideoGradeKeyframe> keyframes,
-        FilmRecipe? newStockRecipe,
-        required List<FrbRecipeModifier> modifiersToApply,
-        required List<ModifierKind> removedModifierKinds}) =>
-    RustLib.instance.api
-        .crateApiSsotRecipeEditDocApiApplyClipLayerChangeToVideoKeyframes(
-            keyframes: keyframes,
-            newStockRecipe: newStockRecipe,
-            modifiersToApply: modifiersToApply,
-            removedModifierKinds: removedModifierKinds);
+List<FrbVideoGradeKeyframe> applyClipLayerChangeToVideoKeyframes({
+  required List<FrbVideoGradeKeyframe> keyframes,
+  FilmRecipe? newStockRecipe,
+  required List<FrbRecipeModifier> modifiersToApply,
+  required List<ModifierKind> removedModifierKinds,
+}) => RustLib.instance.api
+    .crateApiSsotRecipeEditDocApiApplyClipLayerChangeToVideoKeyframes(
+      keyframes: keyframes,
+      newStockRecipe: newStockRecipe,
+      modifiersToApply: modifiersToApply,
+      removedModifierKinds: removedModifierKinds,
+    );
 
 /// Convenience selective copy/paste merge operating directly on flat [`FilmRecipe`] inputs.
-FilmRecipe mergeRecipesSelective(
-        {required FilmRecipe target,
-        required FilmRecipe source,
-        required List<RecipeCopyCategory> categories}) =>
-    RustLib.instance.api.crateApiSsotRecipeEditDocApiMergeRecipesSelective(
-        target: target, source: source, categories: categories);
+FilmRecipe mergeRecipesSelective({
+  required FilmRecipe target,
+  required FilmRecipe source,
+  required List<RecipeCopyCategory> categories,
+}) => RustLib.instance.api.crateApiSsotRecipeEditDocApiMergeRecipesSelective(
+  target: target,
+  source: source,
+  categories: categories,
+);
 
 /// Runs a one-shot editable Layer-1 Auto-Assist solver (`AutoSolveKind`) on an encoded photo or BMP
 /// buffer (plus optional source DNG bytes for `0xC761` `NoiseProfile` calibration on `Denoise`).
@@ -214,18 +255,19 @@ FilmRecipe mergeRecipesSelective(
 /// # Errors
 ///
 /// Returns an error string if image decoding or auto-solving fails.
-Future<PhotoAutoSolveOutcome> runPhotoAutoSolve(
-        {required AutoSolveKind kind,
-        required FrbPhotoEditDocument doc,
-        required List<int> photoBytes,
-        required int iso,
-        Uint8List? optionalDngBytes}) =>
-    RustLib.instance.api.crateApiSsotRecipeEditDocApiRunPhotoAutoSolve(
-        kind: kind,
-        doc: doc,
-        photoBytes: photoBytes,
-        iso: iso,
-        optionalDngBytes: optionalDngBytes);
+Future<PhotoAutoSolveOutcome> runPhotoAutoSolve({
+  required AutoSolveKind kind,
+  required FrbPhotoEditDocument doc,
+  required List<int> photoBytes,
+  required int iso,
+  Uint8List? optionalDngBytes,
+}) => RustLib.instance.api.crateApiSsotRecipeEditDocApiRunPhotoAutoSolve(
+  kind: kind,
+  doc: doc,
+  photoBytes: photoBytes,
+  iso: iso,
+  optionalDngBytes: optionalDngBytes,
+);
 
 /// Runs a flicker-free **clip-locked** Video Auto-Assist solver across `1..=N` sampled encoded
 /// frames (e.g. `5–9` evenly spaced BMP/JPEG poster frames across the trimmed clip range).
@@ -233,13 +275,17 @@ Future<PhotoAutoSolveOutcome> runPhotoAutoSolve(
 /// # Errors
 ///
 /// Returns an error string if `encoded_frames` is empty or any sampled frame fails to decode.
-Future<PhotoAutoSolveOutcome> runVideoClipAutoSolve(
-        {required AutoSolveKind kind,
-        required FrbPhotoEditDocument doc,
-        required List<Uint8List> encodedFrames,
-        required int iso}) =>
-    RustLib.instance.api.crateApiSsotRecipeEditDocApiRunVideoClipAutoSolve(
-        kind: kind, doc: doc, encodedFrames: encodedFrames, iso: iso);
+Future<PhotoAutoSolveOutcome> runVideoClipAutoSolve({
+  required AutoSolveKind kind,
+  required FrbPhotoEditDocument doc,
+  required List<Uint8List> encodedFrames,
+  required int iso,
+}) => RustLib.instance.api.crateApiSsotRecipeEditDocApiRunVideoClipAutoSolve(
+  kind: kind,
+  doc: doc,
+  encodedFrames: encodedFrames,
+  iso: iso,
+);
 
 /// Strongly-typed FRB projection of [`PhotoEditDocument`] (`filmic-edit-doc-v2`),
 /// preserving all Layer-1/2/3 state plus all Wave S79.5b curves, optical filter, local-detail,

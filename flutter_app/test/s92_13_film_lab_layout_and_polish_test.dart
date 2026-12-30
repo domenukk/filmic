@@ -34,16 +34,7 @@ const String _seededPhotoId = 'FRM-0001';
 const String _seededPhotoTimestampIso = '2026-12-08T00:00:00Z';
 const String _seededVideoId = 'VID-0010';
 const String _editedCaption = 'Golden hour reel';
-const List<int> _mp4HeaderBytes = <int>[
-  0,
-  0,
-  0,
-  12,
-  0x66,
-  0x74,
-  0x79,
-  0x70,
-];
+const List<int> _mp4HeaderBytes = <int>[0, 0, 0, 12, 0x66, 0x74, 0x79, 0x70];
 
 CapturedFrameRecord _buildSettledTestPhoto(
   FilmicStudioController controller,
@@ -127,12 +118,14 @@ void main() {
 
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
         final seededPhoto = _buildSettledTestPhoto(ctrl, container);
-        final state = container.read(filmicStudioControllerProvider).copyWith(
-          capturedRoll: <CapturedFrameRecord>[seededPhoto],
-          selectedCaptureIndex: 0,
-          selectedRollItemId: seededPhoto.id,
-          filmLabGradesSelectedPhoto: true,
-        );
+        final state = container
+            .read(filmicStudioControllerProvider)
+            .copyWith(
+              capturedRoll: <CapturedFrameRecord>[seededPhoto],
+              selectedCaptureIndex: 0,
+              selectedRollItemId: seededPhoto.id,
+              filmLabGradesSelectedPhoto: true,
+            );
         expect(state.selectedCapture, isNotNull);
         expect(state.selectedCapture!.isDeveloping, isFalse);
 
@@ -253,7 +246,9 @@ void main() {
         );
 
         for (final isPhoto in const <bool>[false, true]) {
-          ctrl.state = container.read(filmicStudioControllerProvider).copyWith(
+          ctrl.state = container
+              .read(filmicStudioControllerProvider)
+              .copyWith(
                 capturedRoll: isPhoto
                     ? <CapturedFrameRecord>[seededPhoto]
                     : const <CapturedFrameRecord>[],
@@ -270,11 +265,12 @@ void main() {
               CaptureOrientation.deg90,
               CaptureOrientation.deg270,
             ]) {
-              ctrl.state =
-                  container.read(filmicStudioControllerProvider).copyWith(
-                        tabletShutterPlacement: placement,
-                        captureOrientation: orientation,
-                      );
+              ctrl.state = container
+                  .read(filmicStudioControllerProvider)
+                  .copyWith(
+                    tabletShutterPlacement: placement,
+                    captureOrientation: orientation,
+                  );
               await tester.pump();
               await tester.pump(_stageSettle);
               await tester.pump(_stageSettle);
@@ -302,7 +298,8 @@ void main() {
                 greaterThanOrEqualTo(
                   _dynamicIslandTopInset - _geometryTolerance,
                 ),
-                reason: 'Expected docked preview ($caseLabel) to stay below '
+                reason:
+                    'Expected docked preview ($caseLabel) to stay below '
                     'Dynamic Island $_dynamicIslandTopInset, got top=${stageRect.top}',
               );
 
@@ -311,8 +308,9 @@ void main() {
                 matching: find.byType(MediaQuery),
               );
               expect(innerMediaQueries, findsAtLeastNWidgets(1));
-              final innerData =
-                  tester.widget<MediaQuery>(innerMediaQueries.first).data;
+              final innerData = tester
+                  .widget<MediaQuery>(innerMediaQueries.first)
+                  .data;
               expect(
                 innerData.size,
                 equals(expectedRotatedSize),
@@ -346,18 +344,18 @@ void main() {
                   .data;
               final expectedOverlayPadding =
                   orientation == CaptureOrientation.deg270
-                      ? const EdgeInsets.fromLTRB(
-                          _dynamicIslandTopInset,
-                          0.0,
-                          _homeIndicatorBottomInset,
-                          0.0,
-                        )
-                      : const EdgeInsets.fromLTRB(
-                          _homeIndicatorBottomInset,
-                          0.0,
-                          _dynamicIslandTopInset,
-                          0.0,
-                        );
+                  ? const EdgeInsets.fromLTRB(
+                      _dynamicIslandTopInset,
+                      0.0,
+                      _homeIndicatorBottomInset,
+                      0.0,
+                    )
+                  : const EdgeInsets.fromLTRB(
+                      _homeIndicatorBottomInset,
+                      0.0,
+                      _dynamicIslandTopInset,
+                      0.0,
+                    );
               expect(
                 overlayData.size,
                 equals(expectedRotatedSize),
@@ -389,9 +387,12 @@ void main() {
         addTearDown(container.dispose);
 
         final sharedGraded = Uint8List.fromList(const <int>[0x42, 0x4D, 1, 2]);
-        final distinctUngraded = Uint8List.fromList(
-          const <int>[0x42, 0x4D, 9, 8],
-        );
+        final distinctUngraded = Uint8List.fromList(const <int>[
+          0x42,
+          0x4D,
+          9,
+          8,
+        ]);
         container
             .read(filmicStudioControllerProvider.notifier)
             .selectFeedSourceMode(CameraFeedSourceMode.calibrationBench);
@@ -696,14 +697,16 @@ void main() {
         );
         await tester.pump();
 
-        ctrl.state = container.read(filmicStudioControllerProvider).copyWith(
-          capturedRoll: <CapturedFrameRecord>[seededPhoto],
-          selectedCaptureIndex: 0,
-          selectedRollItemId: seededPhoto.id,
-          filmLabGradesSelectedPhoto: true,
-          tabletShutterPlacement: TabletShutterPlacement.rightSide,
-          captureOrientation: CaptureOrientation.deg270,
-        );
+        ctrl.state = container
+            .read(filmicStudioControllerProvider)
+            .copyWith(
+              capturedRoll: <CapturedFrameRecord>[seededPhoto],
+              selectedCaptureIndex: 0,
+              selectedRollItemId: seededPhoto.id,
+              filmLabGradesSelectedPhoto: true,
+              tabletShutterPlacement: TabletShutterPlacement.rightSide,
+              captureOrientation: CaptureOrientation.deg270,
+            );
         await tester.pump();
         await tester.pump(_stageSettle);
         await tester.pump(_stageSettle);
@@ -716,8 +719,9 @@ void main() {
           of: splitFinder,
           matching: find.byType(FilmicAnimatedStudioChrome),
         );
-        final handleFinder =
-            find.byKey(FilmicFilmLabKeys.filmLabSheetDragHandle);
+        final handleFinder = find.byKey(
+          FilmicFilmLabKeys.filmLabSheetDragHandle,
+        );
         expect(sideDockFinder, findsOneWidget);
         expect(handleFinder, findsOneWidget);
 
@@ -866,11 +870,9 @@ final class _InstantVideoCamService extends CrossPlatformCameraService {
 }
 
 final class _GatedLibraryService extends SystemPhotoLibraryService {
-  _GatedLibraryService({
-    required String exportsDir,
-    required this.gates,
-  })  : _exportsDir = exportsDir,
-        super(picturesDirOverride: exportsDir);
+  _GatedLibraryService({required String exportsDir, required this.gates})
+    : _exportsDir = exportsDir,
+      super(picturesDirOverride: exportsDir);
 
   final String _exportsDir;
   final List<Completer<void>> gates;
@@ -880,7 +882,7 @@ final class _GatedLibraryService extends SystemPhotoLibraryService {
 
   @override
   Future<({int deletedCount, bool hadUnresolvedNativeUris})>
-      deleteExportedCaptureDetailed({
+  deleteExportedCaptureDetailed({
     required String basename,
     List<String> savedUris = const <String>[],
     String? protectedDirectoryPrefix,

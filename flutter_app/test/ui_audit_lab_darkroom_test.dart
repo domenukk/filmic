@@ -37,31 +37,31 @@ const Map<String, _DialSpec> _headSplitToneDials = <String, _DialSpec>{
     min: 0.0,
     max: 360.0,
     step: 5.0,
-    reset: 210.0
+    reset: 210.0,
   ),
   StringConstants.splitToneShadowSaturationLabel: (
     min: 0.0,
     max: 1.0,
     step: 0.02,
-    reset: 0.0
+    reset: 0.0,
   ),
   StringConstants.splitToneHighlightHueLabel: (
     min: 0.0,
     max: 360.0,
     step: 5.0,
-    reset: 42.0
+    reset: 42.0,
   ),
   StringConstants.splitToneHighlightSaturationLabel: (
     min: 0.0,
     max: 1.0,
     step: 0.02,
-    reset: 0.0
+    reset: 0.0,
   ),
   StringConstants.splitToneBalanceLabel: (
     min: -1.0,
     max: 1.0,
     step: 0.05,
-    reset: 0.0
+    reset: 0.0,
   ),
   FilmicFilmLabStrings.chemistryBleachBypassLabel: (
     min: 0.0,
@@ -97,13 +97,13 @@ const Key _liveCameraRetryKey = Key('live_camera_retry_button');
 const Key _liveCameraBenchHintKey = Key('live_camera_open_settings_hint');
 
 CustomLutSummary _lutSummary(String title) => CustomLutSummary(
-      title: title,
-      dimension: _sampleLutDimension,
-      latticePoints:
-          _sampleLutDimension * _sampleLutDimension * _sampleLutDimension,
-      domainMin: Float32List(3),
-      domainMax: Float32List.fromList(<double>[1.0, 1.0, 1.0]),
-    );
+  title: title,
+  dimension: _sampleLutDimension,
+  latticePoints:
+      _sampleLutDimension * _sampleLutDimension * _sampleLutDimension,
+  domainMin: Float32List(3),
+  domainMax: Float32List.fromList(<double>[1.0, 1.0, 1.0]),
+);
 
 void _setWindow(WidgetTester tester, Size window) {
   tester.view.physicalSize = window;
@@ -167,8 +167,9 @@ void main() {
   });
 
   group('F1 HSL colour mixer band selector', () {
-    testWidgets('shows Master Sat, 8 swatches, and only the selected band',
-        (tester) async {
+    testWidgets('shows Master Sat, 8 swatches, and only the selected band', (
+      tester,
+    ) async {
       _setWindow(tester, _phoneWindow);
       FilmRecipe recipe = getDefaultRecipe();
       await _pumpScrollable(
@@ -200,13 +201,18 @@ void main() {
       );
       for (final band in HslColorBand.values) {
         final swatch = find.byKey(
-            Key('${StringConstants.hslBandSwatchKeyPrefix}${band.name}'));
+          Key('${StringConstants.hslBandSwatchKeyPrefix}${band.name}'),
+        );
         expect(swatch, findsOneWidget);
         final size = tester.getSize(swatch);
-        expect(size.width,
-            greaterThanOrEqualTo(LayoutConstants.minTouchTargetSize));
-        expect(size.height,
-            greaterThanOrEqualTo(LayoutConstants.minTouchTargetSize));
+        expect(
+          size.width,
+          greaterThanOrEqualTo(LayoutConstants.minTouchTargetSize),
+        );
+        expect(
+          size.height,
+          greaterThanOrEqualTo(LayoutConstants.minTouchTargetSize),
+        );
       }
 
       const first = HslColorBand.reds;
@@ -228,8 +234,11 @@ void main() {
         findsNothing,
       );
 
-      await tester.tap(find.byKey(
-          Key('${StringConstants.hslBandSwatchKeyPrefix}${other.name}')));
+      await tester.tap(
+        find.byKey(
+          Key('${StringConstants.hslBandSwatchKeyPrefix}${other.name}'),
+        ),
+      );
       await tester.pump();
       expect(
         bandDialSemantics(other, HslColorMixerPanel.bandHueLabel),
@@ -298,8 +307,9 @@ void main() {
       );
       expect(
         dials[StringConstants.splitToneBalanceLabel]!.formatted,
-        _offDefaultFraction
-            .toStringAsFixed(AppConstants.dialReadoutDecimalPlaces),
+        _offDefaultFraction.toStringAsFixed(
+          AppConstants.dialReadoutDecimalPlaces,
+        ),
       );
 
       for (final label in _headSplitToneDials.keys) {
@@ -340,143 +350,151 @@ void main() {
     });
   });
 
-  group('F3 Stocks direct Save Recipe · Share · Import · .cube LUT actions',
-      () {
+  group('F3 Stocks direct Save Recipe · Share · Import · .cube LUT actions', () {
     testWidgets(
-        'exposes borderless Save Recipe, Share, Import, and .cube LUT shelves directly inside Stocks without Recipe Studio',
-        (tester) async {
-      _setWindow(tester, _phoneWindow);
-      final container = await _benchContainer(tester);
-      final state = container.read(filmicStudioControllerProvider);
-      final ctrl = container.read(filmicStudioControllerProvider.notifier);
-      await _pumpInScope(
-        tester,
-        container,
-        SingleChildScrollView(
-          child: FilmStockCatalogPanel(
-            catalog: state.filmStockCatalog,
-            activeStockId: state.activeStockId,
-            customLutSummary: state.customLutSummary,
-            onSelectStock: ctrl.selectFilmStock,
-            onImportCustomCubeLut: ctrl.saveAndApplyCustomCubeLut,
+      'exposes borderless Save Recipe, Share, Import, and .cube LUT shelves directly inside Stocks without Recipe Studio',
+      (tester) async {
+        _setWindow(tester, _phoneWindow);
+        final container = await _benchContainer(tester);
+        final state = container.read(filmicStudioControllerProvider);
+        final ctrl = container.read(filmicStudioControllerProvider.notifier);
+        await _pumpInScope(
+          tester,
+          container,
+          SingleChildScrollView(
+            child: FilmStockCatalogPanel(
+              catalog: state.filmStockCatalog,
+              activeStockId: state.activeStockId,
+              customLutSummary: state.customLutSummary,
+              onSelectStock: ctrl.selectFilmStock,
+              onImportCustomCubeLut: ctrl.saveAndApplyCustomCubeLut,
+            ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Film Recipe Studio'), findsNothing);
-      for (final label in const <String>[
-        FilmicFilmLabStrings.stocksSaveRecipeLabel,
-        FilmicFilmLabStrings.stocksImportLabel,
-        FilmicFilmLabStrings.stocksShareLabel,
-      ]) {
-        expect(find.text(label), findsOneWidget);
-      }
+        expect(find.text('Film Recipe Studio'), findsNothing);
+        for (final label in const <String>[
+          FilmicFilmLabStrings.stocksSaveRecipeLabel,
+          FilmicFilmLabStrings.stocksImportLabel,
+          FilmicFilmLabStrings.stocksShareLabel,
+        ]) {
+          expect(find.text(label), findsOneWidget);
+        }
 
-      // Expand Save Preset shelf -> single Preset name field + Cancel + Save icon (no redundant notes box).
-      await tester
-          .tap(find.byKey(FilmicFilmLabKeys.stocksQuickSavePresetButton));
-      await tester.pumpAndSettle();
-      expect(find.byKey(FilmicFilmLabKeys.recipeNameInput), findsOneWidget);
-      expect(
-        find.byKey(FilmicFilmLabKeys.saveFilmicRecipeButton),
-        findsOneWidget,
-      );
+        // Expand Save Preset shelf -> single Preset name field + Cancel + Save icon (no redundant notes box).
+        await tester.tap(
+          find.byKey(FilmicFilmLabKeys.stocksQuickSavePresetButton),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(FilmicFilmLabKeys.recipeNameInput), findsOneWidget);
+        expect(
+          find.byKey(FilmicFilmLabKeys.saveFilmicRecipeButton),
+          findsOneWidget,
+        );
 
-      // Expand Import shelf (mutually exclusive with Save Preset) -> 1-tap File, Photo, Paste (zero duplicate TextField).
-      await tester.tap(find.byKey(FilmicFilmLabKeys.stocksQuickImportButton));
-      await tester.pumpAndSettle();
-      expect(find.byKey(FilmicFilmLabKeys.recipeNameInput), findsNothing);
-      expect(
-        find.descendant(
-          of: find.byType(FilmRecipeImportShelf),
-          matching: find.byType(TextField),
-        ),
-        findsNothing,
-      );
-      for (final key in const <Key>[
-        FilmicFilmLabKeys.openRecipeFileButton,
-        FilmicFilmLabKeys.importPhotoXmpButton,
-        FilmicFilmLabKeys.pasteFilmicRecipeButton,
-      ]) {
-        expect(find.byKey(key), findsOneWidget);
-      }
-    });
+        // Expand Import shelf (mutually exclusive with Save Preset) -> 1-tap File, Photo, Paste (zero duplicate TextField).
+        await tester.tap(find.byKey(FilmicFilmLabKeys.stocksQuickImportButton));
+        await tester.pumpAndSettle();
+        expect(find.byKey(FilmicFilmLabKeys.recipeNameInput), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(FilmRecipeImportShelf),
+            matching: find.byType(TextField),
+          ),
+          findsNothing,
+        );
+        for (final key in const <Key>[
+          FilmicFilmLabKeys.openRecipeFileButton,
+          FilmicFilmLabKeys.importPhotoXmpButton,
+          FilmicFilmLabKeys.pasteFilmicRecipeButton,
+        ]) {
+          expect(find.byKey(key), findsOneWidget);
+        }
+      },
+    );
   });
 
   group('F4 selected chemistry chips use calm borderless FilmicBrassTally', () {
     testWidgets(
-        'Solarization exposes Off / Subtle / Dramatic chips with borderless FilmicBrassTally',
-        (tester) async {
-      final activeMode = SolarizationMode.values[1];
-      await _pumpScrollable(
-        tester,
-        SolarizationDials(
-          recipe: getDefaultRecipe().withSolarizationMode(activeMode),
-          onUpdateRecipe: (_) {},
-        ),
-      );
-      for (final expectedLabel in const <String>['Off', 'Subtle', 'Dramatic']) {
-        expect(find.text(expectedLabel), findsOneWidget);
-      }
-      final selectedChip = find.byKey(
-        FilmicFilmLabKeys.solarizationModeChip(activeMode.label),
-      );
-      expect(
-        find.descendant(
-          of: selectedChip,
-          matching: find.byKey(FilmicBrassTally.activeKey),
-        ),
-        findsOneWidget,
-      );
-      final decoration = _decorationInside(tester, selectedChip);
-      expect(decoration.border, isNull);
-      expect(decoration.color, equals(FilmicColors.brassDialAccent));
-    });
+      'Solarization exposes Off / Subtle / Dramatic chips with borderless FilmicBrassTally',
+      (tester) async {
+        final activeMode = SolarizationMode.values[1];
+        await _pumpScrollable(
+          tester,
+          SolarizationDials(
+            recipe: getDefaultRecipe().withSolarizationMode(activeMode),
+            onUpdateRecipe: (_) {},
+          ),
+        );
+        for (final expectedLabel in const <String>[
+          'Off',
+          'Subtle',
+          'Dramatic',
+        ]) {
+          expect(find.text(expectedLabel), findsOneWidget);
+        }
+        final selectedChip = find.byKey(
+          FilmicFilmLabKeys.solarizationModeChip(activeMode.label),
+        );
+        expect(
+          find.descendant(
+            of: selectedChip,
+            matching: find.byKey(FilmicBrassTally.activeKey),
+          ),
+          findsOneWidget,
+        );
+        final decoration = _decorationInside(tester, selectedChip);
+        expect(decoration.border, isNull);
+        expect(decoration.color, equals(FilmicColors.brassDialAccent));
+      },
+    );
   });
 
   group('F5 White Balance mode in Color tab and peaking in Settings', () {
     testWidgets(
-        'Color tab owns WB Auto/Fixed K pills and Sensor tab has no duplicate Smart AWB switch',
-        (tester) async {
-      FilmRecipe recipe = getDefaultRecipe();
-      await _pumpScrollable(
-        tester,
-        StatefulBuilder(
-          builder: (context, setState) => RawSensorPanel(
-            recipe: recipe,
-            onUpdateRecipe: (updated) => setState(() => recipe = updated),
+      'Color tab owns WB Auto/Fixed K pills and Sensor tab has no duplicate Smart AWB switch',
+      (tester) async {
+        FilmRecipe recipe = getDefaultRecipe();
+        await _pumpScrollable(
+          tester,
+          StatefulBuilder(
+            builder: (context, setState) => RawSensorPanel(
+              recipe: recipe,
+              onUpdateRecipe: (updated) => setState(() => recipe = updated),
+            ),
           ),
-        ),
-      );
-      expect(find.byKey(const Key('smart_awb_toggle')), findsNothing);
-      expect(
-        find.text(StringConstants.settingsPeakingColorLabel),
-        findsNothing,
-      );
+        );
+        expect(find.byKey(const Key('smart_awb_toggle')), findsNothing);
+        expect(
+          find.text(StringConstants.settingsPeakingColorLabel),
+          findsNothing,
+        );
 
-      await _pumpScrollable(
-        tester,
-        StatefulBuilder(
-          builder: (context, setState) => HslColorMixerPanel(
-            recipe: recipe,
-            onUpdateRecipe: (updated) => setState(() => recipe = updated),
+        await _pumpScrollable(
+          tester,
+          StatefulBuilder(
+            builder: (context, setState) => HslColorMixerPanel(
+              recipe: recipe,
+              onUpdateRecipe: (updated) => setState(() => recipe = updated),
+            ),
           ),
-        ),
-      );
-      expect(find.byKey(_awbAutoPillKey), findsOneWidget);
-      expect(find.byKey(_awbManualPillKey), findsOneWidget);
+        );
+        expect(find.byKey(_awbAutoPillKey), findsOneWidget);
+        expect(find.byKey(_awbManualPillKey), findsOneWidget);
 
-      await tester.tap(find.byKey(_awbManualPillKey));
-      await tester.pump();
-      expect(recipe.smartAwb, isFalse);
+        await tester.tap(find.byKey(_awbManualPillKey));
+        await tester.pump();
+        expect(recipe.smartAwb, isFalse);
 
-      await tester.tap(find.byKey(_awbAutoPillKey));
-      await tester.pump();
-      expect(recipe.smartAwb, isTrue);
-    });
+        await tester.tap(find.byKey(_awbAutoPillKey));
+        await tester.pump();
+        expect(recipe.smartAwb, isTrue);
+      },
+    );
 
-    testWidgets('Settings MONITORING drives peaking colour via controller',
-        (tester) async {
+    testWidgets('Settings MONITORING drives peaking colour via controller', (
+      tester,
+    ) async {
       _setWindow(tester, _phoneWindow);
       final container = await _benchContainer(tester);
       await _pumpInScope(tester, container, const DiagnosticsWorkspace());
@@ -509,35 +527,37 @@ void main() {
     });
 
     testWidgets(
-        'Settings MONITORING Sensitivity readout uses DialReadoutFormat',
-        (tester) async {
-      _setWindow(tester, _phoneWindow);
-      final container = await _benchContainer(tester);
-      await _pumpInScope(tester, container, const DiagnosticsWorkspace());
+      'Settings MONITORING Sensitivity readout uses DialReadoutFormat',
+      (tester) async {
+        _setWindow(tester, _phoneWindow);
+        final container = await _benchContainer(tester);
+        await _pumpInScope(tester, container, const DiagnosticsWorkspace());
 
-      container.read(filmicStudioControllerProvider.notifier)
-        ..setFocusPeakingColor(FocusPeakingColor.red)
-        ..setFocusPeakingSensitivity(_settingsPeakingSensitivity);
-      await tester.pump();
+        container.read(filmicStudioControllerProvider.notifier)
+          ..setFocusPeakingColor(FocusPeakingColor.red)
+          ..setFocusPeakingSensitivity(_settingsPeakingSensitivity);
+        await tester.pump();
 
-      final expected = DialReadoutFormat.percent(_settingsPeakingSensitivity);
-      final dial = find.byWidgetPredicate(
-        (widget) =>
-            widget is TactileDialRow &&
-            widget.label == StringConstants.settingsPeakingSensitivityLabel,
-      );
-      await tester.ensureVisible(dial);
-      expect(tester.widget<TactileDialRow>(dial).formatted, expected);
-      expect(
-        find.descendant(of: dial, matching: find.text(expected)),
-        findsOneWidget,
-      );
-    });
+        final expected = DialReadoutFormat.percent(_settingsPeakingSensitivity);
+        final dial = find.byWidgetPredicate(
+          (widget) =>
+              widget is TactileDialRow &&
+              widget.label == StringConstants.settingsPeakingSensitivityLabel,
+        );
+        await tester.ensureVisible(dial);
+        expect(tester.widget<TactileDialRow>(dial).formatted, expected);
+        expect(
+          find.descendant(of: dial, matching: find.text(expected)),
+          findsOneWidget,
+        );
+      },
+    );
   });
 
   group('S1/S2 Settings cleanup', () {
-    testWidgets('drops duplicate sections, status row, and Color Space',
-        (tester) async {
+    testWidgets('drops duplicate sections, status row, and Color Space', (
+      tester,
+    ) async {
       _setWindow(tester, _phoneWindow);
       final container = await _benchContainer(tester);
       await _pumpInScope(tester, container, const DiagnosticsWorkspace());
@@ -560,134 +580,134 @@ void main() {
   });
 
   group(
-      'Surface 3 Invariants: Darkroom Loupe, Emulsion Chemistry & Split Toning',
-      () {
-    testWidgets('1:1 circular loupe geometry, scale and flip physics',
-        (tester) async {
-      const loupeKey = Key('darkroom_one_to_one_loupe_overlay');
-      final emptyBmp = Uint8List(0);
+    'Surface 3 Invariants: Darkroom Loupe, Emulsion Chemistry & Split Toning',
+    () {
+      testWidgets('1:1 circular loupe geometry, scale and flip physics', (
+        tester,
+      ) async {
+        const loupeKey = Key('darkroom_one_to_one_loupe_overlay');
+        final emptyBmp = Uint8List(0);
 
-      expect(LayoutConstants.darkroomLoupeDiameter, equals(136.0));
-      expect(LayoutConstants.darkroomLoupeMagnificationScale, equals(4.0));
-      expect(LayoutConstants.darkroomLoupeRingBorderWidth, equals(1.2));
-      expect(LayoutConstants.darkroomLoupeRingAlpha, equals(0.85));
-      expect(LayoutConstants.darkroomLoupeFlipThresholdY, equals(0.22));
-      expect(LayoutConstants.darkroomLoupeOffsetDy, equals(72.0));
+        expect(LayoutConstants.darkroomLoupeDiameter, equals(136.0));
+        expect(LayoutConstants.darkroomLoupeMagnificationScale, equals(4.0));
+        expect(LayoutConstants.darkroomLoupeRingBorderWidth, equals(1.2));
+        expect(LayoutConstants.darkroomLoupeRingAlpha, equals(0.85));
+        expect(LayoutConstants.darkroomLoupeFlipThresholdY, equals(0.22));
+        expect(LayoutConstants.darkroomLoupeOffsetDy, equals(72.0));
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: _compact360Viewport.width,
-              height: _compact360Viewport.height,
-              child: DarkroomOneToOneLoupeOverlay(
-                key: loupeKey,
-                normalizedPosition: const Offset(0.5, 0.10),
-                previewBmpBytes: emptyBmp,
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: _compact360Viewport.width,
+                height: _compact360Viewport.height,
+                child: DarkroomOneToOneLoupeOverlay(
+                  key: loupeKey,
+                  normalizedPosition: const Offset(0.5, 0.10),
+                  previewBmpBytes: emptyBmp,
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byKey(loupeKey), findsOneWidget);
-      expect(find.text(StringConstants.darkroomLoupe100PercentBadge),
-          findsOneWidget);
-    });
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(loupeKey), findsOneWidget);
+        expect(
+          find.text(StringConstants.darkroomLoupe100PercentBadge),
+          findsOneWidget,
+        );
+      });
 
-    test('Split-toning dual-wheel physics defaults and step invariants', () {
-      expect(LayoutConstants.splitToneShadowsHueDefault, equals(210.0));
-      expect(LayoutConstants.splitToneHighlightsHueDefault, equals(42.0));
-      expect(AppConstants.minSplitToneBalance, equals(-1.0));
-      expect(AppConstants.maxSplitToneBalance, equals(1.0));
-      expect(LayoutConstants.splitToneBalanceDialStep, equals(0.05));
-    });
+      test('Split-toning dual-wheel physics defaults and step invariants', () {
+        expect(LayoutConstants.splitToneShadowsHueDefault, equals(210.0));
+        expect(LayoutConstants.splitToneHighlightsHueDefault, equals(42.0));
+        expect(AppConstants.minSplitToneBalance, equals(-1.0));
+        expect(AppConstants.maxSplitToneBalance, equals(1.0));
+        expect(LayoutConstants.splitToneBalanceDialStep, equals(0.05));
+      });
 
-    test(
+      test(
         'Emulsion Chemistry 3% edge fade stops and resting 0% dimming on 360dp',
         () {
-      expect(
-        LayoutConstants.filmRollModeEdgeFadeShaderStops,
-        equals(const <double>[0.0, 0.03, 0.97, 1.0]),
+          expect(
+            LayoutConstants.filmRollModeEdgeFadeShaderStops,
+            equals(const <double>[0.0, 0.03, 0.97, 1.0]),
+          );
+          final fadeBoundaryPx =
+              _compact360Viewport.width *
+              LayoutConstants.filmRollModeEdgeFadeShaderStops[1];
+          expect(
+            fadeBoundaryPx,
+            closeTo(_expectedEdgeFadePx360, _edgeFadeTolerance),
+          );
+          expect(LayoutConstants.space16, greaterThan(fadeBoundaryPx));
+        },
       );
-      final fadeBoundaryPx = _compact360Viewport.width *
-          LayoutConstants.filmRollModeEdgeFadeShaderStops[1];
-      expect(
-          fadeBoundaryPx, closeTo(_expectedEdgeFadePx360, _edgeFadeTolerance));
-      expect(LayoutConstants.space16, greaterThan(fadeBoundaryPx));
-    });
 
-    testWidgets(
+      testWidgets(
         '360dp phone viewport zero overflow on Tone, Chemistry, Split & Color',
         (tester) async {
-      _setWindow(tester, _compact360Viewport);
-      final recipe = getDefaultRecipe();
-      final samples = ToneCurveSamples(
-        xAxis: Float32List(_toneCurveSampleCount),
-        masterLuma: Float32List(_toneCurveSampleCount),
-        red: Float32List(_toneCurveSampleCount),
-        green: Float32List(_toneCurveSampleCount),
-        blue: Float32List(_toneCurveSampleCount),
-      );
+          _setWindow(tester, _compact360Viewport);
+          final recipe = getDefaultRecipe();
+          final samples = ToneCurveSamples(
+            xAxis: Float32List(_toneCurveSampleCount),
+            masterLuma: Float32List(_toneCurveSampleCount),
+            red: Float32List(_toneCurveSampleCount),
+            green: Float32List(_toneCurveSampleCount),
+            blue: Float32List(_toneCurveSampleCount),
+          );
 
-      await _pumpScrollable(
-        tester,
-        ToneCurvesPanel(
-          recipe: recipe,
-          curveSamples: samples,
-          onUpdateRecipe: (_) {},
-        ),
-      );
-      expect(tester.takeException(), isNull);
+          await _pumpScrollable(
+            tester,
+            ToneCurvesPanel(
+              recipe: recipe,
+              curveSamples: samples,
+              onUpdateRecipe: (_) {},
+            ),
+          );
+          expect(tester.takeException(), isNull);
 
-      await _pumpScrollable(
-        tester,
-        SplitToningPanel(
-          recipe: recipe,
-          onUpdateRecipe: (_) {},
-        ),
-      );
-      expect(tester.takeException(), isNull);
+          await _pumpScrollable(
+            tester,
+            SplitToningPanel(recipe: recipe, onUpdateRecipe: (_) {}),
+          );
+          expect(tester.takeException(), isNull);
 
-      await _pumpScrollable(
-        tester,
-        HslColorMixerPanel(
-          recipe: recipe,
-          onUpdateRecipe: (_) {},
-        ),
-      );
-      expect(tester.takeException(), isNull);
-      final autoPillSize = tester.getSize(find.byKey(_awbAutoPillKey));
-      expect(
-        autoPillSize.width,
-        greaterThanOrEqualTo(LayoutConstants.minTouchTargetSize),
-      );
-      expect(
-        autoPillSize.height,
-        greaterThanOrEqualTo(LayoutConstants.minTouchTargetSize),
-      );
+          await _pumpScrollable(
+            tester,
+            HslColorMixerPanel(recipe: recipe, onUpdateRecipe: (_) {}),
+          );
+          expect(tester.takeException(), isNull);
+          final autoPillSize = tester.getSize(find.byKey(_awbAutoPillKey));
+          expect(
+            autoPillSize.width,
+            greaterThanOrEqualTo(LayoutConstants.minTouchTargetSize),
+          );
+          expect(
+            autoPillSize.height,
+            greaterThanOrEqualTo(LayoutConstants.minTouchTargetSize),
+          );
 
-      await _pumpScrollable(
-        tester,
-        GrainAndOpticsPanel(
-          recipe: recipe,
-          onUpdateRecipe: (_) {},
-        ),
+          await _pumpScrollable(
+            tester,
+            GrainAndOpticsPanel(recipe: recipe, onUpdateRecipe: (_) {}),
+          );
+          expect(tester.takeException(), isNull);
+          final gaugePillSize = tester.getSize(
+            find.byKey(const Key('film_format_gauge_stockDefault')),
+          );
+          expect(
+            gaugePillSize.width,
+            greaterThanOrEqualTo(LayoutConstants.minTouchTargetSize),
+          );
+          expect(
+            gaugePillSize.height,
+            greaterThanOrEqualTo(LayoutConstants.minTouchTargetSize),
+          );
+        },
       );
-      expect(tester.takeException(), isNull);
-      final gaugePillSize = tester.getSize(
-        find.byKey(const Key('film_format_gauge_stockDefault')),
-      );
-      expect(
-        gaugePillSize.width,
-        greaterThanOrEqualTo(LayoutConstants.minTouchTargetSize),
-      );
-      expect(
-        gaugePillSize.height,
-        greaterThanOrEqualTo(LayoutConstants.minTouchTargetSize),
-      );
-    });
-  });
+    },
+  );
 
   group('F7 FilmLabWorkspace missing-frame plate inset', () {
     testWidgets(
@@ -714,8 +734,9 @@ void main() {
         final plateRect = tester.getRect(find.byKey(_noCameraPlateKey));
         final sheetRect = tester.getRect(find.byKey(_filmLabOverlaySheetKey));
         final retryRect = tester.getRect(find.byKey(_liveCameraRetryKey));
-        final benchHintRect =
-            tester.getRect(find.byKey(_liveCameraBenchHintKey));
+        final benchHintRect = tester.getRect(
+          find.byKey(_liveCameraBenchHintKey),
+        );
 
         expect(
           plateRect.bottom,
@@ -740,14 +761,15 @@ void main() {
       Finder root, {
       required String label,
     }) {
-      for (final element in find
-          .descendant(
-            of: root,
-            matching: find.byWidgetPredicate(
-              (w) => w is Container || w is DecoratedBox,
-            ),
-          )
-          .evaluate()) {
+      for (final element
+          in find
+              .descendant(
+                of: root,
+                matching: find.byWidgetPredicate(
+                  (w) => w is Container || w is DecoratedBox,
+                ),
+              )
+              .evaluate()) {
         final Decoration? dec = switch (element.widget) {
           final Container c => c.decoration,
           final DecoratedBox d => d.decoration,
@@ -799,8 +821,9 @@ void main() {
       (tester) async {
         _setWindow(tester, _phoneWindow);
         final container = await _benchContainer(tester);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await tester.runAsync(() async {
           await controller.triggerShutterCapture();
           await controller.waitForPendingCaptureFlushes();
@@ -882,8 +905,11 @@ void main() {
         ]) {
           final chipFinder = find.byKey(chipKey);
           expect(chipFinder, findsOneWidget);
-          expectZeroBorderOrCircleWrapper(tester, chipFinder,
-              label: '$chipKey');
+          expectZeroBorderOrCircleWrapper(
+            tester,
+            chipFinder,
+            label: '$chipKey',
+          );
           expect(
             find.descendant(
               of: chipFinder,
@@ -936,8 +962,9 @@ void main() {
       (tester) async {
         _setWindow(tester, _phoneWindow);
         final container = await _benchContainer(tester);
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await tester.runAsync(() async {
           await controller.triggerShutterCapture();
           await controller.waitForPendingCaptureFlushes();

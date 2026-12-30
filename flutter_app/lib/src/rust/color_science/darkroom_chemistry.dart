@@ -26,5 +26,4 @@ enum DirCouplerMode {
   /// (`max(D_slide_max - D_bar, 0)`) plus Mackie-line edge acutance, enriching luminous positive
   /// colors while keeping `D_max` blacks and neutral grays strictly locked.
   positiveSlideComplement,
-  ;
 }

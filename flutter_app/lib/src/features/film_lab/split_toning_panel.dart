@@ -45,8 +45,9 @@ class SplitToningPanel extends StatelessWidget {
   static const String highlightSaturationLabel =
       StringConstants.splitToneHighlightSaturationLabel;
 
-  static const Divider _sectionDivider =
-      Divider(height: LayoutConstants.hairlineThickness);
+  static const Divider _sectionDivider = Divider(
+    height: LayoutConstants.hairlineThickness,
+  );
 
   final FilmRecipe recipe;
   final FilmRecipe? baselineRecipe;
@@ -125,10 +126,7 @@ class SplitToningPanel extends StatelessWidget {
         ),
       ),
       onHighlightsWheelChanged: (hue, sat) => onUpdateRecipe(
-        recipe.copyWith(
-          splitHighlightHue: hue,
-          splitHighlightSaturation: sat,
-        ),
+        recipe.copyWith(splitHighlightHue: hue, splitHighlightSaturation: sat),
       ),
       onHighlightsLumaChanged: (luma) => onUpdateRecipe(
         recipe.copyWith(
@@ -137,13 +135,16 @@ class SplitToningPanel extends StatelessWidget {
       ),
       onResetAll: () => onUpdateRecipe(
         recipe.copyWith(
-          splitShadowHue: base?.splitShadowHue ??
+          splitShadowHue:
+              base?.splitShadowHue ??
               LayoutConstants.splitToneShadowsHueDefault,
           splitShadowSaturation:
               base?.splitShadowSaturation ?? LayoutConstants.hslNeutralOffset,
-          splitHighlightHue: base?.splitHighlightHue ??
+          splitHighlightHue:
+              base?.splitHighlightHue ??
               LayoutConstants.splitToneHighlightsHueDefault,
-          splitHighlightSaturation: base?.splitHighlightSaturation ??
+          splitHighlightSaturation:
+              base?.splitHighlightSaturation ??
               LayoutConstants.hslNeutralOffset,
           colorBalanceThreeWay:
               base?.colorBalanceThreeWay ?? ColorBalanceThreeWayCopyX.neutral,
@@ -170,7 +171,8 @@ class SplitToningPanel extends StatelessWidget {
         ..._buildToneZoneDials(
           hueLabel: StringConstants.splitToneShadowHueLabel,
           hueValue: recipe.splitShadowHue,
-          defaultHue: base?.splitShadowHue ??
+          defaultHue:
+              base?.splitShadowHue ??
               LayoutConstants.splitToneShadowsHueDefault,
           onHueChanged: (val) =>
               onUpdateRecipe(recipe.copyWith(splitShadowHue: val)),
@@ -185,13 +187,15 @@ class SplitToningPanel extends StatelessWidget {
         ..._buildToneZoneDials(
           hueLabel: StringConstants.splitToneHighlightHueLabel,
           hueValue: recipe.splitHighlightHue,
-          defaultHue: base?.splitHighlightHue ??
+          defaultHue:
+              base?.splitHighlightHue ??
               LayoutConstants.splitToneHighlightsHueDefault,
           onHueChanged: (val) =>
               onUpdateRecipe(recipe.copyWith(splitHighlightHue: val)),
           saturationLabel: highlightSaturationLabel,
           saturationValue: recipe.splitHighlightSaturation,
-          defaultSaturation: base?.splitHighlightSaturation ??
+          defaultSaturation:
+              base?.splitHighlightSaturation ??
               LayoutConstants.hslNeutralOffset,
           onSaturationChanged: (val) =>
               onUpdateRecipe(recipe.copyWith(splitHighlightSaturation: val)),

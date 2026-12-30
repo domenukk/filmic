@@ -58,8 +58,9 @@ final class _SensorTelemetry {
 }
 
 Future<void> _longPressCenter(DeviceSession s) async {
-  final press = await s.tester
-      .startGesture(s.tester.getCenter(find.byKey(_gestureAreaKey)));
+  final press = await s.tester.startGesture(
+    s.tester.getCenter(find.byKey(_gestureAreaKey)),
+  );
   await pumpFor(s.tester, _longPressHold);
   await press.up();
   await pumpFor(s.tester, _settle);

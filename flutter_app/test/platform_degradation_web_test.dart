@@ -66,15 +66,14 @@ final class _TwoFacingDriver implements HardwareCameraDriver {
     required int targetWidth,
     required int targetHeight,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   CapturedRgbCameraFrame? grabCurrentRgbFrame() => CapturedRgbCameraFrame(
-        width: _frameWidth,
-        height: _frameHeight,
-        rgbBytes: Uint8List(_frameWidth * _frameHeight * _rgbChannels),
-      );
+    width: _frameWidth,
+    height: _frameHeight,
+    rgbBytes: Uint8List(_frameWidth * _frameHeight * _rgbChannels),
+  );
 
   @override
   Stream<CapturedRgbCameraFrame> previewFrames() => _frames.stream;
@@ -85,8 +84,7 @@ final class _TwoFacingDriver implements HardwareCameraDriver {
   @override
   Future<HardwareCameraPhotoPayload?> captureStillPhoto(
     HardwareCaptureRequest request,
-  ) async =>
-      null;
+  ) async => null;
 
   @override
   void stopLiveStream() {}
@@ -151,17 +149,22 @@ void main() {
       expect(controller.capabilities.lensFacing, CameraLensFacing.front);
     });
 
-    test('refuses to flip while a MediaRecorder session is in flight',
-        () async {
-      final controller = await streamingController(
-        recorder: _RecordingInFlightService(),
-      );
+    test(
+      'refuses to flip while a MediaRecorder session is in flight',
+      () async {
+        final controller = await streamingController(
+          recorder: _RecordingInFlightService(),
+        );
 
-      expect(await controller.switchCamera(), isFalse);
-      expect(driver.probedFacings, isEmpty,
-          reason: 'the live stream feeding the recorder must not be reopened');
-      expect(controller.capabilities.lensFacing, CameraLensFacing.back);
-      expect(controller.isStreaming, isTrue);
-    });
+        expect(await controller.switchCamera(), isFalse);
+        expect(
+          driver.probedFacings,
+          isEmpty,
+          reason: 'the live stream feeding the recorder must not be reopened',
+        );
+        expect(controller.capabilities.lensFacing, CameraLensFacing.back);
+        expect(controller.isStreaming, isTrue);
+      },
+    );
   });
 }

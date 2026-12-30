@@ -67,8 +67,8 @@ extension _DarkroomExifAndActionsBarRowsX on DarkroomExifAndActionsBar {
         tooltip: hasUnsavedEdits
             ? FilmicDarkroomStrings.darkroomWebDownloadChangesTooltip
             : (isVideo
-                ? FilmicDarkroomStrings.darkroomWebDownloadVideoTooltip
-                : FilmicDarkroomStrings.darkroomWebDownloadTooltip),
+                  ? FilmicDarkroomStrings.darkroomWebDownloadVideoTooltip
+                  : FilmicDarkroomStrings.darkroomWebDownloadTooltip),
         minTouchWidth: minTouchWidth,
         isActive: false,
         iconWidget: const SaveToLibraryVectorIcon(
@@ -89,8 +89,8 @@ extension _DarkroomExifAndActionsBarRowsX on DarkroomExifAndActionsBar {
       tooltip: hasUnsavedEdits
           ? FilmicDarkroomStrings.darkroomSaveChangesTooltip
           : (isVideo
-              ? FilmicDarkroomStrings.darkroomExportSaveVideoLabel
-              : FilmicDarkroomStrings.darkroomExportSaveLabel),
+                ? FilmicDarkroomStrings.darkroomExportSaveVideoLabel
+                : FilmicDarkroomStrings.darkroomExportSaveLabel),
       minTouchWidth: minTouchWidth,
       isActive: false,
       iconWidget: const SaveToLibraryVectorIcon(
@@ -161,7 +161,8 @@ extension _DarkroomExifAndActionsBarRowsX on DarkroomExifAndActionsBar {
     required double pillGap,
   }) {
     final showDevelopLogButton = clip.isLogOnly;
-    final canDuplicateVideo = !clip.isDeveloping &&
+    final canDuplicateVideo =
+        !clip.isDeveloping &&
         (clip.fileStatus == VideoClipFileStatus.recorded || clip.hasLogMaster);
     final savePill = (clip.sharePaths.isNotEmpty && !clip.isLogOnly)
         ? _buildSaveSelectedPillIfNeeded(
@@ -287,9 +288,8 @@ extension _DarkroomExifAndActionsBarRowsX on DarkroomExifAndActionsBar {
           if (pillGap > 0.0) SizedBox(width: pillGap),
         ],
         ...switch (activeSelection) {
-          PhotoRollItem() || VideoRollItem() => _buildSelectionInfoAction(
-              minTouchWidth,
-            ),
+          PhotoRollItem() ||
+          VideoRollItem() => _buildSelectionInfoAction(minTouchWidth),
           null => const <Widget>[],
         },
       ],
@@ -333,7 +333,8 @@ extension _DarkroomExifAndActionsBarRowsX on DarkroomExifAndActionsBar {
             minTouchWidth: minTouchWidth,
           )
         : null;
-    final canShowOutsideCrop = hasRawNegative &&
+    final canShowOutsideCrop =
+        hasRawNegative &&
         !targetPhoto.isDeveloping &&
         _photoHasActiveCrop(targetPhoto);
     final activeToggles = <DarkroomMoreAction>{
@@ -394,7 +395,8 @@ extension _DarkroomExifAndActionsBarRowsX on DarkroomExifAndActionsBar {
           canDuplicate: isReady,
           canShowPhotoBorder: isReady,
           canSplitCompare: isReady,
-          canComposite: isReady &&
+          canComposite:
+              isReady &&
               (compositeModeActive ||
                   studioState.capturedRoll.length >=
                       LayoutConstants.minCompositeFrames),

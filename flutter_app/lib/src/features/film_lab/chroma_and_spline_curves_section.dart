@@ -232,12 +232,10 @@ class _ChromaAndSplineCurvesSectionState
 
   void _resetActiveChromaCurve() {
     unawaited(FilmicHapticService.instance.triggerDetent());
-    _commitCurves(
-      switch (_chromaMode) {
-        ChromaCurveMode.byLuma => _curves.copyWith(clearChromaByLuma: true),
-        ChromaCurveMode.bySat => _curves.copyWith(clearChromaByChroma: true),
-      },
-    );
+    _commitCurves(switch (_chromaMode) {
+      ChromaCurveMode.byLuma => _curves.copyWith(clearChromaByLuma: true),
+      ChromaCurveMode.bySat => _curves.copyWith(clearChromaByChroma: true),
+    });
   }
 
   @override
@@ -290,15 +288,14 @@ class _ChromaAndSplineCurvesSectionState
             defaultValue: S79GradingBounds.chromaCurveNeutralMult,
             accentColor:
                 (activeBandValue - S79GradingBounds.chromaCurveNeutralMult)
-                            .abs() >
-                        LayoutConstants.fineFloatComparisonEpsilon
-                    ? FilmicColors.brassDialAccent
-                    : FilmicColors.silverHalidePrimary,
+                        .abs() >
+                    LayoutConstants.fineFloatComparisonEpsilon
+                ? FilmicColors.brassDialAccent
+                : FilmicColors.silverHalidePrimary,
             formatted: _formatChromaMultiplier(activeBandValue),
             formatValue: _formatChromaMultiplier,
-            onChanged: (val) => _commitCurves(
-              curves.withChromaBand(_chromaMode, bandIdx, val),
-            ),
+            onChanged: (val) =>
+                _commitCurves(curves.withChromaBand(_chromaMode, bandIdx, val)),
           ),
         ),
         FilmicDialRowPadding(
@@ -313,13 +310,12 @@ class _ChromaAndSplineCurvesSectionState
             defaultValue: 0.0,
             accentColor:
                 chromaSmooth > LayoutConstants.fineFloatComparisonEpsilon
-                    ? FilmicColors.brassDialAccent
-                    : FilmicColors.silverHalidePrimary,
+                ? FilmicColors.brassDialAccent
+                : FilmicColors.silverHalidePrimary,
             formatted: DialReadoutFormat.percent(chromaSmooth),
             formatValue: DialReadoutFormat.percent,
-            onChanged: (val) => _commitCurves(
-              curves.copyWith(guidedOklabChromaSmooth: val),
-            ),
+            onChanged: (val) =>
+                _commitCurves(curves.copyWith(guidedOklabChromaSmooth: val)),
           ),
         ),
       ],
@@ -564,7 +560,7 @@ class _ChromaAndSplineCurvesSectionState
                 isSelected: i == selectedIdx,
                 isModified:
                     (bands[i] - S79GradingBounds.chromaCurveNeutralMult).abs() >
-                        LayoutConstants.fineFloatComparisonEpsilon,
+                    LayoutConstants.fineFloatComparisonEpsilon,
                 onTap: () => setState(() => _selectedChromaBand = i),
               ),
             ],
@@ -804,8 +800,10 @@ class _ChromaCurveBandsPainter extends CustomPainter {
     final path = Path();
     final stepX = bands.length > 1 ? plot.width / (bands.length - 1) : 0.0;
     for (var i = 0; i < bands.length; i++) {
-      final normY =
-          (bands[i] / S79GradingBounds.chromaCurveMaxMult).clamp(0.0, 1.0);
+      final normY = (bands[i] / S79GradingBounds.chromaCurveMaxMult).clamp(
+        0.0,
+        1.0,
+      );
       final x = plot.left + i * stepX;
       final y = plot.bottom - normY * plot.height;
       if (i == 0) {
@@ -824,10 +822,14 @@ class _ChromaCurveBandsPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round,
     );
     for (var i = 0; i < bands.length; i++) {
-      final normY =
-          (bands[i] / S79GradingBounds.chromaCurveMaxMult).clamp(0.0, 1.0);
-      final c =
-          Offset(plot.left + i * stepX, plot.bottom - normY * plot.height);
+      final normY = (bands[i] / S79GradingBounds.chromaCurveMaxMult).clamp(
+        0.0,
+        1.0,
+      );
+      final c = Offset(
+        plot.left + i * stepX,
+        plot.bottom - normY * plot.height,
+      );
       final isSelected = i == selectedIndex;
       canvas.drawCircle(
         c,

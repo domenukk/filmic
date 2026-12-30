@@ -70,9 +70,11 @@ String joinStoragePath(String directory, String child) {
 }
 
 void _retryWindowsSync(void Function() action) {
-  for (var attempt = 0;
-      attempt < StorageConstants.windowsFileOpRetries;
-      attempt++) {
+  for (
+    var attempt = 0;
+    attempt < StorageConstants.windowsFileOpRetries;
+    attempt++
+  ) {
     try {
       action();
       return;
@@ -86,9 +88,11 @@ void _retryWindowsSync(void Function() action) {
 }
 
 Future<void> _retryWindowsAsync(Future<void> Function() action) async {
-  for (var attempt = 0;
-      attempt < StorageConstants.windowsFileOpRetries;
-      attempt++) {
+  for (
+    var attempt = 0;
+    attempt < StorageConstants.windowsFileOpRetries;
+    attempt++
+  ) {
     try {
       await action();
       return;
@@ -143,22 +147,24 @@ Future<void> writeFileAtomicallyAsync(File target, List<int> bytes) {
   final completer = Completer<void>();
   _inFlightFileWrites[key] = completer.future;
 
-  previous.catchError((Object err) {
-    debugPrint(
-      'StorageLocationsIo: prior queued write failed for $key: $err',
-    );
-  }).then((_) async {
-    try {
-      await _writeFileAtomicallyAsyncImpl(target, bytes);
-      completer.complete();
-    } catch (e, st) {
-      completer.completeError(e, st);
-    } finally {
-      if (identical(_inFlightFileWrites[key], completer.future)) {
-        _inFlightFileWrites.remove(key);
-      }
-    }
-  });
+  previous
+      .catchError((Object err) {
+        debugPrint(
+          'StorageLocationsIo: prior queued write failed for $key: $err',
+        );
+      })
+      .then((_) async {
+        try {
+          await _writeFileAtomicallyAsyncImpl(target, bytes);
+          completer.complete();
+        } catch (e, st) {
+          completer.completeError(e, st);
+        } finally {
+          if (identical(_inFlightFileWrites[key], completer.future)) {
+            _inFlightFileWrites.remove(key);
+          }
+        }
+      });
 
   return completer.future;
 }
@@ -202,9 +208,9 @@ Future<void> _writeFileAtomicallyAsyncImpl(File target, List<int> bytes) async {
 int _atomicTempSequence = 0;
 
 File _atomicTempFile(File target) => File(
-      '${target.path}.$pid.${_atomicTempSequence++}'
-      '${StorageConstants.atomicWriteTempSuffix}',
-    );
+  '${target.path}.$pid.${_atomicTempSequence++}'
+  '${StorageConstants.atomicWriteTempSuffix}',
+);
 
 /// Retained callback slot for cross-platform wiring & Dart VM lifecycle tests.
 /// Native IO uses filesystem error reporting rather than browser IndexedDB.

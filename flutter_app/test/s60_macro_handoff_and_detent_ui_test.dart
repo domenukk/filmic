@@ -68,295 +68,315 @@ void main() {
   setUp(installDefaultMockCameraChannel);
 
   group(
-      '4. Problem D: Macro Auto-Handoff 24mm Crop, 2-Bounce Stop & Capability Guards',
-      () {
-    test(
-      'preserves 24mm (2.0x crop) framing on macro ultrawide, ignores unfocused/passiveScan/wrong-camera frames, stops after 2 close/far bounces until manual lens pick, and blocks fixed-focus (0.0 D) ultrawides',
-      () async {
-        var now = DateTime.utc(2026, 11, 20, 19, 0, 0);
-        var activeCamId = s60CamMainId;
-        var macroMinDiopters = s60MacroCapableMinDiopters;
-        final selectedCams = <String>[];
-        final zoomCalls = <double>[];
+    '4. Problem D: Macro Auto-Handoff 24mm Crop, 2-Bounce Stop & Capability Guards',
+    () {
+      test(
+        'preserves 24mm (2.0x crop) framing on macro ultrawide, ignores unfocused/passiveScan/wrong-camera frames, stops after 2 close/far bounces until manual lens pick, and blocks fixed-focus (0.0 D) ultrawides',
+        () async {
+          var now = DateTime.utc(2026, 11, 20, 19, 0, 0);
+          var activeCamId = s60CamMainId;
+          var macroMinDiopters = s60MacroCapableMinDiopters;
+          final selectedCams = <String>[];
+          final zoomCalls = <double>[];
 
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(channel, (call) async {
-          if (call.method == HardwareCameraMethod.probeCapabilities.wire ||
-              call.method == HardwareCameraMethod.selectPhysicalCamera.wire) {
-            if (call.method == HardwareCameraMethod.selectPhysicalCamera.wire) {
-              final args = call.arguments as Map<Object?, Object?>;
-              activeCamId = args[HardwareCameraArg.cameraId]! as String;
-              selectedCams.add(activeCamId);
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(channel, (call) async {
+                if (call.method ==
+                        HardwareCameraMethod.probeCapabilities.wire ||
+                    call.method ==
+                        HardwareCameraMethod.selectPhysicalCamera.wire) {
+                  if (call.method ==
+                      HardwareCameraMethod.selectPhysicalCamera.wire) {
+                    final args = call.arguments as Map<Object?, Object?>;
+                    activeCamId = args[HardwareCameraArg.cameraId]! as String;
+                    selectedCams.add(activeCamId);
+                  }
+                  final isMacroCam = activeCamId == _camMacroId;
+                  return <String, Object?>{
+                    HardwareCameraKey.hasCameraHardware: true,
+                    HardwareCameraKey.supportsRawSensor: true,
+                    HardwareCameraKey.cameraId: activeCamId,
+                    HardwareCameraKey.activePhysicalCameraId: activeCamId,
+                    HardwareCameraKey.deviceMake: 'Google',
+                    HardwareCameraKey.deviceModel: 'Pixel 9 Pro',
+                    HardwareCameraKey.cfaPattern: 'RGGB',
+                    HardwareCameraKey.sensorWidth: isMacroCam
+                        ? _macroSensorW
+                        : s60Sensor4kW,
+                    HardwareCameraKey.sensorHeight: isMacroCam
+                        ? _macroSensorH
+                        : s60Sensor4kH,
+                    HardwareCameraKey.lensFacing: 'back',
+                    HardwareCameraKey.sensorOrientationDegrees: s60Orient90,
+                    HardwareCameraKey.rawResolutionMode: 'standard',
+                    HardwareCameraKey.supportsFocusRegions: true,
+                    HardwareCameraKey.supportsExposureRegions: true,
+                    HardwareCameraKey.supportsAeLock: true,
+                    HardwareCameraKey.supportsAfLock: true,
+                    HardwareCameraKey.supportsManualFocus: true,
+                    HardwareCameraKey.minFocusDistanceDiopters: isMacroCam
+                        ? macroMinDiopters
+                        : s60MainMinDiopters,
+                    HardwareCameraKey.physicalCameras:
+                        s60BuildPixelMultiCamSpecs(
+                          macroMinDiopters: macroMinDiopters,
+                        ),
+                  };
+                }
+                if (call.method == HardwareCameraMethod.startLiveStream.wire) {
+                  return <String, Object?>{
+                    HardwareCameraKey.started: true,
+                    HardwareCameraKey.previewRenderMode: 'engineFrameStream',
+                  };
+                }
+                if (call.method == HardwareCameraMethod.setZoomFactor.wire) {
+                  final args = call.arguments as Map<Object?, Object?>;
+                  zoomCalls.add(
+                    (args[HardwareCameraArg.zoomFactor]! as num).toDouble(),
+                  );
+                  return true;
+                }
+                return true;
+              });
+
+          final cam = PlatformWebCameraController(
+            platformOverride: HostCameraPlatform.android,
+          );
+          addTearDown(cam.dispose);
+          final container = createTestContainer(
+            installCameraMock: false,
+            extraOverrides: <Override>[
+              crossPlatformCameraServiceProvider.overrideWithValue(
+                CrossPlatformCameraService(controllerOverride: cam),
+              ),
+            ],
+          );
+          addTearDown(container.dispose);
+          final ctrl = container.read(filmicStudioControllerProvider.notifier);
+          ctrl.debugClockNow = () => now;
+          await ctrl.connectLiveCamera();
+          final rgb = s60SyntheticRgb();
+
+          Future<void> emitFrames({
+            required String cameraId,
+            required double meters,
+            required HardwareAfState afState,
+          }) async {
+            now = now.add(const Duration(seconds: _dwellAdvanceSeconds));
+            for (var i = 0; i < 2; i++) {
+              cam.notifyDesktopFrameAvailable(
+                CapturedRgbCameraFrame(
+                  width: s60PreviewW,
+                  height: s60PreviewH,
+                  rgbBytes: rgb,
+                  cameraId: cameraId,
+                  activePhysicalCameraId: cameraId,
+                  sensorFocusDistanceDiopters: meters <= 0.0
+                      ? 0.0
+                      : 1.0 / meters,
+                  hardwareAfState: afState,
+                ),
+              );
+              await Future<void>.delayed(
+                const Duration(milliseconds: _framePumpDelayMs),
+              );
+              now = now.add(const Duration(milliseconds: _sustainStepMs));
             }
-            final isMacroCam = activeCamId == _camMacroId;
-            return <String, Object?>{
-              HardwareCameraKey.hasCameraHardware: true,
-              HardwareCameraKey.supportsRawSensor: true,
-              HardwareCameraKey.cameraId: activeCamId,
-              HardwareCameraKey.activePhysicalCameraId: activeCamId,
-              HardwareCameraKey.deviceMake: 'Google',
-              HardwareCameraKey.deviceModel: 'Pixel 9 Pro',
-              HardwareCameraKey.cfaPattern: 'RGGB',
-              HardwareCameraKey.sensorWidth:
-                  isMacroCam ? _macroSensorW : s60Sensor4kW,
-              HardwareCameraKey.sensorHeight:
-                  isMacroCam ? _macroSensorH : s60Sensor4kH,
-              HardwareCameraKey.lensFacing: 'back',
-              HardwareCameraKey.sensorOrientationDegrees: s60Orient90,
-              HardwareCameraKey.rawResolutionMode: 'standard',
-              HardwareCameraKey.supportsFocusRegions: true,
-              HardwareCameraKey.supportsExposureRegions: true,
-              HardwareCameraKey.supportsAeLock: true,
-              HardwareCameraKey.supportsAfLock: true,
-              HardwareCameraKey.supportsManualFocus: true,
-              HardwareCameraKey.minFocusDistanceDiopters:
-                  isMacroCam ? macroMinDiopters : s60MainMinDiopters,
-              HardwareCameraKey.physicalCameras: s60BuildPixelMultiCamSpecs(
-                macroMinDiopters: macroMinDiopters,
-              ),
-            };
           }
-          if (call.method == HardwareCameraMethod.startLiveStream.wire) {
-            return <String, Object?>{
-              HardwareCameraKey.started: true,
-              HardwareCameraKey.previewRenderMode: 'engineFrameStream',
-            };
-          }
-          if (call.method == HardwareCameraMethod.setZoomFactor.wire) {
-            final args = call.arguments as Map<Object?, Object?>;
-            zoomCalls
-                .add((args[HardwareCameraArg.zoomFactor]! as num).toDouble());
-            return true;
-          }
-          return true;
-        });
 
-        final cam = PlatformWebCameraController(
-          platformOverride: HostCameraPlatform.android,
-        );
-        addTearDown(cam.dispose);
-        final container = createTestContainer(
-          installCameraMock: false,
-          extraOverrides: <Override>[
-            crossPlatformCameraServiceProvider.overrideWithValue(
-              CrossPlatformCameraService(controllerOverride: cam),
-            ),
-          ],
-        );
-        addTearDown(container.dispose);
-        final ctrl = container.read(filmicStudioControllerProvider.notifier);
-        ctrl.debugClockNow = () => now;
-        await ctrl.connectLiveCamera();
-        final rgb = s60SyntheticRgb();
-
-        Future<void> emitFrames({
-          required String cameraId,
-          required double meters,
-          required HardwareAfState afState,
-        }) async {
-          now = now.add(const Duration(seconds: _dwellAdvanceSeconds));
-          for (var i = 0; i < 2; i++) {
-            cam.notifyDesktopFrameAvailable(
-              CapturedRgbCameraFrame(
-                width: s60PreviewW,
-                height: s60PreviewH,
-                rgbBytes: rgb,
-                cameraId: cameraId,
-                activePhysicalCameraId: cameraId,
-                sensorFocusDistanceDiopters: meters <= 0.0 ? 0.0 : 1.0 / meters,
-                hardwareAfState: afState,
-              ),
+          // 1. Unsettled frames (`inactive`, `passiveScan`, `passiveUnfocused`) or mismatched cameraId NEVER handoff!
+          selectedCams.clear();
+          for (final unsettled in <HardwareAfState>[
+            HardwareAfState.inactive,
+            HardwareAfState.passiveScan,
+            HardwareAfState.passiveUnfocused,
+          ]) {
+            await emitFrames(
+              cameraId: s60CamMainId,
+              meters: _closeMacroFocusM,
+              afState: unsettled,
             );
-            await Future<void>.delayed(
-              const Duration(milliseconds: _framePumpDelayMs),
-            );
-            now = now.add(const Duration(milliseconds: _sustainStepMs));
+            expect(selectedCams, isEmpty);
           }
-        }
+          await emitFrames(
+            cameraId: _camMacroId,
+            meters: _closeMacroFocusM,
+            afState: HardwareAfState.passiveFocused,
+          );
+          expect(selectedCams, isEmpty);
 
-        // 1. Unsettled frames (`inactive`, `passiveScan`, `passiveUnfocused`) or mismatched cameraId NEVER handoff!
-        selectedCams.clear();
-        for (final unsettled in <HardwareAfState>[
-          HardwareAfState.inactive,
-          HardwareAfState.passiveScan,
-          HardwareAfState.passiveUnfocused,
-        ]) {
+          // 2. Bounce #1: Close settled focus on Camera 2 (`24mm`) switches to Camera 3 (`12mm`)
+          //    WHILE PRESERVING `24mm` (`2.0x` crop) instead of jumping to uncropped `12mm`!
+          final initialMainFocalMm = container
+              .read(filmicStudioControllerProvider)
+              .effectiveLensFocalMm;
+          expect(initialMainFocalMm, closeTo(_mainEquivMm, 2e-3));
+          zoomCalls.clear();
           await emitFrames(
             cameraId: s60CamMainId,
             meters: _closeMacroFocusM,
-            afState: unsettled,
+            afState: HardwareAfState.passiveFocused,
+          );
+          var state = container.read(filmicStudioControllerProvider);
+          expect(
+            state.focusExposureHud.activePhysicalCameraId,
+            equals(_camMacroId),
+          );
+          expect(
+            state.effectiveLensFocalMm,
+            closeTo(initialMainFocalMm, s60Eps),
+          );
+          expect(
+            state.effectiveViewfinderCropFactor,
+            closeTo(_expectedMacroCrop, 2e-3),
+          );
+          expect(zoomCalls.last, closeTo(_expectedMacroCrop, 2e-3));
+
+          // Startup `0.0 D` (`inactive`) frame arriving +100ms after opening Camera 3 must NOT cause false exit!
+          now = now.add(const Duration(milliseconds: 100));
+          cam.notifyDesktopFrameAvailable(
+            CapturedRgbCameraFrame(
+              width: s60PreviewW,
+              height: s60PreviewH,
+              rgbBytes: rgb,
+              cameraId: _camMacroId,
+              activePhysicalCameraId: _camMacroId,
+              sensorFocusDistanceDiopters: 0.0,
+              hardwareAfState: HardwareAfState.inactive,
+            ),
+          );
+          await Future<void>.delayed(
+            const Duration(milliseconds: _framePumpDelayMs),
+          );
+          expect(
+            container
+                .read(filmicStudioControllerProvider)
+                .focusExposureHud
+                .activePhysicalCameraId,
+            equals(_camMacroId),
+          );
+
+          // Far focus (`0.50 m >= 0.38 m`) on Camera 3 returns to Camera 2 (`bounceCount == 1`):
+          await emitFrames(
+            cameraId: _camMacroId,
+            meters: _farExitFocusM,
+            afState: HardwareAfState.passiveFocused,
+          );
+          expect(
+            container
+                .read(filmicStudioControllerProvider)
+                .focusExposureHud
+                .activePhysicalCameraId,
+            equals(s60CamMainId),
+          );
+
+          // 3. Bounce #2: Close on Camera 2 -> Camera 3, then Far on Camera 3 -> Camera 2 (`bounceCount == 2`):
+          await emitFrames(
+            cameraId: s60CamMainId,
+            meters: _closeMacroFocusM,
+            afState: HardwareAfState.passiveFocused,
+          );
+          expect(
+            container
+                .read(filmicStudioControllerProvider)
+                .focusExposureHud
+                .activePhysicalCameraId,
+            equals(_camMacroId),
+          );
+          await emitFrames(
+            cameraId: _camMacroId,
+            meters: _farExitFocusM,
+            afState: HardwareAfState.passiveFocused,
+          );
+          expect(
+            container
+                .read(filmicStudioControllerProvider)
+                .focusExposureHud
+                .activePhysicalCameraId,
+            equals(s60CamMainId),
+          );
+          expect(
+            selectedCams,
+            equals(<String>[
+              _camMacroId,
+              s60CamMainId,
+              _camMacroId,
+              s60CamMainId,
+            ]),
+          );
+
+          // 4. Circuit breaker engaged after 2 bounces: subsequent close readings stay on Camera 2!
+          selectedCams.clear();
+          await emitFrames(
+            cameraId: s60CamMainId,
+            meters: _closeMacroFocusM,
+            afState: HardwareAfState.passiveFocused,
           );
           expect(selectedCams, isEmpty);
-        }
-        await emitFrames(
-          cameraId: _camMacroId,
-          meters: _closeMacroFocusM,
-          afState: HardwareAfState.passiveFocused,
-        );
-        expect(selectedCams, isEmpty);
+          expect(
+            container
+                .read(filmicStudioControllerProvider)
+                .focusExposureHud
+                .activePhysicalCameraId,
+            equals(s60CamMainId),
+          );
 
-        // 2. Bounce #1: Close settled focus on Camera 2 (`24mm`) switches to Camera 3 (`12mm`)
-        //    WHILE PRESERVING `24mm` (`2.0x` crop) instead of jumping to uncropped `12mm`!
-        final initialMainFocalMm =
-            container.read(filmicStudioControllerProvider).effectiveLensFocalMm;
-        expect(initialMainFocalMm, closeTo(_mainEquivMm, 2e-3));
-        zoomCalls.clear();
-        await emitFrames(
-          cameraId: s60CamMainId,
-          meters: _closeMacroFocusM,
-          afState: HardwareAfState.passiveFocused,
-        );
-        var state = container.read(filmicStudioControllerProvider);
-        expect(
-            state.focusExposureHud.activePhysicalCameraId, equals(_camMacroId));
-        expect(state.effectiveLensFocalMm, closeTo(initialMainFocalMm, s60Eps));
-        expect(
-          state.effectiveViewfinderCropFactor,
-          closeTo(_expectedMacroCrop, 2e-3),
-        );
-        expect(zoomCalls.last, closeTo(_expectedMacroCrop, 2e-3));
-
-        // Startup `0.0 D` (`inactive`) frame arriving +100ms after opening Camera 3 must NOT cause false exit!
-        now = now.add(const Duration(milliseconds: 100));
-        cam.notifyDesktopFrameAvailable(
-          CapturedRgbCameraFrame(
-            width: s60PreviewW,
-            height: s60PreviewH,
-            rgbBytes: rgb,
-            cameraId: _camMacroId,
-            activePhysicalCameraId: _camMacroId,
-            sensorFocusDistanceDiopters: 0.0,
-            hardwareAfState: HardwareAfState.inactive,
-          ),
-        );
-        await Future<void>.delayed(
-          const Duration(milliseconds: _framePumpDelayMs),
-        );
-        expect(
-          container
+          // Picking main 1x stop manually resets the bounce breaker!
+          final mainStop = container
               .read(filmicStudioControllerProvider)
-              .focusExposureHud
-              .activePhysicalCameraId,
-          equals(_camMacroId),
-        );
+              .focalStops
+              .firstWhere(
+                (s) => s.physicalCameraId == s60CamMainId && s.isNativeStop,
+              );
+          await ctrl.selectFocalStopWithRouting(mainStop);
+          selectedCams.clear();
+          await emitFrames(
+            cameraId: s60CamMainId,
+            meters: _closeMacroFocusM,
+            afState: HardwareAfState.passiveFocused,
+          );
+          expect(selectedCams, equals(<String>[_camMacroId]));
 
-        // Far focus (`0.50 m >= 0.38 m`) on Camera 3 returns to Camera 2 (`bounceCount == 1`):
-        await emitFrames(
-          cameraId: _camMacroId,
-          meters: _farExitFocusM,
-          afState: HardwareAfState.passiveFocused,
-        );
-        expect(
-          container
-              .read(filmicStudioControllerProvider)
-              .focusExposureHud
-              .activePhysicalCameraId,
-          equals(s60CamMainId),
-        );
+          // 5. Pinch zoom resets macro handoff state and pins user lens!
+          ctrl.beginPinchZoom();
+          ctrl.updatePinchZoom(1.4);
+          ctrl.endPinchZoom();
+          await Future<void>.delayed(
+            const Duration(milliseconds: _framePumpDelayMs),
+          );
+          selectedCams.clear();
+          await emitFrames(
+            cameraId: activeCamId,
+            meters: _closeMacroFocusM,
+            afState: HardwareAfState.passiveFocused,
+          );
+          expect(selectedCams, isEmpty);
 
-        // 3. Bounce #2: Close on Camera 2 -> Camera 3, then Far on Camera 3 -> Camera 2 (`bounceCount == 2`):
-        await emitFrames(
-          cameraId: s60CamMainId,
-          meters: _closeMacroFocusM,
-          afState: HardwareAfState.passiveFocused,
-        );
-        expect(
-          container
-              .read(filmicStudioControllerProvider)
-              .focusExposureHud
-              .activePhysicalCameraId,
-          equals(_camMacroId),
-        );
-        await emitFrames(
-          cameraId: _camMacroId,
-          meters: _farExitFocusM,
-          afState: HardwareAfState.passiveFocused,
-        );
-        expect(
-          container
-              .read(filmicStudioControllerProvider)
-              .focusExposureHud
-              .activePhysicalCameraId,
-          equals(s60CamMainId),
-        );
-        expect(
-          selectedCams,
-          equals(
-              <String>[_camMacroId, s60CamMainId, _camMacroId, s60CamMainId]),
-        );
+          // 6. Fixed-focus ultrawide (`minFocusDistanceDiopters == 0.0`) NEVER triggers macro handoff!
+          macroMinDiopters = _fixedFocusDiopters;
+          activeCamId = s60CamMainId;
+          await ctrl.connectLiveCamera();
+          await ctrl.selectFocalStopWithRouting(mainStop);
+          selectedCams.clear();
+          await emitFrames(
+            cameraId: s60CamMainId,
+            meters: _closeMacroFocusM,
+            afState: HardwareAfState.passiveFocused,
+          );
+          expect(selectedCams, isEmpty);
+          expect(
+            container
+                .read(filmicStudioControllerProvider)
+                .focusExposureHud
+                .activePhysicalCameraId,
+            equals(s60CamMainId),
+          );
+        },
+      );
+    },
+  );
 
-        // 4. Circuit breaker engaged after 2 bounces: subsequent close readings stay on Camera 2!
-        selectedCams.clear();
-        await emitFrames(
-          cameraId: s60CamMainId,
-          meters: _closeMacroFocusM,
-          afState: HardwareAfState.passiveFocused,
-        );
-        expect(selectedCams, isEmpty);
-        expect(
-          container
-              .read(filmicStudioControllerProvider)
-              .focusExposureHud
-              .activePhysicalCameraId,
-          equals(s60CamMainId),
-        );
-
-        // Picking main 1x stop manually resets the bounce breaker!
-        final mainStop = container
-            .read(filmicStudioControllerProvider)
-            .focalStops
-            .firstWhere(
-                (s) => s.physicalCameraId == s60CamMainId && s.isNativeStop);
-        await ctrl.selectFocalStopWithRouting(mainStop);
-        selectedCams.clear();
-        await emitFrames(
-          cameraId: s60CamMainId,
-          meters: _closeMacroFocusM,
-          afState: HardwareAfState.passiveFocused,
-        );
-        expect(selectedCams, equals(<String>[_camMacroId]));
-
-        // 5. Pinch zoom resets macro handoff state and pins user lens!
-        ctrl.beginPinchZoom();
-        ctrl.updatePinchZoom(1.4);
-        ctrl.endPinchZoom();
-        await Future<void>.delayed(
-          const Duration(milliseconds: _framePumpDelayMs),
-        );
-        selectedCams.clear();
-        await emitFrames(
-          cameraId: activeCamId,
-          meters: _closeMacroFocusM,
-          afState: HardwareAfState.passiveFocused,
-        );
-        expect(selectedCams, isEmpty);
-
-        // 6. Fixed-focus ultrawide (`minFocusDistanceDiopters == 0.0`) NEVER triggers macro handoff!
-        macroMinDiopters = _fixedFocusDiopters;
-        activeCamId = s60CamMainId;
-        await ctrl.connectLiveCamera();
-        await ctrl.selectFocalStopWithRouting(mainStop);
-        selectedCams.clear();
-        await emitFrames(
-          cameraId: s60CamMainId,
-          meters: _closeMacroFocusM,
-          afState: HardwareAfState.passiveFocused,
-        );
-        expect(selectedCams, isEmpty);
-        expect(
-          container
-              .read(filmicStudioControllerProvider)
-              .focusExposureHud
-              .activePhysicalCameraId,
-          equals(s60CamMainId),
-        );
-      },
-    );
-  });
-
-  group(
-      '5. Section 3 Merge Polish: RotaryDialWheel Detent & Film Sim Home EV Reset',
-      () {
+  group('5. Section 3 Merge Polish: RotaryDialWheel Detent & Film Sim Home EV Reset', () {
     testWidgets(
       'RotaryDialWheel stops and holds at non-zero Film Sim defaultNormalizedPosition before releasing',
       (tester) async {
@@ -456,8 +476,9 @@ void main() {
           container.read(filmicStudioControllerProvider).hasManualEvOverride,
           isTrue,
         );
-        await tester
-            .tap(find.byKey(const Key('reset_exposure_bias_badge_button')));
+        await tester.tap(
+          find.byKey(const Key('reset_exposure_bias_badge_button')),
+        );
         await tester.pump();
 
         var state = container.read(filmicStudioControllerProvider);
@@ -480,8 +501,9 @@ void main() {
           container.read(filmicStudioControllerProvider).hasManualEvOverride,
           isTrue,
         );
-        await tester
-            .tap(find.byKey(const Key('reset_exposure_bias_badge_button')));
+        await tester.tap(
+          find.byKey(const Key('reset_exposure_bias_badge_button')),
+        );
         await tester.pump();
         state = container.read(filmicStudioControllerProvider);
         expect(state.activeRecipe.exposureCompensation, closeTo(0.0, s60Eps));

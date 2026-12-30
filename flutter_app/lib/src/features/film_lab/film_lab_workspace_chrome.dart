@@ -78,7 +78,7 @@ extension _FilmLabWorkspaceChromeX on _FilmLabWorkspaceState {
     if (wasExpanded) {
       final shouldCollapse =
           velocity >= LayoutConstants.sheetExpandFlingVelocity ||
-              curExpand <= LayoutConstants.sheetCollapseSnapFraction;
+          curExpand <= LayoutConstants.sheetCollapseSnapFraction;
       final target = shouldCollapse ? 0.0 : 1.0;
       _mutateFilmLabState(() {
         _isDraggingSheet = false;
@@ -93,7 +93,7 @@ extension _FilmLabWorkspaceChromeX on _FilmLabWorkspaceState {
 
     final shouldExpand =
         velocity <= -LayoutConstants.sheetExpandFlingVelocity ||
-            curExpand >= LayoutConstants.sheetExpandSnapFraction;
+        curExpand >= LayoutConstants.sheetExpandSnapFraction;
     if (shouldExpand) {
       _mutateFilmLabState(() {
         _isDraggingSheet = false;
@@ -104,7 +104,8 @@ extension _FilmLabWorkspaceChromeX on _FilmLabWorkspaceState {
       return;
     }
 
-    final shouldDismiss = curExpand <= 0.0 &&
+    final shouldDismiss =
+        curExpand <= 0.0 &&
         (curOffset >= LayoutConstants.deckPanelDismissDistance ||
             velocity >= LayoutConstants.deckPanelDismissVelocity);
     _mutateFilmLabState(() {
@@ -121,8 +122,9 @@ extension _FilmLabWorkspaceChromeX on _FilmLabWorkspaceState {
     _mutateFilmLabState(() {
       _isDraggingSheet = false;
       _sheetDragOffset = 0.0;
-      _sheetExpandFraction =
-          _sheetExpandFraction >= _expandedDetentThreshold ? 1.0 : 0.0;
+      _sheetExpandFraction = _sheetExpandFraction >= _expandedDetentThreshold
+          ? 1.0
+          : 0.0;
     });
   }
 
@@ -172,7 +174,8 @@ extension _FilmLabWorkspaceChromeX on _FilmLabWorkspaceState {
     return Semantics(
       container: true,
       button: true,
-      label: '$sectionTitle${StringConstants.settingToastSeparator}'
+      label:
+          '$sectionTitle${StringConstants.settingToastSeparator}'
           '${FilmicFilmLabStrings.filmLabSheetDragHandleSemantics}',
       excludeSemantics: true,
       onTap: () => _onTapSheetHandle(studioState, controller),
@@ -257,8 +260,10 @@ extension _FilmLabWorkspaceChromeX on _FilmLabWorkspaceState {
       _mutateFilmLabState(() {
         _sideDockDragOffset -= recover;
         if (remainingGrow > 0.0) {
-          _sideDockWidthOverride =
-              (currentDockWidth + remainingGrow).clamp(minW, maxW);
+          _sideDockWidthOverride = (currentDockWidth + remainingGrow).clamp(
+            minW,
+            maxW,
+          );
         }
       });
       return;
@@ -292,8 +297,8 @@ extension _FilmLabWorkspaceChromeX on _FilmLabWorkspaceState {
     final dismissVelocity = isLeftDocked ? -rawVelocity : rawVelocity;
     final shouldDismiss =
         _sideDockDragOffset >= LayoutConstants.deckPanelDismissDistance ||
-            (_sideDockDragOffset > 0.0 &&
-                dismissVelocity >= LayoutConstants.deckPanelDismissVelocity);
+        (_sideDockDragOffset > 0.0 &&
+            dismissVelocity >= LayoutConstants.deckPanelDismissVelocity);
     _mutateFilmLabState(() {
       _isResizingSideDock = false;
       _sideDockDragOffset = 0.0;
@@ -343,7 +348,7 @@ extension _FilmLabWorkspaceChromeX on _FilmLabWorkspaceState {
     final dismissVelocity = isLeftDocked ? -rawVelocity : rawVelocity;
     final shouldDismiss =
         _sideDockDragOffset >= LayoutConstants.deckPanelDismissDistance ||
-            dismissVelocity >= LayoutConstants.deckPanelDismissVelocity;
+        dismissVelocity >= LayoutConstants.deckPanelDismissVelocity;
     _mutateFilmLabState(() => _sideDockDragOffset = 0.0);
     if (shouldDismiss) {
       unawaited(_exitFilmLabFromChrome(studioState, controller));
@@ -391,7 +396,8 @@ extension _FilmLabWorkspaceChromeX on _FilmLabWorkspaceState {
     return Semantics(
       container: true,
       button: true,
-      label: '$sectionTitle${StringConstants.settingToastSeparator}'
+      label:
+          '$sectionTitle${StringConstants.settingToastSeparator}'
           '${S92UiPolishStrings.filmLabResizeHandleSemantics}',
       excludeSemantics: true,
       onTap: () => unawaited(_exitFilmLabFromChrome(studioState, controller)),
@@ -421,8 +427,9 @@ extension _FilmLabWorkspaceChromeX on _FilmLabWorkspaceState {
           child: SizedBox(
             width: LayoutConstants.space12,
             child: Align(
-              alignment:
-                  isLeftDocked ? Alignment.centerRight : Alignment.centerLeft,
+              alignment: isLeftDocked
+                  ? Alignment.centerRight
+                  : Alignment.centerLeft,
               child: Padding(
                 padding: EdgeInsets.only(
                   left: isLeftDocked ? 0.0 : LayoutConstants.space4,
@@ -433,10 +440,12 @@ extension _FilmLabWorkspaceChromeX on _FilmLabWorkspaceState {
                   height: LayoutConstants.filmLabSheetDragPillWidth,
                   decoration: BoxDecoration(
                     color: _isResizingSideDock
-                        ? FilmicColors.brassDialAccent
-                            .withValues(alpha: pillAlpha)
-                        : FilmicColors.silverHalidePrimary
-                            .withValues(alpha: pillAlpha),
+                        ? FilmicColors.brassDialAccent.withValues(
+                            alpha: pillAlpha,
+                          )
+                        : FilmicColors.silverHalidePrimary.withValues(
+                            alpha: pillAlpha,
+                          ),
                     borderRadius: BorderRadius.circular(
                       LayoutConstants.filmLabSheetDragPillThickness,
                     ),
@@ -562,13 +571,15 @@ extension _FilmLabWorkspaceChromeX on _FilmLabWorkspaceState {
           ),
           curve: Curves.easeOutCubic,
           builder: (context, t, animatedChild) {
-            final alpha = ui.lerpDouble(
+            final alpha =
+                ui.lerpDouble(
                   LayoutConstants.frostedOverlaySurfaceAlpha,
                   LayoutConstants.filmLabScrubSurfaceAlpha,
                   t,
                 ) ??
                 LayoutConstants.frostedOverlaySurfaceAlpha;
-            final blur = ui.lerpDouble(
+            final blur =
+                ui.lerpDouble(
                   LayoutConstants.frostedOverlayBlurSigma,
                   LayoutConstants.filmLabScrubBlurSigma,
                   t,
@@ -599,10 +610,7 @@ extension _FilmLabWorkspaceChromeX on _FilmLabWorkspaceState {
         _FilmLabWorkspaceState._historyScrollCode,
       );
     }
-    return (
-      _sectionScrollControllers[activeSection]!,
-      activeSection.code,
-    );
+    return (_sectionScrollControllers[activeSection]!, activeSection.code);
   }
 
   Widget _buildScrollableControlsArea(
@@ -762,7 +770,7 @@ class _FilmLabScrollableViewportState
   void _computeMetrics(
     ScrollMetrics metrics,
     void Function(bool overflow, bool canDown, double scrollFrac, double vpFrac)
-        onComputed,
+    onComputed,
   ) {
     final maxExtent = metrics.maxScrollExtent;
     final nextOverflow = maxExtent > _scrollOverflowEpsilonPx;
@@ -773,8 +781,10 @@ class _FilmLabScrollableViewportState
         : 0.0;
     final totalExtent = metrics.viewportDimension + maxExtent;
     final nextVpFrac = nextOverflow && totalExtent > 0.0
-        ? (metrics.viewportDimension / totalExtent)
-            .clamp(_scrollRailMinThumbFraction, 1.0)
+        ? (metrics.viewportDimension / totalExtent).clamp(
+            _scrollRailMinThumbFraction,
+            1.0,
+          )
         : 1.0;
     onComputed(nextOverflow, nextCanScrollDown, nextScrollFrac, nextVpFrac);
   }
@@ -805,7 +815,8 @@ class _FilmLabScrollableViewportState
         }
         return;
       }
-      final inBuildOrLayout = SchedulerBinding.instance.schedulerPhase ==
+      final inBuildOrLayout =
+          SchedulerBinding.instance.schedulerPhase ==
           SchedulerPhase.persistentCallbacks;
       if (inBuildOrLayout) {
         _pendingOverflow = overflow;
@@ -865,8 +876,10 @@ class _FilmLabScrollableViewportState
     }
     final pos = controller.position;
     final target =
-        (pos.pixels + pos.viewportDimension * _scrollMorePageFraction)
-            .clamp(pos.minScrollExtent, pos.maxScrollExtent);
+        (pos.pixels + pos.viewportDimension * _scrollMorePageFraction).clamp(
+          pos.minScrollExtent,
+          pos.maxScrollExtent,
+        );
     if ((target - pos.pixels).abs() <= _scrollOverflowEpsilonPx) {
       return;
     }
@@ -1014,8 +1027,10 @@ class _FilmLabScrollRailPainter extends CustomPainter {
       return;
     }
     final effectiveMin = math.min(minThumbExtent, size.height);
-    final thumbHeight =
-        (size.height * viewportFraction).clamp(effectiveMin, size.height);
+    final thumbHeight = (size.height * viewportFraction).clamp(
+      effectiveMin,
+      size.height,
+    );
     final travel = math.max(0.0, size.height - thumbHeight);
     final top = travel * scrollFraction.clamp(0.0, 1.0);
     final radius = Radius.circular(size.width * 0.5);

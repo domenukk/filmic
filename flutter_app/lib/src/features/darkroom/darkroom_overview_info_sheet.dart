@@ -72,19 +72,20 @@ class DarkroomOverviewInfoSheet extends ConsumerStatefulWidget {
   final CapturedFrameRecord? selectedCapture;
   final TextEditingController? deepLinkController;
   final Future<void> Function(Future<bool> share, String failureMessage)?
-      onShareOrReportFailure;
+  onShareOrReportFailure;
   final ValueChanged<String>? onShowError;
 
   static String _p(int v, [int w = _twoWidth]) =>
       v.toString().padLeft(w, _pad0);
 
   static ({DateTime civil, String date, String time, String offset})?
-      _civilParts(
+  _civilParts(
     DateTime? capturedAt, {
     int? utcOffsetMinutes,
     String? fallbackTimestampIso,
   }) {
-    final utc = capturedAt?.toUtc() ??
+    final utc =
+        capturedAt?.toUtc() ??
         (fallbackTimestampIso != null
             ? DateTime.tryParse(fallbackTimestampIso)?.toUtc()
             : null);
@@ -128,9 +129,11 @@ class DarkroomOverviewInfoSheet extends ConsumerStatefulWidget {
     int? utcOffsetMinutes,
     String? fallbackTimestampIso,
   }) {
-    final p = _civilParts(capturedAt,
-        utcOffsetMinutes: utcOffsetMinutes,
-        fallbackTimestampIso: fallbackTimestampIso);
+    final p = _civilParts(
+      capturedAt,
+      utcOffsetMinutes: utcOffsetMinutes,
+      fallbackTimestampIso: fallbackTimestampIso,
+    );
     return p == null ? '' : '${p.date} ${p.time} ${p.offset}';
   }
 
@@ -165,15 +168,17 @@ class _DarkroomOverviewInfoSheetState
         ? null
         : PhotoRollItem(
             photo: p,
-            capturedAt: p.capturedAt ??
-                DateTime.fromMillisecondsSinceEpoch(0, isUtc: true));
+            capturedAt:
+                p.capturedAt ??
+                DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+          );
   }
 
   static String? _capOf(RollItem? s) => switch (s) {
-        PhotoRollItem(:final photo) => photo.userCaption,
-        final VideoRollItem c => c.userCaption,
-        null => null,
-      };
+    PhotoRollItem(:final photo) => photo.userCaption,
+    final VideoRollItem c => c.userCaption,
+    null => null,
+  };
 
   @override
   void initState() {
@@ -239,7 +244,8 @@ class _DarkroomOverviewInfoSheetState
     final s = _selection;
     if (s != null && s.id == _boundId && _isCaptionDirty) {
       unawaited(
-          widget.controller.updateSelectedRollItemCaption(_captionCtrl.text));
+        widget.controller.updateSelectedRollItemCaption(_captionCtrl.text),
+      );
     }
   }
 
@@ -250,14 +256,16 @@ class _DarkroomOverviewInfoSheetState
   }
 
   void _toggleDtEditor(DateTime? dt, int? offMins, String? iso) => setState(() {
-        _editingDt = !_editingDt;
-        _dtError = null;
-        if (_editingDt) {
-          _dtCtrl.text =
-              DarkroomOverviewInfoSheet.formatEditableCaptureDateTime(dt,
-                  utcOffsetMinutes: offMins, fallbackTimestampIso: iso);
-        }
-      });
+    _editingDt = !_editingDt;
+    _dtError = null;
+    if (_editingDt) {
+      _dtCtrl.text = DarkroomOverviewInfoSheet.formatEditableCaptureDateTime(
+        dt,
+        utcOffsetMinutes: offMins,
+        fallbackTimestampIso: iso,
+      );
+    }
+  });
 
   Future<void> _applyDtInput() async {
     final raw = _dtCtrl.text.trim();
@@ -286,17 +294,21 @@ class _DarkroomOverviewInfoSheetState
 
   InputDecoration _inputDeco(String hint) {
     final border = OutlineInputBorder(
-        borderRadius: BorderRadius.circular(_LC.radiusSmall),
-        borderSide: BorderSide.none);
+      borderRadius: BorderRadius.circular(_LC.radiusSmall),
+      borderSide: BorderSide.none,
+    );
     return InputDecoration(
       isDense: true,
       filled: true,
-      fillColor: _FC.silverHalidePrimary
-          .withValues(alpha: _LC.frostedOverlayInputTintAlpha),
+      fillColor: _FC.silverHalidePrimary.withValues(
+        alpha: _LC.frostedOverlayInputTintAlpha,
+      ),
       hintText: hint,
       hintStyle: _FT.microEngravedStyle.copyWith(color: _FC.seleniumSecondary),
       contentPadding: const EdgeInsets.symmetric(
-          horizontal: _LC.space10, vertical: _LC.space6),
+        horizontal: _LC.space10,
+        vertical: _LC.space6,
+      ),
       border: border,
       enabledBorder: border,
       focusedBorder: border,
@@ -324,8 +336,8 @@ class _DarkroomOverviewInfoSheetState
     final gps = photo?.gps ?? video?.gps;
     final hasExistingCaption =
         CapturedFrameRecord.normalizeUserCaption(_capOf(sel) ?? '') != null ||
-            _captionFocus.hasFocus ||
-            _isCaptionDirty;
+        _captionFocus.hasFocus ||
+        _isCaptionDirty;
     final showExpandedMeta =
         _metadataExpanded || _editingDt || hasExistingCaption || gps != null;
     final peers = <GpsCoordinates>[
@@ -334,10 +346,12 @@ class _DarkroomOverviewInfoSheetState
       for (final c in widget.studioState.capturedVideoClips)
         if (c.gps != null) c.gps!,
     ];
-    final compactMap = MediaQuery.sizeOf(context).height <
+    final compactMap =
+        MediaQuery.sizeOf(context).height <
         _LC.darkroomCompactMapMaxViewportHeight;
     final activeScopes = photo?.summary.scopes ?? video?.scopes;
-    final canRemoveLibraryCopy = !kIsWeb &&
+    final canRemoveLibraryCopy =
+        !kIsWeb &&
         (video != null
             ? widget.studioState.canRemoveSelectedVideoExport
             : widget.studioState.canRemoveSelectedCaptureExport);
@@ -345,8 +359,9 @@ class _DarkroomOverviewInfoSheetState
     return RawScrollbar(
       controller: widget.scrollController,
       interactive: false,
-      thumbColor:
-          _FC.silverHalidePrimary.withValues(alpha: _LC.scrollbarThumbAlpha),
+      thumbColor: _FC.silverHalidePrimary.withValues(
+        alpha: _LC.scrollbarThumbAlpha,
+      ),
       radius: const Radius.circular(_LC.radiusSharp),
       thickness: _LC.scrollbarThickness,
       thumbVisibility: true,
@@ -383,11 +398,7 @@ class _DarkroomOverviewInfoSheetState
               if (sel != null) ...<Widget>[
                 const SizedBox(height: _LC.space2),
                 if (showExpandedMeta) ...<Widget>[
-                  _buildCaptionAndDateSection(
-                    dt,
-                    offMins,
-                    photo?.timestampIso,
-                  ),
+                  _buildCaptionAndDateSection(dt, offMins, photo?.timestampIso),
                   const SizedBox(height: _LC.space2),
                   DarkroomLocationMapCard(
                     key: FilmicDarkroomKeys.locationMapCardFor(sel.id),
@@ -396,10 +407,12 @@ class _DarkroomOverviewInfoSheetState
                     parseCoordinateInput:
                         widget.controller.parseUserGpsCoordinatesInput,
                     onSaveCoordinates: (c) => unawaited(
-                        widget.controller.updateSelectedRollItemLocation(c)),
+                      widget.controller.updateSelectedRollItemLocation(c),
+                    ),
                     onRequestCurrentGps: _requestGps,
                     onClearCoordinates: () => unawaited(
-                        widget.controller.clearSelectedRollItemLocation()),
+                      widget.controller.clearSelectedRollItemLocation(),
+                    ),
                     isCompact: compactMap,
                   ),
                 ] else
@@ -459,19 +472,22 @@ class _DarkroomOverviewInfoSheetState
     final sourceLabel = isVideo
         ? '${_SC.videoTenBitPrefix}${video.logSourceLabel}${FilmicDarkroomStrings.darkroomLogMasterSuffix}'
         : FilmicDarkroomStrings.darkroomRawMasterPreservedLabel;
-    final canNewCopy = hasOriginal &&
+    final canNewCopy =
+        hasOriginal &&
         (isVideo ? !video.isLogOnly : (photo != null && !photo.isRawOnly));
-    final canKeepOnlyOriginal = hasOriginal &&
+    final canKeepOnlyOriginal =
+        hasOriginal &&
         (isVideo
             ? video.developedVideoPath != null
             : (photo != null && photo.hasRenderedOutput));
-    final canPruneRaw = !isVideo &&
+    final canPruneRaw =
+        !isVideo &&
         photo != null &&
         widget.studioState.canPruneSelectedCaptureRaw;
     final prunableBytes = widget.studioState.selectedCapturePrunableRawBytes;
     final deleteRawLabel = prunableBytes > 0
         ? '${FilmicDarkroomStrings.darkroomDeleteRawShortLabel}'
-            '${_SC.readoutSeparator}${FmcByteFormat.formatBytes(prunableBytes)}'
+              '${_SC.readoutSeparator}${FmcByteFormat.formatBytes(prunableBytes)}'
         : FilmicDarkroomStrings.darkroomDeleteRawShortLabel;
     return Padding(
       key: FilmicDarkroomKeys.darkroomInfoSourceMasterSection,
@@ -516,7 +532,7 @@ class _DarkroomOverviewInfoSheetState
                   buttonKey: FilmicDarkroomKeys.darkroomInfoSaveOriginalButton,
                   label: isVideo
                       ? FilmicDarkroomStrings
-                          .darkroomSaveOriginalVideoShortLabel
+                            .darkroomSaveOriginalVideoShortLabel
                       : FilmicDarkroomStrings.darkroomSaveOriginalShortLabel,
                   isActive: false,
                   iconWidget: const SaveToLibraryVectorIcon(
@@ -525,8 +541,9 @@ class _DarkroomOverviewInfoSheetState
                   ),
                   onTap: () => unawaited(
                     isVideo
-                        ? widget.controller
-                            .exportSelectedVideoLogMaster(clipId: video.id)
+                        ? widget.controller.exportSelectedVideoLogMaster(
+                            clipId: video.id,
+                          )
                         : widget.controller.exportSelectedRawNegative(),
                   ),
                 ),
@@ -541,8 +558,9 @@ class _DarkroomOverviewInfoSheetState
                   ),
                   onTap: () {
                     final shareFuture = isVideo
-                        ? widget.controller
-                            .shareSelectedVideoLogMaster(clipId: video.id)
+                        ? widget.controller.shareSelectedVideoLogMaster(
+                            clipId: video.id,
+                          )
                         : widget.controller.shareSelectedRawNegative();
                     final failMsg = isVideo
                         ? FilmicDarkroomStrings.darkroomShareLogFailed
@@ -618,9 +636,10 @@ class _DarkroomOverviewInfoSheetState
                     isVideo
                         ? widget.controller.removeVideoClipExportById(video.id)
                         : (photo != null
-                            ? widget.controller
-                                .removeCaptureExportById(photo.id)
-                            : Future<void>.value()),
+                              ? widget.controller.removeCaptureExportById(
+                                  photo.id,
+                                )
+                              : Future<void>.value()),
                   ),
                 ),
             ],
@@ -650,7 +669,8 @@ class _DarkroomOverviewInfoSheetState
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final isCompactRow = constraints.maxWidth <
+          final isCompactRow =
+              constraints.maxWidth <
               AppConstants.regularDarkroomBarWidthThreshold;
           final compactTouchW = isCompactRow
               ? AppConstants.compactDarkroomActionWidth
@@ -741,35 +761,47 @@ class _DarkroomOverviewInfoSheetState
     );
   }
 
-  Widget _field(Key k, TextEditingController c, String hint,
-          ValueChanged<String> onChanged, VoidCallback onSub,
-          {FocusNode? focus}) =>
-      TextField(
-          key: k,
-          controller: c,
-          focusNode: focus,
-          maxLines: 1,
-          textInputAction: TextInputAction.done,
-          onChanged: onChanged,
-          onSubmitted: (_) => onSub(),
-          style: _FT.captionMonoStyle.copyWith(
-              color: _FC.silverHalidePrimary,
-              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()]),
-          decoration: _inputDeco(hint));
+  Widget _field(
+    Key k,
+    TextEditingController c,
+    String hint,
+    ValueChanged<String> onChanged,
+    VoidCallback onSub, {
+    FocusNode? focus,
+  }) => TextField(
+    key: k,
+    controller: c,
+    focusNode: focus,
+    maxLines: 1,
+    textInputAction: TextInputAction.done,
+    onChanged: onChanged,
+    onSubmitted: (_) => onSub(),
+    style: _FT.captionMonoStyle.copyWith(
+      color: _FC.silverHalidePrimary,
+      fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+    ),
+    decoration: _inputDeco(hint),
+  );
 
   Widget _buildCaptionAndDateSection(DateTime? dt, int? offMins, String? iso) {
     final clearing =
         CapturedFrameRecord.normalizeUserCaption(_captionCtrl.text) == null;
-    final civil = DarkroomOverviewInfoSheet.formatCivilCaptureDateTime(dt,
-        utcOffsetMinutes: offMins, fallbackTimestampIso: iso);
+    final civil = DarkroomOverviewInfoSheet.formatCivilCaptureDateTime(
+      dt,
+      utcOffsetMinutes: offMins,
+      fallbackTimestampIso: iso,
+    );
     const tabular = <FontFeature>[FontFeature.tabularFigures()];
     final saveIc = clearing
         ? const ClosePanelVectorIcon(
-            size: _LC.rewindPromptDismissIconSize, color: _FC.seleniumSecondary)
+            size: _LC.rewindPromptDismissIconSize,
+            color: _FC.seleniumSecondary,
+          )
         : const HudAuxiliaryVectorIcon(
             kind: HudAuxiliaryVectorKind.check,
             size: _LC.space14,
-            color: _FC.brassDialAccent);
+            color: _FC.brassDialAccent,
+          );
     final clockIc = DarkroomMetadataVectorIcon(
       kind: DarkroomMetadataIconKind.clock,
       size: _metaIconSize,
@@ -778,80 +810,110 @@ class _DarkroomOverviewInfoSheetState
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-          _LC.space12, _LC.space4, _LC.space8, _LC.space2),
+        _LC.space12,
+        _LC.space4,
+        _LC.space8,
+        _LC.space2,
+      ),
       child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(children: <Widget>[
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
               Expanded(
-                  child: _field(
-                      DarkroomOverviewInfoSheet.captionFieldKey,
-                      _captionCtrl,
-                      _SC.darkroomCaptionInputHint,
-                      (_) => setState(() {}),
-                      _commitCaption,
-                      focus: _captionFocus)),
+                child: _field(
+                  DarkroomOverviewInfoSheet.captionFieldKey,
+                  _captionCtrl,
+                  _SC.darkroomCaptionInputHint,
+                  (_) => setState(() {}),
+                  _commitCaption,
+                  focus: _captionFocus,
+                ),
+              ),
               if (_isCaptionDirty) ...<Widget>[
                 const SizedBox(width: _LC.space4),
                 DarkroomActionPill(
-                    buttonKey: DarkroomOverviewInfoSheet.saveCaptionButtonKey,
-                    label: '',
-                    tooltip: clearing
-                        ? _SC.darkroomClearCaptionTooltip
-                        : _SC.darkroomSaveCaptionTooltip,
-                    isActive: !clearing,
-                    iconWidget: saveIc,
-                    onTap: _commitCaption),
+                  buttonKey: DarkroomOverviewInfoSheet.saveCaptionButtonKey,
+                  label: '',
+                  tooltip: clearing
+                      ? _SC.darkroomClearCaptionTooltip
+                      : _SC.darkroomSaveCaptionTooltip,
+                  isActive: !clearing,
+                  iconWidget: saveIc,
+                  onTap: _commitCaption,
+                ),
               ],
-            ]),
-            const SizedBox(height: _LC.space2),
-            Row(children: <Widget>[
+            ],
+          ),
+          const SizedBox(height: _LC.space2),
+          Row(
+            children: <Widget>[
               Expanded(
                 child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(civil,
-                        key: DarkroomOverviewInfoSheet.civilDateTimeTextKey,
-                        maxLines: 1,
-                        style: _FT.captionMonoStyle.copyWith(
-                            color: _FC.silverHalidePrimary,
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: tabular))),
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    civil,
+                    key: DarkroomOverviewInfoSheet.civilDateTimeTextKey,
+                    maxLines: 1,
+                    style: _FT.captionMonoStyle.copyWith(
+                      color: _FC.silverHalidePrimary,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: tabular,
+                    ),
+                  ),
+                ),
               ),
               DarkroomActionPill(
-                  buttonKey: DarkroomOverviewInfoSheet.editDateTimeButtonKey,
-                  label: '',
-                  tooltip: _SC.darkroomEditDateTimeTooltip,
-                  isActive: _editingDt,
-                  iconWidget: clockIc,
-                  onTap: () => _toggleDtEditor(dt, offMins, iso)),
-            ]),
-            if (_editingDt) ...<Widget>[
-              const SizedBox(height: _LC.space4),
-              Row(children: <Widget>[
+                buttonKey: DarkroomOverviewInfoSheet.editDateTimeButtonKey,
+                label: '',
+                tooltip: _SC.darkroomEditDateTimeTooltip,
+                isActive: _editingDt,
+                iconWidget: clockIc,
+                onTap: () => _toggleDtEditor(dt, offMins, iso),
+              ),
+            ],
+          ),
+          if (_editingDt) ...<Widget>[
+            const SizedBox(height: _LC.space4),
+            Row(
+              children: <Widget>[
                 Expanded(
-                    child: _field(DarkroomOverviewInfoSheet.dateTimeFieldKey,
-                        _dtCtrl, _SC.darkroomDateTimeInputHint, (_) {
-                  if (_dtError != null) setState(() => _dtError = null);
-                }, () => unawaited(_applyDtInput()))),
+                  child: _field(
+                    DarkroomOverviewInfoSheet.dateTimeFieldKey,
+                    _dtCtrl,
+                    _SC.darkroomDateTimeInputHint,
+                    (_) {
+                      if (_dtError != null) setState(() => _dtError = null);
+                    },
+                    () => unawaited(_applyDtInput()),
+                  ),
+                ),
                 const SizedBox(width: _LC.space4),
                 DarkroomActionPill(
-                    buttonKey: DarkroomOverviewInfoSheet.applyDateTimeButtonKey,
-                    label: _SC.darkroomApplyDateTimeLabel,
-                    tooltip: _SC.darkroomApplyDateTimeTooltip,
-                    isActive: true,
-                    onTap: () => unawaited(_applyDtInput())),
-              ]),
-              if (_dtError case final String err)
-                Padding(
-                    padding: const EdgeInsets.only(top: _LC.space4),
-                    child: Text(err,
-                        key: DarkroomOverviewInfoSheet.dateTimeErrorTextKey,
-                        style: _FT.microEngravedStyle
-                            .copyWith(color: _FC.safelightRedAccent))),
-            ],
-          ]),
+                  buttonKey: DarkroomOverviewInfoSheet.applyDateTimeButtonKey,
+                  label: _SC.darkroomApplyDateTimeLabel,
+                  tooltip: _SC.darkroomApplyDateTimeTooltip,
+                  isActive: true,
+                  onTap: () => unawaited(_applyDtInput()),
+                ),
+              ],
+            ),
+            if (_dtError case final String err)
+              Padding(
+                padding: const EdgeInsets.only(top: _LC.space4),
+                child: Text(
+                  err,
+                  key: DarkroomOverviewInfoSheet.dateTimeErrorTextKey,
+                  style: _FT.microEngravedStyle.copyWith(
+                    color: _FC.safelightRedAccent,
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
     );
   }
 }

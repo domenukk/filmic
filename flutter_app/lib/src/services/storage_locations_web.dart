@@ -33,11 +33,11 @@ void _requestPersistentBrowserStorage() {
     }
     unawaited(
       _StorageManagerExt._(storageObj).persist().toDart.then(
-            (JSBoolean _) {},
-            onError: (Object err, StackTrace st) => debugPrint(
-              '[IndexedDbMirror] navigator.storage.persist note: $err\n$st',
-            ),
-          ),
+        (JSBoolean _) {},
+        onError: (Object err, StackTrace st) => debugPrint(
+          '[IndexedDbMirror] navigator.storage.persist note: $err\n$st',
+        ),
+      ),
     );
   } on Object catch (err, st) {
     debugPrint('[IndexedDbMirror] persistent storage probe note: $err\n$st');
@@ -160,8 +160,10 @@ final class IndexedDbMirror {
   void put(String store, String key, Uint8List value) {
     _requireMirrored(store)[key] = value;
     _reportFailure(
-      _objectStore(store, StorageConstants.indexedDbReadWrite)
-          .put(value.toJS, key.toJS),
+      _objectStore(
+        store,
+        StorageConstants.indexedDbReadWrite,
+      ).put(value.toJS, key.toJS),
       store,
       key,
     );
@@ -172,8 +174,10 @@ final class IndexedDbMirror {
     final existed = _requireMirrored(store).remove(key) != null;
     if (existed) {
       _reportFailure(
-        _objectStore(store, StorageConstants.indexedDbReadWrite)
-            .delete(key.toJS),
+        _objectStore(
+          store,
+          StorageConstants.indexedDbReadWrite,
+        ).delete(key.toJS),
         store,
         key,
       );
@@ -184,8 +188,10 @@ final class IndexedDbMirror {
   /// Reads [key] from the direct [store]; `null` when absent.
   Future<Uint8List?> fetch(String store, String key) async {
     final result = await _awaitRequest(
-      _objectStore(_requireDirect(store), StorageConstants.indexedDbReadOnly)
-          .get(key.toJS),
+      _objectStore(
+        _requireDirect(store),
+        StorageConstants.indexedDbReadOnly,
+      ).get(key.toJS),
     );
     return (result == null || result.isUndefinedOrNull)
         ? null
@@ -195,8 +201,10 @@ final class IndexedDbMirror {
   /// Whether [key] exists in the direct [store], without reading its value.
   Future<bool> contains(String store, String key) async {
     final result = await _awaitRequest(
-      _objectStore(_requireDirect(store), StorageConstants.indexedDbReadOnly)
-          .count(key.toJS),
+      _objectStore(
+        _requireDirect(store),
+        StorageConstants.indexedDbReadOnly,
+      ).count(key.toJS),
     );
     return (result! as JSNumber).toDartInt > 0;
   }
@@ -245,8 +253,10 @@ final class IndexedDbMirror {
   /// Every key of the direct [store].
   Future<List<String>> keys(String store) async {
     final result = await _awaitRequest(
-      _objectStore(_requireDirect(store), StorageConstants.indexedDbReadOnly)
-          .getAllKeys(),
+      _objectStore(
+        _requireDirect(store),
+        StorageConstants.indexedDbReadOnly,
+      ).getAllKeys(),
     );
     return <String>[
       for (final key in (result! as JSArray<JSString>).toDart) key.toDart,

@@ -60,7 +60,8 @@ class ViewfinderSideOverlayOcclusionScope extends InheritedWidget {
   static ViewfinderSideOverlayOcclusion of(BuildContext context) =>
       context
           .dependOnInheritedWidgetOfExactType<
-              ViewfinderSideOverlayOcclusionScope>()
+            ViewfinderSideOverlayOcclusionScope
+          >()
           ?.occlusion ??
       ViewfinderSideOverlayOcclusion.none;
 
@@ -147,7 +148,8 @@ class ViewfinderGridPainter extends CustomPainter {
       return true;
     }
     final topOverlaps = rect.top + arm >= bandTop && rect.top <= bandBottom;
-    final bottomOverlaps = includeBottom &&
+    final bottomOverlaps =
+        includeBottom &&
         rect.bottom >= bandTop &&
         rect.bottom - arm <= bandBottom;
     return topOverlaps || bottomOverlaps;
@@ -215,8 +217,9 @@ class ViewfinderGridPainter extends CustomPainter {
   static const double _degreesToRadians = math.pi / 180.0;
 
   static final Paint _gridPaint = Paint()
-    ..color =
-        FilmicColors.silverHalidePrimary.withValues(alpha: _gridOverlayAlpha)
+    ..color = FilmicColors.silverHalidePrimary.withValues(
+      alpha: _gridOverlayAlpha,
+    )
     ..strokeWidth = _gridStrokeWidth;
   static final Paint _opticalCropMaskPaint = Paint()
     ..color = Colors.black.withValues(
@@ -251,12 +254,11 @@ class ViewfinderGridPainter extends CustomPainter {
     double alpha,
     double width, [
     StrokeCap cap = StrokeCap.butt,
-  ]) =>
-      Paint()
-        ..color = color.withValues(alpha: alpha)
-        ..strokeWidth = width
-        ..style = PaintingStyle.stroke
-        ..strokeCap = cap;
+  ]) => Paint()
+    ..color = color.withValues(alpha: alpha)
+    ..strokeWidth = width
+    ..style = PaintingStyle.stroke
+    ..strokeCap = cap;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -288,7 +290,11 @@ class ViewfinderGridPainter extends CustomPainter {
     switch (gridMode) {
       case ViewfinderGridMode.ruleOfThirds:
         _paintFractionGrid(
-            canvas, gridRect, _ruleOfThirdsFractions, _gridPaint);
+          canvas,
+          gridRect,
+          _ruleOfThirdsFractions,
+          _gridPaint,
+        );
       case ViewfinderGridMode.goldenRatio:
         _paintFractionGrid(canvas, gridRect, _goldenRatioFractions, _gridPaint);
       case ViewfinderGridMode.crosshairLevel:
@@ -346,9 +352,9 @@ class ViewfinderGridPainter extends CustomPainter {
     final bottomY = showBottomCenterTick
         ? size.height
         : (size.height -
-                LayoutConstants.minTouchTargetSize -
-                LayoutConstants.space4)
-            .clamp(0.0, size.height);
+                  LayoutConstants.minTouchTargetSize -
+                  LayoutConstants.space4)
+              .clamp(0.0, size.height);
     final shadowLinePaint = _strokePaint(
       FilmicColors.obsidianChassis,
       _splitDividerShadowAlpha,
@@ -362,11 +368,14 @@ class ViewfinderGridPainter extends CustomPainter {
 
     final showHandle =
         clampedRatio > LayoutConstants.splitCompareHandleMinRatio &&
-            clampedRatio < LayoutConstants.splitCompareHandleMaxRatio &&
-            bottomY >= _splitHandleHeight * 2.0;
+        clampedRatio < LayoutConstants.splitCompareHandleMaxRatio &&
+        bottomY >= _splitHandleHeight * 2.0;
     if (!showHandle) {
       canvas.drawLine(
-          Offset(splitX, 0), Offset(splitX, bottomY), shadowLinePaint);
+        Offset(splitX, 0),
+        Offset(splitX, bottomY),
+        shadowLinePaint,
+      );
       canvas.drawLine(Offset(splitX, 0), Offset(splitX, bottomY), linePaint);
       return;
     }
@@ -394,8 +403,9 @@ class ViewfinderGridPainter extends CustomPainter {
     canvas.drawRRect(
       handleRRect,
       Paint()
-        ..color =
-            FilmicColors.obsidianChassis.withValues(alpha: _splitHandleBgAlpha)
+        ..color = FilmicColors.obsidianChassis.withValues(
+          alpha: _splitHandleBgAlpha,
+        )
         ..style = PaintingStyle.fill,
     );
     canvas.drawRRect(
@@ -427,10 +437,7 @@ class ViewfinderGridPainter extends CustomPainter {
           splitX + sign * _splitHandleChevronSpreadDx,
           handleCy - _splitHandleChevronHalfDy,
         )
-        ..lineTo(
-          splitX + sign * _splitHandleChevronTipDx,
-          handleCy,
-        )
+        ..lineTo(splitX + sign * _splitHandleChevronTipDx, handleCy)
         ..lineTo(
           splitX + sign * _splitHandleChevronSpreadDx,
           handleCy + _splitHandleChevronHalfDy,
@@ -488,11 +495,11 @@ class ViewfinderGridPainter extends CustomPainter {
     final currentAspect = size.width / size.height;
     final targetAspect =
         ViewfinderCanvas.effectiveFrameAspectRatioForConstraints(
-      constraints: BoxConstraints.tight(size),
-      framingAspectRatio: framingAspectRatio,
-      desqueezeFactor: desqueezeFactor,
-      counterRotationTurns: baseOrientationTurns,
-    );
+          constraints: BoxConstraints.tight(size),
+          framingAspectRatio: framingAspectRatio,
+          desqueezeFactor: desqueezeFactor,
+          counterRotationTurns: baseOrientationTurns,
+        );
     return Rect.fromCenter(
       center: size.center(Offset.zero),
       width: targetAspect > currentAspect
@@ -538,23 +545,23 @@ class ViewfinderGridPainter extends CustomPainter {
   }
 
   Rect _aspectGateRect(Size size) => _computeAspectGateRect(
-        size: size,
-        framingAspectRatio: framingAspectRatio,
-        desqueezeFactor: desqueezeFactor,
-        baseOrientationTurns: baseOrientationTurns,
-      );
+    size: size,
+    framingAspectRatio: framingAspectRatio,
+    desqueezeFactor: desqueezeFactor,
+    baseOrientationTurns: baseOrientationTurns,
+  );
 
   /// Returns the on-screen rectangle of the active framing window, mirroring
   /// Rust `display_crop_rect` across both [FramingViewMode.cropView] and
   /// [FramingViewMode.frameLines].
   Rect framingGuideRect(Size size) => computeFramingGuideRect(
-        size: size,
-        framingAspectRatio: framingAspectRatio,
-        framingViewMode: framingViewMode,
-        cropFactor: cropFactor,
-        desqueezeFactor: desqueezeFactor,
-        baseOrientationTurns: baseOrientationTurns,
-      );
+    size: size,
+    framingAspectRatio: framingAspectRatio,
+    framingViewMode: framingViewMode,
+    cropFactor: cropFactor,
+    desqueezeFactor: desqueezeFactor,
+    baseOrientationTurns: baseOrientationTurns,
+  );
 
   bool _hasActiveFramingMask() =>
       framingAspectRatio != FramingAspectRatio.openGate &&
@@ -597,7 +604,8 @@ class ViewfinderGridPainter extends CustomPainter {
       );
       return;
     }
-    final brightlinesOwnBorder = showRangefinderBrightlines &&
+    final brightlinesOwnBorder =
+        showRangefinderBrightlines &&
         framingViewMode == FramingViewMode.frameLines;
     if (!brightlinesOwnBorder) {
       canvas.drawRect(
@@ -629,11 +637,7 @@ class ViewfinderGridPainter extends CustomPainter {
     );
   }
 
-  void _paintOpticalGateBrightlines(
-    Canvas canvas,
-    Size size,
-    Rect activeRect,
-  ) {
+  void _paintOpticalGateBrightlines(Canvas canvas, Size size, Rect activeRect) {
     final minDimension = math.min(activeRect.width, activeRect.height);
     final bracketLen = math.min(
       LayoutConstants.rangefinderCornerBracketLength,
@@ -663,7 +667,7 @@ class ViewfinderGridPainter extends CustomPainter {
     final visibleBottom = size.height - clampedBottomInset;
     final bottomOccludedByDeck =
         clampedBottomInset > LayoutConstants.floatComparisonEpsilon &&
-            activeRect.bottom > visibleBottom - LayoutConstants.space4;
+        activeRect.bottom > visibleBottom - LayoutConstants.space4;
     final clampedLeftInset = visibleLeftInset.clamp(0.0, size.width);
     final clampedRightInset = visibleRightInset.clamp(0.0, size.width);
     final sideBandOverlaps = _sideBracketVerticallyOccluded(
@@ -671,10 +675,12 @@ class ViewfinderGridPainter extends CustomPainter {
       bracketLen,
       includeBottom: !bottomOccludedByDeck,
     );
-    final leftOccludedByDock = sideBandOverlaps &&
+    final leftOccludedByDock =
+        sideBandOverlaps &&
         clampedLeftInset > LayoutConstants.floatComparisonEpsilon &&
         activeRect.left < clampedLeftInset + LayoutConstants.space4;
-    final rightOccludedByDock = sideBandOverlaps &&
+    final rightOccludedByDock =
+        sideBandOverlaps &&
         clampedRightInset > LayoutConstants.floatComparisonEpsilon &&
         activeRect.right >
             size.width - clampedRightInset - LayoutConstants.space4;
@@ -691,9 +697,15 @@ class ViewfinderGridPainter extends CustomPainter {
     }
     if (!rightOccludedByDock) {
       canvas.drawLine(
-          Offset(right - bracketLen, top), Offset(right, top), paint);
+        Offset(right - bracketLen, top),
+        Offset(right, top),
+        paint,
+      );
       canvas.drawLine(
-          Offset(right, top), Offset(right, top + bracketLen), paint);
+        Offset(right, top),
+        Offset(right, top + bracketLen),
+        paint,
+      );
     }
 
     final cx = activeRect.center.dx;
@@ -731,7 +743,8 @@ class ViewfinderGridPainter extends CustomPainter {
           paint,
         );
       }
-      final clearOfBottomChrome = activeRect.bottom <=
+      final clearOfBottomChrome =
+          activeRect.bottom <=
           visibleBottom - LayoutConstants.hudBottomSafeInset;
       if (showBottomCenterTick || clearOfBottomChrome) {
         canvas.drawLine(

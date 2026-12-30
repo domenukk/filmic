@@ -83,9 +83,8 @@ part 'frb_generated_io_sse.dart';
 part 'frb_generated_io_sse_2.dart';
 part 'frb_generated_io_sse_encode.dart';
 part 'frb_generated_io_sse_encode_2.dart';
-part 'frb_generated_io_wire.dart';
 
-abstract class RustLibApiImplPlatform extends RustLibApiImplPlatformWire {
+abstract class RustLibApiImplPlatform extends RustLibApiImplPlatformSseEncode2 {
   RustLibApiImplPlatform({
     required super.handler,
     required super.wire,
@@ -102,9 +101,9 @@ class RustLibWire implements BaseWire {
 
   /// Holds the symbol lookup function.
   final ffi.Pointer<T> Function<T extends ffi.NativeType>(String symbolName)
-      _lookup;
+  _lookup;
 
   /// The symbols are looked up in [dynamicLibrary].
   RustLibWire(ffi.DynamicLibrary dynamicLibrary)
-      : _lookup = dynamicLibrary.lookup;
+    : _lookup = dynamicLibrary.lookup;
 }

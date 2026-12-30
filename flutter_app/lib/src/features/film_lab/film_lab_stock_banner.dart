@@ -62,8 +62,11 @@ class _FilmLabStockBannerState extends State<FilmLabStockBanner>
     _autoDismissOpacity = Tween<double>(begin: 1.0, end: 0.0).animate(
       CurvedAnimation(
         parent: _autoDismissController,
-        curve:
-            const Interval(_autoFadeStartInterval, 1.0, curve: Curves.easeOut),
+        curve: const Interval(
+          _autoFadeStartInterval,
+          1.0,
+          curve: Curves.easeOut,
+        ),
       ),
     );
     if (widget.bannerLabel != null) {
@@ -157,10 +160,7 @@ class _FilmLabStockBannerState extends State<FilmLabStockBanner>
                 fontWeight: FontWeight.w500,
                 letterSpacing: _nameLetterSpacing,
                 shadows: const <Shadow>[
-                  Shadow(
-                    color: Color(0x99000000),
-                    blurRadius: _nameShadowBlur,
-                  ),
+                  Shadow(color: Color(0x99000000), blurRadius: _nameShadowBlur),
                 ],
               ),
             ),

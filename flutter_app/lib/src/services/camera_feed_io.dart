@@ -38,28 +38,27 @@ part 'io_camera/camera_feed_io_video_and_library.dart';
 /// [HardwareCameraException]s; nothing is replaced by preview frames.
 class PlatformWebCameraController {
   PlatformWebCameraController({
-    HardwareCameraDriver? driverOverride,
+    this._driverOverride,
     @visibleForTesting HostCameraPlatform? platformOverride,
-    @visibleForTesting bool Function()? isIosOverride,
-    @visibleForTesting Directory? captureCacheDirOverride,
+    @visibleForTesting this._isIosOverride,
+    @visibleForTesting this._captureCacheDirOverride,
     @visibleForTesting WindowsCameraDevice? windowsCameraOverride,
-    @visibleForTesting WindowsProcessRunner? windowsProcessRunnerOverride,
-  })  : _driverOverride = driverOverride,
-        _hasPlatformOverride = platformOverride != null,
-        _platform = platformOverride ?? HostCameraPlatform.current,
-        _isIosOverride = isIosOverride,
-        _captureCacheDirOverride = captureCacheDirOverride,
-        _windowsCamera = windowsCameraOverride,
-        _windowsProcessRunnerOverride = windowsProcessRunnerOverride {
+    @visibleForTesting this._windowsProcessRunnerOverride,
+  }) : _hasPlatformOverride = platformOverride != null,
+       _platform = platformOverride ?? HostCameraPlatform.current,
+       _windowsCamera = windowsCameraOverride {
     _ensureControlChannelHandler();
   }
 
-  static const MethodChannel _channel =
-      MethodChannel(HardwareCameraChannelName.methods);
-  static const MethodChannel _controlChannel =
-      MethodChannel(HardwareCameraChannelName.control);
-  static const EventChannel _orientationChannel =
-      EventChannel(HardwareCameraChannelName.orientation);
+  static const MethodChannel _channel = MethodChannel(
+    HardwareCameraChannelName.methods,
+  );
+  static const MethodChannel _controlChannel = MethodChannel(
+    HardwareCameraChannelName.control,
+  );
+  static const EventChannel _orientationChannel = EventChannel(
+    HardwareCameraChannelName.orientation,
+  );
   static const String _noGpuViewfinderMessage =
       'The WebGPU canvas viewfinder only exists on web';
   static const String _appliedResultKey = 'applied';
@@ -76,12 +75,12 @@ class PlatformWebCameraController {
   final WindowsProcessRunner? _windowsProcessRunnerOverride;
   late final ThermalPressureChannelHub _thermalPressureHub =
       ThermalPressureChannelHub(
-    listenEventChannel: _driverOverride == null && _isIosHost,
-  );
+        listenEventChannel: _driverOverride == null && _isIosHost,
+      );
   late final StreamController<CapturedRgbCameraFrame> _previewFrames =
       StreamController<CapturedRgbCameraFrame>.broadcast(
-    onListen: _onPreviewFramesListened,
-  );
+        onListen: _onPreviewFramesListened,
+      );
   final StreamController<int?> _previewTextureIds =
       StreamController<int?>.broadcast(sync: true);
   final StreamController<HardwareShutterEvent> _hardwareShutterEvents =
@@ -603,25 +602,29 @@ class PlatformWebCameraController {
   }) async {
     var invokedStartLiveStream = false;
     try {
-      await probeCapabilities(lensFacing: lensFacing)
-          .timeout(_nativeChannelCallTimeout);
-      invokedStartLiveStream = true;
-      final rawResult = await _activeChannel.invokeMethod<Object?>(
-        HardwareCameraMethod.startLiveStream.wire,
-        <String, Object?>{
-          HardwareCameraArg.width: targetWidth,
-          HardwareCameraArg.height: targetHeight,
-          HardwareCameraArg.lensFacing: lensFacing.wire,
-          HardwareCameraKey.previewRenderMode:
-              requestedNativePreviewRenderModePlatform.wire,
-        },
+      await probeCapabilities(
+        lensFacing: lensFacing,
       ).timeout(_nativeChannelCallTimeout);
+      invokedStartLiveStream = true;
+      final rawResult = await _activeChannel
+          .invokeMethod<Object?>(
+            HardwareCameraMethod.startLiveStream.wire,
+            <String, Object?>{
+              HardwareCameraArg.width: targetWidth,
+              HardwareCameraArg.height: targetHeight,
+              HardwareCameraArg.lensFacing: lensFacing.wire,
+              HardwareCameraKey.previewRenderMode:
+                  requestedNativePreviewRenderModePlatform.wire,
+            },
+          )
+          .timeout(_nativeChannelCallTimeout);
       final state = decodeLiveStreamResult(rawResult);
       _liveStreamState = state;
       _streaming = state.started;
       if (state.started && _capabilities.physicalCameras.length <= 1) {
-        await probeCapabilities(lensFacing: lensFacing)
-            .timeout(_nativeChannelCallTimeout);
+        await probeCapabilities(
+          lensFacing: lensFacing,
+        ).timeout(_nativeChannelCallTimeout);
       }
       _emitPreviewTextureId(state.previewTextureId);
       if (_streaming && _previewFrames.hasListener) {
@@ -637,11 +640,11 @@ class PlatformWebCameraController {
           _activeChannel
               .invokeMethod<Object?>(HardwareCameraMethod.stopLiveStream.wire)
               .catchError((Object stopErr, StackTrace stopSt) {
-            debugPrint(
-              'PlatformWebCameraController: stopLiveStream after timeout failed: $stopErr\n$stopSt',
-            );
-            return null;
-          }),
+                debugPrint(
+                  'PlatformWebCameraController: stopLiveStream after timeout failed: $stopErr\n$stopSt',
+                );
+                return null;
+              }),
         );
       }
       _capabilities = _capabilitiesAfterNativeFailure(
@@ -654,7 +657,8 @@ class PlatformWebCameraController {
       return false;
     } on Object catch (err, st) {
       debugPrint(
-          'PlatformWebCameraController: startLiveStream failed: $err\n$st');
+        'PlatformWebCameraController: startLiveStream failed: $err\n$st',
+      );
       _capabilities = _capabilitiesAfterNativeFailure(
         err,
         reason: 'Camera start failed: $err',
@@ -807,7 +811,8 @@ class PlatformWebCameraController {
   }
 
   Future<Directory> _resolveCaptureCacheDir() async {
-    final dir = _captureCacheDirOverride ??
+    final dir =
+        _captureCacheDirOverride ??
         Directory(
           '${Directory.systemTemp.path}/${StorageConstants.videoCapturesTempSubdir}',
         );
@@ -843,10 +848,11 @@ class PlatformWebCameraController {
         _activeChannel
             .invokeMethod<Object?>(HardwareCameraMethod.stopLiveStream.wire)
             .catchError((Object e, StackTrace st) {
-          debugPrint(
-              'PlatformWebCameraController: stopLiveStream failed: $e\n$st');
-          return null;
-        }),
+              debugPrint(
+                'PlatformWebCameraController: stopLiveStream failed: $e\n$st',
+              );
+              return null;
+            }),
       );
       return;
     }

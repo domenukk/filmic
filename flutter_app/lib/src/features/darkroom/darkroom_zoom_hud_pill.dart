@@ -36,8 +36,9 @@ class DarkroomZoomHudPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final anyEdge = leftContact || rightContact || topContact || bottomContact;
-    final quarterTurns =
-        DarkroomViewportQuarterTurnsScope.quarterTurnsOf(context);
+    final quarterTurns = DarkroomViewportQuarterTurnsScope.quarterTurnsOf(
+      context,
+    );
     final sidewaysSafePadding = quarterTurns != 0
         ? const EdgeInsets.only(
             top: LayoutConstants.space8,
@@ -66,10 +67,12 @@ class DarkroomZoomHudPill extends StatelessWidget {
                   vertical: LayoutConstants.space4,
                 ),
                 decoration: BoxDecoration(
-                  color: FilmicColors.obsidianChassis
-                      .withValues(alpha: _hudPillBgAlpha),
-                  borderRadius:
-                      BorderRadius.circular(LayoutConstants.radiusPill),
+                  color: FilmicColors.obsidianChassis.withValues(
+                    alpha: _hudPillBgAlpha,
+                  ),
+                  borderRadius: BorderRadius.circular(
+                    LayoutConstants.radiusPill,
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,

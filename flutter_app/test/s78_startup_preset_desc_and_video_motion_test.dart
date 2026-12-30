@@ -90,7 +90,9 @@ void main() {
         );
         final unfoldedFrontFrame = unfoldedFront.effectiveLiveViewfinderFrame!;
         expect(
-            unfoldedFrontFrame.width, greaterThan(unfoldedFrontFrame.height));
+          unfoldedFrontFrame.width,
+          greaterThan(unfoldedFrontFrame.height),
+        );
 
         // Falls back to null when holding original compare so split/original uses full frames.
         final comparing = connected.copyWith(holdingOriginalCompare: true);
@@ -115,9 +117,7 @@ void main() {
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child: const MaterialApp(
-              home: Scaffold(body: FilmLabWorkspace()),
-            ),
+            child: const MaterialApp(home: Scaffold(body: FilmLabWorkspace())),
           ),
         );
         await tester.pump(_pumpStep);
@@ -126,10 +126,7 @@ void main() {
         final actionBar = find.byKey(FilmicFilmLabKeys.stocksPresetActionBar);
         expect(actionBar, findsOneWidget);
         expect(
-          find.ancestor(
-            of: actionBar,
-            matching: find.byType(FilmLabHeaderBar),
-          ),
+          find.ancestor(of: actionBar, matching: find.byType(FilmLabHeaderBar)),
           findsOneWidget,
         );
 
@@ -165,7 +162,9 @@ void main() {
         await tester.pump(_pumpStep);
         await tester.enterText(nameFinder, 'Zurich Dawn');
         await tester.enterText(
-            descFinder, 'Crisp teal shadows for morning fog.');
+          descFinder,
+          'Crisp teal shadows for morning fog.',
+        );
         await tester.tap(find.byKey(FilmicFilmLabKeys.saveFilmicRecipeButton));
         await tester.pumpAndSettle();
 
@@ -322,8 +321,9 @@ void main() {
       (tester) async {
         final container = createTestContainer();
         addTearDown(container.dispose);
-        final recipe =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final recipe = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         var steppedDelta = 0;
         double? selectedSpeed;
         double? updatedZoom;
@@ -385,7 +385,9 @@ void main() {
           findsOneWidget,
         );
         expect(
-            find.text(FilmicFilmLabStrings.videoSpeedRowLabel), findsOneWidget);
+          find.text(FilmicFilmLabStrings.videoSpeedRowLabel),
+          findsOneWidget,
+        );
 
         await tester.tap(
           find.byKey(FilmicFilmLabKeys.videoSpeedPresetButton('half')),
@@ -446,14 +448,20 @@ void main() {
             ),
           ),
         );
-        final rot24Finder =
-            find.byKey(FilmicViewfinderKeys.lensPillRotation('24'));
-        final rot48Finder =
-            find.byKey(FilmicViewfinderKeys.lensPillRotation('48'));
+        final rot24Finder = find.byKey(
+          FilmicViewfinderKeys.lensPillRotation('24'),
+        );
+        final rot48Finder = find.byKey(
+          FilmicViewfinderKeys.lensPillRotation('48'),
+        );
         expect(
-            tester.widget<AnimatedRotation>(rot24Finder).turns, equals(0.25));
+          tester.widget<AnimatedRotation>(rot24Finder).turns,
+          equals(0.25),
+        );
         expect(
-            tester.widget<AnimatedRotation>(rot48Finder).turns, equals(0.25));
+          tester.widget<AnimatedRotation>(rot48Finder).turns,
+          equals(0.25),
+        );
         // Both text label and optical indicator bar live inside AnimatedRotation.
         expect(
           find.descendant(of: rot24Finder, matching: find.text('24mm')),
@@ -554,8 +562,9 @@ void main() {
         expect(rightRotated.quarterTurns, equals(2));
 
         // Swipe right on the inner vertical grabber dismisses back to Viewfinder.
-        final handleFinder =
-            find.byKey(FilmicFilmLabKeys.filmLabSheetDragHandle);
+        final handleFinder = find.byKey(
+          FilmicFilmLabKeys.filmLabSheetDragHandle,
+        );
         await tester.fling(handleFinder, const Offset(180, 0), 900);
         await tester.pumpAndSettle();
         expect(
@@ -636,8 +645,9 @@ void main() {
         final container = createTestContainer();
         addTearDown(container.dispose);
         final ctrl = container.read(filmicStudioControllerProvider.notifier);
-        final baseRecipe =
-            container.read(filmicStudioControllerProvider).activeRecipe;
+        final baseRecipe = container
+            .read(filmicStudioControllerProvider)
+            .activeRecipe;
         final poster = Uint8List.fromList(List<int>.filled(64, 2));
         final clip = VideoRollItem(
           id: 'VID-SNAP-1',
@@ -687,8 +697,10 @@ void main() {
         final rulerRect = tester.getRect(ruler);
         // Tap 8dp off exact 0.50 center — within 12dp diamond snap radius.
         await tester.tapAt(
-          Offset(rulerRect.left + rulerRect.width * 0.50 + 8.0,
-              rulerRect.center.dy),
+          Offset(
+            rulerRect.left + rulerRect.width * 0.50 + 8.0,
+            rulerRect.center.dy,
+          ),
         );
         await tester.pump();
         expect(lastSeekMs, equals(2000));

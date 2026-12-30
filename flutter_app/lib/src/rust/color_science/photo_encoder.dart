@@ -16,5 +16,4 @@ enum PhotoDeliveryFormat {
 
   /// Hardware-SIMD JPEG XL (`.jxl`, `image/jxl`; perceptual XYB `VarDCT` or lossless Modular).
   jxl,
-  ;
 }

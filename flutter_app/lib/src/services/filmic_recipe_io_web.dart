@@ -26,7 +26,7 @@ bool debugForceAsyncRecipeIoPlatformForTesting = false;
 /// Recently exported Web blobs keyed by virtual export path or filename,
 /// enabling W3C `navigator.share({files: [...]})` in [NativeShareService].
 final Map<String, ({String fileName, String mimeType, Uint8List bytes})>
-    _recentWebExportBlobs =
+_recentWebExportBlobs =
     <String, ({String fileName, String mimeType, Uint8List bytes})>{};
 
 String _fileNameOf(String path) => path.trim().split(_pathSeparator).last;
@@ -47,9 +47,7 @@ void _cacheWebExportBlob({
 
 /// Looks up a cached Web export or IndexedDB recipe blob for W3C Web Share (`navigator.share`).
 ({String fileName, String mimeType, Uint8List bytes})?
-    lookupCachedWebExportBlob(
-  String path,
-) {
+lookupCachedWebExportBlob(String path) {
   final trimmed = path.trim();
   final direct = _recentWebExportBlobs[trimmed];
   if (direct != null) {
@@ -106,7 +104,8 @@ void _triggerBrowserDownload({
         web.URL.revokeObjectURL(url);
       } on Object catch (err, stackTrace) {
         debugPrint(
-            'filmic_recipe_io_web: URL.revokeObjectURL note: $err\n$stackTrace');
+          'filmic_recipe_io_web: URL.revokeObjectURL note: $err\n$stackTrace',
+        );
       }
     });
   }
@@ -117,12 +116,11 @@ void triggerWebBrowserDownload({
   required String fileName,
   required String mimeType,
   required Uint8List bytes,
-}) =>
-    _triggerBrowserDownload(
-      fileName: fileName,
-      mimeType: mimeType,
-      bytes: bytes,
-    );
+}) => _triggerBrowserDownload(
+  fileName: fileName,
+  mimeType: mimeType,
+  bytes: bytes,
+);
 
 /// Saves the recipe into the IndexedDB recipe store (the web recipe library).
 String saveFilmicRecipePlatform({
@@ -135,11 +133,7 @@ String saveFilmicRecipePlatform({
       ? AppConstants.ensureFilmicExtension(_fileNameOf(customPath))
       : AppConstants.slugifyFilmicFilename(recipe.name);
   final bytes = Uint8List.fromList(utf8.encode(serializedFilmicJson));
-  requireIndexedDbMirror().put(
-    recipesDir,
-    fileName,
-    bytes,
-  );
+  requireIndexedDbMirror().put(recipesDir, fileName, bytes);
   _cacheWebExportBlob(
     pathKey: fileName,
     fileName: fileName,
@@ -154,15 +148,14 @@ Future<String> saveFilmicRecipeAsyncPlatform({
   required String serializedFilmicJson,
   required String recipesDir,
   String? customPath,
-}) =>
-    SynchronousFuture<String>(
-      saveFilmicRecipePlatform(
-        recipe: recipe,
-        serializedFilmicJson: serializedFilmicJson,
-        recipesDir: recipesDir,
-        customPath: customPath,
-      ),
-    );
+}) => SynchronousFuture<String>(
+  saveFilmicRecipePlatform(
+    recipe: recipe,
+    serializedFilmicJson: serializedFilmicJson,
+    recipesDir: recipesDir,
+    customPath: customPath,
+  ),
+);
 
 List<SavedFilmicRecipeEntry> listSavedFilmicRecipesPlatform({
   required FilmRecipe Function(String) decodeFn,
@@ -197,13 +190,9 @@ List<SavedFilmicRecipeEntry> listSavedFilmicRecipesPlatform({
 Future<List<SavedFilmicRecipeEntry>> listSavedFilmicRecipesAsyncPlatform({
   required FilmRecipe Function(String) decodeFn,
   required String recipesDir,
-}) =>
-    SynchronousFuture<List<SavedFilmicRecipeEntry>>(
-      listSavedFilmicRecipesPlatform(
-        decodeFn: decodeFn,
-        recipesDir: recipesDir,
-      ),
-    );
+}) => SynchronousFuture<List<SavedFilmicRecipeEntry>>(
+  listSavedFilmicRecipesPlatform(decodeFn: decodeFn, recipesDir: recipesDir),
+);
 
 bool deleteSavedFilmicRecipePlatform(
   String filePath, {
@@ -290,8 +279,7 @@ String? allocateShareStagingPathPlatform(String fileName) => null;
 bool replaceFileIfExistsPlatform({
   required String sourceTempPath,
   required String destinationPath,
-}) =>
-    false;
+}) => false;
 
 String stageShareFilePlatform({
   required String fileName,
@@ -314,15 +302,14 @@ Future<String> stageShareFileAsyncPlatform({
   required String mimeType,
   required Uint8List bytes,
   required String exportDir,
-}) =>
-    SynchronousFuture<String>(
-      stageShareFilePlatform(
-        fileName: fileName,
-        mimeType: mimeType,
-        bytes: bytes,
-        exportDir: exportDir,
-      ),
-    );
+}) => SynchronousFuture<String>(
+  stageShareFilePlatform(
+    fileName: fileName,
+    mimeType: mimeType,
+    bytes: bytes,
+    exportDir: exportDir,
+  ),
+);
 
 const String _webVideoSizeFileName = 'size.txt';
 const String _quotaExceededErrorToken = 'QuotaExceededError';
@@ -377,8 +364,9 @@ Future<({Uint8List bytes, String mimeType})?> readWebVideoBlobPlatform(
           if (bytes.isNotEmpty) {
             return (
               bytes: bytes,
-              mimeType:
-                  blob.type.isEmpty ? _defaultWebVideoMimeType : blob.type,
+              mimeType: blob.type.isEmpty
+                  ? _defaultWebVideoMimeType
+                  : blob.type,
             );
           }
         } else {
@@ -504,9 +492,7 @@ Future<String?> restoreWebVideoClipUrlPlatform(String clipId) async {
         : _defaultWebVideoMimeType;
     final blob = web.Blob(
       <JSAny>[bytes.toJS].toJS,
-      web.BlobPropertyBag(
-        type: mime.isEmpty ? _defaultWebVideoMimeType : mime,
-      ),
+      web.BlobPropertyBag(type: mime.isEmpty ? _defaultWebVideoMimeType : mime),
     );
     _revokeTrackedVideoUrl(cleanId);
     final url = web.URL.createObjectURL(blob);
@@ -563,8 +549,9 @@ Future<int> persistedWebVideoClipBytes(Iterable<String> clipIds) async {
         StorageConstants.rollLocationName,
         _webVideoSizeKey(id),
       );
-      final parsed =
-          rawSize != null ? int.tryParse(utf8.decode(rawSize).trim()) : null;
+      final parsed = rawSize != null
+          ? int.tryParse(utf8.decode(rawSize).trim())
+          : null;
       if (parsed != null && parsed >= 0) {
         total += parsed;
         continue;
@@ -609,11 +596,7 @@ String _cacheAndDownloadWebExport({
     mimeType: mimeType,
     bytes: bytes,
   );
-  _triggerBrowserDownload(
-    fileName: fileName,
-    mimeType: mimeType,
-    bytes: bytes,
-  );
+  _triggerBrowserDownload(fileName: fileName, mimeType: mimeType, bytes: bytes);
   return virtualPath;
 }
 
@@ -627,8 +610,9 @@ ExportedPhotoBundle exportCaptureBundlePlatform({
   Uint8List? originalJpegBytes,
 }) {
   final safeId = AppConstants.safeFileStem(frameId);
-  final primaryFmt =
-      FilmicRecipeIoService.sniffEncodedImageContainer(jpegBytes);
+  final primaryFmt = FilmicRecipeIoService.sniffEncodedImageContainer(
+    jpegBytes,
+  );
   final origFmt = (originalJpegBytes != null && originalJpegBytes.isNotEmpty)
       ? FilmicRecipeIoService.sniffEncodedImageContainer(originalJpegBytes)
       : null;
@@ -679,31 +663,29 @@ Future<ExportedPhotoBundle> exportCaptureBundleAsyncPlatform({
   required String exportDir,
   Uint8List? dngBytes,
   Uint8List? originalJpegBytes,
-}) =>
-    SynchronousFuture<ExportedPhotoBundle>(
-      exportCaptureBundlePlatform(
-        frameId: frameId,
-        jpegBytes: jpegBytes,
-        serializedFilmicJson: serializedFilmicJson,
-        exportDir: exportDir,
-        dngBytes: dngBytes,
-        originalJpegBytes: originalJpegBytes,
-      ),
-    );
+}) => SynchronousFuture<ExportedPhotoBundle>(
+  exportCaptureBundlePlatform(
+    frameId: frameId,
+    jpegBytes: jpegBytes,
+    serializedFilmicJson: serializedFilmicJson,
+    exportDir: exportDir,
+    dngBytes: dngBytes,
+    originalJpegBytes: originalJpegBytes,
+  ),
+);
 
 Future<String> exportCubeLutPlatform({
   required String fileName,
   required Uint8List cubeBytes,
   required String exportDir,
-}) =>
-    SynchronousFuture<String>(
-      _cacheAndDownloadWebExport(
-        exportDir: exportDir,
-        fileName: fileName,
-        mimeType: _cubeMimeType,
-        bytes: cubeBytes,
-      ),
-    );
+}) => SynchronousFuture<String>(
+  _cacheAndDownloadWebExport(
+    exportDir: exportDir,
+    fileName: fileName,
+    mimeType: _cubeMimeType,
+    bytes: cubeBytes,
+  ),
+);
 
 /// Caches and triggers browser downloads for every file in a LUT export bundle.
 Future<String> exportLutBundlePlatform({
@@ -755,14 +737,13 @@ Future<String> exportRawNegativeAsyncPlatform({
   required String frameId,
   required Uint8List dngBytes,
   required String exportDir,
-}) =>
-    SynchronousFuture<String>(
-      exportRawNegativePlatform(
-        frameId: frameId,
-        dngBytes: dngBytes,
-        exportDir: exportDir,
-      ),
-    );
+}) => SynchronousFuture<String>(
+  exportRawNegativePlatform(
+    frameId: frameId,
+    dngBytes: dngBytes,
+    exportDir: exportDir,
+  ),
+);
 
 const String _cubeFileExtension = '.cube';
 const String _cubeMetaFileSuffix = '.meta.json';
@@ -832,21 +813,13 @@ SavedCubeLutEntry saveCubeLutToLibraryPlatform({
   final metaKey = '$lutKey$_cubeMetaFileSuffix';
   final savedAt = DateTime.now().millisecondsSinceEpoch;
   final mirror = requireIndexedDbMirror();
-  mirror.put(
-    recipesDir,
-    lutKey,
-    Uint8List.fromList(utf8.encode(cubeText)),
-  );
+  mirror.put(recipesDir, lutKey, Uint8List.fromList(utf8.encode(cubeText)));
   final metaPayload = jsonEncode(<String, Object?>{
     _cubeMetaTitleKey: cleanTitle,
     _cubeMetaDimensionKey: dimension,
     _cubeMetaSavedAtKey: savedAt,
   });
-  mirror.put(
-    recipesDir,
-    metaKey,
-    Uint8List.fromList(utf8.encode(metaPayload)),
-  );
+  mirror.put(recipesDir, metaKey, Uint8List.fromList(utf8.encode(metaPayload)));
   return SavedCubeLutEntry(
     id: lutKey,
     title: cleanTitle,
@@ -868,8 +841,9 @@ List<SavedCubeLutEntry> listSavedCubeLutsPlatform({
     }
     try {
       final rawText = utf8.decode(bytes);
-      final baseName = _fileNameOf(key)
-          .replaceAll(RegExp(r'\.cube$', caseSensitive: false), '');
+      final baseName = _fileNameOf(
+        key,
+      ).replaceAll(RegExp(r'\.cube$', caseSensitive: false), '');
       final fallbackName = baseName.isEmpty ? _defaultCubeLutTitle : baseName;
       final header = _sniffWebCubeHeader(rawText, fallbackName);
       var title = header.title;
@@ -933,10 +907,7 @@ String readSavedCubeLutTextPlatform(
   return utf8.decode(stored);
 }
 
-bool deleteSavedCubeLutPlatform(
-  String filePath, {
-  required String recipesDir,
-}) {
+bool deleteSavedCubeLutPlatform(String filePath, {required String recipesDir}) {
   final lutKey = _resolveWebCubeLutKey(filePath, recipesDir);
   final mirror = requireIndexedDbMirror();
   final removedLut = mirror.delete(recipesDir, lutKey);

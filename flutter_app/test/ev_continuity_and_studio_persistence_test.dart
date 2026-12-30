@@ -87,36 +87,36 @@ class _RecordingBiasAndLogCameraService extends CrossPlatformCameraService {
 
   final HardwareCameraCapabilities _capabilities =
       const HardwareCameraCapabilities(
-    hasCameraHardware: true,
-    supportsRawSensor: true,
-    cameraId: _mainCameraId,
-    deviceMake: 'Apple',
-    deviceModel: 'iPhone 16 Pro',
-    cfaPattern: 'RGGB',
-    sensorWidth: 8000,
-    sensorHeight: 6000,
-    lensFacing: CameraLensFacing.back,
-    sensorOrientation: SensorMountOrientation.deg90,
-    rawResolutionMode: RawResolutionMode.maximumResolution,
-    physicalCameras: _dualCameraSpecs,
-    supportsExposureRegions: true,
-    exposureCompensationRangeStops: ExposureCompensationRange(
-      minEv: -3.0,
-      maxEv: 3.0,
-      stepEv: 1.0 / 3.0,
-    ),
-    supportedLogSource: HardwareLogSource.appleLog,
-    supports10BitHdrEncode: true,
-  );
+        hasCameraHardware: true,
+        supportsRawSensor: true,
+        cameraId: _mainCameraId,
+        deviceMake: 'Apple',
+        deviceModel: 'iPhone 16 Pro',
+        cfaPattern: 'RGGB',
+        sensorWidth: 8000,
+        sensorHeight: 6000,
+        lensFacing: CameraLensFacing.back,
+        sensorOrientation: SensorMountOrientation.deg90,
+        rawResolutionMode: RawResolutionMode.maximumResolution,
+        physicalCameras: _dualCameraSpecs,
+        supportsExposureRegions: true,
+        exposureCompensationRangeStops: ExposureCompensationRange(
+          minEv: -3.0,
+          maxEv: 3.0,
+          stepEv: 1.0 / 3.0,
+        ),
+        supportedLogSource: HardwareLogSource.appleLog,
+        supports10BitHdrEncode: true,
+      );
 
   @override
   HardwareCameraCapabilities get capabilities => _capabilities;
 
   @override
   LiveStreamState get liveStreamState => const LiveStreamState(
-        started: true,
-        previewRenderMode: PreviewRenderMode.engineFrameStream,
-      );
+    started: true,
+    previewRenderMode: PreviewRenderMode.engineFrameStream,
+  );
 
   @override
   Stream<CapturedRgbCameraFrame> get previewFrames =>
@@ -125,24 +125,21 @@ class _RecordingBiasAndLogCameraService extends CrossPlatformCameraService {
   @override
   Future<HardwareCameraCapabilities> probeCapabilities({
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      _capabilities;
+  }) async => _capabilities;
 
   @override
   Future<bool> enableLiveCamera({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      true;
+  }) async => true;
 
   @override
   Future<LiveStreamState> startLiveStream({
     required int width,
     required int height,
     CameraLensFacing lensFacing = CameraLensFacing.back,
-  }) async =>
-      liveStreamState;
+  }) async => liveStreamState;
 
   @override
   Future<bool> selectPhysicalCamera(String cameraId) async {
@@ -186,12 +183,13 @@ void main() {
           ],
         );
         await selectCalibrationBench(container);
-        final controller = container
-            .read(filmicStudioControllerProvider.notifier)
-          ..setAvailablePhysicalCameras(_dualCameras);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        )..setAvailablePhysicalCameras(_dualCameras);
 
-        await controller
-            .dragExposureBiasByThirdStops(3); // -0.14 (0 notch) -> +1.0 EV
+        await controller.dragExposureBiasByThirdStops(
+          3,
+        ); // -0.14 (0 notch) -> +1.0 EV
         final afterDrag = container.read(filmicStudioControllerProvider);
         expect(afterDrag.focusExposureHud.exposureBiasEv, closeTo(1.0, 0.02));
         expect(afterDrag.activeRecipe.exposureCompensation, closeTo(1.0, 0.02));
@@ -215,9 +213,10 @@ void main() {
         await controller.selectFocalStopWithRouting(teleStop);
         expect(
           cameraService.cameraExposureBiasCalls,
-          contains(
-            (_teleCameraId, afterStockChange.focusExposureHud.exposureBiasEv),
-          ),
+          contains((
+            _teleCameraId,
+            afterStockChange.focusExposureHud.exposureBiasEv,
+          )),
         );
 
         // Explicit recipe reset restores the active stock's default exposure bias.
@@ -236,159 +235,154 @@ void main() {
       },
     );
 
-    test(
-      'persists camera, Film Lab, monitoring, and Settings state across '
-      'workspace switches, Darkroom edits, and full cold restarts',
-      () async {
-        final locations = createTestStorageLocations();
-        final camera1 = _RecordingBiasAndLogCameraService();
-        addTearDown(camera1.disposeStreams);
-        final container1 = createTestContainer(
-          locations: locations,
-          extraOverrides: <Override>[
-            crossPlatformCameraServiceProvider.overrideWithValue(camera1),
-          ],
-        );
-        final controller1 =
-            container1.read(filmicStudioControllerProvider.notifier);
-        await controller1.connectLiveCamera();
-        // Hardware supports Apple Log, so initial auto-connect defaults log on;
-        // explicitly toggle it off to verify user preference survives reconnect.
-        expect(
-          container1.read(filmicStudioControllerProvider).logRecordingEnabled,
-          isTrue,
-        );
-        controller1.toggleLogRecording();
-        expect(
-          container1.read(filmicStudioControllerProvider).logRecordingEnabled,
-          isFalse,
-        );
+    test('persists camera, Film Lab, monitoring, and Settings state across '
+        'workspace switches, Darkroom edits, and full cold restarts', () async {
+      final locations = createTestStorageLocations();
+      final camera1 = _RecordingBiasAndLogCameraService();
+      addTearDown(camera1.disposeStreams);
+      final container1 = createTestContainer(
+        locations: locations,
+        extraOverrides: <Override>[
+          crossPlatformCameraServiceProvider.overrideWithValue(camera1),
+        ],
+      );
+      final controller1 = container1.read(
+        filmicStudioControllerProvider.notifier,
+      );
+      await controller1.connectLiveCamera();
+      // Hardware supports Apple Log, so initial auto-connect defaults log on;
+      // explicitly toggle it off to verify user preference survives reconnect.
+      expect(
+        container1.read(filmicStudioControllerProvider).logRecordingEnabled,
+        isTrue,
+      );
+      controller1.toggleLogRecording();
+      expect(
+        container1.read(filmicStudioControllerProvider).logRecordingEnabled,
+        isFalse,
+      );
 
-        await selectCalibrationBench(container1);
-        controller1
-          ..setAvailablePhysicalCameras(_dualCameras)
-          ..selectFilmStock(FilmStockId.tungsten800T)
-          ..setFramingAspectRatio(FramingAspectRatio.ratio16x9)
-          ..setGrainAmount(0.72)
-          ..setContrast(1.35)
-          ..beginPinchZoom()
-          ..updatePinchZoom(1.45)
-          ..endPinchZoom()
-          ..setPinchZoomMode(PinchZoomMode.steppedStops)
-          ..selectCaptureMode(CaptureMode.singleRawDng)
-          ..cycleGridMode() // ruleOfThirds -> goldenRatio
-          ..setFramingViewMode(FramingViewMode.frameLines)
-          ..setOutputResolution(OutputResolution.mp16)
-          ..setTabletShutterPlacement(TabletShutterPlacement.leftSide)
-          ..setAfTrackingMode(AfTrackingMode.facePriority)
-          ..setGpsTaggingMode(GpsTaggingMode.off)
-          ..toggleHorizonLevelIndicator()
-          ..toggleMiniHistogram()
-          ..toggleLiveScopes()
-          ..toggleRangefinderHistogram()
-          ..selectScopeDisplayMode(ScopeDisplayMode.rgbParadeHistogram)
-          ..selectAwbAlgorithm(AwbAlgorithm.whitePatch)
-          ..cycleSelfTimer() // off -> sec3
-          ..toggleSplitCompare()
-          ..setSplitCompareRatio(0.68);
-        await controller1.dragExposureBiasByThirdStops(4); // +1.333 EV
+      await selectCalibrationBench(container1);
+      controller1
+        ..setAvailablePhysicalCameras(_dualCameras)
+        ..selectFilmStock(FilmStockId.tungsten800T)
+        ..setFramingAspectRatio(FramingAspectRatio.ratio16x9)
+        ..setGrainAmount(0.72)
+        ..setContrast(1.35)
+        ..beginPinchZoom()
+        ..updatePinchZoom(1.45)
+        ..endPinchZoom()
+        ..setPinchZoomMode(PinchZoomMode.steppedStops)
+        ..selectCaptureMode(CaptureMode.singleRawDng)
+        ..cycleGridMode() // ruleOfThirds -> goldenRatio
+        ..setFramingViewMode(FramingViewMode.frameLines)
+        ..setOutputResolution(OutputResolution.mp16)
+        ..setTabletShutterPlacement(TabletShutterPlacement.leftSide)
+        ..setAfTrackingMode(AfTrackingMode.facePriority)
+        ..setGpsTaggingMode(GpsTaggingMode.off)
+        ..toggleHorizonLevelIndicator()
+        ..toggleMiniHistogram()
+        ..toggleLiveScopes()
+        ..toggleRangefinderHistogram()
+        ..selectScopeDisplayMode(ScopeDisplayMode.rgbParadeHistogram)
+        ..selectAwbAlgorithm(AwbAlgorithm.whitePatch)
+        ..cycleSelfTimer() // off -> sec3
+        ..toggleSplitCompare()
+        ..setSplitCompareRatio(0.68);
+      await controller1.dragExposureBiasByThirdStops(4); // +1.333 EV
 
-        final expectedLevel =
-            container1.read(filmicStudioControllerProvider).showLevelIndicator;
-        final pinchedFocal =
-            container1.read(filmicStudioControllerProvider).lensFocalMm!;
-        expect(pinchedFocal, greaterThan(30.0));
+      final expectedLevel = container1
+          .read(filmicStudioControllerProvider)
+          .showLevelIndicator;
+      final pinchedFocal = container1
+          .read(filmicStudioControllerProvider)
+          .lensFocalMm!;
+      expect(pinchedFocal, greaterThan(30.0));
 
-        // Capture a photo (temporarily clear self-timer for instant bench capture,
-        // then restore sec3), open it in Film Lab, and preview another stock on
-        // that photo — the persisted CAMERA look must remain Cinestill 800T!
-        controller1
-          ..cycleSelfTimer() // sec3 -> sec10
-          ..cycleSelfTimer(); // sec10 -> off
-        await controller1.triggerShutterCapture();
-        controller1
-          ..cycleSelfTimer() // off -> sec3
-          ..selectWorkspace(WorkspaceTab.darkroom)
-          ..openSelectedPhotoInFilmLab();
-        expect(
-          container1
-              .read(filmicStudioControllerProvider)
-              .filmLabGradesSelectedPhoto,
-          isTrue,
-        );
-        controller1.selectFilmStock(FilmStockId.classicBw);
-        controller1.flushPersistedStudioSettings();
-        container1.dispose();
+      // Capture a photo (temporarily clear self-timer for instant bench capture,
+      // then restore sec3), open it in Film Lab, and preview another stock on
+      // that photo — the persisted CAMERA look must remain Cinestill 800T!
+      controller1
+        ..cycleSelfTimer() // sec3 -> sec10
+        ..cycleSelfTimer(); // sec10 -> off
+      await controller1.triggerShutterCapture();
+      controller1
+        ..cycleSelfTimer() // off -> sec3
+        ..selectWorkspace(WorkspaceTab.darkroom)
+        ..openSelectedPhotoInFilmLab();
+      expect(
+        container1
+            .read(filmicStudioControllerProvider)
+            .filmLabGradesSelectedPhoto,
+        isTrue,
+      );
+      controller1.selectFilmStock(FilmStockId.classicBw);
+      controller1.flushPersistedStudioSettings();
+      container1.dispose();
 
-        // Simulate a cold restart with a hardware camera that supports Log:
-        // connectLiveCamera must NOT overwrite persisted logRecordingEnabled=false.
-        final hardwareCamera = _RecordingBiasAndLogCameraService();
-        addTearDown(hardwareCamera.disposeStreams);
-        final container2 = createTestContainer(
-          locations: locations,
-          extraOverrides: <Override>[
-            crossPlatformCameraServiceProvider
-                .overrideWithValue(hardwareCamera),
-          ],
-        );
-        addTearDown(container2.dispose);
+      // Simulate a cold restart with a hardware camera that supports Log:
+      // connectLiveCamera must NOT overwrite persisted logRecordingEnabled=false.
+      final hardwareCamera = _RecordingBiasAndLogCameraService();
+      addTearDown(hardwareCamera.disposeStreams);
+      final container2 = createTestContainer(
+        locations: locations,
+        extraOverrides: <Override>[
+          crossPlatformCameraServiceProvider.overrideWithValue(hardwareCamera),
+        ],
+      );
+      addTearDown(container2.dispose);
 
-        final restored = container2.read(filmicStudioControllerProvider);
-        expect(restored.activeStockId, FilmStockId.tungsten800T);
-        expect(
-          restored.activeRecipe.typedFramingMask,
-          FramingAspectRatio.ratio16x9,
-        );
-        expect(restored.activeRecipe.grainAmount, closeTo(0.72, 0.01));
-        expect(restored.activeRecipe.contrast, closeTo(1.35, 0.01));
-        expect(
-          restored.focusExposureHud.exposureBiasEv,
-          closeTo(4.0 / 3.0, 0.02),
-        );
-        expect(restored.lensFocalMm, closeTo(pinchedFocal, 0.05));
-        expect(restored.pinchZoomMode, PinchZoomMode.continuous);
-        expect(restored.captureMode, CaptureMode.singleRawDng);
-        expect(restored.gridMode, ViewfinderGridMode.goldenRatio);
-        expect(restored.framingViewMode, FramingViewMode.frameLines);
-        expect(restored.outputResolution, OutputResolution.mp16);
-        expect(
-          restored.tabletShutterPlacement,
-          TabletShutterPlacement.leftSide,
-        );
-        expect(
-          restored.focusExposureHud.afTrackingMode,
-          AfTrackingMode.facePriority,
-        );
-        expect(restored.gpsTaggingMode, GpsTaggingMode.off);
-        expect(restored.logRecordingEnabled, isFalse);
-        expect(restored.showLevelIndicator, expectedLevel);
-        expect(restored.showMiniHistogram, isTrue);
-        expect(restored.showLiveScopes, isTrue);
-        expect(restored.showRangefinderHistogram, isTrue);
-        expect(
-          restored.scopeDisplayMode,
-          ScopeDisplayMode.rgbParadeHistogram,
-        );
-        expect(restored.awbAlgorithm, AwbAlgorithm.whitePatch);
-        expect(restored.selfTimer, SelfTimerDuration.sec3);
-        expect(restored.splitCompareEnabled, isTrue);
-        expect(restored.splitCompareRatio, closeTo(0.68, 0.01));
+      final restored = container2.read(filmicStudioControllerProvider);
+      expect(restored.activeStockId, FilmStockId.tungsten800T);
+      expect(
+        restored.activeRecipe.typedFramingMask,
+        FramingAspectRatio.ratio16x9,
+      );
+      expect(restored.activeRecipe.grainAmount, closeTo(0.72, 0.01));
+      expect(restored.activeRecipe.contrast, closeTo(1.35, 0.01));
+      expect(
+        restored.focusExposureHud.exposureBiasEv,
+        closeTo(4.0 / 3.0, 0.02),
+      );
+      expect(restored.lensFocalMm, closeTo(pinchedFocal, 0.05));
+      expect(restored.pinchZoomMode, PinchZoomMode.continuous);
+      expect(restored.captureMode, CaptureMode.singleRawDng);
+      expect(restored.gridMode, ViewfinderGridMode.goldenRatio);
+      expect(restored.framingViewMode, FramingViewMode.frameLines);
+      expect(restored.outputResolution, OutputResolution.mp16);
+      expect(restored.tabletShutterPlacement, TabletShutterPlacement.leftSide);
+      expect(
+        restored.focusExposureHud.afTrackingMode,
+        AfTrackingMode.facePriority,
+      );
+      expect(restored.gpsTaggingMode, GpsTaggingMode.off);
+      expect(restored.logRecordingEnabled, isFalse);
+      expect(restored.showLevelIndicator, expectedLevel);
+      expect(restored.showMiniHistogram, isTrue);
+      expect(restored.showLiveScopes, isTrue);
+      expect(restored.showRangefinderHistogram, isTrue);
+      expect(restored.scopeDisplayMode, ScopeDisplayMode.rgbParadeHistogram);
+      expect(restored.awbAlgorithm, AwbAlgorithm.whitePatch);
+      expect(restored.selfTimer, SelfTimerDuration.sec3);
+      expect(restored.splitCompareEnabled, isTrue);
+      expect(restored.splitCompareRatio, closeTo(0.68, 0.01));
 
-        // Connect hardware camera and verify logRecordingEnabled=false,
-        // custom pinched lensFocalMm, and hardware exposure bias survive!
-        final controller2 =
-            container2.read(filmicStudioControllerProvider.notifier);
-        await controller2.connectLiveCamera();
-        final afterConnect = container2.read(filmicStudioControllerProvider);
-        expect(afterConnect.logRecordingEnabled, isFalse);
-        expect(afterConnect.lensFocalMm, closeTo(pinchedFocal, 0.05));
-        expect(
-          hardwareCamera.cameraExposureBiasCalls
-              .any((call) => (call.$2 - (4.0 / 3.0)).abs() < 0.05),
-          isTrue,
-        );
-      },
-    );
+      // Connect hardware camera and verify logRecordingEnabled=false,
+      // custom pinched lensFocalMm, and hardware exposure bias survive!
+      final controller2 = container2.read(
+        filmicStudioControllerProvider.notifier,
+      );
+      await controller2.connectLiveCamera();
+      final afterConnect = container2.read(filmicStudioControllerProvider);
+      expect(afterConnect.logRecordingEnabled, isFalse);
+      expect(afterConnect.lensFocalMm, closeTo(pinchedFocal, 0.05));
+      expect(
+        hardwareCamera.cameraExposureBiasCalls.any(
+          (call) => (call.$2 - (4.0 / 3.0)).abs() < 0.05,
+        ),
+        isTrue,
+      );
+    });
 
     test(
       'per-frame AE metering folded into the recipe is not a settings change: '
@@ -400,15 +394,18 @@ void main() {
         final container = createTestContainer(
           locations: locations,
           extraOverrides: <Override>[
-            crossPlatformCameraServiceProvider
-                .overrideWithValue(hardwareCamera),
+            crossPlatformCameraServiceProvider.overrideWithValue(
+              hardwareCamera,
+            ),
           ],
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await controller.connectLiveCamera();
-        await controller
-            .dragExposureBiasByThirdStops(2); // -0.14 (0 notch) -> +2/3 EV
+        await controller.dragExposureBiasByThirdStops(
+          2,
+        ); // -0.14 (0 notch) -> +2/3 EV
         await Future<void>.delayed(_ioSettle);
         final settingsFile = File(
           joinStoragePath(
@@ -462,19 +459,22 @@ void main() {
         addTearDown(hardwareCamera.disposeStreams);
         final container = createTestContainer(
           extraOverrides: <Override>[
-            crossPlatformCameraServiceProvider
-                .overrideWithValue(hardwareCamera),
+            crossPlatformCameraServiceProvider.overrideWithValue(
+              hardwareCamera,
+            ),
           ],
         );
-        final controller =
-            container.read(filmicStudioControllerProvider.notifier);
+        final controller = container.read(
+          filmicStudioControllerProvider.notifier,
+        );
         await controller.connectLiveCamera();
 
         // Swipe to +1.0 EV while live AE camera is streaming (hw range [-3, +3]):
         // activeRecipe & HUD hold +1.0 EV, while effectiveLiveOrCaptureRecipe
         // subtracts the +1.0 EV already applied by hardware AE -> 0.0 residual EV.
-        await controller
-            .dragExposureBiasByThirdStops(3); // -0.14 (0 notch) -> +1.0 EV
+        await controller.dragExposureBiasByThirdStops(
+          3,
+        ); // -0.14 (0 notch) -> +1.0 EV
         final liveState = container.read(filmicStudioControllerProvider);
         expect(liveState.isAutoExposure, isTrue);
         expect(liveState.liveCameraStatus, isA<LiveCameraStreaming>());
@@ -544,51 +544,50 @@ void main() {
       },
     );
 
-    test(
-      'rapid EV drags coalesce in-flight hardware setExposureBias calls and '
-      'no-op once clamped at the +/-3.0 EV rail',
-      () async {
-        final hardwareCamera = _RecordingBiasAndLogCameraService();
-        addTearDown(hardwareCamera.disposeStreams);
-        final container = createTestContainer(
-          extraOverrides: <Override>[
-            crossPlatformCameraServiceProvider
-                .overrideWithValue(hardwareCamera),
-          ],
-        );
-        final controller = container
-            .read(filmicStudioControllerProvider.notifier)
-          ..selectFilmStock(FilmStockId.standard);
-        await controller.connectLiveCamera();
-        await Future<void>.delayed(Duration.zero);
-        hardwareCamera.cameraExposureBiasCalls.clear();
+    test('rapid EV drags coalesce in-flight hardware setExposureBias calls and '
+        'no-op once clamped at the +/-3.0 EV rail', () async {
+      final hardwareCamera = _RecordingBiasAndLogCameraService();
+      addTearDown(hardwareCamera.disposeStreams);
+      final container = createTestContainer(
+        extraOverrides: <Override>[
+          crossPlatformCameraServiceProvider.overrideWithValue(hardwareCamera),
+        ],
+      );
+      final controller = container.read(filmicStudioControllerProvider.notifier)
+        ..selectFilmStock(FilmStockId.standard);
+      await controller.connectLiveCamera();
+      await Future<void>.delayed(Duration.zero);
+      hardwareCamera.cameraExposureBiasCalls.clear();
 
-        // Hold the first native setExposureBias call in flight while 4 more arrive.
-        final gate = Completer<void>();
-        hardwareCamera.exposureBiasGate = gate;
-        final f1 = controller.dragExposureBiasByThirdStops(1); // +1/3
-        final f2 = controller.dragExposureBiasByThirdStops(1); // +2/3
-        final f3 = controller.dragExposureBiasByThirdStops(1); // +1.0
-        final f4 = controller.dragExposureBiasByThirdStops(2); // +5/3
-        final f5 = controller.dragExposureBiasByThirdStops(4); // +3.0 (rail)
-        expect(hardwareCamera.cameraExposureBiasCalls.length, 1);
-        expect(hardwareCamera.cameraExposureBiasCalls.first.$2,
-            closeTo(1.0 / 3.0, 0.01));
+      // Hold the first native setExposureBias call in flight while 4 more arrive.
+      final gate = Completer<void>();
+      hardwareCamera.exposureBiasGate = gate;
+      final f1 = controller.dragExposureBiasByThirdStops(1); // +1/3
+      final f2 = controller.dragExposureBiasByThirdStops(1); // +2/3
+      final f3 = controller.dragExposureBiasByThirdStops(1); // +1.0
+      final f4 = controller.dragExposureBiasByThirdStops(2); // +5/3
+      final f5 = controller.dragExposureBiasByThirdStops(4); // +3.0 (rail)
+      expect(hardwareCamera.cameraExposureBiasCalls.length, 1);
+      expect(
+        hardwareCamera.cameraExposureBiasCalls.first.$2,
+        closeTo(1.0 / 3.0, 0.01),
+      );
 
-        hardwareCamera.exposureBiasGate = null;
-        gate.complete();
-        await Future.wait(<Future<void>>[f1, f2, f3, f4, f5]);
+      hardwareCamera.exposureBiasGate = null;
+      gate.complete();
+      await Future.wait(<Future<void>>[f1, f2, f3, f4, f5]);
 
-        // Only the initial call (+1/3) and the coalesced final target (+3.0) ran!
-        expect(hardwareCamera.cameraExposureBiasCalls.length, 2);
-        expect(
-            hardwareCamera.cameraExposureBiasCalls.last.$2, closeTo(3.0, 0.01));
+      // Only the initial call (+1/3) and the coalesced final target (+3.0) ran!
+      expect(hardwareCamera.cameraExposureBiasCalls.length, 2);
+      expect(
+        hardwareCamera.cameraExposureBiasCalls.last.$2,
+        closeTo(3.0, 0.01),
+      );
 
-        // Dragging further past +3.0 EV is a clean no-op with zero channel calls.
-        hardwareCamera.cameraExposureBiasCalls.clear();
-        await controller.dragExposureBiasByThirdStops(3);
-        expect(hardwareCamera.cameraExposureBiasCalls, isEmpty);
-      },
-    );
+      // Dragging further past +3.0 EV is a clean no-op with zero channel calls.
+      hardwareCamera.cameraExposureBiasCalls.clear();
+      await controller.dragExposureBiasByThirdStops(3);
+      expect(hardwareCamera.cameraExposureBiasCalls, isEmpty);
+    });
   });
 }

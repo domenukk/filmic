@@ -9,9 +9,7 @@ import '../../rust/recipe/local_layers.dart';
 /// Renders `+` (include) and `−` (subtract) seed pins for
 /// [LocalMaskKind.magicSelect] directly over the photo canvas.
 class MagicMaskSeedsPainter extends CustomPainter {
-  const MagicMaskSeedsPainter({
-    required this.seeds,
-  });
+  const MagicMaskSeedsPainter({required this.seeds});
 
   static const double pinRadiusDp = 10.0;
   static const double glyphArmDp = 4.2;
@@ -71,9 +69,7 @@ class MagicMaskSeedsPainter extends CustomPainter {
 /// Renders interactive start/end handles and perpendicular falloff guides for
 /// [LocalMaskKind.linearGradient].
 class LinearGradientMaskPainter extends CustomPainter {
-  const LinearGradientMaskPainter({
-    required this.layer,
-  });
+  const LinearGradientMaskPainter({required this.layer});
 
   static const double handleRadiusDp = 8.0;
 
@@ -81,14 +77,8 @@ class LinearGradientMaskPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final start = Offset(
-      layer.startX * size.width,
-      layer.startY * size.height,
-    );
-    final end = Offset(
-      layer.endX * size.width,
-      layer.endY * size.height,
-    );
+    final start = Offset(layer.startX * size.width, layer.startY * size.height);
+    final end = Offset(layer.endX * size.width, layer.endY * size.height);
     final delta = end - start;
     final len = delta.distance;
     final perp = len > 1.0
@@ -149,18 +139,16 @@ class LinearGradientMaskPainter extends CustomPainter {
 /// Renders the spotlight ellipse, center drag handle, and perimeter resize
 /// handle for [LocalMaskKind.radialGradient].
 class RadialGradientMaskPainter extends CustomPainter {
-  const RadialGradientMaskPainter({
-    required this.layer,
-  });
+  const RadialGradientMaskPainter({required this.layer});
 
   static const double handleRadiusDp = 8.0;
 
   final LocalAdjustmentLayer layer;
 
   static Offset rimHandlePixel(LocalAdjustmentLayer layer, Size size) => Offset(
-        (layer.centerX + layer.radiusX).clamp(0.02, 0.98) * size.width,
-        layer.centerY * size.height,
-      );
+    (layer.centerX + layer.radiusX).clamp(0.02, 0.98) * size.width,
+    layer.centerY * size.height,
+  );
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -170,8 +158,11 @@ class RadialGradientMaskPainter extends CustomPainter {
     );
     final rx = (layer.radiusX * size.width).clamp(8.0, size.width * 1.5);
     final ry = (layer.radiusY * size.height).clamp(8.0, size.height * 1.5);
-    final oval =
-        Rect.fromCenter(center: center, width: rx * 2.0, height: ry * 2.0);
+    final oval = Rect.fromCenter(
+      center: center,
+      width: rx * 2.0,
+      height: ry * 2.0,
+    );
 
     canvas.drawOval(
       oval,
@@ -334,20 +325,23 @@ class SpotHealRingsPainter extends CustomPainter {
       final r = (s.radius * minEdge).clamp(4.0, minEdge * 0.4);
 
       final targetPaint = Paint()
-        ..color = (isSelected
-                ? FilmicColors.brassDialAccent
-                : FilmicColors.silverHalidePrimary)
-            .withValues(alpha: isSelected ? 0.90 : 0.50)
+        ..color =
+            (isSelected
+                    ? FilmicColors.brassDialAccent
+                    : FilmicColors.silverHalidePrimary)
+                .withValues(alpha: isSelected ? 0.90 : 0.50)
         ..style = PaintingStyle.stroke
         ..strokeWidth = isSelected ? 1.6 : 1.1;
       final sourcePaint = Paint()
-        ..color = FilmicColors.silverHalidePrimary
-            .withValues(alpha: isSelected ? 0.72 : 0.34)
+        ..color = FilmicColors.silverHalidePrimary.withValues(
+          alpha: isSelected ? 0.72 : 0.34,
+        )
         ..style = PaintingStyle.stroke
         ..strokeWidth = isSelected ? 1.3 : 0.9;
       final linePaint = Paint()
-        ..color = FilmicColors.silverHalidePrimary
-            .withValues(alpha: isSelected ? 0.55 : 0.25)
+        ..color = FilmicColors.silverHalidePrimary.withValues(
+          alpha: isSelected ? 0.55 : 0.25,
+        )
         ..strokeWidth = 0.9;
 
       canvas.drawLine(mid, src, linePaint);
@@ -364,8 +358,10 @@ class SpotHealRingsPainter extends CustomPainter {
     }
 
     if (draftStart != null && draftEnd != null) {
-      final a =
-          Offset(draftStart!.dx * size.width, draftStart!.dy * size.height);
+      final a = Offset(
+        draftStart!.dx * size.width,
+        draftStart!.dy * size.height,
+      );
       final b = Offset(draftEnd!.dx * size.width, draftEnd!.dy * size.height);
       final r = (draftRadius * minEdge).clamp(4.0, minEdge * 0.4);
       canvas.drawLine(

@@ -97,8 +97,12 @@ extension CaptureRollMetadataIoX on CaptureRollPayloadIo {
         '$frameId${StorageConstants.rollKeySeparator}${StorageConstants.rollDevelopedWebpFileName}';
     final jxlKey =
         '$frameId${StorageConstants.rollKeySeparator}${StorageConstants.rollDevelopedJxlFileName}';
-    final candidates = <String>{indexedDevelopedKey, jpgKey, webpKey, jxlKey}
-        .toList(growable: false);
+    final candidates = <String>{
+      indexedDevelopedKey,
+      jpgKey,
+      webpKey,
+      jxlKey,
+    }.toList(growable: false);
     Future<({String key, Uint8List bytes})?> probeAt(int index) {
       if (index >= candidates.length) {
         return SynchronousFuture<({String key, Uint8List bytes})?>(null);
@@ -123,8 +127,9 @@ extension CaptureRollMetadataIoX on CaptureRollPayloadIo {
     if (existingEntry.isRawOnly || developedKey == null) {
       return SynchronousFuture<int?>(0);
     }
-    return _readDevelopedBlobForRestamp(record.id, developedKey)
-        .then((foundBlob) {
+    return _readDevelopedBlobForRestamp(record.id, developedKey).then((
+      foundBlob,
+    ) {
       if (foundBlob == null) {
         return SynchronousFuture<int?>(null);
       }
@@ -144,9 +149,7 @@ extension CaptureRollMetadataIoX on CaptureRollPayloadIo {
                 request: request,
               ),
             )
-          : runNativeRustOffload(
-              _buildRestampEncodedPhotoTask(bytes, request),
-            );
+          : runNativeRustOffload(_buildRestampEncodedPhotoTask(bytes, request));
       return restampFuture.then(
         (restamped) => _blobs
             .write(foundBlob.key, restamped)
@@ -160,9 +163,9 @@ extension CaptureRollMetadataIoX on CaptureRollPayloadIo {
     rust_meta.PhotoMetadataRestampRequest request,
   ) =>
       () => const FilmicBridgeService().reStampEncodedPhotoMetadata(
-            encodedBytes: encodedBytes,
-            request: request,
-          );
+        encodedBytes: encodedBytes,
+        request: request,
+      );
 
   static Uint8List Function() _buildRestampDngTask({
     required Uint8List dngBytes,
@@ -173,13 +176,13 @@ extension CaptureRollMetadataIoX on CaptureRollPayloadIo {
     required CaptureTimestamp? captureTimestamp,
   }) =>
       () => const FilmicBridgeService().reStampDngMetadata(
-            dngBytes: dngBytes,
-            recipe: recipe,
-            stockId: stockId,
-            gps: gps,
-            userCaption: userCaption,
-            captureTimestamp: captureTimestamp,
-          );
+        dngBytes: dngBytes,
+        recipe: recipe,
+        stockId: stockId,
+        gps: gps,
+        userCaption: userCaption,
+        captureTimestamp: captureTimestamp,
+      );
 
   Future<int?> _restampNegativeBlobIfPresent(
     CapturedFrameRecord record,
@@ -241,44 +244,40 @@ extension CaptureRollMetadataIoX on CaptureRollPayloadIo {
   /// Updates `roll_index.json` and `<frameId>/manifest.json` for [record], and
   /// losslessly re-stamps EXIF/XMP on `<frameId>/developed.{jpg,webp}` and
   /// `TAG_XMP` / EXIF timestamp on `<frameId>/negative.dng` when present.
-  Future<
-      ({
-        int? developedSizeBytes,
-        int? negativeSizeBytes
-      })?> updateFrameEditableMetadata({
+  Future<({int? developedSizeBytes, int? negativeSizeBytes})?>
+  updateFrameEditableMetadata({
     required CapturedFrameRecord record,
     required List<Map<String, Object?>> entries,
-  }) =>
-      _ensureEntriesLoaded(entries).then((_) {
-        final found = CaptureRollPruneAndDeleteIoX._lookupValidEntry(
-          entries,
-          record.id,
-          _callerUpdateMetadata,
-        );
-        if (found == null) {
-          return SynchronousFuture<
-              ({int? developedSizeBytes, int? negativeSizeBytes})?>(null);
-        }
-        final (idx, rawEntry, existingEntry) = found;
-        return _restampDevelopedBlobIfPresent(record, existingEntry)
-            .then((newDevelopedSize) {
-          return _restampNegativeBlobIfPresent(record, existingEntry)
-              .then((newNegativeSize) {
-            final serializedRecipe = _bridge.toJson(record.recipeSnapshot);
-            final defaultStockRecipe =
-                _bridge.toJson(record.stockPreset.recipe);
-            final customMinifiedRecipeJson =
-                serializedRecipe == defaultStockRecipe
-                    ? null
-                    : jsonEncode(jsonDecode(serializedRecipe));
-            final recipeBytes =
-                CaptureRollPayloadIo.encodeUtf8(serializedRecipe);
-            return encodeRecordManifestPreservingScopes(
-              record,
-              preferredManifestKey: existingEntry.files.manifest,
-            ).then((manifestBytes) {
-              final updatedEntry =
-                  CaptureRollPayloadIo._serializeIndexEntryFromRecord(
+  }) => _ensureEntriesLoaded(entries).then((_) {
+    final found = CaptureRollPruneAndDeleteIoX._lookupValidEntry(
+      entries,
+      record.id,
+      _callerUpdateMetadata,
+    );
+    if (found == null) {
+      return SynchronousFuture<
+        ({int? developedSizeBytes, int? negativeSizeBytes})?
+      >(null);
+    }
+    final (idx, rawEntry, existingEntry) = found;
+    return _restampDevelopedBlobIfPresent(record, existingEntry).then((
+      newDevelopedSize,
+    ) {
+      return _restampNegativeBlobIfPresent(record, existingEntry).then((
+        newNegativeSize,
+      ) {
+        final serializedRecipe = _bridge.toJson(record.recipeSnapshot);
+        final defaultStockRecipe = _bridge.toJson(record.stockPreset.recipe);
+        final customMinifiedRecipeJson = serializedRecipe == defaultStockRecipe
+            ? null
+            : jsonEncode(jsonDecode(serializedRecipe));
+        final recipeBytes = CaptureRollPayloadIo.encodeUtf8(serializedRecipe);
+        return encodeRecordManifestPreservingScopes(
+          record,
+          preferredManifestKey: existingEntry.files.manifest,
+        ).then((manifestBytes) {
+          final updatedEntry =
+              CaptureRollPayloadIo._serializeIndexEntryFromRecord(
                 record: record,
                 files: existingEntry.files,
                 developedSizeBytes:
@@ -288,51 +287,55 @@ extension CaptureRollMetadataIoX on CaptureRollPayloadIo {
                     : null,
                 width: existingEntry.width ?? record.developed.width,
                 height: existingEntry.height ?? record.developed.height,
-                executionBackend: existingEntry.executionBackend ??
+                executionBackend:
+                    existingEntry.executionBackend ??
                     record.developed.executionBackend,
-                processingTimeMs: existingEntry.processingTimeMs ??
+                processingTimeMs:
+                    existingEntry.processingTimeMs ??
                     record.developed.processingTimeMs,
                 customRecipeJson: customMinifiedRecipeJson,
                 captureModeOverride: existingEntry.captureMode,
                 captureOrientationOverride: existingEntry.captureOrientation,
                 captureTierOverride: existingEntry.captureTier,
               );
-              for (final key in const <String>[
-                FilmRollSessionJsonKeys.rollNumber,
-                FilmRollSessionJsonKeys.rollFrameNumber,
-                FilmRollSessionJsonKeys.rollCharacterBypassed,
-                FilmRollSessionJsonKeys.framePushPullStop,
-              ]) {
-                if (!updatedEntry.containsKey(key) && rawEntry[key] != null) {
-                  updatedEntry[key] = rawEntry[key];
-                }
+          for (final key in const <String>[
+            FilmRollSessionJsonKeys.rollNumber,
+            FilmRollSessionJsonKeys.rollFrameNumber,
+            FilmRollSessionJsonKeys.rollCharacterBypassed,
+            FilmRollSessionJsonKeys.framePushPullStop,
+          ]) {
+            if (!updatedEntry.containsKey(key) && rawEntry[key] != null) {
+              updatedEntry[key] = rawEntry[key];
+            }
+          }
+          entries[idx] = updatedEntry;
+          final sharedNegKey = existingEntry.files.negative;
+          if (sharedNegKey != null && newNegativeSize != null) {
+            for (var s = 0; s < entries.length; s++) {
+              if (s != idx &&
+                  rawRollEntryNegativeKey(entries[s]) == sharedNegKey) {
+                entries[s] = <String, Object?>{
+                  ...entries[s],
+                  _negativeSizeBytesField: newNegativeSize,
+                };
               }
-              entries[idx] = updatedEntry;
-              final sharedNegKey = existingEntry.files.negative;
-              if (sharedNegKey != null && newNegativeSize != null) {
-                for (var s = 0; s < entries.length; s++) {
-                  if (s != idx &&
-                      rawRollEntryNegativeKey(entries[s]) == sharedNegKey) {
-                    entries[s] = <String, Object?>{
-                      ...entries[s],
-                      _negativeSizeBytesField: newNegativeSize,
-                    };
-                  }
-                }
-              }
-              return _blobs
-                  .write(existingEntry.files.recipe, recipeBytes)
-                  .then((_) =>
-                      _blobs.write(existingEntry.files.manifest, manifestBytes))
-                  .then((_) => writeRollIndex(entries))
-                  .then(
-                    (_) => (
-                      developedSizeBytes: newDevelopedSize,
-                      negativeSizeBytes: newNegativeSize,
-                    ),
-                  );
-            });
-          });
+            }
+          }
+          return _blobs
+              .write(existingEntry.files.recipe, recipeBytes)
+              .then(
+                (_) =>
+                    _blobs.write(existingEntry.files.manifest, manifestBytes),
+              )
+              .then((_) => writeRollIndex(entries))
+              .then(
+                (_) => (
+                  developedSizeBytes: newDevelopedSize,
+                  negativeSizeBytes: newNegativeSize,
+                ),
+              );
         });
       });
+    });
+  });
 }

@@ -19,29 +19,31 @@ extension _FilmLabWorkspaceLoupeX on _FilmLabWorkspaceState {
       return;
     }
     _loadingUngradedFrameId = requestedId;
-    controller.loadUngradedPreview(requestedId).then(
-      (bytes) {
-        if (_loadingUngradedFrameId == requestedId) {
-          _loadingUngradedFrameId = null;
-        }
-        if (!mounted) {
-          return;
-        }
-        unawaited(GaplessBmpImage.prewarmCache(bytes));
-        _mutateFilmLabState(() {
-          _loadedUngradedFrameId = requestedId;
-          _loadedUngradedBmpBytes = bytes;
-        });
-      },
-      onError: (Object error, StackTrace stackTrace) {
-        if (_loadingUngradedFrameId == requestedId) {
-          _loadingUngradedFrameId = null;
-        }
-        debugPrint(
-          '[FilmLabWorkspace] Failed to load ungraded preview for ${capture.id}: $error\n$stackTrace',
+    controller
+        .loadUngradedPreview(requestedId)
+        .then(
+          (bytes) {
+            if (_loadingUngradedFrameId == requestedId) {
+              _loadingUngradedFrameId = null;
+            }
+            if (!mounted) {
+              return;
+            }
+            unawaited(GaplessBmpImage.prewarmCache(bytes));
+            _mutateFilmLabState(() {
+              _loadedUngradedFrameId = requestedId;
+              _loadedUngradedBmpBytes = bytes;
+            });
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            if (_loadingUngradedFrameId == requestedId) {
+              _loadingUngradedFrameId = null;
+            }
+            debugPrint(
+              '[FilmLabWorkspace] Failed to load ungraded preview for ${capture.id}: $error\n$stackTrace',
+            );
+          },
         );
-      },
-    );
   }
 
   void _syncFullResLoupeNeed(
@@ -50,7 +52,8 @@ extension _FilmLabWorkspaceLoupeX on _FilmLabWorkspaceState {
     CapturedFrameRecord? photo,
     bool loupeActive,
   ) {
-    final eligible = loupeActive &&
+    final eligible =
+        loupeActive &&
         photo != null &&
         !controller.hasUncommittedFilmLabEdits(photo) &&
         !studioState.editHistory.canUndo &&
@@ -82,40 +85,43 @@ extension _FilmLabWorkspaceLoupeX on _FilmLabWorkspaceState {
     }
     _loadingFullResFrameId = frameId;
     unawaited(
-      controller.loadDevelopedJpeg(frameId).then((bytes) {
-        if (!mounted || _loadingFullResFrameId != frameId) {
-          return;
-        }
-        _loadingFullResFrameId = null;
-        if (bytes.isEmpty) {
-          return;
-        }
-        final state = ref.read(filmicStudioControllerProvider);
-        final currentPhoto = state.selectedCapture;
-        if (currentPhoto?.id != frameId ||
-            !state.focusExposureHud.darkroomOneToOneLoupeActive ||
-            controller.hasUncommittedFilmLabEdits(currentPhoto!) ||
-            state.editHistory.canUndo ||
-            state.activeRecipe != currentPhoto.recipeSnapshot ||
-            state.activeStockId != currentPhoto.stockPreset.id) {
-          return;
-        }
-        final prevBytes = _loadedFullResBytes;
-        _mutateFilmLabState(() {
-          _loadedFullResFrameId = frameId;
-          _loadedFullResBytes = bytes;
-        });
-        if (prevBytes != null && !identical(prevBytes, bytes)) {
-          GaplessBmpImage.evict(prevBytes);
-        }
-      }).catchError((Object err, StackTrace _) {
-        if (_loadingFullResFrameId == frameId) {
-          _loadingFullResFrameId = null;
-        }
-        debugPrint(
-          '[FilmLabWorkspace] Full-res loupe load skipped for $frameId: $err',
-        );
-      }),
+      controller
+          .loadDevelopedJpeg(frameId)
+          .then((bytes) {
+            if (!mounted || _loadingFullResFrameId != frameId) {
+              return;
+            }
+            _loadingFullResFrameId = null;
+            if (bytes.isEmpty) {
+              return;
+            }
+            final state = ref.read(filmicStudioControllerProvider);
+            final currentPhoto = state.selectedCapture;
+            if (currentPhoto?.id != frameId ||
+                !state.focusExposureHud.darkroomOneToOneLoupeActive ||
+                controller.hasUncommittedFilmLabEdits(currentPhoto!) ||
+                state.editHistory.canUndo ||
+                state.activeRecipe != currentPhoto.recipeSnapshot ||
+                state.activeStockId != currentPhoto.stockPreset.id) {
+              return;
+            }
+            final prevBytes = _loadedFullResBytes;
+            _mutateFilmLabState(() {
+              _loadedFullResFrameId = frameId;
+              _loadedFullResBytes = bytes;
+            });
+            if (prevBytes != null && !identical(prevBytes, bytes)) {
+              GaplessBmpImage.evict(prevBytes);
+            }
+          })
+          .catchError((Object err, StackTrace _) {
+            if (_loadingFullResFrameId == frameId) {
+              _loadingFullResFrameId = null;
+            }
+            debugPrint(
+              '[FilmLabWorkspace] Full-res loupe load skipped for $frameId: $err',
+            );
+          }),
     );
   }
 
@@ -161,13 +167,16 @@ extension _FilmLabWorkspaceLoupeX on _FilmLabWorkspaceState {
       return;
     }
     final frameId = selectedCapture.id;
-    final viewportNormalized = viewportNormalizedOverride ??
+    final viewportNormalized =
+        viewportNormalizedOverride ??
         studioState.focusExposureHud.darkroomLoupeNormalized;
     final frameChanged = _loupeRoiFrameId != frameId;
-    final posChanged = _lastLoupeRoiPosition == null ||
+    final posChanged =
+        _lastLoupeRoiPosition == null ||
         (viewportNormalized - _lastLoupeRoiPosition!).distance >
             LayoutConstants.fineFloatComparisonEpsilon;
-    final lookChanged = _lastLoupeRoiRecipe != studioState.activeRecipe ||
+    final lookChanged =
+        _lastLoupeRoiRecipe != studioState.activeRecipe ||
         _lastLoupeRoiStockId != studioState.activeStockId;
     if (!frameChanged && !posChanged && !lookChanged) {
       return;
@@ -220,62 +229,65 @@ extension _FilmLabWorkspaceLoupeX on _FilmLabWorkspaceState {
         : _lastFilmLabPreviewViewportSize;
     final imageNorm =
         DarkroomOneToOneLoupeOverlay.resolveImageNormalizedPosition(
-      viewportNormalized: viewportNorm,
-      viewportSize: effectiveViewportSize,
-      frameAspectRatio: aspectRatio,
-      isChromeHidden: _lastFilmLabLoupeChromeHidden,
-    );
-    final edgePx = (DarkroomOneToOneLoupeOverlay.innerLoupeDiameterLogicalPx *
-            _lastFilmLabDpr)
-        .round()
-        .clamp(
-          AppConstants.darkroomLoupeRoiMinEdgePx,
-          AppConstants.darkroomLoupeRoiMaxEdgePx,
+          viewportNormalized: viewportNorm,
+          viewportSize: effectiveViewportSize,
+          frameAspectRatio: aspectRatio,
+          isChromeHidden: _lastFilmLabLoupeChromeHidden,
         );
+    final edgePx =
+        (DarkroomOneToOneLoupeOverlay.innerLoupeDiameterLogicalPx *
+                _lastFilmLabDpr)
+            .round()
+            .clamp(
+              AppConstants.darkroomLoupeRoiMinEdgePx,
+              AppConstants.darkroomLoupeRoiMaxEdgePx,
+            );
     unawaited(
       controller
           .renderCaptureOneToOneLoupeRoi(
-        capture: latestCapture,
-        normX: imageNorm.dx,
-        normY: imageNorm.dy,
-        outWidth: edgePx,
-        outHeight: edgePx,
-        recipeOverride: requestedRecipe,
-        stockIdOverride: requestedStockId,
-      )
+            capture: latestCapture,
+            normX: imageNorm.dx,
+            normY: imageNorm.dy,
+            outWidth: edgePx,
+            outHeight: edgePx,
+            recipeOverride: requestedRecipe,
+            stockIdOverride: requestedStockId,
+          )
           .then((roi) {
-        if (!mounted || generation != _loupeRoiGeneration || roi == null) {
-          return;
-        }
-        final postState = ref.read(filmicStudioControllerProvider);
-        if (!postState.focusExposureHud.darkroomOneToOneLoupeActive ||
-            !postState.filmLabGradesSelectedPhoto ||
-            postState.selectedCapture?.id != frameId ||
-            postState.activeRecipe != requestedRecipe ||
-            postState.activeStockId != requestedStockId) {
-          return;
-        }
-        _loupeRoiFrameId = frameId;
-        _loupeRoiRenderedRecipe = requestedRecipe;
-        _loupeRoiRenderedStockId = requestedStockId;
-        _loupeRoiCrop = roi;
-        _loupeRoiNotifier.value = roi;
-      }).catchError((Object err, StackTrace _) {
-        debugPrint(
-          '[FilmLabWorkspace] 1:1 ROI loupe render failed for $frameId: $err',
-        );
-      }).whenComplete(() {
-        _loupeRoiInFlight = false;
-        if (mounted &&
-            _loupeRoiPendingRefresh &&
-            ref
-                .read(filmicStudioControllerProvider)
-                .focusExposureHud
-                .darkroomOneToOneLoupeActive) {
-          _loupeRoiPendingRefresh = false;
-          _dispatchFilmLabLoupeRoiRequest(controller);
-        }
-      }),
+            if (!mounted || generation != _loupeRoiGeneration || roi == null) {
+              return;
+            }
+            final postState = ref.read(filmicStudioControllerProvider);
+            if (!postState.focusExposureHud.darkroomOneToOneLoupeActive ||
+                !postState.filmLabGradesSelectedPhoto ||
+                postState.selectedCapture?.id != frameId ||
+                postState.activeRecipe != requestedRecipe ||
+                postState.activeStockId != requestedStockId) {
+              return;
+            }
+            _loupeRoiFrameId = frameId;
+            _loupeRoiRenderedRecipe = requestedRecipe;
+            _loupeRoiRenderedStockId = requestedStockId;
+            _loupeRoiCrop = roi;
+            _loupeRoiNotifier.value = roi;
+          })
+          .catchError((Object err, StackTrace _) {
+            debugPrint(
+              '[FilmLabWorkspace] 1:1 ROI loupe render failed for $frameId: $err',
+            );
+          })
+          .whenComplete(() {
+            _loupeRoiInFlight = false;
+            if (mounted &&
+                _loupeRoiPendingRefresh &&
+                ref
+                    .read(filmicStudioControllerProvider)
+                    .focusExposureHud
+                    .darkroomOneToOneLoupeActive) {
+              _loupeRoiPendingRefresh = false;
+              _dispatchFilmLabLoupeRoiRequest(controller);
+            }
+          }),
     );
   }
 }

@@ -1,36 +1,37 @@
 part of 'filmic_controller.dart';
 
-const Duration _studioSettingsPersistDebounceDuration =
-    Duration(milliseconds: 220);
+const Duration _studioSettingsPersistDebounceDuration = Duration(
+  milliseconds: 220,
+);
 
 /// Automatic persistence and startup restoration of photographer camera, Film Lab,
 /// monitoring, and Settings preferences (`studio_settings.json`).
 extension FilmicStudioControllerSettingsPersistenceX on FilmicStudioController {
   FilmStockId _effectivePersistedStockId(FilmicStudioState s) =>
       s.filmLabGradesSelectedPhoto
-          ? (_cameraStockBeforePhotoEdit ?? s.activeStockId)
-          : s.activeStockId;
+      ? (_cameraStockBeforePhotoEdit ?? s.activeStockId)
+      : s.activeStockId;
 
   FilmPushPullStop _effectivePersistedPushPullStop(FilmicStudioState s) =>
       s.filmLabGradesSelectedPhoto
-          ? (_cameraPushPullBeforePhotoEdit ?? s.activePushPullStop)
-          : s.activePushPullStop;
+      ? (_cameraPushPullBeforePhotoEdit ?? s.activePushPullStop)
+      : s.activePushPullStop;
 
   String? _effectivePersistedSavedCubeLutId(FilmicStudioState s) =>
       s.filmLabGradesSelectedPhoto
-          ? _cameraCustomLutBeforePhotoEdit?.activeSavedCubeLutId
-          : s.activeSavedCubeLutId;
+      ? _cameraCustomLutBeforePhotoEdit?.activeSavedCubeLutId
+      : s.activeSavedCubeLutId;
 
   double _effectivePersistedLutMixStrength(FilmicStudioState s) =>
       s.filmLabGradesSelectedPhoto
-          ? (_cameraCustomLutBeforePhotoEdit?.mixStrength ??
-              s.proStudioPrefs.customLutMixStrength)
-          : s.proStudioPrefs.customLutMixStrength;
+      ? (_cameraCustomLutBeforePhotoEdit?.mixStrength ??
+            s.proStudioPrefs.customLutMixStrength)
+      : s.proStudioPrefs.customLutMixStrength;
 
   FilmRecipe _rawPersistedBaseRecipe(FilmicStudioState s) =>
       s.filmLabGradesSelectedPhoto
-          ? (_cameraRecipeBeforePhotoEdit ?? s.activeRecipe)
-          : s.activeRecipe;
+      ? (_cameraRecipeBeforePhotoEdit ?? s.activeRecipe)
+      : s.activeRecipe;
 
   FilmRecipe _effectivePersistedRecipe(FilmicStudioState s) {
     final base = _rawPersistedBaseRecipe(s);
@@ -134,54 +135,54 @@ extension FilmicStudioControllerSettingsPersistenceX on FilmicStudioController {
 
   PersistedStudioSettings _snapshotPersistedStudioSettings(
     FilmicStudioState s,
-  ) =>
-      PersistedStudioSettings(
-        activeStockId: _effectivePersistedStockId(s),
-        activePushPullStop: _effectivePersistedPushPullStop(s),
-        activeRecipe: _effectivePersistedRecipe(s),
-        exposureBiasEv: s.focusExposureHud.exposureBiasEv,
-        captureMode: s.captureMode,
-        preferredSinglePhotoMode: s.preferredSinglePhotoMode,
-        lensFocalMm: _effectivePersistedLensFocalMm(s),
-        gridMode: s.gridMode,
-        framingViewMode: s.framingViewMode,
-        pinchZoomMode: PinchZoomMode.continuous,
-        outputResolution: s.outputResolution,
-        maxResolutionCaptureEnabled: s.maxResolutionCaptureEnabled,
-        autoMacroEnabled: s.autoMacroEnabled,
-        qrScannerEnabled: s.qrScannerEnabled,
-        useBayerRawPipeline: s.useBayerRawPipeline,
-        tabletShutterPlacement: s.tabletShutterPlacement,
-        afTrackingMode: s.focusExposureHud.afTrackingMode,
-        gpsTaggingMode: _hasUserConfiguredGpsTagging ? s.gpsTaggingMode : null,
-        logRecordingEnabled:
-            _hasExplicitLogRecordingPreference ? s.logRecordingEnabled : null,
-        showLevelIndicator: s.showLevelIndicator,
-        showMiniHistogram: s.showMiniHistogram,
-        showLiveScopes: s.showLiveScopes,
-        showRangefinderHistogram: s.showRangefinderHistogram,
-        scopeDisplayMode: s.scopeDisplayMode,
-        awbAlgorithm: s.awbAlgorithm,
-        monoContrastFilter: s.monoContrastFilter,
-        selfTimer: s.selfTimer,
-        splitCompareEnabled: s.splitCompareEnabled,
-        splitCompareRatio: s.splitCompareRatio,
-        flashMode: s.flashMode,
-        afAssistLightMode: s.afAssistLightMode,
-        photoFileFormat: s.photoFileFormat,
-        photoCompressionQuality: s.photoCompressionQuality,
-        saveRawDngToLibrary: s.saveRawDngToLibrary,
-        webAutoDownloadCaptures: s.webAutoDownloadCaptures,
-        shareMetadataPolicy: s.proStudioPrefs.shareMetadataPolicy,
-        hapticsEnabled: s.proStudioPrefs.hapticsEnabled,
-        proVideoFrameRate: s.proStudioPrefs.proVideoFrameRate,
-        proVideoShutterAngle: s.proStudioPrefs.proVideoShutterAngle,
-        videoStabilizationMode: s.proStudioPrefs.videoStabilizationMode,
-        proAudioInputMode: s.proStudioPrefs.proAudioInputMode,
-        customLutMixStrength: _effectivePersistedLutMixStrength(s),
-        activeSavedCubeLutId: _effectivePersistedSavedCubeLutId(s),
-        floatingHudPosition: s.floatingHudPosition,
-      );
+  ) => PersistedStudioSettings(
+    activeStockId: _effectivePersistedStockId(s),
+    activePushPullStop: _effectivePersistedPushPullStop(s),
+    activeRecipe: _effectivePersistedRecipe(s),
+    exposureBiasEv: s.focusExposureHud.exposureBiasEv,
+    captureMode: s.captureMode,
+    preferredSinglePhotoMode: s.preferredSinglePhotoMode,
+    lensFocalMm: _effectivePersistedLensFocalMm(s),
+    gridMode: s.gridMode,
+    framingViewMode: s.framingViewMode,
+    pinchZoomMode: PinchZoomMode.continuous,
+    outputResolution: s.outputResolution,
+    maxResolutionCaptureEnabled: s.maxResolutionCaptureEnabled,
+    autoMacroEnabled: s.autoMacroEnabled,
+    qrScannerEnabled: s.qrScannerEnabled,
+    useBayerRawPipeline: s.useBayerRawPipeline,
+    tabletShutterPlacement: s.tabletShutterPlacement,
+    afTrackingMode: s.focusExposureHud.afTrackingMode,
+    gpsTaggingMode: _hasUserConfiguredGpsTagging ? s.gpsTaggingMode : null,
+    logRecordingEnabled: _hasExplicitLogRecordingPreference
+        ? s.logRecordingEnabled
+        : null,
+    showLevelIndicator: s.showLevelIndicator,
+    showMiniHistogram: s.showMiniHistogram,
+    showLiveScopes: s.showLiveScopes,
+    showRangefinderHistogram: s.showRangefinderHistogram,
+    scopeDisplayMode: s.scopeDisplayMode,
+    awbAlgorithm: s.awbAlgorithm,
+    monoContrastFilter: s.monoContrastFilter,
+    selfTimer: s.selfTimer,
+    splitCompareEnabled: s.splitCompareEnabled,
+    splitCompareRatio: s.splitCompareRatio,
+    flashMode: s.flashMode,
+    afAssistLightMode: s.afAssistLightMode,
+    photoFileFormat: s.photoFileFormat,
+    photoCompressionQuality: s.photoCompressionQuality,
+    saveRawDngToLibrary: s.saveRawDngToLibrary,
+    webAutoDownloadCaptures: s.webAutoDownloadCaptures,
+    shareMetadataPolicy: s.proStudioPrefs.shareMetadataPolicy,
+    hapticsEnabled: s.proStudioPrefs.hapticsEnabled,
+    proVideoFrameRate: s.proStudioPrefs.proVideoFrameRate,
+    proVideoShutterAngle: s.proStudioPrefs.proVideoShutterAngle,
+    videoStabilizationMode: s.proStudioPrefs.videoStabilizationMode,
+    proAudioInputMode: s.proStudioPrefs.proAudioInputMode,
+    customLutMixStrength: _effectivePersistedLutMixStrength(s),
+    activeSavedCubeLutId: _effectivePersistedSavedCubeLutId(s),
+    floatingHudPosition: s.floatingHudPosition,
+  );
 
   void _syncPersistedStudioSettings(
     FilmicStudioState? previous,
@@ -228,8 +229,9 @@ extension FilmicStudioControllerSettingsPersistenceX on FilmicStudioController {
     }
     _hasDirtyStudioSettings = false;
     unawaited(
-      _rollStore
-          .persistStudioSettings(_snapshotPersistedStudioSettings(current)),
+      _rollStore.persistStudioSettings(
+        _snapshotPersistedStudioSettings(current),
+      ),
     );
   }
 
@@ -244,8 +246,8 @@ extension FilmicStudioControllerSettingsPersistenceX on FilmicStudioController {
     final baseStockId = restoredSession.isStockLocked
         ? restoredSession.lockedStockId
         : (!_hasDirtyStudioSettings && saved?.activeStockId != null
-            ? saved!.activeStockId!
-            : current.activeStockId);
+              ? saved!.activeStockId!
+              : current.activeStockId);
     if (saved == null || _hasDirtyStudioSettings) {
       return current.copyWith(
         activeStockId: baseStockId,
@@ -264,12 +266,13 @@ extension FilmicStudioControllerSettingsPersistenceX on FilmicStudioController {
     final restoredHaptics =
         saved.hapticsEnabled ?? current.proStudioPrefs.hapticsEnabled;
     FilmicHapticService.instance.setEnabled(restoredHaptics);
-    final restoredLutMix = (saved.customLutMixStrength ??
-            current.proStudioPrefs.customLutMixStrength)
-        .clamp(
-      ProStudioPreferences.minCustomLutMixStrength,
-      ProStudioPreferences.maxCustomLutMixStrength,
-    );
+    final restoredLutMix =
+        (saved.customLutMixStrength ??
+                current.proStudioPrefs.customLutMixStrength)
+            .clamp(
+              ProStudioPreferences.minCustomLutMixStrength,
+              ProStudioPreferences.maxCustomLutMixStrength,
+            );
     var restoredSavedLuts = current.savedCubeLuts;
     CustomLutSummary? restoredLutSummary = current.customLutSummary;
     String? restoredLutId = current.activeSavedCubeLutId;
@@ -294,8 +297,9 @@ extension FilmicStudioControllerSettingsPersistenceX on FilmicStudioController {
         context: 'restoreStudioSettingsLut',
       );
       restoredLutSummary = appliedSummary;
-      restoredLutId =
-          appliedSummary != null ? candidate.activeSavedCubeLutId : null;
+      restoredLutId = appliedSummary != null
+          ? candidate.activeSavedCubeLutId
+          : null;
       restoredHistoryLut = CustomLutSessionSnapshot(
         rawText: appliedSummary != null ? candidate.rawText : null,
         summary: appliedSummary,
@@ -307,8 +311,10 @@ extension FilmicStudioControllerSettingsPersistenceX on FilmicStudioController {
       activeStockId: baseStockId,
       activePushPullStop: prepared.pushPullStop,
       activeRecipe: prepared.sanitizedRecipe,
-      clearActiveEditDocument:
-          !identical(prepared.sanitizedRecipe, current.activeRecipe),
+      clearActiveEditDocument: !identical(
+        prepared.sanitizedRecipe,
+        current.activeRecipe,
+      ),
       toneCurveSamples: prepared.toneCurves,
       savedCubeLuts: restoredSavedLuts,
       customLutSummary: restoredLutSummary,
@@ -339,7 +345,8 @@ extension FilmicStudioControllerSettingsPersistenceX on FilmicStudioController {
       framingViewMode: saved.framingViewMode ?? current.framingViewMode,
       pinchZoomMode: PinchZoomMode.continuous,
       outputResolution: saved.outputResolution ?? current.outputResolution,
-      maxResolutionCaptureEnabled: saved.maxResolutionCaptureEnabled ??
+      maxResolutionCaptureEnabled:
+          saved.maxResolutionCaptureEnabled ??
           current.maxResolutionCaptureEnabled,
       autoMacroEnabled: saved.autoMacroEnabled ?? current.autoMacroEnabled,
       qrScannerEnabled: saved.qrScannerEnabled ?? current.qrScannerEnabled,
@@ -351,8 +358,8 @@ extension FilmicStudioControllerSettingsPersistenceX on FilmicStudioController {
       gpsFixStatus: prepared.gpsMode == GpsTaggingMode.off
           ? GpsFixStatus.off
           : (current.gpsFixStatus == GpsFixStatus.off
-              ? GpsFixStatus.acquiring
-              : current.gpsFixStatus),
+                ? GpsFixStatus.acquiring
+                : current.gpsFixStatus),
       clearLastGpsCoordinates: prepared.gpsMode == GpsTaggingMode.off,
       logRecordingEnabled: prepared.logEnabled,
       showLevelIndicator:
@@ -412,7 +419,8 @@ extension FilmicStudioControllerSettingsPersistenceX on FilmicStudioController {
     double exposureBiasEv,
     GpsTaggingMode gpsMode,
     double shutterSpeedS,
-  }) _prepareRestoredLookFromSavedSettings({
+  })
+  _prepareRestoredLookFromSavedSettings({
     required FilmicStudioState current,
     required FilmRollSession restoredSession,
     required PersistedStudioSettings saved,
@@ -422,10 +430,10 @@ extension FilmicStudioControllerSettingsPersistenceX on FilmicStudioController {
     final savedPreferred = saved.preferredSinglePhotoMode;
     final restoredPreferredSingle =
         (savedPreferred != null && savedPreferred.isSingleShotPhoto)
-            ? savedPreferred
-            : (restoredCaptureMode.isSingleShotPhoto
-                ? restoredCaptureMode
-                : current.preferredSinglePhotoMode);
+        ? savedPreferred
+        : (restoredCaptureMode.isSingleShotPhoto
+              ? restoredCaptureMode
+              : current.preferredSinglePhotoMode);
     final restoredLogEnabled =
         saved.logRecordingEnabled ?? current.logRecordingEnabled;
     if (saved.logRecordingEnabled != null) {
@@ -447,7 +455,8 @@ extension FilmicStudioControllerSettingsPersistenceX on FilmicStudioController {
                 ? SensorLogMode.acesCct
                 : SensorLogMode.linearScene)
             .toRust();
-    final stockOverriddenByRollLock = restoredSession.isStockLocked &&
+    final stockOverriddenByRollLock =
+        restoredSession.isStockLocked &&
         saved.activeStockId != null &&
         saved.activeStockId != baseStockId;
     final useSavedRecipe =
@@ -455,29 +464,29 @@ extension FilmicStudioControllerSettingsPersistenceX on FilmicStudioController {
     final rawRecipe = useSavedRecipe
         ? saved.activeRecipe!
         : (baseStockId != current.activeStockId
-            ? _bridge.presetForStock(baseStockId).recipe
-            : current.activeRecipe);
+              ? _bridge.presetForStock(baseStockId).recipe
+              : current.activeRecipe);
     final restoredPushPull = useSavedRecipe
         ? (saved.activePushPullStop ?? FilmPushPullStop.boxSpeed)
         : (baseStockId != current.activeStockId
-            ? FilmPushPullStop.boxSpeed
-            : current.activePushPullStop);
+              ? FilmPushPullStop.boxSpeed
+              : current.activePushPullStop);
     final sanitizedRecipe = _bridge.sanitize(
       rawRecipe.copyWith(logMode: targetLogMode),
     );
     _recipeBeforePushPull = restoredPushPull == FilmPushPullStop.boxSpeed
         ? null
-        : _bridge.sanitize(
-            restoredPushPull.removeFromRecipe(sanitizedRecipe),
-          );
+        : _bridge.sanitize(restoredPushPull.removeFromRecipe(sanitizedRecipe));
     final restoredEv =
-        (saved.exposureBiasEv ?? sanitizedRecipe.exposureCompensation)
-            .clamp(minHudExposureBiasEv, maxHudExposureBiasEv);
+        (saved.exposureBiasEv ?? sanitizedRecipe.exposureCompensation).clamp(
+          minHudExposureBiasEv,
+          maxHudExposureBiasEv,
+        );
     final restoredShutterS = restoredCaptureMode == CaptureMode.video
         ? 1.0 /
-            _bridge.default180DegreeShutterDenominator(
-              FilmicStudioControllerVideoX.defaultCinemaFps,
-            )
+              _bridge.default180DegreeShutterDenominator(
+                FilmicStudioControllerVideoX.defaultCinemaFps,
+              )
         : current.shutterSpeedS;
     return (
       captureMode: restoredCaptureMode,
@@ -580,7 +589,8 @@ extension FilmicStudioControllerSettingsPersistenceX on FilmicStudioController {
       _macroHandoffExitDistanceM = null;
       _resetMacroHandoffGuards();
       if (returnFocalMm != null) {
-        final restoreRoute = _currentState.continuousRouteFor(
+        final restoreRoute =
+            _currentState.continuousRouteFor(
               returnFocalMm,
               preferredCameraId: returnCameraId,
             ) ??
@@ -588,10 +598,7 @@ extension FilmicStudioControllerSettingsPersistenceX on FilmicStudioController {
             sessionDefaultFocalStop;
         if (restoreRoute != null) {
           unawaited(
-            _routeLensCoalesced(
-              restoreRoute,
-              isManualUserSelection: false,
-            ),
+            _routeLensCoalesced(restoreRoute, isManualUserSelection: false),
           );
         }
       }

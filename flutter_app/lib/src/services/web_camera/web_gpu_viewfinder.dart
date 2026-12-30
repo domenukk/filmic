@@ -178,7 +178,8 @@ final class WebGpuViewfinder {
       await creation;
     } on Object catch (err, stackTrace) {
       debugPrint(
-          '$_logPrefix attach failed to open WebGPU renderer: $err\n$stackTrace');
+        '$_logPrefix attach failed to open WebGPU renderer: $err\n$stackTrace',
+      );
       // Forget only this attempt so the next attach retries; a newer attempt
       // may already have replaced it.
       if (identical(_rendererCreation, creation)) {
@@ -278,12 +279,7 @@ final class WebGpuViewfinder {
     double cropScale,
   ) {
     try {
-      renderer.setView(
-        view.mirror,
-        view.splitRatio,
-        cropScale,
-        view.onScreen,
-      );
+      renderer.setView(view.mirror, view.splitRatio, cropScale, view.onScreen);
     } on Object catch (err, stackTrace) {
       debugPrint('$_logPrefix applyView failed: $err\n$stackTrace');
     }
@@ -328,7 +324,8 @@ final class WebGpuViewfinder {
       renderer.free();
     } on Object catch (err, stackTrace) {
       debugPrint(
-          '$_logPrefix freeing the WebGPU renderer failed: $err\n$stackTrace');
+        '$_logPrefix freeing the WebGPU renderer failed: $err\n$stackTrace',
+      );
     }
   }
 
@@ -418,10 +415,12 @@ final class WebGpuViewfinder {
       staging.width = width;
       staging.height = height;
     }
-    final ctx = _rgbaStagingCtx ??= staging.getContext(
-      _canvas2dContextId,
-      <String, Object>{'willReadFrequently': true}.jsify(),
-    ) as web.CanvasRenderingContext2D?;
+    final ctx = _rgbaStagingCtx ??=
+        staging.getContext(
+              _canvas2dContextId,
+              <String, Object>{'willReadFrequently': true}.jsify(),
+            )
+            as web.CanvasRenderingContext2D?;
     if (ctx == null) {
       renderer.renderVideo(video, mediaTimeS);
       return;
@@ -473,7 +472,8 @@ final class WebGpuViewfinder {
   ) {
     if (!_isCurrent(renderer, video)) {
       debugPrint(
-          '$_logPrefix ignored a failure of a superseded frame: $err\n$stack');
+        '$_logPrefix ignored a failure of a superseded frame: $err\n$stack',
+      );
       return;
     }
     debugPrint('$_logPrefix Frame render error: $err\n$stack');
@@ -490,8 +490,10 @@ final class WebGpuViewfinder {
   /// Opens a fresh device for [video] after the old one was lost (GPU process
   /// reset, driver crash, the browser reclaiming the context).
   Future<void> _reopen(web.HTMLVideoElement video) async {
-    debugPrint('$_logPrefix reopening the WebGPU renderer '
-        '($_failuresSinceReadback/$_maxFailuresSinceReadback)');
+    debugPrint(
+      '$_logPrefix reopening the WebGPU renderer '
+      '($_failuresSinceReadback/$_maxFailuresSinceReadback)',
+    );
     try {
       await attach(video);
     } on Object catch (err, stack) {

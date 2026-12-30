@@ -203,7 +203,6 @@ enum LocalMaskKind {
 
   /// Smooth perceptual luminance range mask `[luma_min..=luma_max]`.
   lumaRange,
-  ;
 }
 
 /// Positive (include) or negative (subtract) seed tap for [`LocalMaskKind::MagicSelect`].

@@ -15,23 +15,23 @@ export '../../rust/recipe/local_layers.dart';
 /// geometry, denoise, local masks, spot removals, and negative-scan untouched.
 const Set<RecipeCopyCategory> defaultSelectiveCopyCategories =
     <RecipeCopyCategory>{
-  RecipeCopyCategory.filmStockAndColor,
-  RecipeCopyCategory.filtersAndEffects,
-};
+      RecipeCopyCategory.filmStockAndColor,
+      RecipeCopyCategory.filtersAndEffects,
+    };
 
 /// Presentation helpers for [ModifierBlendMode].
 extension ModifierBlendModePresentationX on ModifierBlendMode {
   String get glyph => switch (this) {
-        ModifierBlendMode.relativeDelta => '+',
-        ModifierBlendMode.override => '=',
-        ModifierBlendMode.stripToZero => '⊘',
-      };
+    ModifierBlendMode.relativeDelta => '+',
+    ModifierBlendMode.override => '=',
+    ModifierBlendMode.stripToZero => '⊘',
+  };
 
   String get tooltip => switch (this) {
-        ModifierBlendMode.relativeDelta => FilterStackStrings.blendAddTooltip,
-        ModifierBlendMode.override => FilterStackStrings.blendOverrideTooltip,
-        ModifierBlendMode.stripToZero => FilterStackStrings.blendRemoveTooltip,
-      };
+    ModifierBlendMode.relativeDelta => FilterStackStrings.blendAddTooltip,
+    ModifierBlendMode.override => FilterStackStrings.blendOverrideTooltip,
+    ModifierBlendMode.stripToZero => FilterStackStrings.blendRemoveTooltip,
+  };
 }
 
 /// Ordered catalog & presentation helpers for [ModifierKind].
@@ -60,76 +60,73 @@ extension ModifierKindPresentationX on ModifierKind {
   ];
 
   String get shortLabel => switch (this) {
-        ModifierKind.filmGrain => 'Grain',
-        ModifierKind.halation => 'Halation',
-        ModifierKind.opticalMist => 'Mist',
-        ModifierKind.glassDiffusion => 'Diffuse',
-        ModifierKind.spectralGlass => 'Glass',
-        ModifierKind.monoContrastGlass => 'B&W',
-        ModifierKind.infrared => 'IR',
-        ModifierKind.lightLeak => 'Leak',
-        ModifierKind.vignette => 'Vignette',
-        ModifierKind.lensFlare => 'Flare',
-        ModifierKind.clarity => 'Clarity',
-        ModifierKind.dehaze => 'Dehaze',
-        ModifierKind.denoise => 'Denoise',
-        ModifierKind.pushPull => 'Push',
-        ModifierKind.crossProcess => 'X-Proc',
-        ModifierKind.bleachBypass => 'Bleach',
-        ModifierKind.paperToner => 'Toner',
-        ModifierKind.solarization => 'Solar',
-        ModifierKind.customCubeLut => 'LUT',
-        ModifierKind.printFrame => 'Frame',
-      };
+    ModifierKind.filmGrain => 'Grain',
+    ModifierKind.halation => 'Halation',
+    ModifierKind.opticalMist => 'Mist',
+    ModifierKind.glassDiffusion => 'Diffuse',
+    ModifierKind.spectralGlass => 'Glass',
+    ModifierKind.monoContrastGlass => 'B&W',
+    ModifierKind.infrared => 'IR',
+    ModifierKind.lightLeak => 'Leak',
+    ModifierKind.vignette => 'Vignette',
+    ModifierKind.lensFlare => 'Flare',
+    ModifierKind.clarity => 'Clarity',
+    ModifierKind.dehaze => 'Dehaze',
+    ModifierKind.denoise => 'Denoise',
+    ModifierKind.pushPull => 'Push',
+    ModifierKind.crossProcess => 'X-Proc',
+    ModifierKind.bleachBypass => 'Bleach',
+    ModifierKind.paperToner => 'Toner',
+    ModifierKind.solarization => 'Solar',
+    ModifierKind.customCubeLut => 'LUT',
+    ModifierKind.printFrame => 'Frame',
+  };
 
   bool get allowedWhileRollLocked => switch (this) {
-        ModifierKind.opticalMist ||
-        ModifierKind.glassDiffusion ||
-        ModifierKind.spectralGlass ||
-        ModifierKind.monoContrastGlass ||
-        ModifierKind.infrared ||
-        ModifierKind.vignette ||
-        ModifierKind.lensFlare ||
-        ModifierKind.customCubeLut ||
-        ModifierKind.printFrame =>
-          true,
-        ModifierKind.pushPull ||
-        ModifierKind.crossProcess ||
-        ModifierKind.bleachBypass ||
-        ModifierKind.paperToner ||
-        ModifierKind.solarization ||
-        ModifierKind.filmGrain ||
-        ModifierKind.halation ||
-        ModifierKind.lightLeak ||
-        ModifierKind.clarity ||
-        ModifierKind.dehaze ||
-        ModifierKind.denoise =>
-          false,
-      };
+    ModifierKind.opticalMist ||
+    ModifierKind.glassDiffusion ||
+    ModifierKind.spectralGlass ||
+    ModifierKind.monoContrastGlass ||
+    ModifierKind.infrared ||
+    ModifierKind.vignette ||
+    ModifierKind.lensFlare ||
+    ModifierKind.customCubeLut ||
+    ModifierKind.printFrame => true,
+    ModifierKind.pushPull ||
+    ModifierKind.crossProcess ||
+    ModifierKind.bleachBypass ||
+    ModifierKind.paperToner ||
+    ModifierKind.solarization ||
+    ModifierKind.filmGrain ||
+    ModifierKind.halation ||
+    ModifierKind.lightLeak ||
+    ModifierKind.clarity ||
+    ModifierKind.dehaze ||
+    ModifierKind.denoise => false,
+  };
 
   bool get supportsVideo => switch (this) {
-        ModifierKind.printFrame => false,
-        ModifierKind.filmGrain ||
-        ModifierKind.halation ||
-        ModifierKind.opticalMist ||
-        ModifierKind.glassDiffusion ||
-        ModifierKind.spectralGlass ||
-        ModifierKind.monoContrastGlass ||
-        ModifierKind.infrared ||
-        ModifierKind.lightLeak ||
-        ModifierKind.vignette ||
-        ModifierKind.lensFlare ||
-        ModifierKind.clarity ||
-        ModifierKind.dehaze ||
-        ModifierKind.denoise ||
-        ModifierKind.pushPull ||
-        ModifierKind.crossProcess ||
-        ModifierKind.bleachBypass ||
-        ModifierKind.paperToner ||
-        ModifierKind.solarization ||
-        ModifierKind.customCubeLut =>
-          true,
-      };
+    ModifierKind.printFrame => false,
+    ModifierKind.filmGrain ||
+    ModifierKind.halation ||
+    ModifierKind.opticalMist ||
+    ModifierKind.glassDiffusion ||
+    ModifierKind.spectralGlass ||
+    ModifierKind.monoContrastGlass ||
+    ModifierKind.infrared ||
+    ModifierKind.lightLeak ||
+    ModifierKind.vignette ||
+    ModifierKind.lensFlare ||
+    ModifierKind.clarity ||
+    ModifierKind.dehaze ||
+    ModifierKind.denoise ||
+    ModifierKind.pushPull ||
+    ModifierKind.crossProcess ||
+    ModifierKind.bleachBypass ||
+    ModifierKind.paperToner ||
+    ModifierKind.solarization ||
+    ModifierKind.customCubeLut => true,
+  };
 }
 
 /// Immutable copy helpers for [ColorBalanceThreeWay].
@@ -148,14 +145,13 @@ extension ColorBalanceThreeWayCopyX on ColorBalanceThreeWay {
     double? midtoneSaturation,
     double? midtoneLuma,
     double? highlightLuma,
-  }) =>
-      ColorBalanceThreeWay(
-        shadowLuma: shadowLuma ?? this.shadowLuma,
-        midtoneHueDeg: midtoneHueDeg ?? this.midtoneHueDeg,
-        midtoneSaturation: midtoneSaturation ?? this.midtoneSaturation,
-        midtoneLuma: midtoneLuma ?? this.midtoneLuma,
-        highlightLuma: highlightLuma ?? this.highlightLuma,
-      );
+  }) => ColorBalanceThreeWay(
+    shadowLuma: shadowLuma ?? this.shadowLuma,
+    midtoneHueDeg: midtoneHueDeg ?? this.midtoneHueDeg,
+    midtoneSaturation: midtoneSaturation ?? this.midtoneSaturation,
+    midtoneLuma: midtoneLuma ?? this.midtoneLuma,
+    highlightLuma: highlightLuma ?? this.highlightLuma,
+  );
 
   bool get isActive =>
       shadowLuma.abs() > 1e-4 ||
@@ -176,18 +172,17 @@ extension TargetedColorSliceCopyX on TargetedColorSlice {
     double? lightnessDelta,
     double? uniformity,
     bool? isolateRangePreview,
-  }) =>
-      TargetedColorSlice(
-        targetHueDeg: targetHueDeg ?? this.targetHueDeg,
-        targetChroma: targetChroma ?? this.targetChroma,
-        targetLightness: targetLightness ?? this.targetLightness,
-        smoothnessDeg: smoothnessDeg ?? this.smoothnessDeg,
-        hueShiftDeg: hueShiftDeg ?? this.hueShiftDeg,
-        saturationDelta: saturationDelta ?? this.saturationDelta,
-        lightnessDelta: lightnessDelta ?? this.lightnessDelta,
-        uniformity: uniformity ?? this.uniformity,
-        isolateRangePreview: isolateRangePreview ?? this.isolateRangePreview,
-      );
+  }) => TargetedColorSlice(
+    targetHueDeg: targetHueDeg ?? this.targetHueDeg,
+    targetChroma: targetChroma ?? this.targetChroma,
+    targetLightness: targetLightness ?? this.targetLightness,
+    smoothnessDeg: smoothnessDeg ?? this.smoothnessDeg,
+    hueShiftDeg: hueShiftDeg ?? this.hueShiftDeg,
+    saturationDelta: saturationDelta ?? this.saturationDelta,
+    lightnessDelta: lightnessDelta ?? this.lightnessDelta,
+    uniformity: uniformity ?? this.uniformity,
+    isolateRangePreview: isolateRangePreview ?? this.isolateRangePreview,
+  );
 }
 
 /// Immutable copy helpers for [SpotHealStroke].
@@ -203,28 +198,23 @@ extension SpotHealStrokeCopyX on SpotHealStroke {
     double? sourceDy,
     double? opacity,
     SpotHealMode? mode,
-  }) =>
-      SpotHealStroke(
-        startX: startX ?? this.startX,
-        startY: startY ?? this.startY,
-        endX: endX ?? this.endX,
-        endY: endY ?? this.endY,
-        radius: radius ?? this.radius,
-        feather: feather ?? this.feather,
-        sourceDx: sourceDx ?? this.sourceDx,
-        sourceDy: sourceDy ?? this.sourceDy,
-        opacity: opacity ?? this.opacity,
-        mode: mode ?? this.mode,
-      );
+  }) => SpotHealStroke(
+    startX: startX ?? this.startX,
+    startY: startY ?? this.startY,
+    endX: endX ?? this.endX,
+    endY: endY ?? this.endY,
+    radius: radius ?? this.radius,
+    feather: feather ?? this.feather,
+    sourceDx: sourceDx ?? this.sourceDx,
+    sourceDy: sourceDy ?? this.sourceDy,
+    opacity: opacity ?? this.opacity,
+    mode: mode ?? this.mode,
+  );
 }
 
 /// Immutable copy helpers for [MagicMaskSeed].
 extension MagicMaskSeedCopyX on MagicMaskSeed {
-  MagicMaskSeed copyWith({
-    double? x,
-    double? y,
-    bool? isPositive,
-  }) =>
+  MagicMaskSeed copyWith({double? x, double? y, bool? isPositive}) =>
       MagicMaskSeed(
         x: x ?? this.x,
         y: y ?? this.y,
@@ -293,36 +283,35 @@ extension LocalAdjustmentLayerCopyX on LocalAdjustmentLayer {
     double? saturation,
     double? clarity,
     double? dehaze,
-  }) =>
-      LocalAdjustmentLayer(
-        enabled: enabled ?? this.enabled,
-        kind: kind ?? this.kind,
-        opacity: opacity ?? this.opacity,
-        invert: invert ?? this.invert,
-        showMaskOverlay: showMaskOverlay ?? this.showMaskOverlay,
-        feather: feather ?? this.feather,
-        selectivity: selectivity ?? this.selectivity,
-        startX: startX ?? this.startX,
-        startY: startY ?? this.startY,
-        endX: endX ?? this.endX,
-        endY: endY ?? this.endY,
-        centerX: centerX ?? this.centerX,
-        centerY: centerY ?? this.centerY,
-        radiusX: radiusX ?? this.radiusX,
-        radiusY: radiusY ?? this.radiusY,
-        lumaMin: lumaMin ?? this.lumaMin,
-        lumaMax: lumaMax ?? this.lumaMax,
-        seeds: seeds ?? this.seeds,
-        exposureEv: exposureEv ?? this.exposureEv,
-        contrast: contrast ?? this.contrast,
-        highlights: highlights ?? this.highlights,
-        shadows: shadows ?? this.shadows,
-        tempShift: tempShift ?? this.tempShift,
-        tintShift: tintShift ?? this.tintShift,
-        saturation: saturation ?? this.saturation,
-        clarity: clarity ?? this.clarity,
-        dehaze: dehaze ?? this.dehaze,
-      );
+  }) => LocalAdjustmentLayer(
+    enabled: enabled ?? this.enabled,
+    kind: kind ?? this.kind,
+    opacity: opacity ?? this.opacity,
+    invert: invert ?? this.invert,
+    showMaskOverlay: showMaskOverlay ?? this.showMaskOverlay,
+    feather: feather ?? this.feather,
+    selectivity: selectivity ?? this.selectivity,
+    startX: startX ?? this.startX,
+    startY: startY ?? this.startY,
+    endX: endX ?? this.endX,
+    endY: endY ?? this.endY,
+    centerX: centerX ?? this.centerX,
+    centerY: centerY ?? this.centerY,
+    radiusX: radiusX ?? this.radiusX,
+    radiusY: radiusY ?? this.radiusY,
+    lumaMin: lumaMin ?? this.lumaMin,
+    lumaMax: lumaMax ?? this.lumaMax,
+    seeds: seeds ?? this.seeds,
+    exposureEv: exposureEv ?? this.exposureEv,
+    contrast: contrast ?? this.contrast,
+    highlights: highlights ?? this.highlights,
+    shadows: shadows ?? this.shadows,
+    tempShift: tempShift ?? this.tempShift,
+    tintShift: tintShift ?? this.tintShift,
+    saturation: saturation ?? this.saturation,
+    clarity: clarity ?? this.clarity,
+    dehaze: dehaze ?? this.dehaze,
+  );
 
   bool get hasAnyGradingDelta =>
       exposureEv.abs() > 1e-4 ||
@@ -372,35 +361,31 @@ extension LocalAdjustmentLayerCopyX on LocalAdjustmentLayer {
 /// Short UI labels for [LocalMaskKind].
 extension LocalMaskKindPresentationX on LocalMaskKind {
   String get shortLabel => switch (this) {
-        LocalMaskKind.magicSelect => 'Magic',
-        LocalMaskKind.skyAuto => 'Sky',
-        LocalMaskKind.skinAuto => 'Skin',
-        LocalMaskKind.linearGradient => 'Linear',
-        LocalMaskKind.radialGradient => 'Radial',
-        LocalMaskKind.lumaRange => 'Luma',
-      };
+    LocalMaskKind.magicSelect => 'Magic',
+    LocalMaskKind.skyAuto => 'Sky',
+    LocalMaskKind.skinAuto => 'Skin',
+    LocalMaskKind.linearGradient => 'Linear',
+    LocalMaskKind.radialGradient => 'Radial',
+    LocalMaskKind.lumaRange => 'Luma',
+  };
 
   bool get usesSelectivity => switch (this) {
-        LocalMaskKind.magicSelect ||
-        LocalMaskKind.skyAuto ||
-        LocalMaskKind.skinAuto =>
-          true,
-        LocalMaskKind.linearGradient ||
-        LocalMaskKind.radialGradient ||
-        LocalMaskKind.lumaRange =>
-          false,
-      };
+    LocalMaskKind.magicSelect ||
+    LocalMaskKind.skyAuto ||
+    LocalMaskKind.skinAuto => true,
+    LocalMaskKind.linearGradient ||
+    LocalMaskKind.radialGradient ||
+    LocalMaskKind.lumaRange => false,
+  };
 
   bool get hasCanvasOverlayTool => switch (this) {
-        LocalMaskKind.magicSelect ||
-        LocalMaskKind.linearGradient ||
-        LocalMaskKind.radialGradient =>
-          true,
-        LocalMaskKind.skyAuto ||
-        LocalMaskKind.skinAuto ||
-        LocalMaskKind.lumaRange =>
-          false,
-      };
+    LocalMaskKind.magicSelect ||
+    LocalMaskKind.linearGradient ||
+    LocalMaskKind.radialGradient => true,
+    LocalMaskKind.skyAuto ||
+    LocalMaskKind.skinAuto ||
+    LocalMaskKind.lumaRange => false,
+  };
 }
 
 /// Export-safety and selective copy/paste merge helpers on [FilmRecipe].
@@ -434,10 +419,9 @@ extension FilmRecipeGradingToolsX on FilmRecipe {
   FilmRecipe mergeSelectiveLookFrom(
     FilmRecipe source,
     Set<RecipeCopyCategory> categories,
-  ) =>
-      mergeRecipesSelective(
-        target: this,
-        source: source,
-        categories: categories.toList(growable: false),
-      );
+  ) => mergeRecipesSelective(
+    target: this,
+    source: source,
+    categories: categories.toList(growable: false),
+  );
 }
